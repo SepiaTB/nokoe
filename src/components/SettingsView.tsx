@@ -207,6 +207,20 @@ export function SettingsView({ info }: Props) {
           </label>
 
           <label className="field">
+            <span className="field-label">Vocabulario (opcional)</span>
+            <textarea
+              rows={2}
+              value={settings.vocabulary}
+              onChange={(e) => update("vocabulary", e.target.value)}
+              placeholder="Nombres de personas, proyectos o productos que suelen salir: Ana López, Parakeet, Tauri…"
+            />
+            <span className="help">
+              La transcripción automática se equivoca sobre todo con nombres propios. Con esta lista,
+              la IA puede corregirlos al redactar las notas.
+            </span>
+          </label>
+
+          <label className="field">
             <span className="field-label">Instrucciones adicionales (opcional)</span>
             <textarea
               rows={3}

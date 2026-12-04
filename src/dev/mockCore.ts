@@ -63,6 +63,7 @@ let settings: Settings = {
   liveNotes: false,
   liveNotesIntervalMin: 3,
   notesInstructions: "",
+  vocabulary: "",
 };
 
 const meetings = new Map<string, MeetingDetail>();

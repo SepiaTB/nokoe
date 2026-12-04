@@ -288,7 +288,12 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
         if segments.iter().all(|s| s.echo) {
             return Err(anyhow!("La reunión no tiene transcripción"));
         }
-        let (system, user) = prompts::final_notes(&meta, &segments, &settings.notes_instructions);
+        let (system, user) = prompts::final_notes(
+            &meta,
+            &segments,
+            &settings.notes_instructions,
+            &settings.vocabulary,
+        );
         let markdown = providers::complete(&settings, &system, &user).await?;
         state.store.save_notes(meeting_id, &markdown)?;
         if meta.title.starts_with("Reunión del ") {

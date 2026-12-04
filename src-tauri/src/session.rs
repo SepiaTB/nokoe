@@ -545,7 +545,7 @@ async fn live_notes_loop(
             continue;
         }
 
-        let (system, user) = prompts::live_notes(previous.as_deref(), &new);
+        let (system, user) = prompts::live_notes(previous.as_deref(), &new, &settings.vocabulary);
         match providers::complete(&settings, &system, &user).await {
             Ok(markdown) => {
                 seen.extend(new.iter().map(|s| s.id.clone()));

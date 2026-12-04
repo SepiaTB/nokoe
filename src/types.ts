@@ -94,6 +94,8 @@ export type Settings = {
   liveNotes: boolean;
   liveNotesIntervalMin: number;
   notesInstructions: string;
+  /** Nombres propios y términos habituales, para que la IA corrija la transcripción. */
+  vocabulary: string;
 };
 
 export type SecretKind = "anthropic-api-key" | "openai-api-key";

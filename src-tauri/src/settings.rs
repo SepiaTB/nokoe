@@ -37,6 +37,9 @@ pub struct Settings {
     pub live_notes_interval_min: u32,
     /// Instrucciones extra para las notas (formato, idioma, enfoque…).
     pub notes_instructions: String,
+    /// Nombres propios y términos que suelen aparecer, para que la IA corrija la
+    /// transcripción (separados por comas o saltos de línea).
+    pub vocabulary: String,
 }
 
 impl Default for Settings {
@@ -50,6 +53,7 @@ impl Default for Settings {
             live_notes: false,
             live_notes_interval_min: 3,
             notes_instructions: String::new(),
+            vocabulary: String::new(),
         }
     }
 }

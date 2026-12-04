@@ -49,9 +49,37 @@ Devuelve las notas actualizadas en español y en Markdown, breves y fáciles de 
 Integra la información nueva, no repitas frases literales y no inventes nada. \
 Responde solo con las notas.";
 
+/// Convierte el vocabulario del usuario (comas o saltos de línea) en una lista limpia.
+pub fn vocabulary_terms(vocabulary: &str) -> Vec<String> {
+    let mut terms: Vec<String> = Vec::new();
+    for term in vocabulary.split([',', '\n', ';']).map(str::trim) {
+        if !term.is_empty() && !terms.iter().any(|t| t.eq_ignore_ascii_case(term)) {
+            terms.push(term.to_string());
+        }
+    }
+    terms
+}
+
+fn push_vocabulary(system: &mut String, vocabulary: &str) {
+    let terms = vocabulary_terms(vocabulary);
+    if !terms.is_empty() {
+        system.push_str(
+            "\n\nNombres propios y términos que suelen aparecer en estas reuniones. Si en la \
+             transcripción hay algo que suena parecido, probablemente es uno de ellos:\n",
+        );
+        system.push_str(&terms.join(", "));
+    }
+}
+
 /// Prompt para las notas finales de una reunión.
-pub fn final_notes(meta: &MeetingMeta, segments: &[Segment], extra: &str) -> (String, String) {
+pub fn final_notes(
+    meta: &MeetingMeta,
+    segments: &[Segment],
+    extra: &str,
+    vocabulary: &str,
+) -> (String, String) {
     let mut system = FINAL_SYSTEM.to_string();
+    push_vocabulary(&mut system, vocabulary);
     if !extra.trim().is_empty() {
         system.push_str("\n\nInstrucciones adicionales del usuario:\n");
         system.push_str(extra.trim());
@@ -68,7 +96,13 @@ pub fn final_notes(meta: &MeetingMeta, segments: &[Segment], extra: &str) -> (St
 }
 
 /// Prompt para actualizar las notas en vivo con las frases nuevas.
-pub fn live_notes(previous: Option<&str>, new_segments: &[Segment]) -> (String, String) {
+pub fn live_notes(
+    previous: Option<&str>,
+    new_segments: &[Segment],
+    vocabulary: &str,
+) -> (String, String) {
+    let mut system = LIVE_SYSTEM.to_string();
+    push_vocabulary(&mut system, vocabulary);
     let previous = previous
         .filter(|p| !p.trim().is_empty())
         .unwrap_or("(todavía no hay notas)");
@@ -76,7 +110,7 @@ pub fn live_notes(previous: Option<&str>, new_segments: &[Segment]) -> (String, 
         "Notas actuales:\n{previous}\n\nFrases nuevas:\n{}",
         format_transcript(new_segments)
     );
-    (LIVE_SYSTEM.to_string(), user)
+    (system, user)
 }
 
 /// Extrae el título del primer encabezado `# ...` de las notas.
@@ -115,15 +149,30 @@ mod tests {
             text: "Hola".into(),
             echo: false,
         }];
-        let (system, user) = final_notes(&meta(), &segs, "Usa viñetas cortas");
+        let (system, user) = final_notes(&meta(), &segs, "Usa viñetas cortas", "Parakeet, Tauri");
         assert!(system.contains("Usa viñetas cortas"));
+        assert!(system.contains("Parakeet, Tauri"));
         assert!(user.contains("[00:00] Yo: Hola"));
         assert!(user.contains("Duración: 2 min"));
     }
 
     #[test]
+    fn empty_vocabulary_adds_nothing() {
+        let (system, _) = final_notes(&meta(), &[], "", "  \n ");
+        assert!(!system.contains("Nombres propios y términos"));
+    }
+
+    #[test]
+    fn vocabulary_is_split_and_deduplicated() {
+        assert_eq!(
+            vocabulary_terms("Parakeet, tauri\nTauri;  Ana López ,"),
+            vec!["Parakeet", "tauri", "Ana López"]
+        );
+    }
+
+    #[test]
     fn live_prompt_without_previous_notes() {
-        let (_, user) = live_notes(None, &[]);
+        let (_, user) = live_notes(None, &[], "");
         assert!(user.contains("todavía no hay notas"));
     }
 

@@ -2,7 +2,7 @@
 //! WAV → remuestreo a 16 kHz → VAD Silero + segmentador → Parakeet.
 //!
 //! Uso:
-//!   cargo run --release --example transcribe_wav -- <fichero.wav> [--notes claude-cli]
+//!   cargo run --release --example transcribe_wav -- <fichero.wav> [--notes claude-cli] [--vocabulary "Parakeet, Tauri"]
 //!
 //! Con `--notes claude-cli` genera además las notas con Claude Code (`claude -p`).
 //! Busca los modelos donde los descarga la app:
@@ -110,7 +110,13 @@ fn main() -> anyhow::Result<()> {
             ended_at: None,
             duration_ms: audio.len() as u64 * 1000 / rate as u64,
         };
-        let (system, user) = prompts::final_notes(&meta, &segments, "");
+        let vocabulary = args
+            .iter()
+            .position(|a| a == "--vocabulary")
+            .and_then(|i| args.get(i + 1))
+            .cloned()
+            .unwrap_or_default();
+        let (system, user) = prompts::final_notes(&meta, &segments, "", &vocabulary);
         let t = Instant::now();
         let notes = tokio::runtime::Runtime::new()?
             .block_on(providers::complete(&settings, &system, &user))?;
