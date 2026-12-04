@@ -180,3 +180,23 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - «Probar conexión» (`check_notes_provider`) no genera nada: lista los modelos del proveedor (`GET /models`) o mira si `claude --version` responde. Se lanza sola al cambiar de proveedor o de campos, y la lista de modelos se ofrece como desplegable.
   - Los ajustes se guardan solos medio segundo después del último cambio. Las API keys siguen guardándose aparte, con su botón, en el Llavero.
 - **Migración:** un `settings.json` anterior con `"notesProvider": "none"` pasa a `notesEnabled: false`.
+
+## D22 · Estrategia de tests
+
+- **Fecha:** 4 de diciembre de 2026
+- **Criterio:** probar la lógica propia que se puede romper, sin simular servicios externos porque sí.
+- **Decisión:**
+
+| Nivel | Qué | Dónde | En CI |
+|---|---|---|---|
+| Unitarios (Rust) | Remuestreo, WAV, niveles, segmentador, eco, cola de transcripción, reuniones, ajustes, prompts y lectura de respuestas de los proveedores | `cargo test` | Sí |
+| Integración (Rust) | Pipeline de grabación completo con audio sintético, motor falso y sin micro | `session.rs` | Sí |
+| Componentes (interfaz) | Grabación (borrador → frase final, eco), detalle de reunión (generar, renombrar, borrar) y Ajustes (interruptor, proveedores, modelos, guardado) | `npm test` (Vitest + Testing Library, con un núcleo falso en `src/test/core.ts`) | Sí |
+| Modelo real (local) | Voz en español generada con `say` → VAD → Parakeet → palabras esperadas | `cargo test --test modelo_real -- --ignored` | No: necesita los modelos y macOS |
+| Manual | Permisos, audio real, eco en llamadas | [pruebas.md](pruebas.md) | — |
+
+- **Descartado:**
+  - E2E de la app real: el driver de WebDriver de Tauri no funciona en macOS.
+  - Tests contra las APIs reales de los proveedores: cuestan dinero y fallan por motivos ajenos.
+  - Simular las respuestas HTTP de los proveedores más allá de lo que ya cubren los tests de lectura de respuestas.
+- **Comprobación de que los tests sirven:** al quitar a propósito el filtro del eco o la confirmación de borrado, fallan los tests correspondientes.

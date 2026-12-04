@@ -1,0 +1,51 @@
+/** Datos de ejemplo para los tests de componentes. */
+import type { MeetingDetail, Segment, SessionInfo, Settings } from "../types";
+
+export const settings: Settings = {
+  notesEnabled: false,
+  notesProvider: "claude-cli",
+  anthropicModel: "claude-opus-5-5",
+  localBaseUrl: "http://localhost:11434/v1",
+  localModel: "",
+  openaiBaseUrl: "",
+  openaiModel: "",
+  autoNotes: true,
+  liveNotes: false,
+  liveNotesIntervalMin: 3,
+  notesInstructions: "",
+  vocabulary: "",
+};
+
+export function segment(id: string, text: string, extra: Partial<Segment> = {}): Segment {
+  const [channel, n] = id.split("-") as [Segment["channel"], string];
+  const startMs = Number(n) * 3_000;
+  return { id, channel, startMs, endMs: startMs + 2_500, text, echo: false, ...extra };
+}
+
+export const session: SessionInfo = {
+  meetingId: "2026-12-03_100000",
+  title: "Reunión del 03/12/2026 10:00",
+  startedAt: "2026-12-03T10:00:00+01:00",
+  sources: [
+    { channel: "mic", sampleRate: 48_000, deviceName: "Micrófono del MacBook" },
+    { channel: "system", sampleRate: 48_000, deviceName: "Altavoces del MacBook" },
+  ],
+  warnings: [],
+};
+
+export function meeting(extra: Partial<MeetingDetail> = {}): MeetingDetail {
+  return {
+    meta: {
+      id: "2026-12-03_100000",
+      title: "Reunión del 03/12/2026 10:00",
+      startedAt: "2026-12-03T10:00:00+01:00",
+      endedAt: "2026-12-03T10:23:00+01:00",
+      durationMs: 23 * 60_000,
+    },
+    segments: [segment("system-0", "¿Empezamos con el presupuesto?"), segment("mic-1", "Sí, vamos.")],
+    notes: null,
+    liveNotes: null,
+    dir: "/tmp/reuniones/2026-12-03_100000",
+    ...extra,
+  };
+}

@@ -23,7 +23,9 @@
 ## Cómo comprobar los cambios
 
 - `cd src-tauri && cargo test`: tiene que pasar sin avisos.
-- `npx tsc --noEmit` y `npm run build`.
+- `npm test` (tests de componentes con Vitest), `npx tsc --noEmit` y `npm run build`.
+- Si se toca el pipeline de audio o el motor: `cd src-tauri && cargo test --test modelo_real -- --ignored` (necesita los modelos descargados).
+- Estrategia de tests: D22. Los tests de componentes usan el núcleo falso de `src/test/core.ts`, no `mockCore.ts`.
 - Interfaz: `npm run dev` abre la app con el núcleo simulado (`src/dev/mockCore.ts`). Si se añade un command o un evento, hay que añadirlo también allí.
 - Pipeline real sin interfaz: `cargo run --release --example transcribe_wav -- fichero.wav`. Con `say -v "Eddy (Español (España))" -o x.aiff "…"` y `afconvert` se generan audios de prueba.
 

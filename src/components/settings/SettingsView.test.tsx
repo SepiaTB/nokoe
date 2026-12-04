@@ -1,0 +1,101 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { core } from "../../test/core";
+import { settings as defaults } from "../../test/fixtures";
+import type { ProviderCheck, Settings } from "../../types";
+import { SettingsView } from "./SettingsView";
+
+const CLAUDE_OK: ProviderCheck = { status: "ok", message: "Claude Code 2.1 instalado.", models: [] };
+
+/** Monta la vista con un núcleo que guarda en memoria. Devuelve lo último guardado. */
+function setup(
+  overrides: Partial<Settings> = {},
+  check: ProviderCheck | ((s: Settings) => ProviderCheck) = CLAUDE_OK,
+) {
+  let saved: Settings = { ...defaults, ...overrides };
+  core
+    .on("get_settings", () => saved)
+    .on("get_secrets_status", { anthropicApiKey: false, openaiApiKey: false })
+    .on("save_settings", ({ settings }) => (saved = settings as Settings))
+    .on("check_notes_provider", ({ settings }) =>
+      typeof check === "function" ? check(settings as Settings) : check,
+    );
+  const view = render(<SettingsView info={null} />);
+  return { ...view, saved: () => saved, user: userEvent.setup() };
+}
+
+// La comprobación espera 600 ms desde el último cambio.
+const AFTER_CHECK = { timeout: 2_000 };
+
+describe("Ajustes de notas", () => {
+  it("con las notas apagadas no enseña proveedores; al activarlas aparecen y se guardan solas", async () => {
+    const { user, saved } = setup();
+    const toggle = await screen.findByRole("switch", { name: "Generar notas con IA" });
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(screen.getByRole("radio", { name: /Claude Code/ })).toHaveAttribute("aria-checked", "true");
+    await waitFor(() => expect(saved().notesEnabled).toBe(true));
+    expect(await screen.findByText("Guardado")).toBeInTheDocument();
+    expect(await screen.findByText("Claude Code 2.1 instalado.", {}, AFTER_CHECK)).toBeInTheDocument();
+  });
+
+  it("«Otro servicio» propone Gemini y avisa si falta la API key", async () => {
+    const { user } = setup({ notesEnabled: true }, (s) =>
+      s.notesProvider === "openai-compatible"
+        ? { status: "error", message: "Falta la API key del servicio.", models: [] }
+        : CLAUDE_OK,
+    );
+
+    await user.click(await screen.findByRole("radio", { name: /Otro servicio/ }));
+
+    expect(screen.getByRole("textbox", { name: "URL del servidor" })).toHaveValue(
+      "https://generativelanguage.googleapis.com/v1beta/openai",
+    );
+    expect(screen.getByRole("button", { name: "Gemini" })).toHaveAttribute("aria-pressed", "true");
+    expect(await screen.findByText("Falta la API key del servicio.", {}, AFTER_CHECK)).toBeInTheDocument();
+  });
+
+  it("ofrece los modelos que devuelve la comprobación y guarda el elegido", async () => {
+    const { user, saved } = setup(
+      { notesEnabled: true, notesProvider: "local" },
+      { status: "warning", message: "Conectado. Elige un modelo.", models: ["llama3.1:8b", "qwen3:14b"] },
+    );
+
+    const model = await screen.findByRole("combobox", { name: "Modelo" }, AFTER_CHECK);
+    await user.selectOptions(model, "qwen3:14b");
+
+    await waitFor(() => expect(saved().localModel).toBe("qwen3:14b"));
+  });
+
+  it("cambiar de servidor local vacía el modelo, que es de otro servidor", async () => {
+    const { user, saved } = setup({ notesEnabled: true, notesProvider: "local", localModel: "llama3.1:8b" });
+
+    await user.click(await screen.findByRole("button", { name: "LM Studio" }));
+
+    await waitFor(() => expect(saved().localBaseUrl).toBe("http://localhost:1234/v1"));
+    expect(saved().localModel).toBe("");
+  });
+
+  it("guarda lo pendiente al salir de la pestaña", async () => {
+    const { user, unmount } = setup();
+    await user.click(await screen.findByRole("switch", { name: "Generar notas con IA" }));
+
+    unmount();
+
+    expect(core.callsTo("save_settings")).toEqual([{ settings: { ...defaults, notesEnabled: true } }]);
+  });
+
+  it("enseña el error si el núcleo rechaza los ajustes", async () => {
+    const { user } = setup();
+    core.on("save_settings", () => {
+      throw "El intervalo de notas en vivo debe estar entre 1 y 60 minutos";
+    });
+
+    await user.click(await screen.findByRole("switch", { name: "Generar notas con IA" }));
+
+    expect(await screen.findByText(/No se pudo guardar: El intervalo/)).toBeInTheDocument();
+  });
+});

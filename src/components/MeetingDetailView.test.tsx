@@ -1,0 +1,81 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { core } from "../test/core";
+import { meeting, settings } from "../test/fixtures";
+import type { MeetingDetail } from "../types";
+import { MeetingDetailView } from "./MeetingDetailView";
+
+function setup({ notesEnabled = true, detail = meeting() } = {}) {
+  let current: MeetingDetail = detail;
+  core
+    .on("get_meeting", () => current)
+    .on("get_settings", { ...settings, notesEnabled })
+    .on("rename_meeting", ({ title }) => {
+      current = { ...current, meta: { ...current.meta, title: title as string } };
+      return current.meta;
+    })
+    .on("delete_meeting", null)
+    .on("generate_notes", () => {
+      current = { ...current, notes: "# Presupuesto\n\n## Resumen\n\nSe cerró el presupuesto." };
+      return current.notes;
+    });
+  const props = { onBack: vi.fn(), onOpenSettings: vi.fn() };
+  render(<MeetingDetailView id={detail.meta.id} {...props} />);
+  return { ...props, user: userEvent.setup() };
+}
+
+describe("Detalle de reunión", () => {
+  it("con las notas desactivadas no deja generarlas y lleva a Ajustes", async () => {
+    const { user, onOpenSettings } = setup({ notesEnabled: false });
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generar notas" })).toBeDisabled());
+    await user.click(screen.getByRole("button", { name: "Ajustes" }));
+
+    expect(onOpenSettings).toHaveBeenCalled();
+  });
+
+  it("genera las notas y las muestra", async () => {
+    const { user } = setup();
+
+    await user.click(await screen.findByRole("button", { name: "Generar notas" }));
+
+    expect(await screen.findByRole("heading", { name: "Resumen" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Regenerar notas" })).toBeInTheDocument();
+  });
+
+  it("renombra con Enter", async () => {
+    const { user } = setup();
+
+    await user.click(await screen.findByRole("heading", { name: "Reunión del 03/12/2026 10:00" }));
+    const input = screen.getByRole("textbox");
+    await user.clear(input);
+    await user.type(input, "Presupuesto del Q2{Enter}");
+
+    expect(core.callsTo("rename_meeting")).toEqual([
+      { id: "2026-12-03_100000", title: "Presupuesto del Q2" },
+    ]);
+    expect(await screen.findByRole("heading", { name: "Presupuesto del Q2" })).toBeInTheDocument();
+  });
+
+  it("borrar pide confirmación antes de mover la reunión a la Papelera", async () => {
+    const { user, onBack } = setup();
+
+    await user.click(await screen.findByRole("button", { name: "Borrar" }));
+    expect(core.callsTo("delete_meeting")).toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: "Sí, borrar" }));
+    expect(core.callsTo("delete_meeting")).toEqual([{ id: "2026-12-03_100000" }]);
+    expect(onBack).toHaveBeenCalled();
+  });
+
+  it("la transcripción no cuenta ni enseña el eco", async () => {
+    const detail = meeting();
+    detail.segments.push({ ...detail.segments[0], id: "mic-9", channel: "mic", echo: true });
+    const { user } = setup({ detail });
+
+    expect(await screen.findByText(/2 frases/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Transcripción" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+});
