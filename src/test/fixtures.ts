@@ -16,7 +16,13 @@ export const settings: Settings = {
   vocabulary: "",
   userName: "",
   diarizationEnabled: true,
+  defaultTemplate: "reunion",
 };
+
+export const templates = [
+  { id: "reunion", name: "Reunión", description: "Resumen, decisiones y tareas" },
+  { id: "daily", name: "Daily o seguimiento", description: "Por persona" },
+];
 
 export function segment(id: string, text: string, extra: Partial<Segment> = {}): Segment {
   const [channel, n] = id.split("-") as [Segment["channel"], string];

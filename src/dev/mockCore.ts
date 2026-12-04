@@ -71,7 +71,17 @@ let settings: Settings = {
   vocabulary: "",
   userName: "",
   diarizationEnabled: true,
+  defaultTemplate: "reunion",
 };
+
+const TEMPLATES = [
+  { id: "reunion", name: "Reunión", description: "Resumen, decisiones, tareas, preguntas abiertas y temas" },
+  { id: "daily", name: "Daily o seguimiento", description: "Por persona: qué hizo, qué hará y bloqueos" },
+  { id: "uno-a-uno", name: "1:1", description: "Temas, feedback, acuerdos y próximos temas" },
+  { id: "entrevista", name: "Entrevista", description: "Puntos clave y siguientes pasos" },
+  { id: "charla", name: "Charla, clase o podcast", description: "Ideas clave y para profundizar" },
+  { id: "preguntas", name: "Preguntas frecuentes", description: "Las preguntas que surgieron, con su respuesta" },
+];
 
 const secrets = { anthropicApiKey: false, openaiApiKey: false };
 
@@ -222,6 +232,12 @@ const handlers: Record<string, Handler> = {
     const m = meetings.get(id as string);
     if (!m) throw "No se encontró la reunión";
     return m;
+  },
+  list_templates: () => TEMPLATES,
+  set_meeting_template: ({ id, template }) => {
+    const m = meetings.get(id as string)!;
+    m.meta.template = (template as string | null) ?? null;
+    return m.meta;
   },
   diarize_meeting: async ({ id }) => {
     await new Promise((r) => setTimeout(r, 800));

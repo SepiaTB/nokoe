@@ -76,7 +76,12 @@ export type MeetingMeta = {
   participants: string[];
   /** Nombre asignado a cada persona detectada al separar las voces (clave: número). */
   speakerNames: Record<string, string>;
+  /** Plantilla de notas de esta reunión, si no es la de por defecto. */
+  template?: string | null;
 };
+
+/** Plantilla de notas (`list_templates`). */
+export type TemplateInfo = { id: string; name: string; description: string };
 
 export type MeetingSummary = MeetingMeta & {
   hasNotes: boolean;
@@ -114,6 +119,8 @@ export type Settings = {
   userName: string;
   /** Separar las voces de «Otros» al terminar cada reunión. */
   diarizationEnabled: boolean;
+  /** Plantilla de notas por defecto. */
+  defaultTemplate: string;
 };
 
 export type SecretKind = "anthropic-api-key" | "openai-api-key";

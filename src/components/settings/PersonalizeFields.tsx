@@ -1,3 +1,6 @@
+import { useEffect, useState } from "react";
+import { api } from "../../api";
+import type { TemplateInfo } from "../../types";
 import { ChipsInput, splitItems } from "../ChipsInput";
 
 /** Vocabulario como etiquetas. Se guarda separado por comas, como lo lee el núcleo
@@ -12,6 +15,30 @@ export function VocabularyField({ value, onChange }: { value: string; onChange: 
       placeholder="Ana López, Parakeet, Tauri…"
       help="Nombres de personas, proyectos o productos que suelen salir. La transcripción se equivoca sobre todo con ellos, y la IA los corrige al redactar las notas."
     />
+  );
+}
+
+/** Plantilla de notas por defecto. */
+export function TemplateField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [templates, setTemplates] = useState<TemplateInfo[]>([]);
+  useEffect(() => {
+    api.listTemplates().then(setTemplates).catch(() => undefined);
+  }, []);
+  const current = templates.find((t) => t.id === value);
+  return (
+    <label className="field">
+      <span className="field-label">Plantilla por defecto</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}>
+        {templates.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+      </select>
+      <span className="help">
+        {current ? `${current.description}. ` : ""}Cada reunión puede usar otra al generar sus notas.
+      </span>
+    </label>
   );
 }
 

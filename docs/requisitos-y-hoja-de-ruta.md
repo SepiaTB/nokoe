@@ -48,7 +48,7 @@ De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/
 De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendiente. Primero, lo que no necesita decisiones grandes, en el orden en que se aborda:
 
 1. ✅ **Separación de voces dentro de «Otros»** en Rust puro, sin `cmake` (D31): al terminar cada reunión, «Persona 1, 2…» con nombre editable.
-2. **Plantillas de notas** por tipo de reunión (general, daily, 1:1, entrevista, charla o podcast, preguntas frecuentes), elegibles por defecto en Ajustes y en cada reunión.
+2. ✅ **Plantillas de notas** por tipo de reunión (D32), por defecto en Ajustes y por reunión.
 3. **Preguntar a una reunión:** un chat en el detalle de la reunión con la IA configurada, que recibe la transcripción y las notas, con instrucciones de no inventar.
 4. **Espacio en disco:** ver cuánto ocupa cada reunión y el total, y mandar el audio a la Papelera (de una reunión o de las de más de N días), conservando transcripción y notas.
 5. **Portabilidad a Windows en el código:** Claude Code sin `zsh` y copiar notas con el portapapeles de Tauri en lugar de `pbcopy`.

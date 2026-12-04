@@ -330,3 +330,21 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - Al parar una grabación se separan las voces antes de generar las notas automáticas, que así ya reciben «Persona 1», «Persona 2»…
   - En el detalle de cada reunión, la sección «Voces» permite poner nombre a cada persona (con la lista de participantes como sugerencia) y volver a separar. En las reuniones anteriores aparece un botón para separar sus voces.
   - La transcripción muestra el nombre o «Persona N», con un color por persona. El prompt de notas explica que las voces se han separado automáticamente.
+
+## D32 · Plantillas de notas por tipo de reunión
+
+- **Fecha:** 5 de diciembre de 2026 (de madrugada). Venía de pendientes y de los apuntes del usuario («skills, instrucciones, plantillas… para tomar notas, hacer resumen, FAQs»).
+- **Decisión:** seis plantillas incluidas en la app (`notes/templates.rs`). Cada una es solo la estructura que se pide a la IA; las reglas comunes (cómo leer la transcripción, quién es quién, el vocabulario, no inventar) son las mismas para todas.
+
+| Plantilla | Para |
+|---|---|
+| Reunión (por defecto) | Resumen, decisiones, tareas, preguntas abiertas y temas |
+| Daily o seguimiento | Por persona: hecho, siguiente y bloqueos; acuerdos y tareas |
+| 1:1 | Temas, feedback, acuerdos y tareas, y temas para la próxima |
+| Entrevista | Puntos clave, preguntas y respuestas, señales y siguientes pasos |
+| Charla, clase o podcast | Ideas clave, datos destacados, temas y para profundizar |
+| Preguntas frecuentes | Cada pregunta con su respuesta, y las que quedaron sin responder |
+
+- Todas empiezan con un título `# …`, que se sigue usando como título de la reunión.
+- **Dónde se elige:** la plantilla por defecto, en Ajustes → Personalizar. Cada reunión puede usar otra desde el selector junto a «Generar notas»; volver a la de por defecto la quita de `meeting.json`.
+- **Para decidir más adelante:** plantillas propias escritas por el usuario.

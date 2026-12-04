@@ -884,6 +884,7 @@ mod tests {
             ended_at: None,
             participants: Vec::new(),
             speaker_names: Default::default(),
+            template: None,
             duration_ms: 100_000,
         };
         let mut echo = seg(Channel::Mic, 0, "hola");

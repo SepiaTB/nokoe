@@ -90,6 +90,8 @@ pub fn run() {
             commands::set_participants,
             commands::diarize_meeting,
             commands::set_speaker_name,
+            commands::list_templates,
+            commands::set_meeting_template,
             commands::open_meetings_folder,
         ])
         .build(tauri::generate_context!())

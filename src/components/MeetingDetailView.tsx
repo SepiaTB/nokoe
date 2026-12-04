@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api, EVENTS } from "../api";
 import { formatDateTime, formatDuration } from "../format";
 import { useTauriEvent } from "../hooks";
-import type { MeetingDetail, NotesStatusEvent, Settings } from "../types";
+import type { MeetingDetail, NotesStatusEvent, Settings, TemplateInfo } from "../types";
 import { ChipsInput } from "./ChipsInput";
 import { Markdown } from "./Markdown";
 import { TranscriptList } from "./TranscriptList";
@@ -26,6 +26,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [templates, setTemplates] = useState<TemplateInfo[]>([]);
 
   function load() {
     api
@@ -40,7 +41,19 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   useEffect(() => {
     load();
     api.getSettings().then(setSettings);
+    api.listTemplates().then(setTemplates).catch(() => undefined);
   }, [id]);
+
+  async function chooseTemplate(template: string) {
+    if (!detail || !settings) return;
+    const value = template === settings.defaultTemplate ? null : template;
+    try {
+      const meta = await api.setMeetingTemplate(id, value);
+      setDetail((d) => (d ? { ...d, meta } : d));
+    } catch (e) {
+      setError(String(e));
+    }
+  }
 
   useTauriEvent<NotesStatusEvent>(EVENTS.notesStatus, (e) => {
     if (e.meetingId !== id) return;
@@ -180,6 +193,20 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       />
 
       <div className="actions">
+        {templates.length > 0 && settings && (
+          <select
+            aria-label="Plantilla de las notas"
+            value={detail.meta.template ?? settings.defaultTemplate}
+            onChange={(e) => chooseTemplate(e.target.value)}
+            disabled={noProvider}
+          >
+            {templates.map((t) => (
+              <option key={t.id} value={t.id}>
+                {t.name}
+              </option>
+            ))}
+          </select>
+        )}
         <button
           className="primary"
           onClick={generate}

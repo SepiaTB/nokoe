@@ -1,5 +1,6 @@
 //! Prompts para generar las notas.
 
+use super::templates;
 use crate::meetings::{format_transcript, format_transcript_with_names, MeetingMeta, Segment};
 
 const FINAL_SYSTEM: &str = "\
@@ -15,25 +16,9 @@ los escribía la transcripción. Menciona una duda solo si cambia el sentido de 
 
 Escribe las notas en español y en Markdown, con esta estructura:
 
-# <Título breve y descriptivo de la reunión>
+";
 
-## Resumen
-Dos a cinco frases con lo esencial.
-
-## Decisiones
-Lista de lo que se decidió. Si no hubo decisiones, escribe «Ninguna».
-
-## Tareas
-Tabla con columnas Tarea | Responsable | Fecha. Usa «—» cuando no se sepa. \
-Si no hubo tareas, escribe «Ninguna».
-
-## Preguntas abiertas
-Lo que quedó pendiente de resolver o de confirmar. Omite la sección si no hay.
-
-## Temas tratados
-Lista de los temas en orden, con los detalles importantes de cada uno.
-
-No añadas nada que no aparezca en la transcripción. Responde solo con las notas.";
+const FINAL_CLOSING: &str = "\n\nNo añadas nada que no aparezca en la transcripción. Responde solo con las notas.";
 
 const LIVE_SYSTEM: &str = "\
 Mantienes unas notas en vivo de una reunión que todavía está en curso.
@@ -106,8 +91,11 @@ pub fn final_notes(
     extra: &str,
     vocabulary: &str,
     user_name: &str,
+    template: &str,
 ) -> (String, String) {
     let mut system = FINAL_SYSTEM.to_string();
+    system.push_str(templates::structure(template));
+    system.push_str(FINAL_CLOSING);
     push_speakers(&mut system, user_name, &meta.participants);
     if segments.iter().any(|s| s.speaker.is_some()) {
         system.push_str(
@@ -178,6 +166,7 @@ mod tests {
             ended_at: None,
             participants: Vec::new(),
             speaker_names: Default::default(),
+            template: None,
             duration_ms: 125_000,
         }
     }
@@ -193,7 +182,7 @@ mod tests {
             echo: false,
             speaker: None,
         }];
-        let (system, user) = final_notes(&meta(), &segs, "Usa viñetas cortas", "Parakeet, Tauri", "");
+        let (system, user) = final_notes(&meta(), &segs, "Usa viñetas cortas", "Parakeet, Tauri", "", "reunion");
         assert!(system.contains("Usa viñetas cortas"));
         assert!(system.contains("Parakeet, Tauri"));
         assert!(user.contains("[00:00] Yo: Hola"));
@@ -202,7 +191,7 @@ mod tests {
 
     #[test]
     fn empty_vocabulary_adds_nothing() {
-        let (system, _) = final_notes(&meta(), &[], "", "  \n ", "");
+        let (system, _) = final_notes(&meta(), &[], "", "  \n ", "", "reunion");
         assert!(!system.contains("Nombres propios y términos"));
     }
 
@@ -233,7 +222,7 @@ mod tests {
     fn speakers_section_uses_names() {
         let mut m = meta();
         m.participants = vec!["Ana López".into(), "Laura".into(), " ".into()];
-        let (system, _) = final_notes(&m, &[], "", "", "Laura");
+        let (system, _) = final_notes(&m, &[], "", "", "Laura", "reunion");
         assert!(system.contains("«Yo» es Laura"), "{system}");
         // El usuario no se repite entre los demás participantes.
         assert!(system.contains("Participan también: Ana López."), "{system}");
@@ -241,7 +230,7 @@ mod tests {
 
     #[test]
     fn no_speakers_section_without_names() {
-        let (system, _) = final_notes(&meta(), &[], "", "", "  ");
+        let (system, _) = final_notes(&meta(), &[], "", "", "  ", "reunion");
         assert!(!system.contains("Quién es quién"));
     }
 
@@ -253,7 +242,7 @@ mod tests {
 
     #[test]
     fn transcription_errors_are_fixed_without_comments() {
-        let (system, _) = final_notes(&meta(), &[], "", "", "");
+        let (system, _) = final_notes(&meta(), &[], "", "", "", "reunion");
         assert!(system.contains("sin comentar cómo los escribía la transcripción"));
     }
 
@@ -277,9 +266,18 @@ mod tests {
         a.speaker = Some(0);
         let mut b = seg(Channel::System, 3_000, "Vale");
         b.speaker = Some(1);
-        let (system, user) = final_notes(&m, &[a, b], "", "", "");
+        let (system, user) = final_notes(&m, &[a, b], "", "", "", "reunion");
         assert!(system.contains("se han separado automáticamente"));
         assert!(user.contains("Persona 1: Empezamos"), "{user}");
         assert!(user.contains("Ana: Vale"), "{user}");
+    }
+
+    #[test]
+    fn the_chosen_template_shapes_the_notes() {
+        let (daily, _) = final_notes(&meta(), &[], "", "", "", "daily");
+        assert!(daily.contains("Bloqueos"));
+        assert!(daily.ends_with("Responde solo con las notas."));
+        let (default, _) = final_notes(&meta(), &[], "", "", "", "reunion");
+        assert!(default.contains("## Decisiones"));
     }
 }

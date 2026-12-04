@@ -50,6 +50,8 @@ pub struct Settings {
     pub user_name: String,
     /// Separar las voces de «Otros» al terminar cada reunión (D31).
     pub diarization_enabled: bool,
+    /// Plantilla de notas por defecto (D32).
+    pub default_template: String,
 }
 
 impl Default for Settings {
@@ -69,6 +71,7 @@ impl Default for Settings {
             vocabulary: String::new(),
             user_name: String::new(),
             diarization_enabled: true,
+            default_template: crate::notes::templates::DEFAULT_TEMPLATE.to_string(),
         }
     }
 }

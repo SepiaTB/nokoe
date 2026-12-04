@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { core } from "../../test/core";
-import { settings as defaults } from "../../test/fixtures";
+import { settings as defaults, templates } from "../../test/fixtures";
 import type { ProviderCheck, Settings } from "../../types";
 import { SettingsView } from "./SettingsView";
 
@@ -17,6 +17,7 @@ function setup(
   core
     .on("get_settings", () => saved)
     .on("get_secrets_status", { anthropicApiKey: false, openaiApiKey: false })
+    .on("list_templates", templates)
     .on("save_settings", ({ settings }) => (saved = settings as Settings))
     .on("check_notes_provider", ({ settings }) =>
       typeof check === "function" ? check(settings as Settings) : check,
@@ -88,6 +89,14 @@ describe("Ajustes de notas", () => {
 
     await user.click(screen.getByRole("button", { name: "Quitar «Parakeet»" }));
     await waitFor(() => expect(saved().vocabulary).toBe("Tauri, Ana López"));
+  });
+
+  it("guarda la plantilla por defecto", async () => {
+    const { user, saved } = setup({ notesEnabled: true });
+
+    await user.selectOptions(await screen.findByRole("combobox", { name: /Plantilla por defecto/ }), "daily");
+
+    await waitFor(() => expect(saved().defaultTemplate).toBe("daily"));
   });
 
   it("guarda tu nombre para las notas", async () => {

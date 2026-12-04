@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { NotesProvider, ProviderCheck, SecretsStatus, Settings } from "../../types";
 import { Switch } from "../Switch";
-import { InstructionsField, UserNameField, VocabularyField } from "./PersonalizeFields";
+import { InstructionsField, TemplateField, UserNameField, VocabularyField } from "./PersonalizeFields";
 import { SecretField } from "./SecretField";
 
 const PROVIDERS: { value: NotesProvider; title: string; subtitle: string }[] = [
@@ -170,6 +170,7 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
           </label>
 
           <h3>Personalizar</h3>
+          <TemplateField value={settings.defaultTemplate} onChange={(defaultTemplate) => onUpdate({ defaultTemplate })} />
           <UserNameField value={settings.userName} onChange={(userName) => onUpdate({ userName })} />
           <VocabularyField value={settings.vocabulary} onChange={(vocabulary) => onUpdate({ vocabulary })} />
           <InstructionsField

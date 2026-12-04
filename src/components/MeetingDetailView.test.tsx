@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { core } from "../test/core";
-import { meeting, settings } from "../test/fixtures";
+import { meeting, settings, templates } from "../test/fixtures";
 import type { MeetingDetail } from "../types";
 import { MeetingDetailView } from "./MeetingDetailView";
 
@@ -11,6 +11,8 @@ function setup({ notesEnabled = true, detail = meeting() } = {}) {
   core
     .on("get_meeting", () => current)
     .on("get_settings", { ...settings, notesEnabled })
+    .on("list_templates", templates)
+    .on("set_meeting_template", ({ template }) => ({ ...current.meta, template }))
     .on("rename_meeting", ({ title }) => {
       current = { ...current, meta: { ...current.meta, title: title as string } };
       return current.meta;
@@ -102,6 +104,17 @@ describe("Detalle de reunión", () => {
 
     expect(core.callsTo("diarize_meeting")).toEqual([{ id: "2026-12-03_100000" }]);
     expect(await screen.findByText(/Faltan los modelos de separación de voces/)).toBeInTheDocument();
+  });
+
+  it("cada reunión puede usar otra plantilla de notas", async () => {
+    const { user } = setup();
+
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Plantilla de las notas" }), "daily");
+    expect(core.callsTo("set_meeting_template")).toEqual([{ id: "2026-12-03_100000", template: "daily" }]);
+
+    // Volver a la de por defecto la quita de la reunión.
+    await user.selectOptions(screen.getByRole("combobox", { name: "Plantilla de las notas" }), "reunion");
+    expect(core.callsTo("set_meeting_template")[1]).toEqual({ id: "2026-12-03_100000", template: null });
   });
 
   it("borrar pide confirmación antes de mover la reunión a la Papelera", async () => {

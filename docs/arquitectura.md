@@ -33,6 +33,7 @@
 | `meetings.rs` | Almacenamiento: una carpeta por reunión |
 | `models.rs` | Descarga de Parakeet v3 y Silero VAD |
 | `notes/prompts.rs` | Prompts de notas finales y en vivo, vocabulario, extracción del título |
+| `notes/templates.rs` | Plantillas de notas por tipo de reunión (D32) |
 | `notes/providers.rs` | API de Claude (HTTP), modelo local y otros servicios compatibles con OpenAI, y Claude Code (`claude -p`). `check` comprueba el proveedor sin generar nada (D21) |
 | `settings.rs` | Ajustes en JSON; API keys en el Llavero (`keyring`) |
 | `state.rs` | Estado global y acciones: cargar el motor, empezar y parar, generar notas |
@@ -76,6 +77,7 @@
 | `set_participants(id, participants)` | `MeetingMeta` con los participantes, sin vacíos ni repetidos (D28) |
 | `diarize_meeting(id)` | Separa las voces de una reunión guardada; número de personas o `null` si faltan los modelos (D31) |
 | `set_speaker_name(id, speaker, name)` | `MeetingMeta` con el nombre de una persona detectada (vacío para quitarlo) |
+| `list_templates` / `set_meeting_template(id, template)` | Plantillas de notas / elegir la de una reunión (`null`: la de por defecto) (D32) |
 | `delete_meeting(id)` | Mueve la carpeta de la reunión a la Papelera (no deja borrar la que se está grabando) |
 | `generate_notes(id)` | Markdown de las notas |
 | `open_meeting_folder(id)` / `open_meetings_folder` | Abre la carpeta de una reunión / la de todas en el Finder |

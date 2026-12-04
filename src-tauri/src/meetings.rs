@@ -54,6 +54,9 @@ pub struct MeetingMeta {
     /// Nombre asignado a cada persona detectada al separar las voces.
     #[serde(default)]
     pub speaker_names: std::collections::BTreeMap<u32, String>,
+    /// Plantilla de notas de esta reunión, si no es la de por defecto (D32).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template: Option<String>,
 }
 
 /// Resumen para el listado de reuniones.
@@ -119,6 +122,7 @@ impl MeetingStore {
             duration_ms: 0,
             participants: Vec::new(),
             speaker_names: Default::default(),
+            template: None,
         };
         self.save_meta(&meta)?;
         Ok((meta, dir))
@@ -270,6 +274,14 @@ impl MeetingStore {
             }
         }
         self.save_transcript(id, &segments)
+    }
+
+    /// Elige la plantilla de notas de la reunión (`None`: la de por defecto).
+    pub fn set_template(&self, id: &str, template: Option<String>) -> Result<MeetingMeta> {
+        let mut meta = self.load_meta(id)?;
+        meta.template = template.filter(|t| !t.trim().is_empty());
+        self.save_meta(&meta)?;
+        Ok(meta)
     }
 
     /// Pone (o quita, con un nombre vacío) el nombre de una persona detectada.

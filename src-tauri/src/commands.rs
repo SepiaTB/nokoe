@@ -116,6 +116,22 @@ pub async fn diarize_meeting(app: AppHandle, id: String) -> CmdResult<Option<usi
     state::diarize_meeting(&app, &id).await.map_err(err)
 }
 
+/// Plantillas de notas disponibles.
+#[tauri::command]
+pub fn list_templates() -> Vec<crate::notes::templates::TemplateInfo> {
+    crate::notes::templates::list()
+}
+
+/// Elige la plantilla de notas de una reunión (`null`: la de por defecto).
+#[tauri::command]
+pub fn set_meeting_template(
+    state: State<'_, AppState>,
+    id: String,
+    template: Option<String>,
+) -> CmdResult<MeetingMeta> {
+    state.store.set_template(&id, template).map_err(err)
+}
+
 /// Pone nombre a una persona detectada (vacío para quitarlo).
 #[tauri::command]
 pub fn set_speaker_name(
