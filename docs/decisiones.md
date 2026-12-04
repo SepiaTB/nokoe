@@ -287,3 +287,11 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - El prompt indica quién es quién y pide usar los nombres solo cuando el contexto deje claro quién habla (se presentan, alguien les nombra, hablan de su parte), sin atribuir nada por suposición. Lo mismo en las notas en vivo, que leen los participantes en cada actualización.
   - De paso, el prompt pide corregir los errores evidentes de transcripción sin comentar cómo los escribía. En el podcast, las notas decían «la transcripción lo escribe…».
 - **Siguiente paso:** la diarización de «Otros» (`pyannote-rs`) daría «Persona 1, 2…» por frase, y esta lista de participantes serviría para ponerles nombre.
+
+## D29 · Borradores más espaciados en frases largas
+
+- **Fecha:** 4 de diciembre de 2026
+- **Contexto:** cada borrador vuelve a transcribir la frase entera desde el principio, así que su coste crece con la longitud de la frase. Midiendo con el segundo podcast (10 min, `transcribe_wav --borradores`), los borradores retranscribían unas 10 veces la duración de la grabación: 196 s de motor frente a 18 s de las frases finales. Solo el canal del sistema tenía el motor ocupado el 35 % del tiempo.
+- **Decisión:** borrador cada 0,7 s durante los primeros 5 s de una frase y cada 1,5 s a partir de ahí. El borrador sigue mostrando la frase entera.
+- **Resultado:** el motor pasa del 35 % al 20 % del tiempo de grabación (un 42 % menos de trabajo), con las mismas frases finales.
+- **Descartado:** transcribir solo los últimos segundos en cada borrador. Ahorra parecido en frases de 10 s y obliga a mostrar el borrador recortado («…y entonces…»).

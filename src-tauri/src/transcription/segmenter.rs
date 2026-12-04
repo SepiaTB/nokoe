@@ -55,6 +55,11 @@ pub struct SegmenterConfig {
     pub cut_search_ms: u64,
     /// Cada cuánto se emite un borrador de la frase en curso.
     pub draft_interval_ms: u64,
+    /// A partir de esta duración, los borradores se espacian más: cada uno vuelve a
+    /// transcribir la frase entera, y en frases largas son la mayor parte del trabajo
+    /// del motor (D29).
+    pub slow_draft_after_ms: u64,
+    pub slow_draft_interval_ms: u64,
     /// No se emiten borradores de frases más cortas que esto.
     pub min_draft_ms: u64,
 }
@@ -72,6 +77,8 @@ impl Default for SegmenterConfig {
             max_segment_ms: 20_000,
             cut_search_ms: 3_000,
             draft_interval_ms: 700,
+            slow_draft_after_ms: 5_000,
+            slow_draft_interval_ms: 1_500,
             min_draft_ms: 900,
         }
     }
@@ -287,7 +294,11 @@ impl Segmenter {
                     self.split(cur, events);
                 } else if len_ms >= self.cfg.min_draft_ms
                     && cur.samples.len() - cur.last_draft_len
-                        >= ms_to_samples(self.cfg.draft_interval_ms)
+                        >= ms_to_samples(if len_ms >= self.cfg.slow_draft_after_ms {
+                            self.cfg.slow_draft_interval_ms
+                        } else {
+                            self.cfg.draft_interval_ms
+                        })
                 {
                     cur.last_draft_len = cur.samples.len();
                     let end_sample = cur.start_sample + cur.samples.len() as u64;
@@ -536,6 +547,27 @@ mod tests {
             .filter(|e| matches!(e, SegmentEvent::Draft { .. }))
             .count();
         assert!(drafts >= 2, "{drafts}");
+    }
+
+    #[test]
+    fn drafts_slow_down_in_long_phrases() {
+        let cfg = SegmenterConfig {
+            long_segment_ms: 60_000,
+            max_segment_ms: 60_000,
+            ..Default::default()
+        };
+        let mut s = segmenter(cfg);
+        let events = s.push(&tone(15_000));
+        let ends: Vec<u64> = events
+            .iter()
+            .filter_map(|e| match e {
+                SegmentEvent::Draft { end_ms, .. } => Some(*end_ms),
+                _ => None,
+            })
+            .collect();
+        let gaps: Vec<u64> = ends.windows(2).map(|w| w[1] - w[0]).collect();
+        assert!(gaps.iter().take(3).all(|&g| g <= 750), "al principio, cada 0,7 s: {gaps:?}");
+        assert!(gaps.iter().rev().take(3).all(|&g| g >= 1_450), "en frases largas, cada 1,5 s: {gaps:?}");
     }
 
     #[test]

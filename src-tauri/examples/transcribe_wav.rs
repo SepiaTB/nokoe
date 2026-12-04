@@ -2,7 +2,7 @@
 //! WAV → remuestreo a 16 kHz → VAD Silero + segmentador → Parakeet.
 //!
 //! Uso:
-//!   cargo run --release --example transcribe_wav -- <fichero.wav> [--sin-vad] [--notes claude-cli] [--vocabulary "Parakeet, Tauri"]
+//!   cargo run --release --example transcribe_wav -- <fichero.wav> [--sin-vad] [--borradores] [--notes claude-cli] [--vocabulary "Parakeet, Tauri"]
 //!
 //! Con `--sin-vad` transcribe el fichero entero de una vez, sin trocear.
 //!
@@ -63,12 +63,25 @@ fn main() -> anyhow::Result<()> {
     events.extend(segmenter.flush());
 
     let mut drafts = 0;
+    let with_drafts = args.iter().any(|a| a == "--borradores");
+    let mut draft_ms: u128 = 0;
+    let mut draft_audio_ms: u128 = 0;
     let mut total_audio_ms = 0;
     let mut segments: Vec<Segment> = Vec::new();
     let t = Instant::now();
     for event in events {
         match event {
-            SegmentEvent::Draft { .. } => drafts += 1,
+            SegmentEvent::Draft { samples, .. } => {
+                drafts += 1;
+                // --borradores: transcribe también los borradores, como en vivo, para medir
+                // la carga real del motor.
+                if with_drafts {
+                    let t_draft = Instant::now();
+                    engine.transcribe(&samples)?;
+                    draft_ms += t_draft.elapsed().as_millis();
+                    draft_audio_ms += samples.len() as u128 / 16;
+                }
+            }
             SegmentEvent::Final {
                 seq,
                 start_ms,
@@ -103,6 +116,17 @@ fn main() -> anyhow::Result<()> {
     let mean_s = segments.iter().map(|s| (s.end_ms - s.start_ms) as f32).sum::<f32>()
         / segments.len().max(1) as f32
         / 1000.0;
+    if with_drafts {
+        let audio_s = audio16.len() as f64 / 16_000.0;
+        // `elapsed` ya incluye el tiempo de los borradores (se transcriben en el mismo bucle).
+        let busy_s = elapsed as f64 / 1000.0;
+        println!(
+            "Borradores: {:.0} s de audio transcritos en {:.1} s. Motor ocupado {busy_s:.1} s de {audio_s:.0} s de grabación ({:.0} %)",
+            draft_audio_ms as f64 / 1000.0,
+            draft_ms as f64 / 1000.0,
+            100.0 * busy_s / audio_s
+        );
+    }
     println!(
         "{} frases; {forced} llegan al máximo de {} s; duración media {mean_s:.1} s",
         segments.len(),
