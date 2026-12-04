@@ -52,7 +52,7 @@ De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendie
 3. ✅ **Preguntar a una reunión** (D33): pestaña «Preguntar» con la IA configurada; la conversación se guarda.
 4. ✅ **Espacio en disco** (D34): ver cuánto ocupa y mandar el audio a la Papelera, de una reunión o de las de más de N días.
 5. ✅ **Portabilidad a Windows en el código:** Claude Code con `cmd /C`, portapapeles de Tauri e icono de la bandeja en color (ver [08-windows.md](investigacion/08-windows.md)).
-6. **Avisar si el motor de transcripción falla** a mitad de una grabación (ahora solo queda en el log; el audio se sigue guardando).
+6. ✅ **Avisar si el motor de transcripción falla** a mitad de una grabación: aviso en la ventana, como mucho una vez por minuto.
 7. **Exportar** notas en Markdown a una carpeta (por ejemplo, Obsidian).
 8. **Probar con llamadas reales**, siguiendo [pruebas.md](pruebas.md). Incluye comprobar que Teams sigue usando el micro mientras se graba.
 

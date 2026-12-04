@@ -42,6 +42,8 @@ pub struct Transcribed {
     pub start_ms: u64,
     pub end_ms: u64,
     pub text: String,
+    /// El motor falló con esta frase (solo en las finales; los borradores se ignoran).
+    pub error: Option<String>,
 }
 
 enum Msg {
@@ -157,7 +159,19 @@ fn run(mut engine: Box<dyn SpeechEngine>, rx: Receiver<Msg>, counters: Arc<Count
             let text = match engine.transcribe(&job.samples) {
                 Ok(t) => t,
                 Err(e) => {
-                    log::error!("{e}");
+                    log::error!("Fallo del motor de transcripción: {e}");
+                    // Las finales se avisan, para que la interfaz lo diga.
+                    if job.kind == JobKind::Final {
+                        let _ = job.reply.send(Transcribed {
+                            channel: job.channel,
+                            seq: job.seq,
+                            kind: job.kind,
+                            start_ms: job.start_ms,
+                            end_ms: job.end_ms,
+                            text: String::new(),
+                            error: Some(e.to_string()),
+                        });
+                    }
                     continue;
                 }
             };
@@ -184,6 +198,7 @@ fn run(mut engine: Box<dyn SpeechEngine>, rx: Receiver<Msg>, counters: Arc<Count
                 start_ms: job.start_ms,
                 end_ms: job.end_ms,
                 text,
+                error: None,
             });
         }
 

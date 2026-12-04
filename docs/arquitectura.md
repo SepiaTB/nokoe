@@ -26,7 +26,7 @@
 | `audio/aec.rs` | Cancelación de eco (AEC3 de WebRTC vía `sonora`): limpia el micro con el audio del sistema como referencia (D25) |
 | `transcription/mod.rs` | Trait `SpeechEngine` y su implementación `ParakeetEngine` (Parakeet TDT v3 int8 vía `transcribe-rs`) |
 | `transcription/segmenter.rs` | VAD Silero suavizado y troceo por frases: emite `Draft` cada 700 ms y `Final` al cerrar la frase |
-| `transcription/worker.rs` | Hilo único dueño del modelo. Descarta borradores obsoletos y procesa primero los finales |
+| `transcription/worker.rs` | Hilo único dueño del modelo. Descarta borradores obsoletos y procesa primero los finales. Si falla una frase final, lo comunica y la sesión avisa en la ventana (como mucho una vez por minuto) |
 | `transcription/echo.rs` | Detección de eco: un segmento del micro cuyas palabras aparecen en el audio del sistema de ese momento (D20) |
 | `session.rs` | Una grabación: hilos de captura, procesamiento por canal, colector, niveles y notas en vivo |
 | `diarization/` | Separación de voces de «Otros» al terminar (D31): segmentación de pyannote, huellas CAM++ a partir de un fbank de Kaldi en Rust (`fbank.rs`), agrupamiento y asignación de una persona a cada frase |

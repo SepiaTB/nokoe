@@ -46,6 +46,8 @@ use crate::transcription::worker::{EngineHandle, EngineStats, Job, JobKind, Tran
 
 /// Probabilidad mínima de voz para Silero.
 const VAD_THRESHOLD: f32 = 0.5;
+/// Los avisos de fallo del motor se repiten como mucho con esta frecuencia.
+const ENGINE_WARNING_INTERVAL: Duration = Duration::from_secs(60);
 /// Cada cuánto se guarda la transcripción en disco como mucho.
 const SAVE_INTERVAL: Duration = Duration::from_secs(2);
 /// Si un canal se retrasa más que esto respecto al reloj, se rellena con silencio.
@@ -553,8 +555,23 @@ fn collect<E: EventSink>(
         );
     };
 
+    let mut last_engine_warning: Option<Instant> = None;
     for t in rx.iter() {
         let id = format!("{}-{}", t.channel.as_str(), t.seq);
+        // El motor falló: se avisa (como mucho una vez por minuto). El audio se sigue
+        // guardando en los WAV, así que la reunión se puede volver a transcribir.
+        if let Some(error) = &t.error {
+            if last_engine_warning.is_none_or(|w| w.elapsed() >= ENGINE_WARNING_INTERVAL) {
+                emit(
+                    &sink,
+                    events::APP_WARNING,
+                    format!(
+                        "La transcripción ha fallado en una frase ({error}). El audio se sigue guardando."
+                    ),
+                );
+                last_engine_warning = Some(Instant::now());
+            }
+        }
         let segment = Segment {
             id: id.clone(),
             channel: t.channel,
@@ -873,6 +890,34 @@ mod tests {
             echo: false,
             speaker: None,
         }
+    }
+
+    #[test]
+    fn engine_failures_warn_once_per_minute() {
+        let root = std::env::temp_dir().join(format!("mn-fallos-{}", std::process::id()));
+        let store = MeetingStore::new(root.clone());
+        let (meta, _) = store.create(Local::now()).unwrap();
+        let (tx, rx) = unbounded();
+        for seq in 0..3 {
+            tx.send(Transcribed {
+                channel: Channel::System,
+                seq,
+                kind: JobKind::Final,
+                start_ms: seq * 1_000,
+                end_ms: seq * 1_000 + 500,
+                text: String::new(),
+                error: Some("sin memoria".into()),
+            })
+            .unwrap();
+        }
+        drop(tx);
+        let sink = TestSink::default();
+        collect(sink.clone(), store, meta.id, rx, Arc::new(Mutex::new(Transcript::default())));
+        let events = sink.0.lock().unwrap();
+        let warnings: Vec<_> = events.iter().filter(|(e, _)| e == events::APP_WARNING).collect();
+        assert_eq!(warnings.len(), 1, "{warnings:?}");
+        assert!(warnings[0].1.as_str().unwrap().contains("El audio se sigue guardando"));
+        std::fs::remove_dir_all(root).ok();
     }
 
     #[test]
