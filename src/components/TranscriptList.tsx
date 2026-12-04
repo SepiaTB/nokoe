@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import { formatDuration, SPEAKER_LABEL } from "../format";
 import type { Segment } from "../types";
 
@@ -6,18 +5,12 @@ export type ViewSegment = Segment & { draft?: boolean };
 
 type Props = {
   segments: ViewSegment[];
-  /** Desplaza automáticamente al final cuando llegan frases nuevas. */
-  follow?: boolean;
   emptyText: string;
 };
 
-export function TranscriptList({ segments, follow = false, emptyText }: Props) {
-  const endRef = useRef<HTMLDivElement>(null);
+/** Frases de la transcripción, sin el eco. El scroll lo lleva el contenedor. */
+export function TranscriptList({ segments, emptyText }: Props) {
   const visible = segments.filter((s) => !s.echo);
-
-  useEffect(() => {
-    if (follow) endRef.current?.scrollIntoView({ block: "end" });
-  }, [follow, visible.length, visible[visible.length - 1]?.text]);
 
   if (visible.length === 0) {
     return <p className="placeholder">{emptyText}</p>;
@@ -32,7 +25,6 @@ export function TranscriptList({ segments, follow = false, emptyText }: Props) {
           <span className="text">{s.text}</span>
         </li>
       ))}
-      <div ref={endRef} />
     </ol>
   );
 }

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
@@ -85,6 +85,40 @@ describe("Grabación", () => {
     expect(lines()).toHaveLength(1);
     await user.click(await screen.findByRole("button", { name: "Ver reunión" }));
     expect(onOpenMeeting).toHaveBeenCalledWith(session.meetingId);
+  });
+
+  /** Simula el tamaño del contenedor de la transcripción (jsdom no calcula el layout). */
+  function layout(el: HTMLElement, { scrollTop }: { scrollTop: number }) {
+    Object.defineProperty(el, "scrollHeight", { configurable: true, value: 1_000 });
+    Object.defineProperty(el, "clientHeight", { configurable: true, value: 300 });
+    Object.defineProperty(el, "scrollTop", { configurable: true, writable: true, value: scrollTop });
+    fireEvent.scroll(el);
+  }
+
+  it("abajo del todo, sigue lo último que llega", async () => {
+    const { user } = setup();
+    await startRecording(user);
+    const box = screen.getByLabelText("Transcripción");
+    layout(box, { scrollTop: 700 });
+
+    sendSegment(segment("system-0", "Una frase nueva."), true);
+
+    expect(box.scrollTop).toBe(1_000);
+    expect(screen.queryByRole("button", { name: /Ver lo último/ })).not.toBeInTheDocument();
+  });
+
+  it("si has subido a leer, no te mueve y ofrece «Ver lo último»", async () => {
+    const { user } = setup();
+    await startRecording(user);
+    const box = screen.getByLabelText("Transcripción");
+    layout(box, { scrollTop: 100 });
+
+    sendSegment(segment("system-0", "Una frase nueva."), true);
+
+    expect(box.scrollTop).toBe(100);
+    await user.click(screen.getByRole("button", { name: /Ver lo último/ }));
+    expect(box.scrollTop).toBe(1_000);
+    expect(screen.queryByRole("button", { name: /Ver lo último/ })).not.toBeInTheDocument();
   });
 
   it("una grabación empezada con el atajo limpia la vista anterior", async () => {

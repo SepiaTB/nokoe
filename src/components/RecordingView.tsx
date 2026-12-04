@@ -13,6 +13,7 @@ import type {
   SegmentRemovedEvent,
   TranscriptSegmentEvent,
 } from "../types";
+import { FollowScroll } from "./FollowScroll";
 import { LevelMeter } from "./LevelMeter";
 import { Markdown } from "./Markdown";
 import { ModelSetup } from "./ModelSetup";
@@ -203,17 +204,21 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
         </details>
       )}
 
-      <div className="transcript" aria-label="Transcripción">
+      <FollowScroll
+        className="transcript"
+        label="Transcripción"
+        follow={isRecording}
+        changeKey={`${segments.length}:${segments.reduce((n, s) => n + s.text.length, 0)}`}
+      >
         <TranscriptList
           segments={segments}
-          follow={isRecording}
           emptyText={
             isRecording
               ? "Escuchando… Las frases aparecerán aquí mientras se habla."
               : `Pulsa «Empezar a grabar»${info ? ` o ${info.recordShortcut}` : ""}. Se transcribe tu micrófono («Yo») y el audio del ordenador («Otros»).`
           }
         />
-      </div>
+      </FollowScroll>
     </section>
   );
 }
