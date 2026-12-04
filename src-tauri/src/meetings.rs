@@ -67,6 +67,7 @@ pub struct MeetingDetail {
     pub dir: String,
 }
 
+#[derive(Clone)]
 pub struct MeetingStore {
     root: PathBuf,
 }

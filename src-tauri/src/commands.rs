@@ -1,0 +1,160 @@
+//! Commands de Tauri: la mitad «órdenes» del contrato interfaz ↔ núcleo
+//! (ver `docs/investigacion/05-app-de-escritorio.md`). Los tipos equivalentes en
+//! TypeScript están en `src/types.ts`.
+
+use serde::{Deserialize, Serialize};
+use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_opener::OpenerExt;
+
+use crate::events;
+use crate::meetings::{MeetingDetail, MeetingMeta, MeetingSummary};
+use crate::models::{self, ModelStatus};
+use crate::session::SessionInfo;
+use crate::settings::{self, SecretKind, Settings};
+use crate::shell;
+use crate::state::{self, AppState, EngineStatus, RecordingStatus};
+
+/// Los errores llegan a la interfaz como texto.
+type CmdResult<T> = Result<T, String>;
+
+fn err(e: anyhow::Error) -> String {
+    format!("{e:#}")
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppInfo {
+    name: String,
+    version: String,
+    toggle_shortcut: String,
+    record_shortcut: String,
+    meetings_dir: String,
+}
+
+#[tauri::command]
+pub fn get_app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
+    let package = app.package_info();
+    AppInfo {
+        name: package.name.clone(),
+        version: package.version.to_string(),
+        toggle_shortcut: shell::TOGGLE_WINDOW_SHORTCUT_LABEL.to_string(),
+        record_shortcut: shell::TOGGLE_RECORDING_SHORTCUT_LABEL.to_string(),
+        meetings_dir: state.store.root().to_string_lossy().to_string(),
+    }
+}
+
+// ── Modelos y motor ─────────────────────────────────────────────────────────
+
+#[tauri::command]
+pub fn get_model_status(state: State<'_, AppState>) -> ModelStatus {
+    models::status(&state.models_dir)
+}
+
+#[tauri::command]
+pub async fn download_models(app: AppHandle) -> CmdResult<()> {
+    state::download_models(&app).await.map_err(err)
+}
+
+#[tauri::command]
+pub fn get_engine_status(state: State<'_, AppState>) -> EngineStatus {
+    state.engine_status()
+}
+
+// ── Grabación ───────────────────────────────────────────────────────────────
+
+#[tauri::command]
+pub fn get_recording_status(state: State<'_, AppState>) -> RecordingStatus {
+    state.recording_status()
+}
+
+#[tauri::command]
+pub fn start_recording(app: AppHandle) -> CmdResult<SessionInfo> {
+    state::start_recording(&app).map_err(err)
+}
+
+#[tauri::command]
+pub async fn stop_recording(app: AppHandle) -> CmdResult<MeetingMeta> {
+    state::stop_recording(&app).await.map_err(err)
+}
+
+// ── Reuniones ───────────────────────────────────────────────────────────────
+
+#[tauri::command]
+pub fn list_meetings(state: State<'_, AppState>) -> CmdResult<Vec<MeetingSummary>> {
+    state.store.list().map_err(err)
+}
+
+#[tauri::command]
+pub fn get_meeting(state: State<'_, AppState>, id: String) -> CmdResult<MeetingDetail> {
+    state.store.detail(&id).map_err(err)
+}
+
+#[tauri::command]
+pub fn rename_meeting(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+    title: String,
+) -> CmdResult<MeetingMeta> {
+    let meta = state.store.rename(&id, &title).map_err(err)?;
+    let _ = app.emit(events::MEETINGS_CHANGED, ());
+    Ok(meta)
+}
+
+#[tauri::command]
+pub async fn generate_notes(app: AppHandle, id: String) -> CmdResult<String> {
+    state::generate_notes(&app, &id).await.map_err(err)
+}
+
+#[tauri::command]
+pub fn open_meeting_folder(app: AppHandle, id: String) -> CmdResult<()> {
+    let state = app.state::<AppState>();
+    let dir = state.store.dir(&id).map_err(err)?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+// ── Ajustes ─────────────────────────────────────────────────────────────────
+
+#[tauri::command]
+pub fn get_settings(state: State<'_, AppState>) -> Settings {
+    state.settings.lock().unwrap().clone()
+}
+
+#[tauri::command]
+pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> CmdResult<Settings> {
+    settings.validate().map_err(err)?;
+    settings.save(&state.settings_path).map_err(err)?;
+    *state.settings.lock().unwrap() = settings.clone();
+    Ok(settings)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SecretsStatus {
+    anthropic_api_key: bool,
+    openai_api_key: bool,
+}
+
+#[tauri::command]
+pub fn get_secrets_status() -> SecretsStatus {
+    SecretsStatus {
+        anthropic_api_key: settings::has_secret(SecretKind::AnthropicApiKey),
+        openai_api_key: settings::has_secret(SecretKind::OpenaiApiKey),
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetSecretArgs {
+    kind: SecretKind,
+    /// Vacío para borrar la clave.
+    value: String,
+}
+
+#[tauri::command]
+pub fn set_secret(args: SetSecretArgs) -> CmdResult<SecretsStatus> {
+    settings::set_secret(args.kind, &args.value).map_err(err)?;
+    Ok(get_secrets_status())
+}

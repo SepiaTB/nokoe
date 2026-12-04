@@ -1,0 +1,310 @@
+//! Estado global de la app y las acciones que lo modifican (cargar el motor,
+//! empezar y parar grabaciones, generar notas). Los commands y el icono de la barra
+//! llaman a estas funciones.
+
+use std::collections::HashSet;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Mutex;
+
+use anyhow::{anyhow, Result};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager};
+
+use crate::events::{self, NotesStatusEvent};
+use crate::meetings::{MeetingMeta, MeetingStore};
+use crate::models;
+use crate::notes::{prompts, providers};
+use crate::session::{RecordingSession, SessionInfo};
+use crate::settings::{NotesProvider, Settings};
+use crate::shell;
+use crate::transcription::worker::{self, EngineHandle};
+use crate::transcription::ParakeetEngine;
+
+pub enum EngineState {
+    NotLoaded,
+    Loading,
+    Ready(EngineHandle),
+    Failed(String),
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EngineStatus {
+    /// `not-loaded`, `loading`, `ready` o `error`.
+    pub state: &'static str,
+    pub engine_name: Option<String>,
+    pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecordingStatus {
+    /// `idle`, `recording` o `stopping`.
+    pub state: &'static str,
+    pub session: Option<SessionInfo>,
+}
+
+pub struct AppState {
+    pub models_dir: PathBuf,
+    pub settings_path: PathBuf,
+    pub store: MeetingStore,
+    pub settings: Mutex<Settings>,
+    pub engine: Mutex<EngineState>,
+    pub recording: Mutex<Option<RecordingSession>>,
+    pub stopping: Mutex<Option<SessionInfo>>,
+    pub downloading: AtomicBool,
+    pub notes_jobs: Mutex<HashSet<String>>,
+}
+
+impl AppState {
+    pub fn new(data_dir: PathBuf, config_dir: PathBuf) -> Self {
+        let settings_path = crate::settings::settings_path(&config_dir);
+        let settings = Settings::load(&settings_path);
+        Self {
+            models_dir: data_dir.join("models"),
+            settings_path,
+            store: MeetingStore::new(data_dir.join("meetings")),
+            settings: Mutex::new(settings),
+            engine: Mutex::new(EngineState::NotLoaded),
+            recording: Mutex::new(None),
+            stopping: Mutex::new(None),
+            downloading: AtomicBool::new(false),
+            notes_jobs: Mutex::new(HashSet::new()),
+        }
+    }
+
+    pub fn engine_status(&self) -> EngineStatus {
+        match &*self.engine.lock().unwrap() {
+            EngineState::NotLoaded => EngineStatus {
+                state: "not-loaded",
+                engine_name: None,
+                error: None,
+            },
+            EngineState::Loading => EngineStatus {
+                state: "loading",
+                engine_name: None,
+                error: None,
+            },
+            EngineState::Ready(h) => EngineStatus {
+                state: "ready",
+                engine_name: Some(h.engine_name.to_string()),
+                error: None,
+            },
+            EngineState::Failed(e) => EngineStatus {
+                state: "error",
+                engine_name: None,
+                error: Some(e.clone()),
+            },
+        }
+    }
+
+    pub fn recording_status(&self) -> RecordingStatus {
+        if let Some(session) = self.recording.lock().unwrap().as_ref() {
+            return RecordingStatus {
+                state: "recording",
+                session: Some(session.info.clone()),
+            };
+        }
+        if let Some(info) = self.stopping.lock().unwrap().as_ref() {
+            return RecordingStatus {
+                state: "stopping",
+                session: Some(info.clone()),
+            };
+        }
+        RecordingStatus {
+            state: "idle",
+            session: None,
+        }
+    }
+
+    pub fn is_recording(&self) -> bool {
+        self.recording.lock().unwrap().is_some()
+    }
+}
+
+fn emit_engine_status(app: &AppHandle) {
+    let status = app.state::<AppState>().engine_status();
+    let _ = app.emit(events::ENGINE_STATUS, status);
+}
+
+fn emit_recording_status(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let status = state.recording_status();
+    shell::update_recording_indicator(app, status.state);
+    let _ = app.emit(events::RECORDING_STATE, status);
+}
+
+/// Carga Parakeet en segundo plano si los modelos están descargados y aún no se cargó.
+pub fn ensure_engine(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if !models::status(&state.models_dir).ready {
+        return;
+    }
+    {
+        let mut engine = state.engine.lock().unwrap();
+        if matches!(*engine, EngineState::Loading | EngineState::Ready(_)) {
+            return;
+        }
+        *engine = EngineState::Loading;
+    }
+    emit_engine_status(app);
+
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        let dir = models::parakeet_dir(&state.models_dir);
+        let started = std::time::Instant::now();
+        let result = ParakeetEngine::load(&dir);
+        let new_state = match result {
+            Ok(engine) => {
+                log::info!("Parakeet cargado en {} ms", started.elapsed().as_millis());
+                let (handle, _thread) = worker::spawn(Box::new(engine));
+                EngineState::Ready(handle)
+            }
+            Err(e) => {
+                log::error!("{e:#}");
+                EngineState::Failed(format!("{e:#}"))
+            }
+        };
+        *state.engine.lock().unwrap() = new_state;
+        emit_engine_status(&app);
+    });
+}
+
+/// Descarga los modelos que falten y después carga el motor.
+pub async fn download_models(app: &AppHandle) -> Result<()> {
+    let state = app.state::<AppState>();
+    if state.downloading.swap(true, Ordering::SeqCst) {
+        return Err(anyhow!("La descarga ya está en marcha"));
+    }
+    let app_for_progress = app.clone();
+    let result = models::download_missing(&state.models_dir, move |p| {
+        let _ = app_for_progress.emit(events::MODEL_DOWNLOAD, p);
+    })
+    .await;
+    state.downloading.store(false, Ordering::SeqCst);
+    result?;
+    ensure_engine(app);
+    Ok(())
+}
+
+pub fn start_recording(app: &AppHandle) -> Result<SessionInfo> {
+    let state = app.state::<AppState>();
+    if state.stopping.lock().unwrap().is_some() {
+        return Err(anyhow!("Todavía se está guardando la grabación anterior"));
+    }
+    let info = {
+        let mut slot = state.recording.lock().unwrap();
+        if slot.is_some() {
+            return Err(anyhow!("Ya hay una grabación en curso"));
+        }
+        let engine = match &*state.engine.lock().unwrap() {
+            EngineState::Ready(h) => h.clone(),
+            EngineState::Loading => {
+                return Err(anyhow!("El modelo de transcripción se está cargando; espera unos segundos"))
+            }
+            EngineState::Failed(e) => return Err(anyhow!("El modelo no se pudo cargar: {e}")),
+            EngineState::NotLoaded => {
+                return Err(anyhow!("Primero descarga el modelo de transcripción"))
+            }
+        };
+        let settings = state.settings.lock().unwrap().clone();
+        let session =
+            RecordingSession::start(app, &state.store, engine, &state.models_dir, &settings)?;
+        let info = session.info.clone();
+        *slot = Some(session);
+        info
+    };
+    emit_recording_status(app);
+    let _ = app.emit(events::MEETINGS_CHANGED, ());
+    Ok(info)
+}
+
+pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
+    let state = app.state::<AppState>();
+    let session = state
+        .recording
+        .lock()
+        .unwrap()
+        .take()
+        .ok_or_else(|| anyhow!("No hay ninguna grabación en curso"))?;
+    *state.stopping.lock().unwrap() = Some(session.info.clone());
+    emit_recording_status(app);
+
+    let result = tauri::async_runtime::spawn_blocking(move || session.stop()).await;
+    *state.stopping.lock().unwrap() = None;
+    emit_recording_status(app);
+    let _ = app.emit(events::MEETINGS_CHANGED, ());
+
+    let meta = result.map_err(|e| anyhow!("Error al parar la grabación: {e}"))??;
+
+    let settings = state.settings.lock().unwrap().clone();
+    if settings.auto_notes && settings.notes_provider != NotesProvider::None {
+        let app = app.clone();
+        let id = meta.id.clone();
+        tauri::async_runtime::spawn(async move {
+            if let Err(e) = generate_notes(&app, &id).await {
+                log::warn!("Notas automáticas: {e:#}");
+            }
+        });
+    }
+    Ok(meta)
+}
+
+/// Para la grabación en curso de forma síncrona (al salir de la app).
+pub fn stop_recording_blocking(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    let session = state.recording.lock().unwrap().take();
+    if let Some(session) = session {
+        if let Err(e) = session.stop() {
+            log::error!("Error al guardar la grabación al salir: {e:#}");
+        }
+    }
+}
+
+/// Genera (o regenera) las notas finales de una reunión y las guarda en `notes.md`.
+pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String> {
+    let state = app.state::<AppState>();
+    if !state.notes_jobs.lock().unwrap().insert(meeting_id.to_string()) {
+        return Err(anyhow!("Ya se están generando las notas de esta reunión"));
+    }
+    let emit = |status: &'static str, error: Option<String>| {
+        let _ = app.emit(
+            events::NOTES_STATUS,
+            NotesStatusEvent {
+                meeting_id: meeting_id.to_string(),
+                status,
+                error,
+            },
+        );
+    };
+    emit("generating", None);
+
+    let result = async {
+        let settings = state.settings.lock().unwrap().clone();
+        let meta = state.store.load_meta(meeting_id)?;
+        let segments = state.store.load_transcript(meeting_id)?;
+        if segments.iter().all(|s| s.echo) {
+            return Err(anyhow!("La reunión no tiene transcripción"));
+        }
+        let (system, user) = prompts::final_notes(&meta, &segments, &settings.notes_instructions);
+        let markdown = providers::complete(&settings, &system, &user).await?;
+        state.store.save_notes(meeting_id, &markdown)?;
+        if meta.title.starts_with("Reunión del ") {
+            if let Some(title) = prompts::extract_title(&markdown) {
+                state.store.rename(meeting_id, &title)?;
+            }
+        }
+        Ok(markdown)
+    }
+    .await;
+
+    state.notes_jobs.lock().unwrap().remove(meeting_id);
+    match &result {
+        Ok(_) => emit("ready", None),
+        Err(e) => emit("error", Some(format!("{e:#}"))),
+    }
+    let _ = app.emit(events::MEETINGS_CHANGED, ());
+    result
+}

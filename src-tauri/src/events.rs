@@ -1,0 +1,66 @@
+//! Eventos del núcleo hacia la interfaz (mitad «eventos» del contrato,
+//! ver `docs/investigacion/05-app-de-escritorio.md`). Los tipos equivalentes en
+//! TypeScript están en `src/types.ts`.
+
+use serde::Serialize;
+
+use crate::meetings::Segment;
+
+/// Estado de la grabación (`RecordingStatus`).
+pub const RECORDING_STATE: &str = "recording-state";
+/// Niveles de audio de micro y sistema, ~10 veces por segundo (`AudioLevelEvent`).
+pub const AUDIO_LEVEL: &str = "audio-level";
+/// Frase nueva o actualizada: borrador o final (`TranscriptSegmentEvent`).
+pub const TRANSCRIPT_SEGMENT: &str = "transcript-segment";
+/// Un borrador cuya frase final resultó vacía (`SegmentRemovedEvent`).
+pub const TRANSCRIPT_SEGMENT_REMOVED: &str = "transcript-segment-removed";
+/// Notas en vivo actualizadas (`LiveNotesEvent`).
+pub const LIVE_NOTES: &str = "live-notes";
+/// Progreso de la generación de notas finales (`NotesStatusEvent`).
+pub const NOTES_STATUS: &str = "notes-status";
+/// Progreso de la descarga de modelos (`models::DownloadProgress`).
+pub const MODEL_DOWNLOAD: &str = "model-download";
+/// Estado del motor de transcripción (`EngineStatus`).
+pub const ENGINE_STATUS: &str = "engine-status";
+/// Aviso no bloqueante para mostrar al usuario (texto).
+pub const APP_WARNING: &str = "app-warning";
+/// La lista de reuniones ha cambiado (sin datos).
+pub const MEETINGS_CHANGED: &str = "meetings-changed";
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AudioLevelEvent {
+    pub mic: f32,
+    pub system: f32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TranscriptSegmentEvent {
+    pub meeting_id: String,
+    pub segment: Segment,
+    pub is_final: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SegmentRemovedEvent {
+    pub meeting_id: String,
+    pub id: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveNotesEvent {
+    pub meeting_id: String,
+    pub markdown: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NotesStatusEvent {
+    pub meeting_id: String,
+    /// `generating`, `ready` o `error`.
+    pub status: &'static str,
+    pub error: Option<String>,
+}

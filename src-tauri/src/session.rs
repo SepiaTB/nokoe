@@ -1,0 +1,622 @@
+//! Una grabación en curso: une captura, remuestreo, WAV, segmentación,
+//! transcripción, detección de eco y notas en vivo.
+//!
+//! ```text
+//!  hilo «captura» ── RawChunk ──► hilo «audio-mic» ──┐ Job        ┌──► hilo «transcripcion»
+//!  (cpal, micro + sistema)   └──► hilo «audio-system» ┘ (borrador/ │    (Parakeet, compartido)
+//!                                 · remuestreo 16 kHz    final)    │
+//!                                 · WAV de seguridad               ▼ Transcribed
+//!                                 · niveles                 hilo «colector»
+//!                                 · VAD + segmentador       · eco micro/sistema
+//!                                                           · transcript.jsonl
+//!                                                           · eventos a la interfaz
+//! ```
+
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
+
+use anyhow::{anyhow, Result};
+use chrono::{DateTime, Local};
+use crossbeam_channel::{bounded, unbounded, Receiver, Sender};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter};
+use transcribe_rs::vad::SileroVad;
+
+use crate::audio::capture::{self, RawChunk, SourceInfo};
+use crate::audio::level::{meter_level, rms, SharedLevel};
+use crate::audio::resample::Resampler;
+use crate::audio::wav::WavRecorder;
+use crate::audio::{Channel, TARGET_SAMPLE_RATE};
+use crate::events::{
+    self, AudioLevelEvent, LiveNotesEvent, SegmentRemovedEvent, TranscriptSegmentEvent,
+};
+use crate::meetings::{MeetingMeta, MeetingStore, Segment};
+use crate::models;
+use crate::notes::{prompts, providers};
+use crate::settings::{NotesProvider, Settings};
+use crate::transcription::echo::is_echo;
+use crate::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
+use crate::transcription::worker::{EngineHandle, Job, JobKind, Transcribed};
+
+/// Probabilidad mínima de voz para Silero.
+const VAD_THRESHOLD: f32 = 0.5;
+/// Cada cuánto se guarda la transcripción en disco como mucho.
+const SAVE_INTERVAL: Duration = Duration::from_secs(2);
+/// Si un canal se retrasa más que esto respecto al reloj, se rellena con silencio.
+const MAX_GAP_SAMPLES: u64 = TARGET_SAMPLE_RATE as u64;
+/// Segmentos recientes que se comparan para detectar eco.
+const ECHO_LOOKBACK: usize = 40;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SessionInfo {
+    pub meeting_id: String,
+    pub title: String,
+    pub started_at: DateTime<Local>,
+    pub sources: Vec<SourceInfo>,
+    pub warnings: Vec<String>,
+}
+
+#[derive(Default)]
+struct Transcript {
+    segments: Vec<Segment>,
+    dirty: bool,
+}
+
+pub struct RecordingSession {
+    pub info: SessionInfo,
+    meta: MeetingMeta,
+    store: MeetingStore,
+    started: Instant,
+    running: Arc<AtomicBool>,
+    stop_tx: Sender<()>,
+    capture: Option<JoinHandle<()>>,
+    processors: Vec<JoinHandle<()>>,
+    collector: Option<JoinHandle<()>>,
+    levels: Option<JoinHandle<()>>,
+}
+
+fn source_label(channel: Channel) -> &'static str {
+    match channel {
+        Channel::Mic => "Micrófono",
+        Channel::System => "Audio del sistema",
+    }
+}
+
+impl RecordingSession {
+    pub fn start(
+        app: &AppHandle,
+        store: &MeetingStore,
+        engine: EngineHandle,
+        models_dir: &Path,
+        settings: &Settings,
+    ) -> Result<Self> {
+        let silero = models::silero_path(models_dir);
+        if !silero.exists() {
+            return Err(anyhow!("Falta el modelo de detección de voz. Descarga los modelos."));
+        }
+
+        let started_at = Local::now();
+        let (meta, dir) = store.create(started_at)?;
+        let started = Instant::now();
+        let running = Arc::new(AtomicBool::new(true));
+        let (stop_tx, stop_rx) = bounded::<()>(1);
+
+        // 1. Captura: abre las dos fuentes y las mantiene vivas hasta la orden de parar.
+        let (capture, sources, warnings) = match start_capture(app, stop_rx) {
+            Ok(v) => v,
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&dir);
+                return Err(e);
+            }
+        };
+
+        // 2. Un hilo de procesamiento por fuente.
+        let transcript = Arc::new(Mutex::new(Transcript::default()));
+        let (results_tx, results_rx) = unbounded::<Transcribed>();
+        let mic_level = Arc::new(SharedLevel::default());
+        let system_level = Arc::new(SharedLevel::default());
+        let infos: Vec<SourceInfo> = sources.iter().map(|(i, _)| i.clone()).collect();
+
+        let mut processors = Vec::new();
+        for (info, rx) in sources {
+            let prepared = prepare_channel(&dir, &silero, &info);
+            let (vad, wav) = match prepared {
+                Ok(v) => v,
+                Err(e) => {
+                    let _ = stop_tx.send(());
+                    let _ = capture.join();
+                    return Err(e);
+                }
+            };
+            let level = match info.channel {
+                Channel::Mic => mic_level.clone(),
+                Channel::System => system_level.clone(),
+            };
+            let engine = engine.clone();
+            let reply = results_tx.clone();
+            let handle = thread::Builder::new()
+                .name(format!("audio-{}", info.channel.as_str()))
+                .spawn(move || process_channel(info, rx, vad, wav, level, engine, reply, started))?;
+            processors.push(handle);
+        }
+        drop(results_tx);
+
+        // 3. Colector de resultados.
+        let collector = {
+            let app = app.clone();
+            let store = store.clone();
+            let transcript = transcript.clone();
+            let id = meta.id.clone();
+            thread::Builder::new()
+                .name("colector".into())
+                .spawn(move || collect(app, store, id, results_rx, transcript))?
+        };
+
+        // 4. Niveles para los medidores.
+        let levels = {
+            let app = app.clone();
+            let running = running.clone();
+            thread::Builder::new().name("niveles".into()).spawn(move || {
+                while running.load(Ordering::Relaxed) {
+                    thread::sleep(Duration::from_millis(100));
+                    let _ = app.emit(
+                        events::AUDIO_LEVEL,
+                        AudioLevelEvent {
+                            mic: mic_level.take(),
+                            system: system_level.take(),
+                        },
+                    );
+                }
+            })?
+        };
+
+        // 5. Notas en vivo (opcional).
+        if settings.live_notes && settings.notes_provider != NotesProvider::None {
+            let app = app.clone();
+            let running = running.clone();
+            let store = store.clone();
+            let id = meta.id.clone();
+            let settings = settings.clone();
+            let transcript = transcript.clone();
+            tauri::async_runtime::spawn(async move {
+                live_notes_loop(app, store, id, settings, transcript, running).await;
+            });
+        }
+
+        let info = SessionInfo {
+            meeting_id: meta.id.clone(),
+            title: meta.title.clone(),
+            started_at,
+            sources: infos,
+            warnings,
+        };
+        log::info!("Grabación {} iniciada", meta.id);
+
+        Ok(Self {
+            info,
+            meta,
+            store: store.clone(),
+            started,
+            running,
+            stop_tx,
+            capture: Some(capture),
+            processors,
+            collector: Some(collector),
+            levels: Some(levels),
+        })
+    }
+
+    /// Para la grabación y espera a que se transcriba lo pendiente. Bloquea unos
+    /// segundos como mucho: llamarla fuera del hilo principal.
+    pub fn stop(mut self) -> Result<MeetingMeta> {
+        self.running.store(false, Ordering::SeqCst);
+        let _ = self.stop_tx.send(());
+        if let Some(h) = self.capture.take() {
+            let _ = h.join();
+        }
+        for h in self.processors.drain(..) {
+            let _ = h.join();
+        }
+        if let Some(h) = self.collector.take() {
+            let _ = h.join();
+        }
+        if let Some(h) = self.levels.take() {
+            let _ = h.join();
+        }
+
+        let mut meta = self.store.load_meta(&self.meta.id).unwrap_or_else(|_| self.meta.clone());
+        meta.ended_at = Some(Local::now());
+        meta.duration_ms = self.started.elapsed().as_millis() as u64;
+        self.store.save_meta(&meta)?;
+        log::info!("Grabación {} guardada ({} s)", meta.id, meta.duration_ms / 1000);
+        Ok(meta)
+    }
+}
+
+impl Drop for RecordingSession {
+    fn drop(&mut self) {
+        // Si se suelta sin llamar a `stop`, al menos se detiene la captura.
+        self.running.store(false, Ordering::SeqCst);
+        let _ = self.stop_tx.try_send(());
+    }
+}
+
+type OpenedSources = Vec<(SourceInfo, Receiver<RawChunk>)>;
+
+fn start_capture(
+    app: &AppHandle,
+    stop_rx: Receiver<()>,
+) -> Result<(JoinHandle<()>, OpenedSources, Vec<String>)> {
+    let (ready_tx, ready_rx) = bounded(1);
+    let app = app.clone();
+    let handle = thread::Builder::new().name("captura".into()).spawn(move || {
+        let mut opened = Vec::new();
+        let mut results: Vec<Result<(SourceInfo, Receiver<RawChunk>), String>> = Vec::new();
+        for channel in Channel::ALL {
+            let (tx, rx) = unbounded();
+            let app = app.clone();
+            let on_error = move |e: String| {
+                log::error!("Error de audio ({}): {e}", channel.as_str());
+                let _ = app.emit(
+                    events::APP_WARNING,
+                    format!("Problema con «{}»: {e}", source_label(channel)),
+                );
+            };
+            match capture::open_source(channel, tx, on_error) {
+                Ok(src) => {
+                    results.push(Ok((src.info.clone(), rx)));
+                    opened.push(src);
+                }
+                Err(e) => {
+                    log::error!("No se pudo abrir {}: {e:#}", channel.as_str());
+                    results.push(Err(format!("{}: {e:#}", source_label(channel))));
+                }
+            }
+        }
+        let _ = ready_tx.send(results);
+        // Mantiene vivos los streams hasta la orden de parar (o hasta que se suelte el emisor).
+        let _ = stop_rx.recv();
+        drop(opened);
+    })?;
+
+    let results = ready_rx
+        .recv()
+        .map_err(|_| anyhow!("El hilo de captura terminó inesperadamente"))?;
+    let mut sources = Vec::new();
+    let mut warnings = Vec::new();
+    for r in results {
+        match r {
+            Ok(s) => sources.push(s),
+            Err(e) => warnings.push(e),
+        }
+    }
+    if sources.is_empty() {
+        let _ = handle.join();
+        return Err(anyhow!(
+            "No se pudo abrir ninguna fuente de audio. {}",
+            warnings.join(" · ")
+        ));
+    }
+    Ok((handle, sources, warnings))
+}
+
+fn prepare_channel(dir: &Path, silero: &PathBuf, info: &SourceInfo) -> Result<(SileroVad, WavRecorder)> {
+    let vad = SileroVad::new(silero, VAD_THRESHOLD)
+        .map_err(|e| anyhow!("No se pudo cargar el detector de voz: {e}"))?;
+    let wav = WavRecorder::create(
+        &dir.join(format!("{}.wav", info.channel.as_str())),
+        TARGET_SAMPLE_RATE,
+    )?;
+    Ok((vad, wav))
+}
+
+#[allow(clippy::too_many_arguments)]
+fn process_channel(
+    info: SourceInfo,
+    rx: Receiver<RawChunk>,
+    vad: SileroVad,
+    mut wav: WavRecorder,
+    level: Arc<SharedLevel>,
+    engine: EngineHandle,
+    reply: Sender<Transcribed>,
+    started: Instant,
+) {
+    let channel = info.channel;
+    let mut resampler = Resampler::new(info.sample_rate, TARGET_SAMPLE_RATE);
+    let mut segmenter = Segmenter::new(Box::new(vad), SegmenterConfig::default());
+    let mut produced: u64 = 0;
+
+    let submit = |events: Vec<SegmentEvent>| {
+        for event in events {
+            engine.submit(to_job(channel, event, &reply));
+        }
+    };
+    let feed = |samples: &[f32], segmenter: &mut Segmenter, wav: &mut WavRecorder| {
+        if let Err(e) = wav.write(samples) {
+            log::error!("No se pudo escribir el WAV de {}: {e:#}", channel.as_str());
+        }
+        submit(segmenter.push(samples));
+    };
+
+    for chunk in rx.iter() {
+        let samples = resampler.process(&chunk);
+        if samples.is_empty() {
+            continue;
+        }
+        // Si el dispositivo dejó de enviar audio un rato, se rellena con silencio para
+        // que las marcas de tiempo de los dos canales sigan alineadas con el reloj.
+        let expected = (started.elapsed().as_secs_f64() * TARGET_SAMPLE_RATE as f64) as u64;
+        let after = produced + samples.len() as u64;
+        if expected > after + MAX_GAP_SAMPLES {
+            let gap = vec![0.0; (expected - after) as usize];
+            feed(&gap, &mut segmenter, &mut wav);
+            produced += gap.len() as u64;
+        }
+
+        level.update(meter_level(rms(&samples)));
+        feed(&samples, &mut segmenter, &mut wav);
+        produced += samples.len() as u64;
+    }
+
+    submit(segmenter.flush());
+    if let Err(e) = wav.finalize() {
+        log::error!("No se pudo cerrar el WAV de {}: {e:#}", channel.as_str());
+    }
+    log::info!("Canal {} terminado", channel.as_str());
+}
+
+fn to_job(channel: Channel, event: SegmentEvent, reply: &Sender<Transcribed>) -> Job {
+    let (kind, seq, start_ms, end_ms, samples) = match event {
+        SegmentEvent::Draft {
+            seq,
+            start_ms,
+            end_ms,
+            samples,
+        } => (JobKind::Draft, seq, start_ms, end_ms, samples),
+        SegmentEvent::Final {
+            seq,
+            start_ms,
+            end_ms,
+            samples,
+        } => (JobKind::Final, seq, start_ms, end_ms, samples),
+    };
+    Job {
+        channel,
+        seq,
+        kind,
+        start_ms,
+        end_ms,
+        samples,
+        reply: reply.clone(),
+    }
+}
+
+fn collect(
+    app: AppHandle,
+    store: MeetingStore,
+    meeting_id: String,
+    rx: Receiver<Transcribed>,
+    transcript: Arc<Mutex<Transcript>>,
+) {
+    let mut last_save = Instant::now();
+    let emit_segment = |segment: Segment, is_final: bool| {
+        let _ = app.emit(
+            events::TRANSCRIPT_SEGMENT,
+            TranscriptSegmentEvent {
+                meeting_id: meeting_id.clone(),
+                segment,
+                is_final,
+            },
+        );
+    };
+
+    for t in rx.iter() {
+        let id = format!("{}-{}", t.channel.as_str(), t.seq);
+        let segment = Segment {
+            id: id.clone(),
+            channel: t.channel,
+            start_ms: t.start_ms,
+            end_ms: t.end_ms,
+            text: t.text,
+            echo: false,
+        };
+
+        match t.kind {
+            JobKind::Draft => {
+                if segment.text.is_empty() {
+                    continue;
+                }
+                // Si la frase final ya llegó, este borrador llega tarde.
+                let already_final = transcript
+                    .lock()
+                    .unwrap()
+                    .segments
+                    .iter()
+                    .rev()
+                    .take(ECHO_LOOKBACK)
+                    .any(|s| s.id == id);
+                if !already_final {
+                    emit_segment(segment, false);
+                }
+            }
+            JobKind::Final => {
+                if segment.text.is_empty() {
+                    let _ = app.emit(
+                        events::TRANSCRIPT_SEGMENT_REMOVED,
+                        SegmentRemovedEvent {
+                            meeting_id: meeting_id.clone(),
+                            id,
+                        },
+                    );
+                    continue;
+                }
+                let (segment, updated) = {
+                    let mut tr = transcript.lock().unwrap();
+                    let (segment, updated) = apply_echo_rules(&mut tr.segments, segment);
+                    let pos = tr.segments.partition_point(|s| s.start_ms <= segment.start_ms);
+                    tr.segments.insert(pos, segment.clone());
+                    tr.dirty = true;
+                    if last_save.elapsed() >= SAVE_INTERVAL {
+                        save_transcript(&store, &meeting_id, &mut tr);
+                        last_save = Instant::now();
+                    }
+                    (segment, updated)
+                };
+                for s in updated {
+                    emit_segment(s, true);
+                }
+                emit_segment(segment, true);
+            }
+        }
+    }
+
+    let mut tr = transcript.lock().unwrap();
+    save_transcript(&store, &meeting_id, &mut tr);
+}
+
+/// Marca ecos: un segmento del micro que repite uno del sistema. Devuelve el segmento
+/// nuevo (quizá marcado) y los segmentos anteriores que hayan pasado a ser eco.
+fn apply_echo_rules(existing: &mut [Segment], mut segment: Segment) -> (Segment, Vec<Segment>) {
+    let mut updated = Vec::new();
+    match segment.channel {
+        Channel::Mic => {
+            segment.echo = existing
+                .iter()
+                .rev()
+                .take(ECHO_LOOKBACK)
+                .any(|s| s.channel == Channel::System && !s.echo && is_echo(&segment, s));
+        }
+        Channel::System => {
+            for s in existing.iter_mut().rev().take(ECHO_LOOKBACK) {
+                if s.channel == Channel::Mic && !s.echo && is_echo(s, &segment) {
+                    s.echo = true;
+                    updated.push(s.clone());
+                }
+            }
+        }
+    }
+    (segment, updated)
+}
+
+fn save_transcript(store: &MeetingStore, id: &str, tr: &mut Transcript) {
+    if !tr.dirty {
+        return;
+    }
+    match store.save_transcript(id, &tr.segments) {
+        Ok(()) => tr.dirty = false,
+        Err(e) => log::error!("No se pudo guardar la transcripción: {e:#}"),
+    }
+}
+
+async fn live_notes_loop(
+    app: AppHandle,
+    store: MeetingStore,
+    meeting_id: String,
+    settings: Settings,
+    transcript: Arc<Mutex<Transcript>>,
+    running: Arc<AtomicBool>,
+) {
+    let interval = Duration::from_secs(settings.live_notes_interval_min.max(1) as u64 * 60);
+    let mut next = Instant::now() + interval;
+    let mut previous: Option<String> = None;
+    let mut seen: HashSet<String> = HashSet::new();
+
+    while running.load(Ordering::Relaxed) {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        if Instant::now() < next {
+            continue;
+        }
+        next = Instant::now() + interval;
+
+        let new: Vec<Segment> = transcript
+            .lock()
+            .unwrap()
+            .segments
+            .iter()
+            .filter(|s| !s.echo && !seen.contains(&s.id))
+            .cloned()
+            .collect();
+        if new.is_empty() {
+            continue;
+        }
+
+        let (system, user) = prompts::live_notes(previous.as_deref(), &new);
+        match providers::complete(&settings, &system, &user).await {
+            Ok(markdown) => {
+                seen.extend(new.iter().map(|s| s.id.clone()));
+                if let Err(e) = store.save_live_notes(&meeting_id, &markdown) {
+                    log::error!("No se pudieron guardar las notas en vivo: {e:#}");
+                }
+                let _ = app.emit(
+                    events::LIVE_NOTES,
+                    LiveNotesEvent {
+                        meeting_id: meeting_id.clone(),
+                        markdown: markdown.clone(),
+                    },
+                );
+                previous = Some(markdown);
+            }
+            Err(e) => {
+                log::warn!("Notas en vivo: {e:#}");
+                let _ = app.emit(
+                    events::APP_WARNING,
+                    format!("No se pudieron actualizar las notas en vivo: {e:#}"),
+                );
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn seg(channel: Channel, start: u64, text: &str) -> Segment {
+        Segment {
+            id: format!("{}-{start}", channel.as_str()),
+            channel,
+            start_ms: start,
+            end_ms: start + 3_000,
+            text: text.into(),
+            echo: false,
+        }
+    }
+
+    #[test]
+    fn mic_after_system_is_marked_as_echo() {
+        let mut existing = vec![seg(Channel::System, 1_000, "Mañana enviamos la propuesta al cliente")];
+        let (s, updated) = apply_echo_rules(
+            &mut existing,
+            seg(Channel::Mic, 1_100, "mañana enviamos la propuesta al cliente"),
+        );
+        assert!(s.echo);
+        assert!(updated.is_empty());
+    }
+
+    #[test]
+    fn system_after_mic_marks_previous_mic_as_echo() {
+        let mut existing = vec![seg(Channel::Mic, 1_100, "mañana enviamos la propuesta al cliente")];
+        let (s, updated) = apply_echo_rules(
+            &mut existing,
+            seg(Channel::System, 1_000, "Mañana enviamos la propuesta al cliente"),
+        );
+        assert!(!s.echo);
+        assert_eq!(updated.len(), 1);
+        assert!(existing[0].echo);
+    }
+
+    #[test]
+    fn own_speech_is_not_echo() {
+        let mut existing = vec![seg(Channel::System, 1_000, "¿Qué te parece la propuesta?")];
+        let (s, _) = apply_echo_rules(
+            &mut existing,
+            seg(Channel::Mic, 4_500, "Me parece bien pero hay que revisar los plazos"),
+        );
+        assert!(!s.echo);
+    }
+}

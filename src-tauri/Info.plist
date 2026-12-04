@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Textos de los avisos de permisos de macOS. Tauri los fusiona con el Info.plist generado. -->
+	<key>NSMicrophoneUsageDescription</key>
+	<string>meeting-notes usa el micrófono para transcribir lo que dices en tus reuniones. El audio se procesa en tu Mac.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>meeting-notes captura el audio del sistema para transcribir lo que dicen los demás en tus reuniones. El audio se procesa en tu Mac.</string>
+	<!-- App de barra de menús: sin icono en el Dock desde el arranque. -->
+	<key>LSUIElement</key>
+	<true/>
+</dict>
+</plist>
