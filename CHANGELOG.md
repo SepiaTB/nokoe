@@ -4,6 +4,17 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.5.0] - 2026-12-05
+
+### Añadido
+
+- Plantillas de notas por tipo de reunión: reunión, daily, 1:1, entrevista, charla o podcast y preguntas frecuentes. La de por defecto se elige en Ajustes y cada reunión puede usar otra.
+- Pestaña «Preguntar» en cada reunión: pregúntale a la IA sobre la transcripción y las notas; responde sin inventar y citando el minuto. La conversación se guarda.
+
+### Cambiado
+
+- Participantes y voces de una reunión, en una sección plegable «Personas» con un resumen en una línea.
+
 ## [0.4.0] - 2026-12-05
 
 ### Añadido
