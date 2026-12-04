@@ -37,7 +37,7 @@ use crate::events::{
 use crate::meetings::{MeetingMeta, MeetingStore, Segment};
 use crate::models;
 use crate::notes::{prompts, providers};
-use crate::settings::{NotesProvider, Settings};
+use crate::settings::Settings;
 use crate::transcription::echo::is_echo;
 use crate::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
 use crate::transcription::worker::{EngineHandle, Job, JobKind, Transcribed};
@@ -202,7 +202,7 @@ impl RecordingSession {
         };
 
         // 5. Notas en vivo (opcional).
-        if settings.live_notes && settings.notes_provider != NotesProvider::None {
+        if settings.live_notes && settings.notes_enabled {
             let app = app.clone();
             let running = running.clone();
             let store = store.clone();

@@ -10,6 +10,7 @@ import type {
   MeetingMeta,
   MeetingSummary,
   ModelStatus,
+  ProviderCheck,
   RecordingStatus,
   SecretKind,
   SecretsStatus,
@@ -36,12 +37,15 @@ export const api = {
     invoke<MeetingMeta>("rename_meeting", { id, title }),
   generateNotes: (id: string) => invoke<string>("generate_notes", { id }),
   openMeetingFolder: (id: string) => invoke<void>("open_meeting_folder", { id }),
+  openMeetingsFolder: () => invoke<void>("open_meetings_folder"),
 
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
   getSecretsStatus: () => invoke<SecretsStatus>("get_secrets_status"),
   setSecret: (kind: SecretKind, value: string) =>
     invoke<SecretsStatus>("set_secret", { args: { kind, value } }),
+  checkNotesProvider: (settings: Settings) =>
+    invoke<ProviderCheck>("check_notes_provider", { settings }),
 };
 
 /** Nombres de los eventos del núcleo (`src-tauri/src/events.rs`). */

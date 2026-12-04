@@ -9,6 +9,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::events;
 use crate::meetings::{MeetingDetail, MeetingMeta, MeetingSummary};
 use crate::models::{self, ModelStatus};
+use crate::notes::providers::{self, ProviderCheck};
 use crate::session::SessionInfo;
 use crate::settings::{self, SecretKind, Settings};
 use crate::shell;
@@ -135,6 +136,16 @@ pub fn open_meeting_folder(app: AppHandle, id: String) -> CmdResult<()> {
         .map_err(|e| e.to_string())
 }
 
+#[tauri::command]
+pub fn open_meetings_folder(app: AppHandle) -> CmdResult<()> {
+    let state = app.state::<AppState>();
+    let root = state.store.root().to_path_buf();
+    std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(root.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 // ── Ajustes ─────────────────────────────────────────────────────────────────
 
 #[tauri::command]
@@ -177,4 +188,11 @@ pub struct SetSecretArgs {
 pub fn set_secret(args: SetSecretArgs) -> CmdResult<SecretsStatus> {
     settings::set_secret(args.kind, &args.value).map_err(err)?;
     Ok(get_secrets_status())
+}
+
+/// «Probar conexión»: comprueba el proveedor con los ajustes que se están editando,
+/// sin generar nada.
+#[tauri::command]
+pub async fn check_notes_provider(settings: Settings) -> ProviderCheck {
+    providers::check(&settings).await
 }

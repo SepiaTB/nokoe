@@ -5,29 +5,35 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, Result};
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 const KEYCHAIN_SERVICE: &str = "com.meetingnotes.desktop";
 
-/// Proveedor de IA para generar las notas (decisión D7).
+/// Proveedor de IA para generar las notas (decisiones D7 y D21).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum NotesProvider {
-    /// Sin IA: solo transcripción.
+    /// Claude Code en modo no interactivo (`claude -p`), con la sesión del usuario.
     #[default]
-    None,
+    ClaudeCli,
     /// API de Anthropic (Claude) con API key.
     Anthropic,
-    /// Servidor compatible con la API de OpenAI (Ollama, LM Studio…).
+    /// Servidor local compatible con la API de OpenAI (Ollama, LM Studio…), sin clave.
+    Local,
+    /// Servicio en la nube compatible con la API de OpenAI (Gemini, OpenRouter, Groq…),
+    /// con API key.
     OpenaiCompatible,
-    /// Claude Code en modo no interactivo (`claude -p`), con la sesión del usuario.
-    ClaudeCli,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
+    /// Generar notas con IA. Si está apagado, solo se transcribe.
+    pub notes_enabled: bool,
     pub notes_provider: NotesProvider,
     pub anthropic_model: String,
+    pub local_base_url: String,
+    pub local_model: String,
     pub openai_base_url: String,
     pub openai_model: String,
     /// Generar las notas automáticamente al parar la grabación.
@@ -45,10 +51,13 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            notes_provider: NotesProvider::None,
+            notes_enabled: false,
+            notes_provider: NotesProvider::ClaudeCli,
             anthropic_model: "claude-opus-5-5".to_string(),
-            openai_base_url: "http://localhost:11434/v1".to_string(),
-            openai_model: "llama3.1".to_string(),
+            local_base_url: "http://localhost:11434/v1".to_string(),
+            local_model: String::new(),
+            openai_base_url: String::new(),
+            openai_model: String::new(),
             auto_notes: true,
             live_notes: false,
             live_notes_interval_min: 3,
@@ -60,13 +69,16 @@ impl Default for Settings {
 
 impl Settings {
     pub fn load(path: &Path) -> Self {
-        match std::fs::read_to_string(path) {
-            Ok(raw) => serde_json::from_str(&raw).unwrap_or_else(|e| {
+        let Ok(raw) = std::fs::read_to_string(path) else {
+            return Settings::default();
+        };
+        serde_json::from_str::<Value>(&raw)
+            .map(migrate)
+            .and_then(serde_json::from_value)
+            .unwrap_or_else(|e| {
                 log::warn!("Ajustes ilegibles, se usan los de por defecto: {e}");
                 Settings::default()
-            }),
-            Err(_) => Settings::default(),
-        }
+            })
     }
 
     pub fn save(&self, path: &Path) -> Result<()> {
@@ -86,6 +98,22 @@ impl Settings {
         }
         Ok(())
     }
+}
+
+/// Ajustes de versiones anteriores: «none» era un proveedor más y ahora es
+/// `notesEnabled: false` (D21).
+fn migrate(mut value: Value) -> Value {
+    if let Some(obj) = value.as_object_mut() {
+        if !obj.contains_key("notesEnabled") {
+            let provider = obj.get("notesProvider").and_then(Value::as_str).unwrap_or("none");
+            let enabled = provider != "none";
+            if !enabled {
+                obj.remove("notesProvider");
+            }
+            obj.insert("notesEnabled".into(), Value::Bool(enabled));
+        }
+    }
+    value
 }
 
 pub fn settings_path(config_dir: &Path) -> PathBuf {
@@ -153,10 +181,31 @@ mod tests {
     }
 
     #[test]
+    fn old_none_provider_becomes_disabled_notes() {
+        let s: Settings = serde_json::from_value(migrate(serde_json::json!({
+            "notesProvider": "none",
+            "vocabulary": "Parakeet"
+        })))
+        .unwrap();
+        assert!(!s.notes_enabled);
+        assert_eq!(s.notes_provider, NotesProvider::ClaudeCli);
+        assert_eq!(s.vocabulary, "Parakeet");
+    }
+
+    #[test]
+    fn old_provider_keeps_notes_enabled() {
+        let s: Settings =
+            serde_json::from_value(migrate(serde_json::json!({ "notesProvider": "anthropic" }))).unwrap();
+        assert!(s.notes_enabled);
+        assert_eq!(s.notes_provider, NotesProvider::Anthropic);
+    }
+
+    #[test]
     fn roundtrip_file() {
         let path = std::env::temp_dir().join(format!("mn-settings-{}.json", std::process::id()));
         let s = Settings {
-            notes_provider: NotesProvider::OpenaiCompatible,
+            notes_enabled: true,
+            notes_provider: NotesProvider::Local,
             live_notes: true,
             ..Default::default()
         };

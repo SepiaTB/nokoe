@@ -168,3 +168,15 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Resultado con la grabación de la prueba:** el duplicado da 0,74 (eco) y la frase propia, 0,14.
 - **Pendiente:** que el micro deje de transcribir el eco directamente, comparando su volumen con el del sistema en cada momento. En la prueba, el eco llegaba 27 dB por debajo y la voz propia, por encima del sistema. Depende del volumen de los altavoces, así que hace falta probarlo con más grabaciones antes de fijar un umbral.
 - **Hallazgo:** después de hablar, el VAD dejó de detectar el eco del vídeo aunque seguía llegando igual de fuerte. Se reproduce pasando el VAD sin la app sobre el `mic.wav`. No hay que contar con ello: es comportamiento del VAD, no una protección.
+
+## D21 · Ajustes de notas: interruptor, cuatro proveedores y comprobación sin gastar tokens (amplía D7)
+
+- **Fecha:** 4 de diciembre de 2026
+- **Contexto:** en la primera prueba, la pestaña de Ajustes no resultaba intuitiva. «Sin IA» era una opción más del desplegable de proveedores, había que acordarse de pulsar «Guardar» y no había forma de saber si el proveedor funcionaba hasta generar unas notas.
+- **Decisión:**
+  - Un interruptor «Notas con IA» (`notesEnabled`) separado del proveedor. Apagado, solo se transcribe.
+  - Cuatro proveedores en tarjetas: **Claude Code** (por defecto), **Claude por API**, **Modelo local** (Ollama o LM Studio, sin clave) y **Otro servicio** (Gemini, OpenRouter, Groq, OpenAI o cualquier URL, con API key).
+  - Los servicios con la API de OpenAI son accesos directos a una URL, no código por proveedor: todos usan el mismo cliente.
+  - «Probar conexión» (`check_notes_provider`) no genera nada: lista los modelos del proveedor (`GET /models`) o mira si `claude --version` responde. Se lanza sola al cambiar de proveedor o de campos, y la lista de modelos se ofrece como desplegable.
+  - Los ajustes se guardan solos medio segundo después del último cambio. Las API keys siguen guardándose aparte, con su botón, en el Llavero.
+- **Migración:** un `settings.json` anterior con `"notesProvider": "none"` pasa a `notesEnabled: false`.

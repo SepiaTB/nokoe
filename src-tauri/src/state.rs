@@ -16,7 +16,7 @@ use crate::meetings::{MeetingMeta, MeetingStore};
 use crate::models;
 use crate::notes::{prompts, providers};
 use crate::session::{RecordingSession, SessionInfo};
-use crate::settings::{NotesProvider, Settings};
+use crate::settings::Settings;
 use crate::shell;
 use crate::transcription::worker::{self, EngineHandle};
 use crate::transcription::ParakeetEngine;
@@ -249,7 +249,7 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
     let meta = result.map_err(|e| anyhow!("Error al parar la grabación: {e}"))??;
 
     let settings = state.settings.lock().unwrap().clone();
-    if settings.auto_notes && settings.notes_provider != NotesProvider::None {
+    if settings.auto_notes && settings.notes_enabled {
         let app = app.clone();
         let id = meta.id.clone();
         tauri::async_runtime::spawn(async move {

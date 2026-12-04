@@ -83,11 +83,17 @@ export type MeetingDetail = {
   dir: string;
 };
 
-export type NotesProvider = "none" | "anthropic" | "openai-compatible" | "claude-cli";
+export type NotesProvider = "claude-cli" | "anthropic" | "local" | "openai-compatible";
 
 export type Settings = {
+  /** Generar notas con IA. Si está apagado, solo se transcribe. */
+  notesEnabled: boolean;
   notesProvider: NotesProvider;
   anthropicModel: string;
+  /** Modelo local (Ollama, LM Studio…), sin clave. */
+  localBaseUrl: string;
+  localModel: string;
+  /** Otro servicio compatible con OpenAI (Gemini, OpenRouter, Groq…), con API key. */
   openaiBaseUrl: string;
   openaiModel: string;
   autoNotes: boolean;
@@ -99,6 +105,14 @@ export type Settings = {
 };
 
 export type SecretKind = "anthropic-api-key" | "openai-api-key";
+
+/** Resultado de «Probar conexión» (`check_notes_provider`). */
+export type ProviderCheck = {
+  status: "ok" | "warning" | "error";
+  message: string;
+  /** Modelos disponibles, para elegir (vacío si no aplica). */
+  models: string[];
+};
 
 export type SecretsStatus = {
   anthropicApiKey: boolean;

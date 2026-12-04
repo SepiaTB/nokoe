@@ -69,12 +69,14 @@
 | `get_engine_status` | `not-loaded`, `loading`, `ready` o `error` |
 | `get_recording_status` | `idle`, `recording` o `stopping` + datos de la sesión |
 | `start_recording` / `stop_recording` | `SessionInfo` / `MeetingMeta` |
-| `list_meetings` / `get_meeting(id)` | Resúmenes / detalle con segmentos y notas |
+| `list_meetings(query?)` / `get_meeting(id)` | Resúmenes (filtrados por título, notas y transcripción, sin tildes) / detalle con segmentos y notas |
 | `rename_meeting(id, title)` | `MeetingMeta` |
+| `delete_meeting(id)` | Mueve la carpeta de la reunión a la Papelera (no deja borrar la que se está grabando) |
 | `generate_notes(id)` | Markdown de las notas |
-| `open_meeting_folder(id)` | Abre la carpeta en el Finder |
+| `open_meeting_folder(id)` / `open_meetings_folder` | Abre la carpeta de una reunión / la de todas en el Finder |
 | `get_settings` / `save_settings(settings)` | `Settings` |
 | `get_secrets_status` / `set_secret({kind, value})` | Qué claves hay en el Llavero (nunca su valor) |
+| `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` o `error`, un mensaje y los modelos disponibles. No genera nada (D21) |
 
 ### Eventos (`events.rs` ↔ `EVENTS` en `src/api.ts`)
 

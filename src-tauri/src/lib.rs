@@ -84,6 +84,8 @@ pub fn run() {
             commands::save_settings,
             commands::get_secrets_status,
             commands::set_secret,
+            commands::check_notes_provider,
+            commands::open_meetings_folder,
         ])
         .build(tauri::generate_context!())
         .expect("error al arrancar meeting-notes")

@@ -110,7 +110,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
     );
   }
 
-  const noProvider = settings?.notesProvider === "none";
+  const noProvider = settings !== null && !settings.notesEnabled;
   const visibleSegments = detail.segments.filter((s) => !s.echo).length;
 
   return (
@@ -149,7 +149,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           className="primary"
           onClick={generate}
           disabled={generating || noProvider || visibleSegments === 0}
-          title={noProvider ? "Configura un proveedor de IA en Ajustes" : undefined}
+          title={noProvider ? "Activa las notas con IA en Ajustes" : undefined}
         >
           {generating ? "Generando notas…" : detail.notes ? "Regenerar notas" : "Generar notas"}
         </button>
@@ -165,7 +165,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       </div>
       {noProvider && (
         <p className="placeholder">
-          Para generar notas, elige un proveedor de IA en{" "}
+          Para generar notas, activa las notas con IA en{" "}
           <button className="link inline" onClick={onOpenSettings}>Ajustes</button>.
         </p>
       )}

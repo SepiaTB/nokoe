@@ -49,12 +49,16 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] Ctrl+⌥+R empieza y para la grabación; en la barra aparece «● REC».
 - [ ] Al parar, la reunión aparece en la pestaña Reuniones con su transcripción, y su carpeta tiene `mic.wav`, `system.wav`, `transcript.jsonl` y `meeting.json`.
 - [ ] Salir con «Salir» o Cmd+Q durante una grabación la guarda correctamente.
+- [ ] En Reuniones, el buscador encuentra la reunión por una palabra de la transcripción, con o sin tildes.
+- [ ] «Borrar» pide confirmación («Sí, borrar») y la carpeta de la reunión aparece en la Papelera.
 
 ## 5. Notas con IA
 
-- [ ] **Claude Code:** en Ajustes, proveedor «Claude Code (tu sesión)». Al parar se generan las notas y el título de la reunión cambia al que propone la IA.
-- [ ] **API de Claude:** guarda la API key (se queda en el Llavero; compruébalo en Acceso a Llaveros buscando «com.meetingnotes.desktop») y genera notas.
-- [ ] **Ollama:** con `ollama serve` y un modelo descargado, proveedor «Modelo local» con `http://localhost:11434/v1`.
+- [ ] En Ajustes, activa el interruptor «Notas con IA». Los cambios se guardan solos («Guardado» arriba).
+- [ ] **Claude Code:** la comprobación dice «Claude Code … instalado». Al parar se generan las notas y el título de la reunión cambia al que propone la IA.
+- [ ] **Claude por API:** guarda la API key (se queda en el Llavero; compruébalo en Acceso a Llaveros buscando «com.meetingnotes.desktop»). La comprobación pasa a «Conectado» y el modelo se elige de la lista. Genera notas.
+- [ ] **Modelo local:** con Ollama abierto y un modelo descargado, «Modelo local» → Ollama. Aparecen tus modelos en la lista. Con Ollama cerrado, la comprobación avisa de que no responde.
+- [ ] **Otro servicio:** por ejemplo Gemini con una API key de Google AI Studio. Sin clave, la comprobación dice que falta.
 - [ ] **Notas en vivo:** actívalas con un intervalo de 1 min y comprueba que aparecen durante la grabación.
 - [ ] **Vocabulario:** añade nombres que se transcriban mal y regenera las notas.
 

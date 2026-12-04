@@ -1,0 +1,346 @@
+import { useEffect, useRef, useState } from "react";
+import { api } from "../../api";
+import type { NotesProvider, ProviderCheck, SecretsStatus, Settings } from "../../types";
+import { Switch } from "../Switch";
+import { SecretField } from "./SecretField";
+
+const PROVIDERS: { value: NotesProvider; title: string; subtitle: string }[] = [
+  { value: "claude-cli", title: "Claude Code", subtitle: "Con tu sesión de Claude, sin API key" },
+  { value: "anthropic", title: "Claude por API", subtitle: "Con tu API key de Anthropic" },
+  { value: "local", title: "Modelo local", subtitle: "Ollama o LM Studio: nada sale de tu Mac" },
+  { value: "openai-compatible", title: "Otro servicio", subtitle: "Gemini, OpenRouter, Groq u OpenAI" },
+];
+
+type Preset = { label: string; url: string };
+
+export const LOCAL_PRESETS: Preset[] = [
+  { label: "Ollama", url: "http://localhost:11434/v1" },
+  { label: "LM Studio", url: "http://localhost:1234/v1" },
+];
+
+/** Servicios con API compatible con la de OpenAI. */
+export const CLOUD_PRESETS: Preset[] = [
+  { label: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai" },
+  { label: "OpenRouter", url: "https://openrouter.ai/api/v1" },
+  { label: "Groq", url: "https://api.groq.com/openai/v1" },
+  { label: "OpenAI", url: "https://api.openai.com/v1" },
+];
+
+/** Campos que cambian el resultado de la comprobación de cada proveedor. */
+function checkKey(s: Settings, secrets: SecretsStatus | null): string {
+  const fields = {
+    "claude-cli": [],
+    anthropic: [s.anthropicModel, secrets?.anthropicApiKey],
+    local: [s.localBaseUrl, s.localModel],
+    "openai-compatible": [s.openaiBaseUrl, s.openaiModel, secrets?.openaiApiKey],
+  }[s.notesProvider];
+  return JSON.stringify([s.notesProvider, ...fields]);
+}
+
+type Props = {
+  settings: Settings;
+  secrets: SecretsStatus | null;
+  onUpdate: (patch: Partial<Settings>) => void;
+  onSecretsChange: (status: SecretsStatus) => void;
+};
+
+/** Tarjeta «Notas con IA»: interruptor, proveedor, cuándo generarlas y personalización. */
+export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: Props) {
+  const [check, setCheck] = useState<ProviderCheck | null>(null);
+  const [checking, setChecking] = useState(false);
+  const latest = useRef(settings);
+  latest.current = settings;
+  const seq = useRef(0);
+
+  async function runCheck() {
+    const id = ++seq.current;
+    setChecking(true);
+    try {
+      const result = await api.checkNotesProvider(latest.current);
+      if (id === seq.current) setCheck(result);
+    } catch (e) {
+      if (id === seq.current) setCheck({ status: "error", message: String(e), models: [] });
+    } finally {
+      if (id === seq.current) setChecking(false);
+    }
+  }
+
+  // Comprueba solo al activar, al cambiar de proveedor o al tocar sus campos (con
+  // una pausa, para no lanzar una petición por tecla).
+  const key = settings.notesEnabled ? checkKey(settings, secrets) : null;
+  useEffect(() => {
+    if (!key) return;
+    const t = window.setTimeout(runCheck, 600);
+    return () => window.clearTimeout(t);
+  }, [key]);
+
+  function chooseProvider(provider: NotesProvider) {
+    if (provider === settings.notesProvider) return;
+    setCheck(null);
+    const patch: Partial<Settings> = { notesProvider: provider };
+    if (provider === "openai-compatible" && !settings.openaiBaseUrl.trim()) {
+      patch.openaiBaseUrl = CLOUD_PRESETS[0].url;
+    }
+    onUpdate(patch);
+  }
+
+  return (
+    <div className="card">
+      <div className="card-header">
+        <div>
+          <h2>Notas con IA</h2>
+          <p className="help">Resumen, decisiones y tareas de cada reunión.</p>
+        </div>
+        <Switch
+          label="Generar notas con IA"
+          checked={settings.notesEnabled}
+          onChange={(notesEnabled) => onUpdate({ notesEnabled })}
+        />
+      </div>
+
+      {!settings.notesEnabled ? (
+        <p className="help">
+          Desactivado: solo se guarda la transcripción. Actívalo para elegir con qué IA se generan las
+          notas.
+        </p>
+      ) : (
+        <>
+          <h3>Proveedor</h3>
+          <div className="provider-grid" role="radiogroup" aria-label="Proveedor de IA">
+            {PROVIDERS.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                role="radio"
+                aria-checked={settings.notesProvider === p.value}
+                className="provider-card"
+                onClick={() => chooseProvider(p.value)}
+              >
+                <strong>{p.title}</strong>
+                <span>{p.subtitle}</span>
+              </button>
+            ))}
+          </div>
+
+          <ProviderFields
+            settings={settings}
+            secrets={secrets}
+            models={check?.models ?? []}
+            onUpdate={onUpdate}
+            onSecretsChange={onSecretsChange}
+          />
+
+          <div className="provider-status" aria-live="polite">
+            <span className={`status-chip ${checking ? "checking" : (check?.status ?? "checking")}`}>
+              {checking || !check ? "Comprobando…" : check.message}
+            </span>
+            <button onClick={runCheck} disabled={checking}>
+              Probar conexión
+            </button>
+          </div>
+
+          <h3>Cuándo</h3>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={settings.autoNotes}
+              onChange={(e) => onUpdate({ autoNotes: e.target.checked })}
+            />
+            Al parar la grabación
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={settings.liveNotes}
+              onChange={(e) => onUpdate({ liveNotes: e.target.checked })}
+            />
+            En vivo durante la reunión, cada
+            <input
+              className="small"
+              type="number"
+              min={1}
+              max={60}
+              aria-label="Minutos entre notas en vivo"
+              value={settings.liveNotesIntervalMin}
+              onChange={(e) => onUpdate({ liveNotesIntervalMin: Number(e.target.value) })}
+              disabled={!settings.liveNotes}
+            />
+            min
+          </label>
+
+          <h3>Personalizar</h3>
+          <label className="field">
+            <span className="field-label">Vocabulario</span>
+            <textarea
+              rows={2}
+              value={settings.vocabulary}
+              onChange={(e) => onUpdate({ vocabulary: e.target.value })}
+              placeholder="Nombres de personas, proyectos o productos que suelen salir: Ana López, Parakeet, Tauri…"
+            />
+            <span className="help">
+              La transcripción se equivoca sobre todo con nombres propios. Con esta lista, la IA los
+              corrige al redactar las notas.
+            </span>
+          </label>
+          <label className="field">
+            <span className="field-label">Instrucciones adicionales</span>
+            <textarea
+              rows={3}
+              value={settings.notesInstructions}
+              onChange={(e) => onUpdate({ notesInstructions: e.target.value })}
+              placeholder="Por ejemplo: «Escribe las notas en inglés» o «Destaca los riesgos del proyecto»."
+            />
+          </label>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Campos propios del proveedor elegido. */
+function ProviderFields({
+  settings,
+  secrets,
+  models,
+  onUpdate,
+  onSecretsChange,
+}: {
+  settings: Settings;
+  secrets: SecretsStatus | null;
+  models: string[];
+  onUpdate: (patch: Partial<Settings>) => void;
+  onSecretsChange: (status: SecretsStatus) => void;
+}) {
+  switch (settings.notesProvider) {
+    case "claude-cli":
+      return (
+        <p className="help">
+          Ejecuta <code>claude -p</code> con la sesión que tengas iniciada en Claude Code. Solo se
+          envía el texto de la transcripción, nunca el audio.
+        </p>
+      );
+    case "anthropic":
+      return (
+        <>
+          <SecretField
+            kind="anthropic-api-key"
+            label="API key de Anthropic"
+            saved={secrets?.anthropicApiKey ?? false}
+            onChange={onSecretsChange}
+          />
+          <ModelField
+            value={settings.anthropicModel}
+            models={models}
+            onChange={(anthropicModel) => onUpdate({ anthropicModel })}
+          />
+        </>
+      );
+    case "local":
+      return (
+        <>
+          <ServerField
+            presets={LOCAL_PRESETS}
+            value={settings.localBaseUrl}
+            onChange={(localBaseUrl) => onUpdate({ localBaseUrl, localModel: "" })}
+          />
+          <ModelField
+            value={settings.localModel}
+            models={models}
+            onChange={(localModel) => onUpdate({ localModel })}
+          />
+        </>
+      );
+    case "openai-compatible":
+      return (
+        <>
+          <ServerField
+            presets={CLOUD_PRESETS}
+            value={settings.openaiBaseUrl}
+            onChange={(openaiBaseUrl) => onUpdate({ openaiBaseUrl, openaiModel: "" })}
+          />
+          <SecretField
+            kind="openai-api-key"
+            label="API key del servicio"
+            saved={secrets?.openaiApiKey ?? false}
+            onChange={onSecretsChange}
+          />
+          <ModelField
+            value={settings.openaiModel}
+            models={models}
+            onChange={(openaiModel) => onUpdate({ openaiModel })}
+          />
+        </>
+      );
+  }
+}
+
+/** Servidor: accesos directos a los conocidos y la URL editable. */
+function ServerField({
+  presets,
+  value,
+  onChange,
+}: {
+  presets: Preset[];
+  value: string;
+  onChange: (url: string) => void;
+}) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  const active = presets.find((p) => p.url === value.trim().replace(/\/+$/, ""));
+
+  return (
+    <div className="field">
+      <span className="field-label">Servidor</span>
+      <div className="segmented" role="group" aria-label="Servidores conocidos">
+        {presets.map((p) => (
+          <button key={p.label} type="button" aria-pressed={active === p} onClick={() => onChange(p.url)}>
+            {p.label}
+          </button>
+        ))}
+        <button type="button" aria-pressed={!active} onClick={() => onChange("")}>
+          Otro
+        </button>
+      </div>
+      <input
+        aria-label="URL del servidor"
+        value={draft}
+        placeholder="https://…/v1"
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => draft !== value && onChange(draft)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && draft !== value) onChange(draft);
+        }}
+      />
+    </div>
+  );
+}
+
+/** Modelo: lista desplegable si el proveedor ha devuelto sus modelos; si no, texto. */
+function ModelField({
+  value,
+  models,
+  onChange,
+}: {
+  value: string;
+  models: string[];
+  onChange: (model: string) => void;
+}) {
+  return (
+    <label className="field">
+      <span className="field-label">Modelo</span>
+      {models.length > 0 ? (
+        <select value={value} onChange={(e) => onChange(e.target.value)}>
+          {!value && <option value="">Elige un modelo…</option>}
+          {value && !models.includes(value) && <option value={value}>{value} (no disponible)</option>}
+          {models.map((m) => (
+            <option key={m} value={m}>
+              {m}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Nombre del modelo" />
+      )}
+    </label>
+  );
+}

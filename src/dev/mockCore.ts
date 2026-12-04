@@ -8,6 +8,7 @@
 import type {
   MeetingDetail,
   MeetingSummary,
+  ProviderCheck,
   RecordingStatus,
   Segment,
   SessionInfo,
@@ -55,16 +56,50 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
 `;
 
 let settings: Settings = {
-  notesProvider: "anthropic",
+  notesEnabled: false,
+  notesProvider: "claude-cli",
   anthropicModel: "claude-opus-5-5",
-  openaiBaseUrl: "http://localhost:11434/v1",
-  openaiModel: "llama3.1",
+  localBaseUrl: "http://localhost:11434/v1",
+  localModel: "",
+  openaiBaseUrl: "",
+  openaiModel: "",
   autoNotes: true,
   liveNotes: false,
   liveNotesIntervalMin: 3,
   notesInstructions: "",
   vocabulary: "",
 };
+
+const secrets = { anthropicApiKey: false, openaiApiKey: false };
+
+/** Imita `check_notes_provider`: Claude Code instalado, Ollama abierto en 11434. */
+function mockCheck(s: Settings): ProviderCheck {
+  const withModels = (models: string[], model: string): ProviderCheck => ({
+    status: model && models.includes(model) ? "ok" : "warning",
+    message: model
+      ? models.includes(model)
+        ? `Conectado (${models.length} modelos disponibles).`
+        : `Conectado (${models.length} modelos disponibles), pero «${model}» no está en la lista.`
+      : `Conectado (${models.length} modelos disponibles). Elige un modelo.`,
+    models,
+  });
+  switch (s.notesProvider) {
+    case "claude-cli":
+      return { status: "ok", message: "Claude Code 2.1.334 instalado. Usará la sesión que tengas iniciada.", models: [] };
+    case "anthropic":
+      return secrets.anthropicApiKey
+        ? withModels(["claude-haiku-5-5", "claude-opus-5-5", "claude-sonnet-5-5"], s.anthropicModel)
+        : { status: "error", message: "Falta la API key de Anthropic.", models: [] };
+    case "local":
+      return s.localBaseUrl.includes("11434")
+        ? withModels(["llama3.1:8b", "qwen3:14b"], s.localModel)
+        : { status: "error", message: `No responde ${s.localBaseUrl}. ¿Está abierto Ollama o LM Studio?`, models: [] };
+    case "openai-compatible":
+      return secrets.openaiApiKey
+        ? withModels(["gemini-flash", "gemini-pro"], s.openaiModel)
+        : { status: "error", message: "Falta la API key del servicio.", models: [] };
+  }
+}
 
 const meetings = new Map<string, MeetingDetail>();
 let recording: RecordingStatus = { state: "idle", session: null };
@@ -198,10 +233,20 @@ const handlers: Record<string, Handler> = {
     return NOTES;
   },
   open_meeting_folder: () => undefined,
+  open_meetings_folder: () => undefined,
   get_settings: () => settings,
   save_settings: ({ settings: s }) => (settings = s as Settings),
-  get_secrets_status: () => ({ anthropicApiKey: true, openaiApiKey: false }),
-  set_secret: () => ({ anthropicApiKey: true, openaiApiKey: false }),
+  get_secrets_status: () => secrets,
+  set_secret: ({ args }) => {
+    const { kind, value } = args as { kind: string; value: string };
+    if (kind === "anthropic-api-key") secrets.anthropicApiKey = !!value.trim();
+    else secrets.openaiApiKey = !!value.trim();
+    return { ...secrets };
+  },
+  check_notes_provider: async ({ settings: s }) => {
+    await new Promise((r) => setTimeout(r, 400));
+    return mockCheck(s as Settings);
+  },
   "plugin:event|listen": ({ event, handler }) => {
     const set = listeners.get(event as string) ?? new Set();
     set.add(handler as number);

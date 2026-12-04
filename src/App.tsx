@@ -3,7 +3,7 @@ import { api, EVENTS } from "./api";
 import { MeetingDetailView } from "./components/MeetingDetailView";
 import { MeetingsView } from "./components/MeetingsView";
 import { RecordingView } from "./components/RecordingView";
-import { SettingsView } from "./components/SettingsView";
+import { SettingsView } from "./components/settings/SettingsView";
 import { useTauriEvent } from "./hooks";
 import type { AppInfo } from "./types";
 import "./App.css";

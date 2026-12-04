@@ -95,9 +95,11 @@ fn main() -> anyhow::Result<()> {
 
     if let Some(provider) = notes_provider {
         let settings = Settings {
+            notes_enabled: true,
             notes_provider: match provider.as_str() {
                 "claude-cli" => NotesProvider::ClaudeCli,
                 "anthropic" => NotesProvider::Anthropic,
+                "local" => NotesProvider::Local,
                 "openai-compatible" => NotesProvider::OpenaiCompatible,
                 other => anyhow::bail!("Proveedor desconocido: {other}"),
             },
