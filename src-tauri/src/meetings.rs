@@ -309,8 +309,12 @@ mod tests {
     use super::*;
 
     fn temp_store() -> (MeetingStore, PathBuf) {
+        // Contador además de la hora: en macOS el reloj puede dar el mismo valor a dos
+        // tests que corren en paralelo.
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+        let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let root = std::env::temp_dir().join(format!(
-            "mn-store-{}-{}",
+            "mn-store-{}-{}-{n}",
             std::process::id(),
             chrono::Utc::now().timestamp_nanos_opt().unwrap()
         ));
