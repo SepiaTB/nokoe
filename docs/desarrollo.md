@@ -1,0 +1,85 @@
+# Desarrollo
+
+Todo lo necesario para trabajar en el código. Para compilar la app y publicar versiones, ver [compilar-y-publicar.md](compilar-y-publicar.md).
+
+## Requisitos
+
+- macOS 14.6 o posterior con Apple Silicon.
+- Rust (stable), Node.js 22 y las Xcode Command Line Tools. No hace falta Xcode completo.
+- Para los ejemplos y el test con el modelo real: los modelos descargados desde la app (en `~/Library/Application Support/com.meetingnotes.desktop/models/`).
+
+## Comandos
+
+| Comando | Para qué |
+|---|---|
+| `npm install` | Dependencias de la interfaz y de Tauri |
+| `npm run tauri dev` | La app completa en modo desarrollo. Los permisos de macOS se piden para la terminal desde la que se lanza, no para la app |
+| `npm run dev` y abrir http://localhost:1420 | Solo la interfaz, con un **núcleo simulado** que imita una grabación: sin micro, sin permisos y sin compilar Rust (D17) |
+| `npm test` | Tests de componentes de la interfaz (Vitest) |
+| `npx tsc --noEmit` | Comprobación de tipos |
+| `cd src-tauri && cargo test` | Tests del núcleo, incluida la prueba de integración del pipeline de grabación. Tiene que pasar sin avisos |
+| `cd src-tauri && cargo test --test modelo_real -- --ignored` | Voz generada con `say` → Silero → Parakeet, con los modelos reales |
+| `cd src-tauri && cargo run --release --example transcribe_wav -- audio.wav [--notes claude-cli]` | Pipeline real sobre un WAV y, opcionalmente, las notas. Sirve para reproducir problemas con los WAV de una reunión |
+| `node scripts/capturas.mjs` | Regenera las capturas del README (con `npm run dev` en marcha y Chrome instalado) |
+| `swift scripts/icono.swift src-tauri/icons/app-icon.png` y `npx tauri icon src-tauri/icons/app-icon.png` | Regenera el icono de la app |
+| `node scripts/version.mjs` | Versión de la app en cada fichero |
+
+Para generar audio de prueba en español:
+
+```bash
+say -v "Eddy (Español (España))" -o prueba.aiff "Mañana revisamos el presupuesto."
+afconvert -f WAVE -d LEI16@16000 -c 1 prueba.aiff prueba.wav
+```
+
+## Estructura
+
+```
+src-tauri/            núcleo en Rust (detalle en arquitectura.md)
+  src/audio/          captura, remuestreo, WAV y niveles
+  src/transcription/  segmentador (VAD), motor Parakeet, cola de transcripción y eco
+  src/notes/          prompts y proveedores de IA
+  src/session.rs      orquestación de una grabación
+  src/commands.rs     commands que llama la interfaz
+  tests/              test con el modelo real
+  examples/           transcribe_wav
+src/                  ventana en React + TypeScript
+  components/         vistas (grabación, reuniones, ajustes)
+  api.ts, types.ts    contrato con el núcleo (tipos duplicados de Rust, en camelCase)
+  dev/mockCore.ts     núcleo simulado para npm run dev
+  test/               núcleo falso y datos para los tests de componentes
+scripts/              versión, capturas del README e icono
+docs/                 documentación (en español)
+```
+
+## Tests
+
+La estrategia está en D22 de [decisiones.md](decisiones.md). En resumen:
+
+- **Núcleo:** tests unitarios en cada módulo y una prueba de integración del pipeline de grabación con audio sintético (`session.rs`).
+- **Interfaz:** tests de componentes con Vitest y Testing Library. `src/test/core.ts` sustituye a `invoke` y `listen` de Tauri: cada test declara los commands que necesita con `core.on(...)` y lanza eventos con `core.emit(...)`.
+- **Modelo real:** `tests/modelo_real.rs`, ignorado por defecto porque necesita los modelos.
+- **Manual:** permisos y audio real, con [pruebas.md](pruebas.md).
+
+## Convenciones
+
+- Todo en español: código, comentarios, interfaz, documentación y commits. El README tiene además una versión en inglés.
+- Commits atómicos con prefijo (`feat`, `fix`, `docs`, `test`, `ci`…) y el ámbito entre paréntesis: `fix(eco): …`.
+- Si se añade un command o un evento, hay que añadirlo también en `src/api.ts`, `src/types.ts` y el núcleo simulado.
+- Las decisiones nuevas van a [decisiones.md](decisiones.md); si una cambia, se marca como sustituida y se añade la nueva.
+- `CLAUDE.md` tiene el contexto para trabajar con Claude Code.
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [decisiones.md](decisiones.md) | Qué se ha decidido, por qué y qué se descartó |
+| [requisitos-y-hoja-de-ruta.md](requisitos-y-hoja-de-ruta.md) | Estado de cada requisito y fase, y pendientes |
+| [arquitectura.md](arquitectura.md) | Módulos, hilos, contrato interfaz ↔ núcleo y datos en disco |
+| [compilar-y-publicar.md](compilar-y-publicar.md) | Compilar, workflows de GitHub y publicar versiones |
+| [pruebas.md](pruebas.md) | Lista de comprobación para probar con audio real |
+| [investigacion/01-como-funciona.md](investigacion/01-como-funciona.md) | Cómo funcionan los tomadores de notas, el flujo y los costes |
+| [investigacion/02-captura-de-audio.md](investigacion/02-captura-de-audio.md) | Captura del sistema y del micro en macOS, Windows y Linux |
+| [investigacion/03-soluciones-existentes.md](investigacion/03-soluciones-existentes.md) | Meetily, ownscribe y compañía: comparativa |
+| [investigacion/04-transcripcion-en-vivo.md](investigacion/04-transcripcion-en-vivo.md) | Niveles de «en vivo» y motores de transcripción |
+| [investigacion/05-app-de-escritorio.md](investigacion/05-app-de-escritorio.md) | Tauri, dónde vive el núcleo y el contrato |
+| [referencias.md](referencias.md) | Todos los enlaces |

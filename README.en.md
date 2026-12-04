@@ -1,0 +1,116 @@
+<p align="center">
+  <img src="docs/imagenes/icono.png" width="128" height="128" alt="meeting-notes icon">
+</p>
+
+<h1 align="center">meeting-notes</h1>
+
+<p align="center">
+  <strong>Transcribe your meetings on your Mac and get AI-written notes.</strong><br>
+  Teams, Meet, Slack, YouTube or any audio. No bots in the call, right from the menu bar.
+</p>
+
+<p align="center">
+  <img alt="macOS 14.6 or later" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
+  <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
+  <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
+  <img alt="Version 0.1.0, unreleased" src="https://img.shields.io/badge/version-0.1.0%20(unreleased)-8a4fd8">
+</p>
+
+<p align="center">
+  <a href="README.md">Español</a> · <strong>English</strong>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/grabacion-oscuro.png">
+    <img src="docs/imagenes/grabacion-claro.png" width="260" alt="Recording: phrases from “Yo” (me) and “Otros” (others) appearing as people speak">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/reunion-oscuro.png">
+    <img src="docs/imagenes/reunion-claro.png" width="260" alt="Saved meeting with its notes: summary, decisions and tasks">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/ajustes-oscuro.png">
+    <img src="docs/imagenes/ajustes-claro.png" width="260" alt="Settings: choosing the AI that writes the notes">
+  </picture>
+</p>
+
+> [!NOTE]
+> Work in progress with a provisional name. There is no released version yet: for now you [build it on your Mac](#installation). The app interface and the rest of the documentation are in Spanish.
+
+## What it does
+
+- 🎙️ **Knows who is speaking, with zero setup.** It records your microphone (“Yo”, me) and your computer’s audio (“Otros”, others) separately, so it works with any video call app: no bots, no per-app integrations.
+- ⚡ **Transcribes as people speak.** Each phrase shows up as a draft and is finalized at the next pause.
+- 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages.
+- 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
+- 🔁 **Works without headphones too.** It detects when your microphone picks up the speakers and drops the duplicate.
+- 🗂️ **All your meetings at hand.** Searchable history, Markdown notes and one folder per meeting with the transcript and the audio.
+
+## How it works
+
+```mermaid
+flowchart LR
+  mic["🎙️ Microphone<br>“Yo” (me)"] --> vad["Silero VAD<br>splits into phrases"]
+  sys["🔊 System audio<br>“Otros” (others)"] --> vad
+  vad --> asr["Parakeet v3<br>on your Mac"]
+  asr --> tr["Live<br>transcript"]
+  tr --> ai["The AI you choose<br>gets text only"]
+  ai --> notes["Notes<br>summary · decisions · tasks"]
+```
+
+The app lives in the menu bar. Ctrl+⌥+R starts and stops recording from anywhere, and Ctrl+⌥+N shows or hides the window.
+
+## Privacy
+
+- **Audio never leaves your Mac.** It is transcribed locally and stored in `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
+- **The AI only gets the transcript text**, and only if you turn notes on. With a local model, nothing leaves your Mac.
+- **API keys are stored in the macOS Keychain**, never in files.
+
+## Installation
+
+You need an Apple Silicon Mac with macOS 14.6 or later.
+
+Once there are released versions, you will download the `.dmg` from [Releases](../../releases). Until then, build it with Rust, Node.js and the Xcode Command Line Tools:
+
+```bash
+npm ci
+npm run tauri build -- --bundles app,dmg
+open src-tauri/target/release/bundle/dmg/*.dmg
+```
+
+Drag the app to Applications. Signing and permissions are covered in [Compilar y publicar](docs/compilar-y-publicar.md) (in Spanish).
+
+## Getting started
+
+1. **Open meeting-notes** from Applications or Spotlight. It shows up in the menu bar, not in the Dock.
+2. **Download the transcription model** from the app itself (about 670 MB, only the first time).
+3. **Click “Empezar a grabar”** (start recording) or press Ctrl+⌥+R. macOS will ask for microphone and system audio permission.
+4. **To get notes**, turn on “Notas con IA” in Ajustes (settings) and pick a provider. “Probar conexión” (test connection) tells you whether it is ready.
+
+## Roadmap
+
+- [x] Microphone and system capture, live transcription and echo detection
+- [x] AI notes, swappable providers and custom vocabulary
+- [x] Searchable history
+- [ ] Thorough testing in real calls
+- [ ] Note templates per meeting type
+- [ ] Ask questions about past meetings
+- [ ] Export notes (for example, to Obsidian)
+- [ ] Apple signing and notarization, and Windows
+
+## Development
+
+Commands, code structure, tests and documentation (in Spanish): [docs/desarrollo.md](docs/desarrollo.md). Design decisions and their reasons: [docs/decisiones.md](docs/decisiones.md).
+
+Built with [Tauri](https://tauri.app) (Rust core, React + TypeScript window), [`cpal`](https://github.com/RustAudio/cpal) for audio and [`transcribe-rs`](https://docs.rs/crate/transcribe-rs) for Silero VAD and Parakeet.
+
+## Credits
+
+- [Meetily](https://github.com/Zackriya-Solutions/meetily) and [Handy](https://github.com/cjpais/Handy) (MIT) were the reference for capture, VAD and transcription. No code was copied from either.
+- Parakeet TDT v3 is by NVIDIA; the ONNX conversion is by [istupakov](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx).
+- [Silero VAD](https://github.com/snakers4/silero-vad).
+
+## License
+
+Not decided yet: the repository is private for now.

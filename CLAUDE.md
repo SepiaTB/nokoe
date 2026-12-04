@@ -1,7 +1,7 @@
 # meeting-notes: contexto para Claude
 
 - **Idioma:** conversación, documentación, mensajes de commit, textos de la interfaz y comentarios del código en español.
-- **Qué es:** app Tauri v2 de barra de menús que transcribe en local el micro y el audio del sistema y genera notas con IA. Ver `README.md`; el código, en `docs/arquitectura.md`.
+- **Qué es:** app Tauri v2 de barra de menús que transcribe en local el micro y el audio del sistema y genera notas con IA. Ver `README.md` (landing, en español y en inglés); el código, en `docs/arquitectura.md`; comandos, estructura y convenciones, en `docs/desarrollo.md`; compilar y publicar, en `docs/compilar-y-publicar.md`.
 - **Antes de proponer cambios de arquitectura**, leer `docs/decisiones.md`. Si una decisión cambia, se marca como sustituida y se añade la nueva; no se borra.
 
 ## Decisiones cerradas
@@ -38,5 +38,7 @@ Meetily y Handy (MIT). Para consultarlos, clonarlos en una carpeta temporal, no 
 - Las decisiones nuevas van a `docs/decisiones.md`.
 - Los hallazgos de investigación, a `docs/investigacion/`.
 - El estado de las fases, a `docs/requisitos-y-hoja-de-ruta.md`.
+- Los cambios visibles para el usuario, a «Sin publicar» en `CHANGELOG.md`.
+- Si cambia la interfaz, regenerar las capturas del README con `node scripts/capturas.mjs` (con `npm run dev` en marcha). Si cambia lo que hace la app, actualizar también `README.en.md`.
 
 **Nunca subir a git** `archivo/` (exportaciones de conversaciones), modelos ni grabaciones.

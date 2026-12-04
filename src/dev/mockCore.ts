@@ -56,7 +56,7 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
 `;
 
 let settings: Settings = {
-  notesEnabled: false,
+  notesEnabled: true,
   notesProvider: "claude-cli",
   anthropicModel: "claude-opus-5-5",
   localBaseUrl: "http://localhost:11434/v1",
