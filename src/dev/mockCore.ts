@@ -163,10 +163,23 @@ const handlers: Record<string, Handler> = {
     emit("meetings-changed", null);
     return meetings.get(session.meetingId)!.meta;
   },
-  list_meetings: (): MeetingSummary[] =>
-    [...meetings.values()]
+  list_meetings: ({ query }): MeetingSummary[] => {
+    const q = typeof query === "string" ? query.toLowerCase() : "";
+    return [...meetings.values()]
+      .filter(
+        (m) =>
+          !q ||
+          m.meta.title.toLowerCase().includes(q) ||
+          (m.notes ?? "").toLowerCase().includes(q) ||
+          m.segments.some((s) => s.text.toLowerCase().includes(q)),
+      )
       .map((m) => ({ ...m.meta, hasNotes: !!m.notes, segmentCount: m.segments.length }))
-      .sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  },
+  delete_meeting: ({ id }) => {
+    meetings.delete(id as string);
+    emit("meetings-changed", null);
+  },
   get_meeting: ({ id }) => {
     const m = meetings.get(id as string);
     if (!m) throw "No se encontró la reunión";

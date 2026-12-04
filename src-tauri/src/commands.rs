@@ -79,9 +79,29 @@ pub async fn stop_recording(app: AppHandle) -> CmdResult<MeetingMeta> {
 
 // ── Reuniones ───────────────────────────────────────────────────────────────
 
+/// Lista las reuniones; con `query`, solo las que lo contienen en el título, las notas
+/// o la transcripción.
 #[tauri::command]
-pub fn list_meetings(state: State<'_, AppState>) -> CmdResult<Vec<MeetingSummary>> {
-    state.store.list().map_err(err)
+pub fn list_meetings(
+    state: State<'_, AppState>,
+    query: Option<String>,
+) -> CmdResult<Vec<MeetingSummary>> {
+    match query {
+        Some(q) if !q.trim().is_empty() => state.store.search(&q).map_err(err),
+        _ => state.store.list().map_err(err),
+    }
+}
+
+/// Mueve la reunión a la Papelera. No se puede borrar la que se está grabando.
+#[tauri::command]
+pub fn delete_meeting(app: AppHandle, state: State<'_, AppState>, id: String) -> CmdResult<()> {
+    let recording_id = state.recording_status().session.map(|s| s.meeting_id);
+    if recording_id.as_deref() == Some(id.as_str()) {
+        return Err("No se puede borrar la reunión que se está grabando".into());
+    }
+    state.store.delete(&id).map_err(err)?;
+    let _ = app.emit(events::MEETINGS_CHANGED, ());
+    Ok(())
 }
 
 #[tauri::command]

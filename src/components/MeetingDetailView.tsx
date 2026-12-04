@@ -23,6 +23,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   function load() {
     api
@@ -75,6 +76,21 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
     } catch (e) {
       setError(String(e));
       setTitle(detail.meta.title);
+    }
+  }
+
+  async function remove() {
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      window.setTimeout(() => setConfirmDelete(false), 4000);
+      return;
+    }
+    try {
+      await api.deleteMeeting(id);
+      onBack();
+    } catch (e) {
+      setError(String(e));
+      setConfirmDelete(false);
     }
   }
 
@@ -139,6 +155,13 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         </button>
         {detail.notes && <button onClick={copyNotes}>{copied ? "Copiadas" : "Copiar notas"}</button>}
         <button onClick={() => api.openMeetingFolder(id)}>Abrir carpeta</button>
+        <button
+          className={confirmDelete ? "danger-outline" : undefined}
+          onClick={remove}
+          title="Mueve la reunión (audio, transcripción y notas) a la Papelera"
+        >
+          {confirmDelete ? "Sí, borrar" : "Borrar"}
+        </button>
       </div>
       {noProvider && (
         <p className="placeholder">

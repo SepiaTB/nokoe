@@ -28,7 +28,9 @@ export const api = {
   startRecording: () => invoke<SessionInfo>("start_recording"),
   stopRecording: () => invoke<MeetingMeta>("stop_recording"),
 
-  listMeetings: () => invoke<MeetingSummary[]>("list_meetings"),
+  listMeetings: (query?: string) =>
+    invoke<MeetingSummary[]>("list_meetings", { query: query?.trim() || null }),
+  deleteMeeting: (id: string) => invoke<void>("delete_meeting", { id }),
   getMeeting: (id: string) => invoke<MeetingDetail>("get_meeting", { id }),
   renameMeeting: (id: string, title: string) =>
     invoke<MeetingMeta>("rename_meeting", { id, title }),

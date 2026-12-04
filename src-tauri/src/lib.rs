@@ -77,6 +77,7 @@ pub fn run() {
             commands::list_meetings,
             commands::get_meeting,
             commands::rename_meeting,
+            commands::delete_meeting,
             commands::generate_notes,
             commands::open_meeting_folder,
             commands::get_settings,

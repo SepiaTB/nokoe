@@ -203,6 +203,41 @@ impl MeetingStore {
         })
     }
 
+    /// Reuniones cuyo título, notas o transcripción contienen `query`
+    /// (sin distinguir mayúsculas ni tildes).
+    pub fn search(&self, query: &str) -> Result<Vec<MeetingSummary>> {
+        let needle = fold(query.trim());
+        let all = self.list()?;
+        if needle.is_empty() {
+            return Ok(all);
+        }
+        Ok(all
+            .into_iter()
+            .filter(|m| {
+                if fold(&m.meta.title).contains(&needle) {
+                    return true;
+                }
+                let Ok(dir) = self.dir(&m.meta.id) else {
+                    return false;
+                };
+                ["notes.md", "transcript.jsonl"].iter().any(|f| {
+                    fs::read_to_string(dir.join(f))
+                        .map(|text| fold(&text).contains(&needle))
+                        .unwrap_or(false)
+                })
+            })
+            .collect())
+    }
+
+    /// Mueve la carpeta de la reunión a la Papelera (se puede recuperar desde el Finder).
+    pub fn delete(&self, id: &str) -> Result<()> {
+        let dir = self.dir(id)?;
+        if !dir.join("meeting.json").exists() {
+            return Err(anyhow!("No se encontró la reunión {id}"));
+        }
+        trash::delete(&dir).map_err(|e| anyhow!("No se pudo mover a la Papelera: {e}"))
+    }
+
     pub fn rename(&self, id: &str, title: &str) -> Result<MeetingMeta> {
         let title = title.trim();
         if title.is_empty() {
@@ -232,6 +267,21 @@ pub fn format_transcript(segments: &[Segment]) -> String {
         })
         .collect::<Vec<_>>()
         .join("\n")
+}
+
+/// Minúsculas y sin tildes, para buscar «reunion» y encontrar «Reunión».
+pub fn fold(text: &str) -> String {
+    text.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| match c {
+            'á' | 'à' | 'ä' | 'â' => 'a',
+            'é' | 'è' | 'ë' | 'ê' => 'e',
+            'í' | 'ì' | 'ï' | 'î' => 'i',
+            'ó' | 'ò' | 'ö' | 'ô' => 'o',
+            'ú' | 'ù' | 'ü' | 'û' => 'u',
+            other => other,
+        })
+        .collect()
 }
 
 fn read_optional(path: &Path) -> Result<Option<String>> {
@@ -300,6 +350,38 @@ mod tests {
         let renamed = store.rename(&meta.id, "  Sprint review  ").unwrap();
         assert_eq!(renamed.title, "Sprint review");
         fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn search_matches_title_notes_and_transcript_ignoring_accents() {
+        let (store, root) = temp_store();
+        let (a, _) = store.create(Local::now()).unwrap();
+        store.rename(&a.id, "Revisión del presupuesto").unwrap();
+        let (b, _) = store
+            .create(Local::now() + chrono::Duration::seconds(1))
+            .unwrap();
+        store
+            .save_transcript(&b.id, &[seg(Channel::System, 0, "Hablamos de la migración a Tauri", false)])
+            .unwrap();
+        let (c, _) = store
+            .create(Local::now() + chrono::Duration::seconds(2))
+            .unwrap();
+        store.save_notes(&c.id, "## Decisiones\n- Usar Parakeet").unwrap();
+
+        let ids = |q: &str| -> Vec<String> {
+            store.search(q).unwrap().into_iter().map(|m| m.meta.id).collect()
+        };
+        assert_eq!(ids("revision"), vec![a.id.clone()]);
+        assert_eq!(ids("MIGRACION"), vec![b.id.clone()]);
+        assert_eq!(ids("parakeet"), vec![c.id.clone()]);
+        assert_eq!(ids("").len(), 3);
+        assert!(ids("nada que ver").is_empty());
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn fold_removes_accents_and_case() {
+        assert_eq!(fold("Reunión ÚLTIMA"), "reunion ultima");
     }
 
     #[test]
