@@ -32,7 +32,8 @@ De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/
 
 - ✅ **Cancelación de eco** con AEC3 de WebRTC (D25), en lugar de detectarlo por nivel.
 - ✅ **Corte inteligente de frases** (D26).
-- ✅ **Frases fantasma:** desaparecen con la cancelación de eco; no hace falta filtro.
+- ✅ **Frases fantasma:** las del micro desaparecen con la cancelación de eco; las cortas en inglés del sistema se descartan en reuniones en español (D30).
+- ✅ **Carga del motor:** borradores más espaciados en frases largas, un 42 % menos de trabajo (D29).
 - ✅ **Logs:** hora local y resumen de cada grabación (motor, borradores, eco, notas).
 - ✅ **Scroll de la transcripción en vivo:** no salta al final si has subido; botón «Ver lo último», como en Slack.
 - ✅ **Ajustes:** sin la tarjeta de atajos, vocabulario como etiquetas e instrucciones con sugerencias.

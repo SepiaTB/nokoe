@@ -4,6 +4,17 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.3.1] - 2026-12-04
+
+### Cambiado
+
+- El motor trabaja un 42 % menos: los borradores de las frases largas se actualizan cada 1,5 s en lugar de cada 0,7 s.
+
+### Corregido
+
+- Se descartan las frases fantasma en inglés («Yeah.», «Hey.», «Pop in the aid.») que aparecían en fragmentos muy cortos de reuniones en español.
+- `notes.md` y `live-notes.md` terminan en salto de línea.
+
 ## [0.3.0] - 2026-12-04
 
 ### Añadido
