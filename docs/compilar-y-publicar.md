@@ -1,6 +1,6 @@
 # Compilar y publicar
 
-Cómo se compila la app, qué hacen los workflows de GitHub y los pasos para publicar una versión. Las decisiones detrás están en D23 de [decisiones.md](decisiones.md).
+Cómo se compila la app, qué hacen los workflows de GitHub y los pasos para publicar una versión, desde tu Mac o con GitHub Actions. Las decisiones detrás están en D23 y D24 de [decisiones.md](decisiones.md).
 
 ## Compilar en tu Mac
 
@@ -73,9 +73,16 @@ gh run download --name meeting-notes-macos
 
 ## Publicar una versión
 
+Hay dos formas de hacer la release, con el mismo resultado: una **release en borrador** en GitHub con el `.dmg` y la `.app` comprimida, que se publica a mano después de probarla.
+
+- **Desde tu Mac** con `npm run release` (la que usamos de momento): no depende de que GitHub tenga runners de macOS libres ni gasta cuota de Actions.
+- **Con GitHub Actions** (workflow Release): no necesita tu Mac, pero los runners de macOS pueden tardar en estar disponibles.
+
 Las versiones siguen [SemVer](https://semver.org/lang/es/). Mientras la app sea experimental, se queda en `0.x`.
 
-1. **CHANGELOG.** En [CHANGELOG.md](../CHANGELOG.md), pasa lo que hay en «Sin publicar» a una sección nueva `## [0.2.0] - 2026-12-10`. El release falla si no existe.
+### 1. Preparar la versión
+
+1. **CHANGELOG.** En [CHANGELOG.md](../CHANGELOG.md), pasa lo que hay en «Sin publicar» a una sección nueva `## [0.2.0] - 2026-12-10`. La release falla si no existe.
 2. **Versión.** Cámbiala en los cinco ficheros donde aparece (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` y `tauri.conf.json`):
 
    ```bash
@@ -83,16 +90,51 @@ Las versiones siguen [SemVer](https://semver.org/lang/es/). Mientras la app sea 
    ```
 
 3. **Commit y push** de esos cambios a `main`.
-4. **Lanza el release** en Actions → Release → Run workflow, con la versión `0.2.0`. O:
+
+### 2a. Release desde tu Mac
+
+```bash
+npm run release -- 0.2.0
+```
+
+El script (`scripts/release.mjs`):
+
+1. **Comprueba** que la versión coincide en los cinco ficheros y tiene su sección en el CHANGELOG, que `gh` tiene la sesión iniciada, que no hay cambios sin commit, que estás en `main` y coincide con GitHub, y que ni el tag ni la release existen todavía.
+2. **Pasa los tests** de la interfaz y del núcleo.
+3. **Compila** la `.app` y el `.dmg`.
+4. **Sube la release en borrador** con los dos ficheros y las notas del CHANGELOG. También los deja en `src-tauri/target/release/bundle/publicar/`.
+
+Para probar todo sin subir nada:
+
+```bash
+npm run release -- 0.2.0 --ensayo
+```
+
+En el ensayo, las comprobaciones que fallen avisan en lugar de parar, así que sirve aunque tengas cambios sin commit.
+
+### 2b. Release con GitHub Actions
+
+En Actions → Release → Run workflow, con la versión `0.2.0`. O:
+
+```bash
+gh workflow run release.yml -f version=0.2.0
+```
+
+### 3. Probar y publicar
+
+1. **Prueba el borrador.** Aparece en Releases como borrador (solo lo ven quienes tienen acceso de escritura). Instala el `.dmg` y repasa [pruebas.md](pruebas.md).
+2. **Si va bien, publícala.** Al publicarla se crea el tag `v0.2.0` sobre el commit compilado:
 
    ```bash
-   gh workflow run release.yml -f version=0.2.0
+   gh release edit v0.2.0 --draft=false
    ```
 
-5. **Prueba el borrador.** Cuando termine, aparece en Releases como borrador (solo lo ven quienes tienen acceso de escritura). Descarga el `.dmg`, instálalo y repasa [pruebas.md](pruebas.md).
-6. **Decide:**
-   - Si va bien: Edit → Publish release. Al publicarla se crea el tag `v0.2.0` sobre el commit compilado.
-   - Si no: borra el borrador, arregla lo que falle y repite desde el paso 3. Como el tag no se crea hasta publicar, se puede reutilizar la misma versión.
+   O en GitHub: Releases → Edit → Publish release.
+3. **Si no, bórrala**, arregla lo que falle y repite desde «Commit y push». Como el tag no se crea hasta publicar, se puede reutilizar la misma versión:
+
+   ```bash
+   gh release delete v0.2.0 --yes
+   ```
 
 Para ver la versión de cada fichero o comprobar que coinciden:
 
