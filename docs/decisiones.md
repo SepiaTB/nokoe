@@ -348,3 +348,13 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - Todas empiezan con un título `# …`, que se sigue usando como título de la reunión.
 - **Dónde se elige:** la plantilla por defecto, en Ajustes → Personalizar. Cada reunión puede usar otra desde el selector junto a «Generar notas»; volver a la de por defecto la quita de `meeting.json`.
 - **Para decidir más adelante:** plantillas propias escritas por el usuario.
+
+## D33 · Preguntar a una reunión
+
+- **Fecha:** 5 de diciembre de 2026 (de madrugada). Venía de los apuntes del usuario: evitar copiar la transcripción y las notas a otro chat para preguntar sobre ellas.
+- **Decisión:** una pestaña «Preguntar» en el detalle de cada reunión, con la misma IA de las notas.
+  - La IA recibe la transcripción (con las voces separadas y sus nombres), las notas si las hay, los participantes y la conversación previa. Las instrucciones: responder solo con lo que aparece y decirlo si no está, indicar el minuto `[mm:ss]` y tener en cuenta que la transcripción puede tener errores.
+  - La conversación se guarda en `preguntas.json` dentro de la carpeta de la reunión, para retomarla, y se puede borrar.
+  - Sin IA configurada, la pestaña lleva a Ajustes.
+- **Por qué dentro de la app:** con el proveedor de notas ya resuelto, era casi gratis. La alternativa, abrir Claude Code en la carpeta de la reunión, sigue siendo una idea para quien quiera más (que lea ficheros, cruce reuniones…).
+- **De paso:** participantes y voces pasan a una sección plegable, «Personas», con un resumen en una línea («2 participantes · 2 voces (1 sin nombre)»), para dejar sitio a las notas.

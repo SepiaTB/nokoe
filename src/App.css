@@ -867,3 +867,47 @@ ul.help {
 .voice-row input {
   flex: 1;
 }
+
+/* ── Preguntar a una reunión ─────────────────────────────────────────────── */
+
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qa {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qa-question {
+  align-self: flex-end;
+  max-width: 85%;
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+}
+
+.ask {
+  position: sticky;
+  bottom: 0;
+}
+
+.people summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.people[open] summary {
+  margin-bottom: 8px;
+}
+
+.people[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

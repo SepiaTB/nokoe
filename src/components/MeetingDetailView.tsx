@@ -5,6 +5,7 @@ import { useTauriEvent } from "../hooks";
 import type { MeetingDetail, NotesStatusEvent, Settings, TemplateInfo } from "../types";
 import { ChipsInput } from "./ChipsInput";
 import { Markdown } from "./Markdown";
+import { QuestionsPanel } from "./QuestionsPanel";
 import { TranscriptList } from "./TranscriptList";
 import { VoicesPanel } from "./VoicesPanel";
 
@@ -14,7 +15,7 @@ type Props = {
   onOpenSettings: () => void;
 };
 
-type Tab = "notes" | "transcript" | "live";
+type Tab = "notes" | "transcript" | "live" | "ask";
 
 export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [detail, setDetail] = useState<MeetingDetail | null>(null);
@@ -27,6 +28,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [templates, setTemplates] = useState<TemplateInfo[]>([]);
+  const [peopleOpen, setPeopleOpen] = useState(false);
 
   function load() {
     api
@@ -137,6 +139,19 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   }
 
   const noProvider = settings !== null && !settings.notesEnabled;
+  const voices = new Set(detail.segments.filter((s) => s.speaker != null).map((s) => s.speaker)).size;
+  const unnamed = [...new Set(detail.segments.map((s) => s.speaker).filter((s) => s != null))].filter(
+    (s) => !detail.meta.speakerNames[String(s)],
+  ).length;
+  const peopleSummary =
+    [
+      detail.meta.participants.length
+        ? `${detail.meta.participants.length} participante${detail.meta.participants.length === 1 ? "" : "s"}`
+        : "Sin participantes",
+      voices ? `${voices} voces${unnamed ? ` (${unnamed} sin nombre)` : ""}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · ");
   const visibleSegments = detail.segments.filter((s) => !s.echo).length;
 
   return (
@@ -171,26 +186,29 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         </span>
       </div>
 
-      <ChipsInput
-        id="participantes"
-        label="Participantes"
-        values={detail.meta.participants}
-        onChange={saveParticipants}
-        placeholder="Quién estaba en la reunión"
-        help={
-          detail.notes
-            ? "Las notas usan sus nombres cuando el contexto deja claro quién habla. Regenera las notas para aplicarlos."
-            : "Las notas usarán sus nombres cuando el contexto deje claro quién habla."
-        }
-      />
+      <details className="people" open={peopleOpen} onToggle={(e) => setPeopleOpen(e.currentTarget.open)}>
+        <summary>{peopleSummary}</summary>
+        <ChipsInput
+          id="participantes"
+          label="Participantes"
+          values={detail.meta.participants}
+          onChange={saveParticipants}
+          placeholder="Quién estaba en la reunión"
+          help={
+            detail.notes
+              ? "Las notas usan sus nombres cuando el contexto deja claro quién habla. Regenera las notas para aplicarlos."
+              : "Las notas usarán sus nombres cuando el contexto deje claro quién habla."
+          }
+        />
 
-      <VoicesPanel
-        meetingId={id}
-        segments={detail.segments}
-        meta={detail.meta}
-        onMetaChange={(meta) => setDetail((d) => (d ? { ...d, meta } : d))}
-        onDiarized={load}
-      />
+        <VoicesPanel
+          meetingId={id}
+          segments={detail.segments}
+          meta={detail.meta}
+          onMetaChange={(meta) => setDetail((d) => (d ? { ...d, meta } : d))}
+          onDiarized={load}
+        />
+      </details>
 
       <div className="actions">
         {templates.length > 0 && settings && (
@@ -245,6 +263,9 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             Notas en vivo
           </button>
         )}
+        <button className={tab === "ask" ? "tab active" : "tab"} onClick={() => setTab("ask")}>
+          Preguntar
+        </button>
       </nav>
 
       <div className="transcript">
@@ -264,6 +285,9 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           />
         )}
         {tab === "live" && detail.liveNotes && <Markdown text={detail.liveNotes} />}
+        {tab === "ask" && (
+          <QuestionsPanel meetingId={id} disabled={noProvider} onOpenSettings={onOpenSettings} />
+        )}
       </div>
     </section>
   );

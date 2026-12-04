@@ -91,6 +91,9 @@ pub fn run() {
             commands::diarize_meeting,
             commands::set_speaker_name,
             commands::list_templates,
+            commands::get_questions,
+            commands::ask_meeting,
+            commands::clear_questions,
             commands::set_meeting_template,
             commands::open_meetings_folder,
         ])

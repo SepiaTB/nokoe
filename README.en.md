@@ -46,6 +46,7 @@
 - 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
 - 👥 **Who said what.** When the meeting ends, it tells the other voices apart (“Persona 1”, “Persona 2”…) and you can name them.
+- 💬 **Ask the meeting.** “Which tasks are mine?”, “what did we decide about…?”: the AI answers from the transcript and notes, citing the minute.
 - 🗂️ **All your meetings at hand.** Searchable history, Markdown notes and one folder per meeting with the transcript and the audio.
 
 ## How it works

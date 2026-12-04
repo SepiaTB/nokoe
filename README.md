@@ -46,6 +46,7 @@
 - 📝 **Notas con la IA que prefieras.** Al terminar (o en vivo, cada pocos minutos): resumen, decisiones, tareas y preguntas abiertas. Con Claude Code, Claude por API, un modelo local (Ollama, LM Studio) o Gemini, OpenRouter, Groq u OpenAI.
 - 🔁 **Sin auriculares también.** Cancela el eco de los altavoces, como Teams o Meet, para que lo que dicen los demás no aparezca como tuyo.
 - 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y les pones nombre.
+- 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
 - 🗂️ **Todas tus reuniones a mano.** Historial con búsqueda, notas en Markdown y una carpeta por reunión con la transcripción y el audio.
 
 ## Cómo funciona

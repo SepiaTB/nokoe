@@ -116,6 +116,24 @@ pub async fn diarize_meeting(app: AppHandle, id: String) -> CmdResult<Option<usi
     state::diarize_meeting(&app, &id).await.map_err(err)
 }
 
+/// Conversación con la IA sobre una reunión.
+#[tauri::command]
+pub fn get_questions(state: State<'_, AppState>, id: String) -> CmdResult<Vec<crate::meetings::Question>> {
+    state.store.load_questions(&id).map_err(err)
+}
+
+/// Hace una pregunta sobre la reunión y devuelve la conversación completa.
+#[tauri::command]
+pub async fn ask_meeting(app: AppHandle, id: String, question: String) -> CmdResult<Vec<crate::meetings::Question>> {
+    state::ask_meeting(&app, &id, &question).await.map_err(err)
+}
+
+/// Borra la conversación con la IA sobre una reunión.
+#[tauri::command]
+pub fn clear_questions(state: State<'_, AppState>, id: String) -> CmdResult<()> {
+    state.store.save_questions(&id, &[]).map_err(err)
+}
+
 /// Plantillas de notas disponibles.
 #[tauri::command]
 pub fn list_templates() -> Vec<crate::notes::templates::TemplateInfo> {

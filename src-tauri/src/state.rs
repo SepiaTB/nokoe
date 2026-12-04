@@ -277,6 +277,40 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
     Ok(meta)
 }
 
+/// Pregunta a la IA configurada sobre una reunión, con la conversación previa, y
+/// guarda la respuesta en `preguntas.json` (D33).
+pub async fn ask_meeting(app: &AppHandle, meeting_id: &str, question: &str) -> Result<Vec<crate::meetings::Question>> {
+    let state = app.state::<AppState>();
+    let question = question.trim();
+    if question.is_empty() {
+        return Err(anyhow!("Escribe una pregunta"));
+    }
+    let settings = state.settings.lock().unwrap().clone();
+    let meta = state.store.load_meta(meeting_id)?;
+    let segments = state.store.load_transcript(meeting_id)?;
+    if segments.iter().all(|s| s.echo) {
+        return Err(anyhow!("La reunión no tiene transcripción"));
+    }
+    let notes = state.store.load_notes(meeting_id)?;
+    let mut questions = state.store.load_questions(meeting_id)?;
+    let history: Vec<(String, String)> = questions.iter().map(|q| (q.question.clone(), q.answer.clone())).collect();
+    let (system, user) = prompts::ask(&meta, &segments, notes.as_deref(), &history, question, &settings.user_name);
+    let started = std::time::Instant::now();
+    let answer = providers::complete(&settings, &system, &user).await?;
+    log::info!(
+        "Pregunta sobre {meeting_id} respondida con {:?} en {:.0} s",
+        settings.notes_provider,
+        started.elapsed().as_secs_f64()
+    );
+    questions.push(crate::meetings::Question {
+        question: question.to_string(),
+        answer,
+        asked_at: chrono::Local::now(),
+    });
+    state.store.save_questions(meeting_id, &questions)?;
+    Ok(questions)
+}
+
 /// Separa las voces de «Otros» de una reunión guardada y asigna una persona a cada
 /// frase del sistema (D31). Devuelve cuántas personas hay, o `None` si no se puede
 /// (faltan los modelos o no hay audio del sistema).

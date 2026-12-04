@@ -59,6 +59,15 @@ pub struct MeetingMeta {
     pub template: Option<String>,
 }
 
+/// Una pregunta hecha a la reunión y su respuesta (D33).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Question {
+    pub question: String,
+    pub answer: String,
+    pub asked_at: DateTime<Local>,
+}
+
 /// Resumen para el listado de reuniones.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -276,6 +285,23 @@ impl MeetingStore {
         self.save_transcript(id, &segments)
     }
 
+    /// Conversación con la IA sobre la reunión (`preguntas.json`), vacía si no hay.
+    pub fn load_questions(&self, id: &str) -> Result<Vec<Question>> {
+        match read_optional(&self.dir(id)?.join("preguntas.json"))? {
+            Some(raw) => Ok(serde_json::from_str(&raw)?),
+            None => Ok(Vec::new()),
+        }
+    }
+
+    pub fn save_questions(&self, id: &str, questions: &[Question]) -> Result<()> {
+        let path = self.dir(id)?.join("preguntas.json");
+        if questions.is_empty() {
+            let _ = fs::remove_file(path);
+            return Ok(());
+        }
+        write_atomic(&path, serde_json::to_string_pretty(questions)?.as_bytes())
+    }
+
     /// Elige la plantilla de notas de la reunión (`None`: la de por defecto).
     pub fn set_template(&self, id: &str, template: Option<String>) -> Result<MeetingMeta> {
         let mut meta = self.load_meta(id)?;
@@ -446,6 +472,19 @@ mod tests {
         assert_eq!(named.speaker_names.get(&2).map(String::as_str), Some("Brais"));
         let unnamed = store.set_speaker_name(&meta.id, 2, "").unwrap();
         assert!(unnamed.speaker_names.is_empty());
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn questions_are_saved_and_cleared() {
+        let (store, root) = temp_store();
+        let (meta, dir) = store.create(Local::now()).unwrap();
+        assert!(store.load_questions(&meta.id).unwrap().is_empty());
+        let q = Question { question: "¿Qué se decidió?".into(), answer: "Nada".into(), asked_at: Local::now() };
+        store.save_questions(&meta.id, std::slice::from_ref(&q)).unwrap();
+        assert_eq!(store.load_questions(&meta.id).unwrap(), vec![q]);
+        store.save_questions(&meta.id, &[]).unwrap();
+        assert!(!dir.join("preguntas.json").exists());
         std::fs::remove_dir_all(root).ok();
     }
 

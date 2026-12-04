@@ -49,7 +49,7 @@ De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendie
 
 1. ✅ **Separación de voces dentro de «Otros»** en Rust puro, sin `cmake` (D31): al terminar cada reunión, «Persona 1, 2…» con nombre editable.
 2. ✅ **Plantillas de notas** por tipo de reunión (D32), por defecto en Ajustes y por reunión.
-3. **Preguntar a una reunión:** un chat en el detalle de la reunión con la IA configurada, que recibe la transcripción y las notas, con instrucciones de no inventar.
+3. ✅ **Preguntar a una reunión** (D33): pestaña «Preguntar» con la IA configurada; la conversación se guarda.
 4. **Espacio en disco:** ver cuánto ocupa cada reunión y el total, y mandar el audio a la Papelera (de una reunión o de las de más de N días), conservando transcripción y notas.
 5. **Portabilidad a Windows en el código:** Claude Code sin `zsh` y copiar notas con el portapapeles de Tauri en lugar de `pbcopy`.
 6. **Avisar si el motor de transcripción falla** a mitad de una grabación (ahora solo queda en el log; el audio se sigue guardando).

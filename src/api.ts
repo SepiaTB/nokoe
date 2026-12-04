@@ -11,6 +11,7 @@ import type {
   MeetingSummary,
   ModelStatus,
   ProviderCheck,
+  Question,
   TemplateInfo,
   RecordingStatus,
   SecretKind,
@@ -42,6 +43,9 @@ export const api = {
   setSpeakerName: (id: string, speaker: number, name: string) =>
     invoke<MeetingMeta>("set_speaker_name", { id, speaker, name }),
   listTemplates: () => invoke<TemplateInfo[]>("list_templates"),
+  getQuestions: (id: string) => invoke<Question[]>("get_questions", { id }),
+  askMeeting: (id: string, question: string) => invoke<Question[]>("ask_meeting", { id, question }),
+  clearQuestions: (id: string) => invoke<void>("clear_questions", { id }),
   setMeetingTemplate: (id: string, template: string | null) =>
     invoke<MeetingMeta>("set_meeting_template", { id, template }),
   generateNotes: (id: string) => invoke<string>("generate_notes", { id }),

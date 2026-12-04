@@ -115,6 +115,7 @@ function mockCheck(s: Settings): ProviderCheck {
 }
 
 const meetings = new Map<string, MeetingDetail>();
+const questions = new Map<string, { question: string; answer: string; askedAt: string }[]>();
 let recording: RecordingStatus = { state: "idle", session: null };
 let timers: number[] = [];
 
@@ -234,6 +235,21 @@ const handlers: Record<string, Handler> = {
     return m;
   },
   list_templates: () => TEMPLATES,
+  get_questions: ({ id }) => questions.get(id as string) ?? [],
+  ask_meeting: async ({ id, question }) => {
+    await new Promise((r) => setTimeout(r, 900));
+    const list = [...(questions.get(id as string) ?? [])];
+    list.push({
+      question: question as string,
+      answer: "Según la transcripción, **la captura de audio** estará lista el jueves [00:06]. No se habló de fechas para lo demás.",
+      askedAt: new Date().toISOString(),
+    });
+    questions.set(id as string, list);
+    return list;
+  },
+  clear_questions: ({ id }) => {
+    questions.delete(id as string);
+  },
   set_meeting_template: ({ id, template }) => {
     const m = meetings.get(id as string)!;
     m.meta.template = (template as string | null) ?? null;

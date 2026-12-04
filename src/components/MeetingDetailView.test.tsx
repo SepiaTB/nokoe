@@ -117,6 +117,32 @@ describe("Detalle de reunión", () => {
     expect(core.callsTo("set_meeting_template")[1]).toEqual({ id: "2026-12-03_100000", template: null });
   });
 
+  it("se puede preguntar a la reunión y la conversación se conserva", async () => {
+    const { user } = setup();
+    core.on("get_questions", []);
+    core.on("ask_meeting", ({ question }) => [
+      { question, answer: "El **jueves** [00:06].", askedAt: "2026-12-04T10:00:00+01:00" },
+    ]);
+    core.on("clear_questions", null);
+
+    await user.click(await screen.findByRole("button", { name: "Preguntar" }));
+    await user.type(screen.getByLabelText("Pregunta sobre la reunión"), "¿Cuándo está la captura?{Enter}");
+
+    expect(core.callsTo("ask_meeting")).toEqual([{ id: "2026-12-03_100000", question: "¿Cuándo está la captura?" }]);
+    expect(await screen.findByText("jueves")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Borrar la conversación" }));
+    expect(core.callsTo("clear_questions")).toHaveLength(1);
+  });
+
+  it("sin IA configurada, «Preguntar» lleva a Ajustes", async () => {
+    const { user, onOpenSettings } = setup({ notesEnabled: false });
+    await user.click(await screen.findByRole("button", { name: "Preguntar" }));
+    const links = screen.getAllByRole("button", { name: "Ajustes" });
+    await user.click(links[links.length - 1]);
+    expect(onOpenSettings).toHaveBeenCalled();
+  });
+
   it("borrar pide confirmación antes de mover la reunión a la Papelera", async () => {
     const { user, onBack } = setup();
 

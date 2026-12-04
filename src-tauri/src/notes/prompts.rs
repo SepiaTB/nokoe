@@ -142,6 +142,50 @@ pub fn live_notes(
     (system, user)
 }
 
+const ASK_SYSTEM: &str = "\
+Respondes preguntas sobre una reunión ya terminada. Tienes su transcripción automática \
+(`[mm:ss] Hablante: texto`) y, si existen, sus notas.
+
+- Responde solo con lo que aparece en la transcripción o en las notas. Si no está, dilo claramente \
+en lugar de suponer.
+- Cuando ayude, indica el minuto entre corchetes, por ejemplo [12:30], para que se pueda localizar.
+- La transcripción es automática y puede tener errores, sobre todo en nombres propios: interprétalos \
+por el contexto.
+- Responde en español, breve y directo, en Markdown.";
+
+/// Prompt para una pregunta sobre una reunión, con la conversación previa (D33).
+pub fn ask(
+    meta: &MeetingMeta,
+    segments: &[Segment],
+    notes: Option<&str>,
+    history: &[(String, String)],
+    question: &str,
+    user_name: &str,
+) -> (String, String) {
+    let mut system = ASK_SYSTEM.to_string();
+    push_speakers(&mut system, user_name, &meta.participants);
+    let mut user = format!(
+        "Reunión: {}\nFecha: {}\n\n",
+        meta.title,
+        meta.started_at.format("%d/%m/%Y %H:%M")
+    );
+    if let Some(notes) = notes.filter(|n| !n.trim().is_empty()) {
+        user.push_str(&format!("Notas:\n{}\n\n", notes.trim()));
+    }
+    user.push_str(&format!(
+        "Transcripción:\n{}\n\n",
+        format_transcript_with_names(segments, &meta.speaker_names)
+    ));
+    if !history.is_empty() {
+        user.push_str("Conversación hasta ahora:\n");
+        for (q, a) in history {
+            user.push_str(&format!("Pregunta: {q}\nRespuesta: {a}\n\n"));
+        }
+    }
+    user.push_str(&format!("Pregunta: {}", question.trim()));
+    (system, user)
+}
+
 /// Extrae el título del primer encabezado `# ...` de las notas.
 pub fn extract_title(markdown: &str) -> Option<String> {
     markdown
@@ -279,5 +323,17 @@ mod tests {
         assert!(daily.ends_with("Responde solo con las notas."));
         let (default, _) = final_notes(&meta(), &[], "", "", "", "reunion");
         assert!(default.contains("## Decisiones"));
+    }
+
+    #[test]
+    fn ask_includes_notes_transcript_history_and_question() {
+        let segs = vec![seg(Channel::System, 65_000, "El jueves lo cerramos")];
+        let history = vec![("¿Quién vino?".to_string(), "Ana y Luis.".to_string())];
+        let (system, user) = ask(&meta(), &segs, Some("# Notas\n- Cerrar el jueves"), &history, " ¿Cuándo se cierra? ", "");
+        assert!(system.contains("Si no está, dilo"));
+        assert!(user.contains("Notas:\n# Notas"));
+        assert!(user.contains("[01:05] Otros: El jueves lo cerramos"));
+        assert!(user.contains("Pregunta: ¿Quién vino?\nRespuesta: Ana y Luis."));
+        assert!(user.ends_with("Pregunta: ¿Cuándo se cierra?"));
     }
 }

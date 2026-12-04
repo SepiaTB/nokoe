@@ -80,6 +80,9 @@ export type MeetingMeta = {
   template?: string | null;
 };
 
+/** Una pregunta hecha a la reunión y su respuesta. */
+export type Question = { question: string; answer: string; askedAt: string };
+
 /** Plantilla de notas (`list_templates`). */
 export type TemplateInfo = { id: string; name: string; description: string };
 

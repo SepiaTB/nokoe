@@ -77,6 +77,7 @@
 | `set_participants(id, participants)` | `MeetingMeta` con los participantes, sin vacíos ni repetidos (D28) |
 | `diarize_meeting(id)` | Separa las voces de una reunión guardada; número de personas o `null` si faltan los modelos (D31) |
 | `set_speaker_name(id, speaker, name)` | `MeetingMeta` con el nombre de una persona detectada (vacío para quitarlo) |
+| `get_questions` / `ask_meeting(id, question)` / `clear_questions(id)` | Conversación con la IA sobre una reunión (D33) |
 | `list_templates` / `set_meeting_template(id, template)` | Plantillas de notas / elegir la de una reunión (`null`: la de por defecto) (D32) |
 | `delete_meeting(id)` | Mueve la carpeta de la reunión a la Papelera (no deja borrar la que se está grabando) |
 | `generate_notes(id)` | Markdown de las notas |
@@ -115,6 +116,7 @@
       transcript.jsonl  una frase final por línea (con canal, tiempos, marca de eco y persona)
       notes.md          notas finales
       live-notes.md     últimas notas en vivo
+      preguntas.json    conversación con la IA sobre la reunión (si la hay)
       mic.wav           micrófono (16 kHz)
       system.wav        audio del sistema (16 kHz)
 ~/Library/Application Support/com.meetingnotes.desktop/settings.json   (carpeta de configuración)
