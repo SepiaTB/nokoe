@@ -1,0 +1,98 @@
+# Registro de decisiones
+
+Cada decisión indica la fecha, qué se decidió, por qué y qué se descartó. Si una decisión cambia, no se borra: se marca como sustituida y se añade la nueva.
+
+## D1 · Captura local a nivel de sistema operativo
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** capturar el micrófono y el audio del sistema en el propio ordenador.
+- **Por qué:** funciona con cualquier app (Teams, Meet, Slack, YouTube, Twitch…) sin conectores por plataforma.
+- **Descartado:**
+  - Bots que se unen a la llamada: acoplados a cada plataforma.
+  - Extensión de navegador: solo captura pestañas, no las apps de escritorio.
+- **Más detalle:** [investigacion/01-como-funciona.md](investigacion/01-como-funciona.md), [investigacion/02-captura-de-audio.md](investigacion/02-captura-de-audio.md)
+
+## D2 · App de escritorio con Tauri v2 en la barra de menús
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** la app vive en la barra de menús y pide sus propios permisos al sistema.
+- **Por qué:** integración nativa (icono, atajos globales, notificaciones), interfaz con tecnología web, y Handy y Meetily demuestran que funciona.
+- **Descartado:**
+  - Servidor local + ventana web (estilo lncrawl): sin integración nativa.
+  - Electron: pesado.
+  - SwiftUI: solo Mac y otro lenguaje.
+- **Más detalle:** [investigacion/05-app-de-escritorio.md](investigacion/05-app-de-escritorio.md)
+
+## D3 · Núcleo nativo en Rust, sin Python
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** la captura, la segmentación y la transcripción van en Rust, dentro de la propia app Tauri.
+- **Por qué:** un solo binario, eventos en tiempo real hacia la interfaz, sin empaquetar Python, y puerta abierta a Windows.
+- **Descartado:**
+  - **ownscribe** como núcleo: solo transcribe al final y adaptarlo sería reescribirlo.
+  - Ayudante en Swift: queda como posible motor intercambiable en el futuro.
+  - Ayudante o servidor en Python.
+- **Más detalle:** [investigacion/03-soluciones-existentes.md](investigacion/03-soluciones-existentes.md)
+
+## D4 · Parakeet TDT v3 como motor por defecto
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** Parakeet v3 (int8, ONNX) a través de la crate `transcribe-rs`, con Whisper como alternativa (catalán, euskera).
+- **Por qué:** muy rápido, 25 idiomas europeos con español incluido, y calidad ya comprobada en el uso diario con Handy. **No hace falta validarlo antes de empezar.**
+
+## D5 · Transcripción por frases con borrador en vivo ("nivel 2,5")
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** Silero VAD corta el audio por frases. La frase en curso se vuelve a transcribir cada ~0,5 s como borrador y se fija al llegar la pausa.
+- **Por qué:** el texto aparece mientras se habla y, si algo falla, no se pierde la reunión.
+- **Más detalle:** [investigacion/04-transcripcion-en-vivo.md](investigacion/04-transcripcion-en-vivo.md)
+
+## D6 · Canales separados y grabación de seguridad
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** el micro ("Yo") y el sistema ("Otros") se procesan por separado, y siempre se guardan dos WAV a disco.
+- **Por qué:** distinguir quién habla sin diarización, no perder audio nunca y poder volver a transcribir.
+
+## D7 · Proveedor de IA intercambiable para las notas
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** las notas se generan con el proveedor que elija el usuario: API de Claude, modelo local (Ollama o compatible con OpenAI) o Claude Code (`claude -p`).
+- **Por qué:** cada contexto (personal, trabajo, sin conexión) puede necesitar uno distinto.
+
+## D8 · Contrato entre interfaz y núcleo; motor detrás de un trait
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** la interfaz y el núcleo se comunican por órdenes y eventos definidos (commands y events de Tauri). El motor de transcripción implementa un trait de Rust.
+- **Por qué:** poder cambiar el motor (Whisper, Apple SpeechAnalyzer, Voxtral…) sin tocar la interfaz.
+
+## D9 · Meetily como referencia de código
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** usar el código de Meetily (MIT) como guía para la captura, el VAD y la transcripción en Rust.
+- **Por qué:** resuelve exactamente nuestro problema con las mismas librerías. Si se copia código, se mantiene la atribución MIT.
+
+## D10 · Plataforma inicial: macOS con Apple Silicon
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** primero macOS; no cerrar la puerta a Windows.
+
+## D11 · Frontend con React + TypeScript (Vite)
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** la ventana se hace con React y TypeScript sobre Vite, la plantilla oficial de Tauri.
+- **Criterio acordado:** Svelte solo si es igual de sencillo, va claramente más rápido y tiene documentación y soporte de IA suficientes. Si falla alguna de esas condiciones, React + TS.
+- **Por qué React:**
+  - **Velocidad:** en Tauri la diferencia es mínima. El bundle se carga desde disco y la memoria la consume sobre todo el WebView del sistema. Una lista de frases que se actualiza un par de veces por segundo va fluida en ambos.
+  - **IA y documentación:** React tiene mucho más material. Svelte 5 cambió mucho su sintaxis en 2024 (runes) y las IAs aún mezclan la nueva con la antigua.
+  - **Librerías:** el ecosistema de React es mayor. Por ejemplo, BlockNote, el editor de notas que usa Meetily, es de React.
+  - Handy y Meetily usan React, así que también podemos reutilizar ideas de su interfaz.
+- **Descartado:**
+  - Svelte 5 + SvelteKit: más ligero, pero sin una ventaja de rendimiento apreciable en este caso. Llegó a montarse y se deshizo antes del primer commit.
+  - Frontends en Rust (Leptos, Yew, Dioxus): ecosistema menos maduro y peor para iterar el diseño.
+
+## Pendientes de decidir
+
+- Nombre definitivo del proyecto. `meeting-notes` es provisional.
+- Dónde y cómo se guardan los datos: carpetas con ficheros o SQLite.
+- Formato y plantillas de las notas.
+- Repositorio de GitHub público o privado.
