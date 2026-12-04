@@ -4,6 +4,18 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.6.0] - 2026-12-05
+
+### Añadido
+
+- Ajustes → Datos: cuánto ocupan las reuniones, su audio y los modelos, y un botón para mandar a la Papelera el audio de las reuniones de más de 7, 30 o 90 días.
+- En cada reunión: tamaño del audio con un enlace para borrarlo, y «Exportar» a Markdown (cabecera para Obsidian, notas y transcripción).
+- Aviso en la ventana si el motor de transcripción falla durante una grabación.
+
+### Cambiado
+
+- Preparada para Windows: Claude Code, copiar notas y el icono de la bandeja ya no dependen de macOS.
+
 ## [0.5.0] - 2026-12-05
 
 ### Añadido
