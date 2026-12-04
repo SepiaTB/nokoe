@@ -41,7 +41,7 @@ use crate::notes::{prompts, providers};
 use crate::settings::Settings;
 use crate::transcription::echo::is_echo;
 use crate::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
-use crate::transcription::worker::{EngineHandle, Job, JobKind, Transcribed};
+use crate::transcription::worker::{EngineHandle, EngineStats, Job, JobKind, Transcribed};
 
 /// Probabilidad mínima de voz para Silero.
 const VAD_THRESHOLD: f32 = 0.5;
@@ -96,6 +96,9 @@ pub struct RecordingSession {
     meta: MeetingMeta,
     store: MeetingStore,
     started: Instant,
+    transcript: Arc<Mutex<Transcript>>,
+    engine: EngineHandle,
+    engine_before: EngineStats,
     running: Arc<AtomicBool>,
     stop_tx: Sender<()>,
     capture: Option<JoinHandle<()>>,
@@ -125,6 +128,7 @@ impl RecordingSession {
         }
 
         let started_at = Local::now();
+        let engine_before = engine.stats();
         let (meta, dir) = store.create(started_at)?;
         let started = Instant::now();
         let running = Arc::new(AtomicBool::new(true));
@@ -245,6 +249,9 @@ impl RecordingSession {
             meta,
             store: store.clone(),
             started,
+            transcript,
+            engine,
+            engine_before,
             running,
             stop_tx,
             capture: Some(capture),
@@ -276,7 +283,14 @@ impl RecordingSession {
         meta.ended_at = Some(Local::now());
         meta.duration_ms = self.started.elapsed().as_millis() as u64;
         self.store.save_meta(&meta)?;
-        log::info!("Grabación {} guardada ({} s)", meta.id, meta.duration_ms / 1000);
+        log::info!(
+            "{}",
+            summary(
+                &meta,
+                &self.transcript.lock().unwrap().segments,
+                &self.engine.stats().since(&self.engine_before)
+            )
+        );
         Ok(meta)
     }
 }
@@ -287,6 +301,30 @@ impl Drop for RecordingSession {
         self.running.store(false, Ordering::SeqCst);
         let _ = self.stop_tx.try_send(());
     }
+}
+
+/// Resumen de una grabación para el log: frases y trabajo del motor.
+fn summary(meta: &MeetingMeta, segments: &[Segment], engine: &EngineStats) -> String {
+    let count = |c: Channel| segments.iter().filter(|s| s.channel == c).count();
+    let echo = segments.iter().filter(|s| s.echo).count();
+    let secs = |ms: u64| ms as f64 / 1000.0;
+    let load = 100.0 * engine.busy_ms as f64 / meta.duration_ms.max(1) as f64;
+    format!(
+        "Grabación {} guardada ({:.0} s): {} frases (micro {}, sistema {}, {} marcadas como eco). \
+         Motor: {} finales y {} borradores ({} descartados), {:.0} s de cálculo para {:.0} s de audio \
+         ({load:.0} % del tiempo de grabación)",
+        meta.id,
+        secs(meta.duration_ms),
+        segments.len(),
+        count(Channel::Mic),
+        count(Channel::System),
+        echo,
+        engine.finals,
+        engine.drafts,
+        engine.dropped_drafts,
+        secs(engine.busy_ms),
+        secs(engine.audio_ms),
+    )
 }
 
 type OpenedSources = Vec<(SourceInfo, Receiver<RawChunk>)>;
@@ -806,6 +844,31 @@ mod tests {
             text: text.into(),
             echo: false,
         }
+    }
+
+    #[test]
+    fn summary_reports_phrases_and_engine_load() {
+        let meta = MeetingMeta {
+            id: "r".into(),
+            title: "t".into(),
+            started_at: Local::now(),
+            ended_at: None,
+            duration_ms: 100_000,
+        };
+        let mut echo = seg(Channel::Mic, 0, "hola");
+        echo.echo = true;
+        let segments = vec![seg(Channel::System, 0, "hola"), echo];
+        let engine = EngineStats {
+            finals: 2,
+            drafts: 10,
+            dropped_drafts: 4,
+            busy_ms: 25_000,
+            audio_ms: 60_000,
+        };
+        let text = summary(&meta, &segments, &engine);
+        assert!(text.contains("2 frases (micro 1, sistema 1, 1 marcadas como eco)"), "{text}");
+        assert!(text.contains("10 borradores (4 descartados)"), "{text}");
+        assert!(text.contains("25 % del tiempo"), "{text}");
     }
 
     #[test]

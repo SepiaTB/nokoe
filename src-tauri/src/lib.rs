@@ -32,6 +32,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(
             tauri_plugin_log::Builder::new()
+                .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
                 .level(log::LevelFilter::Info)
                 // Las librerías de inferencia son muy verbosas en INFO.
                 .level_for("transcribe_rs", log::LevelFilter::Warn)

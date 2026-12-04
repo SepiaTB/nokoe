@@ -310,7 +310,14 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
             &settings.notes_instructions,
             &settings.vocabulary,
         );
+        let started = std::time::Instant::now();
         let markdown = providers::complete(&settings, &system, &user).await?;
+        log::info!(
+            "Notas de {meeting_id} generadas con {:?} en {:.0} s ({} caracteres)",
+            settings.notes_provider,
+            started.elapsed().as_secs_f64(),
+            markdown.chars().count()
+        );
         state.store.save_notes(meeting_id, &markdown)?;
         if meta.title.starts_with("Reunión del ") {
             if let Some(title) = prompts::extract_title(&markdown) {

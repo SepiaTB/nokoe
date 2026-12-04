@@ -33,10 +33,10 @@ De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/
 - ✅ **Cancelación de eco** con AEC3 de WebRTC (D25), en lugar de detectarlo por nivel.
 - ✅ **Corte inteligente de frases** (D26).
 - ✅ **Frases fantasma:** desaparecen con la cancelación de eco; no hace falta filtro.
-- **Logs:** hora local y resumen de cada grabación (motor, borradores, eco, notas).
-- **Scroll de la transcripción en vivo:** no saltar al final si el usuario ha subido; botón «Ver lo último», como en Slack.
-- **Ajustes:** quitar la tarjeta de atajos y dar otro formato al vocabulario y a las instrucciones.
-- **Menú del icono de la barra:** más secciones (estado, últimas reuniones, ajustes, información), tomando como referencia el de Handy.
+- ✅ **Logs:** hora local y resumen de cada grabación (motor, borradores, eco, notas).
+- ✅ **Scroll de la transcripción en vivo:** no salta al final si has subido; botón «Ver lo último», como en Slack.
+- ✅ **Ajustes:** sin la tarjeta de atajos, vocabulario como etiquetas e instrucciones con sugerencias.
+- ✅ **Menú del icono de la barra:** versión, estado con el tiempo de grabación, reuniones recientes, copiar notas, carpeta y ajustes, tomando como referencia el de Handy.
 - **Participantes por reunión** para las notas y, después, **diarización** de «Otros» con `pyannote-rs`.
 - **Prompt de notas:** corregir errores de transcripción sin comentarlos.
 - **Idioma de la reunión:** descartado por ahora, porque Parakeet no lo admite (ver la investigación).

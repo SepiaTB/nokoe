@@ -65,6 +65,6 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 
 ## 6. Qué anotar si algo falla
 
-- Logs: `~/Library/Logs/com.meetingnotes.desktop/`.
+- Logs: `~/Library/Logs/com.meetingnotes.desktop/`, con la hora local. Al parar cada grabación hay una línea de resumen con las frases por canal, las marcadas como eco y el trabajo del motor. Si el porcentaje del tiempo de grabación que pasa calculando se acerca al 100 %, el motor va saturado y los borradores llegarán con retraso. Al generar las notas se anota el proveedor y cuánto tardó.
 - Si la transcripción va desfasada o hay frases cortadas, anota la duración de la reunión y si había música o ruido.
 - Los WAV de la carpeta de la reunión permiten reproducir el problema con el ejemplo `transcribe_wav`.
