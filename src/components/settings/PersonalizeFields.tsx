@@ -25,6 +25,7 @@ export function TemplateField({ value, onChange }: { value: string; onChange: (v
     api.listTemplates().then(setTemplates).catch(() => undefined);
   }, []);
   const current = templates.find((t) => t.id === value);
+  if (templates.length === 0) return null;
   return (
     <label className="field">
       <span className="field-label">Plantilla por defecto</span>

@@ -94,7 +94,8 @@ describe("Ajustes de notas", () => {
   it("guarda la plantilla por defecto", async () => {
     const { user, saved } = setup({ notesEnabled: true });
 
-    await user.selectOptions(await screen.findByRole("combobox", { name: /Plantilla por defecto/ }), "daily");
+    await screen.findByRole("option", { name: "Daily o seguimiento" });
+    await user.selectOptions(screen.getByRole("combobox", { name: /Plantilla por defecto/ }), "daily");
 
     await waitFor(() => expect(saved().defaultTemplate).toBe("daily"));
   });

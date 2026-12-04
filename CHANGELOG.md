@@ -4,6 +4,12 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.6.1] - 2026-12-05
+
+### Corregido
+
+- El selector de plantilla por defecto ya no aparece vacío un instante antes de cargar las plantillas.
+
 ## [0.6.0] - 2026-12-05
 
 ### Añadido
