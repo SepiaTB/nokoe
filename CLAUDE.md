@@ -34,12 +34,18 @@
 
 Meetily y Handy (MIT). Para consultarlos, clonarlos en una carpeta temporal, no dentro de este repositorio. Si se copia código, mantener la atribución MIT.
 
+## Versiones
+
+- **Cada tanda de cambios sube la versión, aunque no se publique** (D27): funciones o cambios visibles → 0.X.0; solo correcciones → 0.x.Y.
+- En cada tanda: sección nueva en `CHANGELOG.md`, `npm run version:set -- X.Y.Z`, recompilar la app (`CI=true npm run tauri build -- --bundles app`), commit y **avisar al usuario de la versión nueva** para que sepa si tiene abierta la compilación correcta.
+- Si el usuario tiene la app abierta, recompilar no la cambia: tiene que salir con «Salir» y volver a abrirla.
+
 ## Documentar sobre la marcha
 
 - Las decisiones nuevas van a `docs/decisiones.md`.
 - Los hallazgos de investigación, a `docs/investigacion/`.
 - El estado de las fases, a `docs/requisitos-y-hoja-de-ruta.md`.
-- Los cambios visibles para el usuario, a «Sin publicar» en `CHANGELOG.md`.
+- Los cambios visibles para el usuario, a la sección de la versión nueva en `CHANGELOG.md`.
 - Si cambia la interfaz, regenerar las capturas del README con `node scripts/capturas.mjs` (con `npm run dev` en marcha). Si cambia lo que hace la app, actualizar también `README.en.md`.
 
 **Nunca subir a git** `archivo/` (exportaciones de conversaciones), modelos ni grabaciones.

@@ -66,6 +66,7 @@ La estrategia está en D22 de [decisiones.md](decisiones.md). En resumen:
 - Todo en español: código, comentarios, interfaz, documentación y commits. El README tiene además una versión en inglés.
 - Commits atómicos con prefijo (`feat`, `fix`, `docs`, `test`, `ci`…) y el ámbito entre paréntesis: `fix(eco): …`.
 - Si se añade un command o un evento, hay que añadirlo también en `src/api.ts`, `src/types.ts` y el núcleo simulado.
+- Cada tanda de cambios sube la versión y tiene su sección en `CHANGELOG.md`, aunque no se publique (D27). Ver [compilar-y-publicar.md](compilar-y-publicar.md#1-versiones-durante-el-desarrollo).
 - Las decisiones nuevas van a [decisiones.md](decisiones.md); si una cambia, se marca como sustituida y se añade la nueva.
 - `CLAUDE.md` tiene el contexto para trabajar con Claude Code.
 

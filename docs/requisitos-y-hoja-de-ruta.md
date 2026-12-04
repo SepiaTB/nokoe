@@ -46,7 +46,7 @@ De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/
 Por prioridad aproximada:
 
 1. **Probar con audio real** siguiendo [pruebas.md](pruebas.md) y ajustar el VAD y el eco con lo que salga. Siguiente paso del eco: no transcribir el micro cuando su volumen va muy por debajo del sistema (ver D20).
-2. **Primera versión publicada** con el workflow de release: el `.dmg` ya se genera, falta probarlo y publicar la 0.1.0 (ver [compilar-y-publicar.md](compilar-y-publicar.md)).
+2. **Primera versión publicada** con el workflow de release: el `.dmg` ya se genera, falta probarlo y publicar la primera (ver [compilar-y-publicar.md](compilar-y-publicar.md)).
 3. **Plantillas de notas** por tipo de reunión.
 4. **Preguntar** a reuniones pasadas con IA (la búsqueda por texto ya está).
 5. **Exportar** notas (Markdown a una carpeta elegida, por ejemplo Obsidian).

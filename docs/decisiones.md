@@ -264,3 +264,14 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 | Palabras | 2.156 | 2.219 | 2.196 |
 
 - **Límite conocido:** Parakeet es sensible a dónde empieza y acaba cada trozo. El mismo tramo, recortado 50 ms antes o después, a veces pierde una cláusula entera: pasó en 3 de 12 variantes de un tramo del vídeo, y añadir silencio delante no lo arregla. Cortar en pausas evita las palabras partidas, pero no elimina esta variabilidad del modelo.
+
+## D27 · Cada tanda de cambios sube la versión (cambia D23 y D24)
+
+- **Fecha:** 4 de diciembre de 2026
+- **Contexto:** la app mostraba v0.1.0 en todas las compilaciones de desarrollo, así que el usuario no podía saber si tenía abierta la última o una anterior.
+- **Decisión:** cada tanda de cambios sube la versión y añade su sección al CHANGELOG, aunque no se publique como release:
+  - funciones nuevas o cambios visibles → sube la segunda cifra (0.2.0 → 0.3.0);
+  - solo correcciones → sube la tercera (0.3.0 → 0.3.1).
+- **Además:** se recompila la app y se avisa al usuario de la versión nueva.
+- **Cambia el proceso de release (D23, D24):** ya no se pasa de «Sin publicar» a una versión al publicar. Publicar es subir a GitHub una versión que ya existe. `npm run release` y el workflow siguen comprobando que la versión coincide en todos los ficheros y tiene su sección en el CHANGELOG. `version:set` actualiza también el badge de versión de los dos README.
+- La primera versión con esta regla es la **0.2.0** (cancelación de eco y corte inteligente).

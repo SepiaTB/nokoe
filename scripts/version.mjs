@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Versión de la app. Vive en cinco ficheros que tienen que coincidir:
 // package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock y
-// src-tauri/tauri.conf.json. Ver docs/compilar-y-publicar.md.
+// src-tauri/tauri.conf.json. También se actualiza el badge de los dos README.
+// Ver docs/compilar-y-publicar.md.
 //
 //   node scripts/version.mjs              muestra la versión de cada fichero
 //   node scripts/version.mjs set 0.2.0    la cambia en todos
@@ -52,6 +53,20 @@ const FILES = [
     file: "src-tauri/tauri.conf.json",
     get: (t) => JSON.parse(t).version,
     set: (t, v) => t.replace(/("version":\s*")[^"]+(")/, `$1${v}$2`),
+  },
+  {
+    file: "README.md",
+    get: (t) => t.match(/badge\/versi%C3%B3n-([^%]+)%20/)?.[1],
+    set: (t, v) =>
+      t
+        .replace(/(badge\/versi%C3%B3n-)[^%]+(%20)/, `$1${v}$2`)
+        .replace(/(alt="Versión )[^,]+(,)/, `$1${v}$2`),
+  },
+  {
+    file: "README.en.md",
+    get: (t) => t.match(/badge\/version-([^%]+)%20/)?.[1],
+    set: (t, v) =>
+      t.replace(/(badge\/version-)[^%]+(%20)/, `$1${v}$2`).replace(/(alt="Version )[^,]+(,)/, `$1${v}$2`),
   },
 ];
 

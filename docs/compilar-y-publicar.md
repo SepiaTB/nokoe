@@ -81,18 +81,24 @@ Hay dos formas de hacer la release, con el mismo resultado: una **release en bor
 - **Desde tu Mac** con `npm run release` (la que usamos de momento): no depende de que GitHub tenga runners de macOS libres ni gasta cuota de Actions.
 - **Con GitHub Actions** (workflow Release): no necesita tu Mac, pero los runners de macOS pueden tardar en estar disponibles.
 
-Las versiones siguen [SemVer](https://semver.org/lang/es/). Mientras la app sea experimental, se queda en `0.x`.
+### 1. Versiones durante el desarrollo
 
-### 1. Preparar la versión
+**Cada tanda de cambios sube la versión, aunque no se publique** (D27). Así, la versión que muestra la app (abajo en la ventana) dice qué compilación tienes abierta.
 
-1. **CHANGELOG.** En [CHANGELOG.md](../CHANGELOG.md), pasa lo que hay en «Sin publicar» a una sección nueva `## [0.2.0] - 2026-12-10`. La release falla si no existe.
-2. **Versión.** Cámbiala en los cinco ficheros donde aparece (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` y `tauri.conf.json`):
+- Las versiones siguen [SemVer](https://semver.org/lang/es/) y, mientras la app sea experimental, se quedan en `0.x`:
+  - **Funciones nuevas o cambios visibles:** sube la segunda cifra (0.2.0 → 0.3.0).
+  - **Solo correcciones:** sube la tercera (0.3.0 → 0.3.1).
+- En cada tanda:
+  1. Añade la sección `## [0.3.0] - AAAA-MM-DD` al principio de [CHANGELOG.md](../CHANGELOG.md) con lo que cambia para quien usa la app.
+  2. Cambia la versión en los cinco ficheros donde aparece (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` y `tauri.conf.json`) y en el badge de los dos README:
 
-   ```bash
-   npm run version:set -- 0.2.0
-   ```
+     ```bash
+     npm run version:set -- 0.3.0
+     ```
 
-3. **Commit y push** de esos cambios a `main`.
+  3. Recompila la app, haz commit y avisa de la versión nueva.
+
+Publicar una release es otra cosa: es subir a GitHub una versión que ya existe, cuando se decide que vale la pena distribuirla. Los pasos siguientes usan la versión actual; asegúrate de que todo está en `main` y subido.
 
 ### 2a. Release desde tu Mac
 
@@ -102,7 +108,7 @@ npm run release -- 0.2.0
 
 El script (`scripts/release.mjs`):
 
-1. **Comprueba** que la versión coincide en los cinco ficheros y tiene su sección en el CHANGELOG, que `gh` tiene la sesión iniciada, que no hay cambios sin commit, que estás en `main` y coincide con GitHub, y que ni el tag ni la release existen todavía.
+1. **Comprueba** que la versión coincide en todos los ficheros (y en el badge de los README) y tiene su sección en el CHANGELOG, que `gh` tiene la sesión iniciada, que no hay cambios sin commit, que estás en `main` y coincide con GitHub, y que ni el tag ni la release existen todavía.
 2. **Pasa los tests** de la interfaz y del núcleo.
 3. **Compila** la `.app` y el `.dmg`.
 4. **Sube la release en borrador** con los dos ficheros y las notas del CHANGELOG. También los deja en `src-tauri/target/release/bundle/publicar/`.
@@ -133,7 +139,7 @@ gh workflow run release.yml -f version=0.2.0
    ```
 
    O en GitHub: Releases → Edit → Publish release.
-3. **Si no, bórrala**, arregla lo que falle y repite desde «Commit y push». Como el tag no se crea hasta publicar, se puede reutilizar la misma versión:
+3. **Si no, bórrala**, arregla lo que falle (con su subida de versión, como cualquier cambio) y repite:
 
    ```bash
    gh release delete v0.2.0 --yes
