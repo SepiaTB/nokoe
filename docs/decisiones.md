@@ -93,6 +93,60 @@ Cada decisión indica la fecha, qué se decidió, por qué y qué se descartó. 
 ## Pendientes de decidir
 
 - Nombre definitivo del proyecto. `meeting-notes` es provisional.
-- Dónde y cómo se guardan los datos: carpetas con ficheros o SQLite.
-- Formato y plantillas de las notas.
+- Plantillas de notas por tipo de reunión (daily, 1:1, cliente…). De momento hay una plantilla fija más instrucciones adicionales (D16).
 - Repositorio de GitHub público o privado.
+- Si las reuniones deben poder guardarse en una carpeta elegida por el usuario (por ejemplo, dentro de Obsidian).
+
+---
+
+Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de diciembre de 2026 (tarde), al implementar las fases 1–4.
+
+## D12 · Captura con `cpal` en lugar de `cidre` (sustituye la elección de librería de D3)
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** usar `cpal` 0.18 para el micro **y** para el audio del sistema. En macOS, `cpal` crea por dentro un Core Audio process tap y un dispositivo agregado privado cuando se abre un stream de entrada sobre el dispositivo de salida.
+- **Por qué:**
+  - `cidre`, la crate que usa Meetily, necesita Xcode completo para compilar, y solo están instaladas las Command Line Tools.
+  - `cpal` resuelve las dos fuentes con la misma API, que además funciona en Windows (WASAPI loopback) y Linux.
+- **Consecuencia:** macOS mínimo 14.6 (`bundle.macOS.minimumSystemVersion`).
+
+## D13 · VAD Silero de `transcribe-rs`; `ort` fijado a 2.0.0-rc.12
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** usar `SileroVad` y `SmoothedVad` de `transcribe-rs` (feature `vad-silero`) en lugar de `silero_rs` o `earshot`.
+- **Por qué:** comparte el mismo ONNX Runtime que Parakeet. Dos versiones de `ort` en el mismo binario chocarían, porque las dos enlazan la misma librería nativa.
+- **Nota:** `transcribe-rs` 0.3.12 no compila con `ort` posteriores a rc.12, así que se fija con `ort = "=2.0.0-rc.12"`. Hay que revisarlo al actualizar `transcribe-rs`.
+
+## D14 · Remuestreo propio
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** remuestrear a 16 kHz con un filtro FIR paso bajo más interpolación lineal escritos a mano (~80 líneas con tests), en lugar de `rubato` 5.
+- **Por qué:** la API nueva de `rubato` 5 exige adaptadores de buffers que complican el uso en streaming. Para voz a 16 kHz basta con un filtro sencillo, y los tests comprueban la longitud, la banda de paso y la atenuación del aliasing.
+
+## D15 · Datos en carpetas, en Application Support
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** una carpeta por reunión en `~/Library/Application Support/com.meetingnotes.desktop/meetings/`, con `meeting.json`, `transcript.jsonl`, `notes.md`, `live-notes.md` y los dos WAV a 16 kHz. Sin base de datos.
+- **Por qué:** fácil de inspeccionar, copiar o sincronizar, y de usar desde otras herramientas. Los WAV a 16 kHz bastan para volver a transcribir y ocupan un tercio que a 48 kHz.
+- **Detalles:** la transcripción se reescribe de forma atómica como mucho cada 2 s. El WAV actualiza su cabecera cada 5 s, así que sigue siendo legible aunque la app se cierre de golpe.
+
+## D16 · Notas: formato fijo, Claude Opus 5.5 por defecto, título automático
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:**
+  - Las notas siguen una estructura fija en Markdown (título, resumen, decisiones, tareas en tabla, preguntas abiertas y temas), con un campo de instrucciones adicionales.
+  - El primer encabezado se usa como título de la reunión si aún tiene el título por defecto.
+  - Con la API de Claude, el modelo por defecto es `claude-opus-5-5` con `effort: medium`. Se activa además el reintento automático en otro modelo si Claude se niega (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`), solo en los modelos que lo admiten. El modelo se puede cambiar en Ajustes.
+  - Claude Code se invoca con `/bin/zsh -lc "claude -p --output-format text"`, para que encuentre el binario aunque la app se abra desde el Finder.
+
+## D17 · Núcleo simulado para desarrollar la interfaz
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** `src/dev/mockCore.ts` imita los commands y eventos del núcleo cuando la interfaz se abre en un navegador normal (`npm run dev`). Solo se carga en desarrollo y fuera de Tauri.
+- **Por qué:** permite iterar la interfaz sin micro, sin permisos y sin compilar Rust. También permitió revisarla visualmente durante el desarrollo autónomo.
+
+## D18 · Vocabulario para corregir nombres propios
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** ajuste «Vocabulario» con nombres y términos habituales, que se añade a los prompts de notas.
+- **Por qué:** Parakeet no admite pistas de vocabulario y falla sobre todo con nombres propios. Que los corrija el LLM al redactar es sencillo y funciona: en la prueba, «usar para que estén local» pasó a «usar Parakeet en local».

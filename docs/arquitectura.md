@@ -1,0 +1,119 @@
+# Arquitectura del código
+
+> Estado a 4 de diciembre de 2026 (fases 0–4 implementadas). Para el porqué de cada elección, ver [decisiones.md](decisiones.md).
+
+## Visión general
+
+```
+┌──────────────────────── App Tauri (un solo binario) ────────────────────────┐
+│                                                                              │
+│  Ventana (React + TS, src/)              Núcleo (Rust, src-tauri/src/)       │
+│  · Grabación / Reuniones / Ajustes  ──invoke──►  commands.rs                 │
+│  · api.ts (commands), hooks.ts      ◄──emit────  events.rs                   │
+│                                                                              │
+│  Icono de la barra de menús y atajos globales: shell.rs                      │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+## Módulos del núcleo (`src-tauri/src/`)
+
+| Módulo | Qué hace |
+|---|---|
+| `audio/capture.rs` | Abre el micro y el audio del sistema con `cpal`. En macOS, abrir un stream de entrada sobre el dispositivo de **salida** crea un Core Audio process tap (macOS 14.6+). Convierte a mono `f32` |
+| `audio/resample.rs` | Remuestreo en streaming a 16 kHz: FIR paso bajo (sinc con ventana Blackman, 127 coeficientes) + interpolación lineal |
+| `audio/wav.rs` | WAV de seguridad (16 kHz, 16 bits); actualiza la cabecera cada 5 s |
+| `audio/level.rs` | RMS → nivel 0..1 (−60..0 dBFS) para los medidores |
+| `transcription/mod.rs` | Trait `SpeechEngine` y su implementación `ParakeetEngine` (Parakeet TDT v3 int8 vía `transcribe-rs`) |
+| `transcription/segmenter.rs` | VAD Silero suavizado y troceo por frases: emite `Draft` cada 700 ms y `Final` al cerrar la frase |
+| `transcription/worker.rs` | Hilo único dueño del modelo. Descarta borradores obsoletos y procesa primero los finales |
+| `transcription/echo.rs` | Detección de eco: un segmento del micro que repite uno del sistema |
+| `session.rs` | Una grabación: hilos de captura, procesamiento por canal, colector, niveles y notas en vivo |
+| `meetings.rs` | Almacenamiento: una carpeta por reunión |
+| `models.rs` | Descarga de Parakeet v3 y Silero VAD |
+| `notes/prompts.rs` | Prompts de notas finales y en vivo, vocabulario, extracción del título |
+| `notes/providers.rs` | API de Claude (HTTP), servidor compatible con OpenAI y Claude Code (`claude -p`) |
+| `settings.rs` | Ajustes en JSON; API keys en el Llavero (`keyring`) |
+| `state.rs` | Estado global y acciones: cargar el motor, empezar y parar, generar notas |
+| `commands.rs` / `events.rs` | El contrato con la interfaz |
+| `shell.rs` | Icono de la barra (con «● REC»), menú y atajos globales |
+
+## Hilos durante una grabación
+
+```
+ hilo «captura» (cpal)          hilo «audio-mic» / «audio-system»       hilo «transcripcion»
+ ┌──────────────────┐  RawChunk  ┌──────────────────────────────┐  Job   ┌──────────────────┐
+ │ stream micro     │──────────► │ remuestreo 16 kHz            │──────► │ Parakeet (único, │
+ │ stream sistema   │──────────► │ relleno de huecos (reloj)    │        │ compartido entre │
+ └──────────────────┘            │ WAV de seguridad · niveles   │        │ grabaciones)     │
+                                 │ VAD + segmentador            │        └────────┬─────────┘
+                                 └──────────────────────────────┘                 │ Transcribed
+                                                                                  ▼
+ hilo «niveles» ──► evento audio-level (10 Hz)                          hilo «colector»
+ tarea «notas en vivo» (opcional, cada N min)                           · eco micro/sistema
+                                                                        · transcript.jsonl (cada 2 s)
+                                                                        · eventos transcript-segment
+```
+
+**Parar** une todos los hilos en orden: suelta los streams, los canales vacían el segmentador (la última frase se cierra como final), el colector espera a que se transcriba lo pendiente y se guarda `meeting.json` con la duración. Después, si está activado, se generan las notas en segundo plano.
+
+**Alineación de canales.** Cada canal cuenta sus muestras. Si un dispositivo deja de enviar audio más de 1 s, se rellena con silencio para que las marcas de tiempo de micro y sistema sigan alineadas con el reloj. Así funciona la detección de eco y los WAV tienen la misma duración.
+
+## Contrato interfaz ↔ núcleo
+
+### Commands (`commands.rs` ↔ `src/api.ts`)
+
+| Command | Devuelve |
+|---|---|
+| `get_app_info` | Nombre, versión, atajos, carpeta de reuniones |
+| `get_model_status` / `download_models` | Estado de los modelos / descarga lo que falte |
+| `get_engine_status` | `not-loaded`, `loading`, `ready` o `error` |
+| `get_recording_status` | `idle`, `recording` o `stopping` + datos de la sesión |
+| `start_recording` / `stop_recording` | `SessionInfo` / `MeetingMeta` |
+| `list_meetings` / `get_meeting(id)` | Resúmenes / detalle con segmentos y notas |
+| `rename_meeting(id, title)` | `MeetingMeta` |
+| `generate_notes(id)` | Markdown de las notas |
+| `open_meeting_folder(id)` | Abre la carpeta en el Finder |
+| `get_settings` / `save_settings(settings)` | `Settings` |
+| `get_secrets_status` / `set_secret({kind, value})` | Qué claves hay en el Llavero (nunca su valor) |
+
+### Eventos (`events.rs` ↔ `EVENTS` en `src/api.ts`)
+
+| Evento | Carga |
+|---|---|
+| `recording-state` | `RecordingStatus` |
+| `audio-level` | `{ mic, system }` (0..1), ~10 Hz |
+| `transcript-segment` | `{ meetingId, segment, isFinal }`: borradores y frases finales; también reenvía una frase cuando pasa a ser eco |
+| `transcript-segment-removed` | `{ meetingId, id }`: borrador cuya frase final quedó vacía |
+| `live-notes` | `{ meetingId, markdown }` |
+| `notes-status` | `{ meetingId, status: generating/ready/error, error }` |
+| `model-download` | `{ file, downloadedBytes, totalBytes }` |
+| `engine-status` | `EngineStatus` |
+| `app-warning` | Texto para mostrar como aviso |
+| `meetings-changed` | — (recargar listas) |
+
+## Datos en disco
+
+```
+~/Library/Application Support/com.meetingnotes.desktop/
+  models/
+    parakeet-tdt-0.6b-v3-int8/   encoder/decoder int8, nemo128.onnx, vocab.txt (~670 MB)
+    silero_vad_v4.onnx           (~1,8 MB)
+  meetings/
+    2026-12-04_173000/
+      meeting.json      título, inicio, fin, duración
+      transcript.jsonl  una frase final por línea (con canal, tiempos y marca de eco)
+      notes.md          notas finales
+      live-notes.md     últimas notas en vivo
+      mic.wav           micrófono (16 kHz)
+      system.wav        audio del sistema (16 kHz)
+~/Library/Application Support/com.meetingnotes.desktop/settings.json   (carpeta de configuración)
+Llavero: servicio «com.meetingnotes.desktop», cuentas anthropic-api-key / openai-api-key
+~/Library/Logs/com.meetingnotes.desktop/                               logs
+```
+
+## Pruebas
+
+- `cd src-tauri && cargo test`: tests unitarios del núcleo (remuestreo, WAV, niveles, segmentador, eco, cola de transcripción, almacenamiento, ajustes, prompts y proveedores).
+- `cargo run --release --example transcribe_wav -- fichero.wav [--notes claude-cli] [--vocabulary "…"]`: pipeline real (VAD + Parakeet y, opcionalmente, notas) sobre un WAV, sin interfaz.
+- `npm run dev` y abrir http://localhost:1420: la interfaz con un **núcleo simulado** (`src/dev/mockCore.ts`) que imita una grabación. Sirve para trabajar en la interfaz sin micrófono ni Tauri. No se incluye en las builds.
+- Pruebas manuales con audio real: [pruebas.md](pruebas.md).

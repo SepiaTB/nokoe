@@ -1,0 +1,65 @@
+# Pruebas manuales
+
+Lo que no se puede comprobar con tests automáticos porque necesita permisos de macOS, audio real o una persona delante.
+
+> Probado el 4 de diciembre de 2026 sin intervención del usuario: compilación, tests unitarios, pipeline VAD + Parakeet sobre un WAV en español (≈30× tiempo real), notas con `claude -p` y la interfaz con el núcleo simulado.
+>
+> **Sin probar todavía:** la captura real del micro y del audio del sistema (necesita aceptar los permisos), la descarga desde la app, la API de Anthropic con API key y Ollama.
+
+## 1. Instalar y arrancar
+
+**Opción A: modo desarrollo**
+
+```bash
+npm install
+npm run tauri dev
+```
+
+En modo desarrollo, macOS atribuye los permisos a la app desde la que se lanza el comando (Terminal, iTerm…), no a meeting-notes.
+
+**Opción B: app empaquetada** (recomendada para probar los permisos tal y como los verá un usuario)
+
+```bash
+npm run tauri build -- --bundles app
+open src-tauri/target/release/bundle/macos/meeting-notes.app
+```
+
+- [ ] Aparece el icono de onda en la barra de menús y no hay icono en el Dock.
+- [ ] Clic izquierdo en el icono muestra y oculta la ventana. Clic derecho abre el menú (Abrir / Empezar a grabar / Salir).
+- [ ] Ctrl+⌥+N muestra y oculta la ventana.
+
+## 2. Modelo
+
+- [ ] La primera vez, la pestaña Grabación pide descargar el modelo (~670 MB) y muestra el progreso.
+- [ ] Al terminar, el estado pasa a «Listo para grabar» en un par de segundos (carga de Parakeet).
+- [ ] En los siguientes arranques no vuelve a pedir la descarga.
+
+## 3. Permisos y captura
+
+- [ ] Al pulsar «Empezar a grabar», macOS pide permiso para el **micrófono** y para **grabar el audio del sistema**. Acepta ambos.
+- [ ] Si se deniega el audio del sistema, no hay error: el medidor «Otros» se queda a cero. Revisa Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y audio del sistema.
+- [ ] Con un vídeo de YouTube sonando, el medidor «Otros» se mueve y aparecen frases como «Otros».
+- [ ] Hablando al micro, el medidor «Yo» se mueve y aparecen frases como «Yo».
+- [ ] El borrador (en cursiva) aparece mientras se habla y se fija al hacer una pausa.
+
+## 4. Reunión real
+
+- [ ] Una llamada de Teams, Meet o Slack con **auriculares**: Yo y Otros se separan bien.
+- [ ] La misma llamada **sin auriculares**: las frases de los demás no deberían salir duplicadas como «Yo» (detección de eco). Anota los casos en que falle.
+- [ ] Ctrl+⌥+R empieza y para la grabación; en la barra aparece «● REC».
+- [ ] Al parar, la reunión aparece en la pestaña Reuniones con su transcripción, y su carpeta tiene `mic.wav`, `system.wav`, `transcript.jsonl` y `meeting.json`.
+- [ ] Salir con «Salir» o Cmd+Q durante una grabación la guarda correctamente.
+
+## 5. Notas con IA
+
+- [ ] **Claude Code:** en Ajustes, proveedor «Claude Code (tu sesión)». Al parar se generan las notas y el título de la reunión cambia al que propone la IA.
+- [ ] **API de Claude:** guarda la API key (se queda en el Llavero; compruébalo en Acceso a Llaveros buscando «com.meetingnotes.desktop») y genera notas.
+- [ ] **Ollama:** con `ollama serve` y un modelo descargado, proveedor «Modelo local» con `http://localhost:11434/v1`.
+- [ ] **Notas en vivo:** actívalas con un intervalo de 1 min y comprueba que aparecen durante la grabación.
+- [ ] **Vocabulario:** añade nombres que se transcriban mal y regenera las notas.
+
+## 6. Qué anotar si algo falla
+
+- Logs: `~/Library/Logs/com.meetingnotes.desktop/`.
+- Si la transcripción va desfasada o hay frases cortadas, anota la duración de la reunión y si había música o ruido.
+- Los WAV de la carpeta de la reunión permiten reproducir el problema con el ejemplo `transcribe_wav`.

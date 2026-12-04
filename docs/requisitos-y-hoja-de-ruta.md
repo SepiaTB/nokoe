@@ -2,30 +2,40 @@
 
 ## Requisitos funcionales
 
-1. **Captura:** micro y audio del sistema por separado (Yo / Otros). La app pide sus propios permisos a macOS.
-2. **Grabación de seguridad:** los dos WAV a disco durante toda la reunión, para no perder nada.
-3. **Troceo por frases:** Silero VAD, con una duración máxima por si alguien habla sin pausa.
-4. **Transcripción local:** Parakeet v3 por defecto (Whisper como alternativa), con borrador en vivo y texto final.
-5. **Eco:** quitar los duplicados cuando no se usan auriculares.
-6. **Notas con IA:**
-   - resúmenes parciales cada pocos minutos y uno final;
-   - plantillas;
-   - proveedor intercambiable: API de Claude, Ollama o `claude -p`.
-7. **Guardado:** una carpeta por reunión con `transcript.jsonl`, `notes.md` y el audio.
-8. **Más adelante:**
-   - diarización (quién es quién dentro de "Otros");
-   - detección automática de reuniones e integración con el calendario;
-   - preguntar a las reuniones pasadas;
-   - Windows.
+| # | Requisito | Estado |
+|---|---|---|
+| 1 | **Captura:** micro y audio del sistema por separado (Yo / Otros). La app pide sus propios permisos a macOS | ✅ Implementado · ⏳ falta probar con permisos reales |
+| 2 | **Grabación de seguridad:** los dos WAV a disco durante toda la reunión | ✅ |
+| 3 | **Troceo por frases:** Silero VAD, con duración máxima (20 s) por si alguien habla sin pausa | ✅ Probado con un WAV |
+| 4 | **Transcripción local:** Parakeet v3, con borrador en vivo y texto final | ✅ Probado con un WAV (≈30× tiempo real) |
+| 5 | **Eco:** quitar duplicados cuando no se usan auriculares | ✅ Implementado · ⏳ falta probar en una llamada real |
+| 6 | **Notas con IA:** finales y en vivo, proveedor intercambiable (API de Claude, Ollama, `claude -p`) | ✅ Probado con `claude -p` · ⏳ API key y Ollama sin probar |
+| 7 | **Guardado:** una carpeta por reunión con `transcript.jsonl`, `notes.md` y el audio | ✅ |
+| 8 | **Más adelante:** diarización, detección automática de reuniones, calendario, preguntar a reuniones pasadas, Windows | ⬜ |
 
 ## Hoja de ruta
 
-| Fase | Objetivo | Listo cuando… |
+| Fase | Objetivo | Estado |
 |---|---|---|
-| **0. Esqueleto** | App Tauri v2 en la barra de menús, con ventana y pantalla de ajustes vacía | Se abre desde el icono y responde a un atajo global |
-| **1. Captura** | Micro + sistema (Core Audio taps) a dos WAV, con Iniciar/Parar y medidores de nivel | Se graba una llamada real y ambos WAV suenan bien |
-| **2. Transcripción por frases** | VAD + Parakeet v3; los segmentos aparecen en la ventana y se guardan en `transcript.jsonl` | Las frases aparecen 1–2 s después de decirlas, etiquetadas como Yo/Otros |
-| **3. Borrador en vivo y eco** | Re-transcripción de la frase en curso; deduplicación sin auriculares | El texto se ve palabra a palabra y no se duplica |
-| **4. Notas con IA** | Notas finales y parciales, plantillas, proveedores, API key en el Llavero | Al terminar la reunión hay un `notes.md` útil |
-| **5. Historial** | Lista de reuniones, búsqueda, exportación | Se puede volver a cualquier reunión pasada |
-| **Después** | Diarización, detección de reuniones, calendario, preguntar a reuniones, Windows | — |
+| **0. Esqueleto** | App Tauri en la barra de menús, ventana, atajo global | ✅ |
+| **1. Captura** | Micro + sistema a dos WAV, Iniciar/Parar, medidores | ✅ · ⏳ prueba real |
+| **2. Transcripción por frases** | VAD + Parakeet, frases en la ventana y en `transcript.jsonl` | ✅ |
+| **3. Borrador en vivo y eco** | Borradores cada 700 ms; detección de eco | ✅ · ⏳ prueba real del eco |
+| **4. Notas con IA** | Notas finales y en vivo, proveedores, API key en el Llavero, vocabulario | ✅ |
+| **5. Historial** | Lista de reuniones, detalle, renombrar, abrir carpeta ✅ · búsqueda y exportación ⬜ | 🟡 Parcial |
+| **Después** | Ver lista de pendientes | ⬜ |
+
+## Pendiente
+
+Por prioridad aproximada:
+
+1. **Probar con audio real** siguiendo [pruebas.md](pruebas.md) y ajustar el VAD y el eco con lo que salga.
+2. **Borrar reuniones** desde la app (a la Papelera).
+3. **Plantillas de notas** por tipo de reunión.
+4. **Buscar y preguntar** a reuniones pasadas.
+5. **Exportar** notas (Markdown a una carpeta elegida, por ejemplo Obsidian).
+6. **Icono de la app** propio (ahora es el de Tauri; el de la barra de menús ya es propio).
+7. **Diarización** dentro de «Otros» (FluidAudio/Sortformer o pyannote).
+8. **Detección automática** de reuniones (micro en uso por otra app) y calendario.
+9. **Firma y notarización** para distribuir la app.
+10. **Windows.**
