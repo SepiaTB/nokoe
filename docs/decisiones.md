@@ -156,3 +156,15 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Decisión:** el código está en GitHub como repositorio **privado** en la cuenta personal del usuario, no en una organización: `SepiaTB/meeting-notes`.
 - **Por qué:** es un proyecto personal y todavía experimental. Se puede hacer público más adelante si se decide.
 - **Detalles:** `archivo/`, los modelos y las grabaciones siguen fuera de git (`.gitignore`).
+
+## D20 · Eco: buscar la frase del micro dentro del audio del sistema
+
+- **Fecha:** 4 de diciembre de 2026
+- **Contexto:** en la primera prueba real (un vídeo por altavoces, sin auriculares), el micro captó el vídeo durante toda la grabación, unos 27 dB por debajo del audio del sistema. Un duplicado no se marcó como eco: la frase del sistema duraba 18 s (40 palabras) y el micro solo captó 10 s (22 palabras). La comparación anterior dividía las palabras en común entre las de la frase más larga y daba 0,43, por debajo del umbral de 0,6.
+- **Decisión:** un segmento del micro es eco si sus palabras aparecen, en orden y con pocos cambios, dentro del texto de los segmentos del sistema que se solapan con él (±1,5 s), unidos en orden.
+  - Es una distancia de edición por palabras contra el tramo del sistema que mejor encaja, sin tildes, y las palabras parecidas («fresa» y «presa») cuentan como medio acierto.
+  - Umbral: 0,6. Con menos de 4 palabras, 0,85, para no confundir un «sí, vale» propio con el eco.
+  - Cuando llega un segmento nuevo del sistema, se vuelven a evaluar los del micro de alrededor.
+- **Resultado con la grabación de la prueba:** el duplicado da 0,74 (eco) y la frase propia, 0,14.
+- **Pendiente:** que el micro deje de transcribir el eco directamente, comparando su volumen con el del sistema en cada momento. En la prueba, el eco llegaba 27 dB por debajo y la voz propia, por encima del sistema. Depende del volumen de los altavoces, así que hace falta probarlo con más grabaciones antes de fijar un umbral.
+- **Hallazgo:** después de hablar, el VAD dejó de detectar el eco del vídeo aunque seguía llegando igual de fuerte. Se reproduce pasando el VAD sin la app sobre el `mic.wav`. No hay que contar con ello: es comportamiento del VAD, no una protección.

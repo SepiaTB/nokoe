@@ -26,7 +26,7 @@
 | `transcription/mod.rs` | Trait `SpeechEngine` y su implementación `ParakeetEngine` (Parakeet TDT v3 int8 vía `transcribe-rs`) |
 | `transcription/segmenter.rs` | VAD Silero suavizado y troceo por frases: emite `Draft` cada 700 ms y `Final` al cerrar la frase |
 | `transcription/worker.rs` | Hilo único dueño del modelo. Descarta borradores obsoletos y procesa primero los finales |
-| `transcription/echo.rs` | Detección de eco: un segmento del micro que repite uno del sistema |
+| `transcription/echo.rs` | Detección de eco: un segmento del micro cuyas palabras aparecen en el audio del sistema de ese momento (D20) |
 | `session.rs` | Una grabación: hilos de captura, procesamiento por canal, colector, niveles y notas en vivo |
 | `meetings.rs` | Almacenamiento: una carpeta por reunión |
 | `models.rs` | Descarga de Parakeet v3 y Silero VAD |

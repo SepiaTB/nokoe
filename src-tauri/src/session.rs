@@ -523,17 +523,23 @@ fn collect<E: EventSink>(
 /// nuevo (quizá marcado) y los segmentos anteriores que hayan pasado a ser eco.
 fn apply_echo_rules(existing: &mut [Segment], mut segment: Segment) -> (Segment, Vec<Segment>) {
     let mut updated = Vec::new();
+    // `existing` está ordenado por inicio: basta con mirar los últimos.
+    let recent = existing.len().saturating_sub(ECHO_LOOKBACK);
     match segment.channel {
         Channel::Mic => {
-            segment.echo = existing
-                .iter()
-                .rev()
-                .take(ECHO_LOOKBACK)
-                .any(|s| s.channel == Channel::System && !s.echo && is_echo(&segment, s));
+            segment.echo = is_echo(&segment, &existing[recent..]);
         }
         Channel::System => {
-            for s in existing.iter_mut().rev().take(ECHO_LOOKBACK) {
-                if s.channel == Channel::Mic && !s.echo && is_echo(s, &segment) {
+            // Un segmento nuevo del sistema puede completar el texto con el que se
+            // compara un segmento del micro que ya estaba: se vuelven a evaluar.
+            let mut system: Vec<Segment> = existing[recent..]
+                .iter()
+                .filter(|s| s.channel == Channel::System)
+                .cloned()
+                .collect();
+            system.push(segment.clone());
+            for s in existing[recent..].iter_mut() {
+                if s.channel == Channel::Mic && !s.echo && is_echo(s, &system) {
                     s.echo = true;
                     updated.push(s.clone());
                 }
@@ -763,6 +769,29 @@ mod tests {
         assert!(!s.echo);
         assert_eq!(updated.len(), 1);
         assert!(existing[0].echo);
+    }
+
+    /// El micro junta dos frases del sistema y la segunda llega después: con la primera
+    /// sola no basta, al llegar la segunda se marca.
+    #[test]
+    fn later_system_segment_completes_the_echo() {
+        let mut existing = vec![seg(Channel::System, 0, "Primero revisamos las cifras del trimestre")];
+        let (mic, _) = apply_echo_rules(
+            &mut existing,
+            seg(
+                Channel::Mic,
+                500,
+                "revisamos las cifras del trimestre y después hablamos del equipo nuevo que entra en enero",
+            ),
+        );
+        assert!(!mic.echo);
+        existing.push(mic);
+        let (_, updated) = apply_echo_rules(
+            &mut existing,
+            seg(Channel::System, 3_200, "Y después hablamos del equipo nuevo que entra en enero"),
+        );
+        assert_eq!(updated.len(), 1);
+        assert!(existing[1].echo);
     }
 
     #[test]

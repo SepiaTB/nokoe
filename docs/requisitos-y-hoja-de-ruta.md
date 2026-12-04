@@ -8,7 +8,7 @@
 | 2 | **Grabación de seguridad:** los dos WAV a disco durante toda la reunión | ✅ |
 | 3 | **Troceo por frases:** Silero VAD, con duración máxima (20 s) por si alguien habla sin pausa | ✅ Probado con un WAV |
 | 4 | **Transcripción local:** Parakeet v3, con borrador en vivo y texto final | ✅ Probado con un WAV (≈30× tiempo real) |
-| 5 | **Eco:** quitar duplicados cuando no se usan auriculares | ✅ Implementado · ⏳ falta probar en una llamada real |
+| 5 | **Eco:** quitar duplicados cuando no se usan auriculares | ✅ Probado con un vídeo por altavoces y corregido (D20) · ⏳ falta una llamada real |
 | 6 | **Notas con IA:** finales y en vivo, proveedor intercambiable (API de Claude, Ollama, `claude -p`) | ✅ Probado con `claude -p` · ⏳ API key y Ollama sin probar |
 | 7 | **Guardado:** una carpeta por reunión con `transcript.jsonl`, `notes.md` y el audio | ✅ |
 | 8 | **Más adelante:** diarización, detección automática de reuniones, calendario, preguntar a reuniones pasadas, Windows | ⬜ |
@@ -29,7 +29,7 @@
 
 Por prioridad aproximada:
 
-1. **Probar con audio real** siguiendo [pruebas.md](pruebas.md) y ajustar el VAD y el eco con lo que salga.
+1. **Probar con audio real** siguiendo [pruebas.md](pruebas.md) y ajustar el VAD y el eco con lo que salga. Siguiente paso del eco: no transcribir el micro cuando su volumen va muy por debajo del sistema (ver D20).
 2. **Plantillas de notas** por tipo de reunión.
 3. **Preguntar** a reuniones pasadas con IA (la búsqueda por texto ya está).
 4. **Exportar** notas (Markdown a una carpeta elegida, por ejemplo Obsidian).
