@@ -2,27 +2,34 @@
 //! WAV → remuestreo a 16 kHz → VAD Silero + segmentador → Parakeet.
 //!
 //! Uso:
-//!   cargo run --release --example transcribe_wav -- <fichero.wav> [carpeta-de-modelos]
+//!   cargo run --release --example transcribe_wav -- <fichero.wav> [--notes claude-cli]
 //!
-//! Por defecto busca los modelos donde los descarga la app:
+//! Con `--notes claude-cli` genera además las notas con Claude Code (`claude -p`).
+//! Busca los modelos donde los descarga la app:
 //!   ~/Library/Application Support/com.meetingnotes.desktop/models
 
 use std::path::PathBuf;
 use std::time::Instant;
 
+use chrono::Local;
 use meeting_notes_lib::audio::resample::Resampler;
-use meeting_notes_lib::audio::{wav, TARGET_SAMPLE_RATE};
+use meeting_notes_lib::audio::{wav, Channel, TARGET_SAMPLE_RATE};
+use meeting_notes_lib::meetings::{MeetingMeta, Segment};
+use meeting_notes_lib::notes::{prompts, providers};
+use meeting_notes_lib::settings::{NotesProvider, Settings};
 use meeting_notes_lib::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
 use meeting_notes_lib::transcription::{ParakeetEngine, SpeechEngine};
 use transcribe_rs::vad::SileroVad;
 
 fn main() -> anyhow::Result<()> {
-    let mut args = std::env::args().skip(1);
-    let wav_path = PathBuf::from(args.next().expect("falta el fichero WAV"));
-    let models = args.next().map(PathBuf::from).unwrap_or_else(|| {
-        dirs_home()
-            .join("Library/Application Support/com.meetingnotes.desktop/models")
-    });
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let wav_path = PathBuf::from(args.first().expect("falta el fichero WAV"));
+    let notes_provider = args
+        .iter()
+        .position(|a| a == "--notes")
+        .and_then(|i| args.get(i + 1))
+        .cloned();
+    let models = dirs_home().join("Library/Application Support/com.meetingnotes.desktop/models");
 
     let (audio, rate) = wav::read_mono(&wav_path)?;
     println!("Audio: {:.1} s a {rate} Hz", audio.len() as f32 / rate as f32);
@@ -47,6 +54,7 @@ fn main() -> anyhow::Result<()> {
 
     let mut drafts = 0;
     let mut total_audio_ms = 0;
+    let mut segments: Vec<Segment> = Vec::new();
     let t = Instant::now();
     for event in events {
         match event {
@@ -66,6 +74,16 @@ fn main() -> anyhow::Result<()> {
                     end_ms as f32 / 1000.0,
                     t_seg.elapsed().as_millis()
                 );
+                // Alterna hablantes para simular una conversación.
+                let channel = if seq % 2 == 0 { Channel::Mic } else { Channel::System };
+                segments.push(Segment {
+                    id: format!("{}-{seq}", channel.as_str()),
+                    channel,
+                    start_ms,
+                    end_ms,
+                    text,
+                    echo: false,
+                });
             }
         }
     }
@@ -74,6 +92,31 @@ fn main() -> anyhow::Result<()> {
         "{drafts} borradores generados; {total_audio_ms} ms de voz transcritos en {elapsed} ms ({:.0}× tiempo real)",
         total_audio_ms as f32 / elapsed as f32
     );
+
+    if let Some(provider) = notes_provider {
+        let settings = Settings {
+            notes_provider: match provider.as_str() {
+                "claude-cli" => NotesProvider::ClaudeCli,
+                "anthropic" => NotesProvider::Anthropic,
+                "openai-compatible" => NotesProvider::OpenaiCompatible,
+                other => anyhow::bail!("Proveedor desconocido: {other}"),
+            },
+            ..Default::default()
+        };
+        let meta = MeetingMeta {
+            id: "prueba".into(),
+            title: "Reunión del 03/12/2026 17:30".into(),
+            started_at: Local::now(),
+            ended_at: None,
+            duration_ms: audio.len() as u64 * 1000 / rate as u64,
+        };
+        let (system, user) = prompts::final_notes(&meta, &segments, "");
+        let t = Instant::now();
+        let notes = tokio::runtime::Runtime::new()?
+            .block_on(providers::complete(&settings, &system, &user))?;
+        println!("\n--- Notas ({} ms) ---\n{notes}", t.elapsed().as_millis());
+        println!("--- Título extraído: {:?}", prompts::extract_title(&notes));
+    }
     Ok(())
 }
 
