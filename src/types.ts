@@ -131,6 +131,9 @@ export type TranscriptSegmentEvent = {
 
 export type SegmentRemovedEvent = { meetingId: string; id: string };
 
+/** Mostrar una vista, desde el menú del icono de la barra. */
+export type NavigateEvent = { view: "settings" | "meetings" | "meeting"; meetingId: string | null };
+
 export type LiveNotesEvent = { meetingId: string; markdown: string };
 
 export type NotesStatusEvent = {

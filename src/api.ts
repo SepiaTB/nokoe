@@ -60,4 +60,5 @@ export const EVENTS = {
   engineStatus: "engine-status",
   appWarning: "app-warning",
   meetingsChanged: "meetings-changed",
+  navigate: "navigate",
 } as const;

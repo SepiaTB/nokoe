@@ -1,5 +1,5 @@
 //! Eventos del núcleo hacia la interfaz (mitad «eventos» del contrato,
-//! ver `docs/investigacion/05-app-de-escritorio.md`). Los tipos equivalentes en
+//! ver `docs/arquitectura.md`). Los tipos equivalentes en
 //! TypeScript están en `src/types.ts`.
 
 use serde::Serialize;
@@ -26,6 +26,16 @@ pub const ENGINE_STATUS: &str = "engine-status";
 pub const APP_WARNING: &str = "app-warning";
 /// La lista de reuniones ha cambiado (sin datos).
 pub const MEETINGS_CHANGED: &str = "meetings-changed";
+/// Mostrar una vista de la ventana, desde el menú del icono (`NavigateEvent`).
+pub const NAVIGATE: &str = "navigate";
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NavigateEvent {
+    /// `settings`, `meetings` o `meeting`.
+    pub view: &'static str,
+    pub meeting_id: Option<String>,
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

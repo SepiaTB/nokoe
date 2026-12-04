@@ -126,13 +126,20 @@ impl AppState {
 fn emit_engine_status(app: &AppHandle) {
     let status = app.state::<AppState>().engine_status();
     let _ = app.emit(events::ENGINE_STATUS, status);
+    shell::refresh_tray(app);
+}
+
+/// Avisa a la ventana y al menú del icono de que la lista de reuniones ha cambiado.
+pub fn notify_meetings_changed(app: &AppHandle) {
+    let _ = app.emit(events::MEETINGS_CHANGED, ());
+    shell::refresh_tray(app);
 }
 
 fn emit_recording_status(app: &AppHandle) {
     let state = app.state::<AppState>();
     let status = state.recording_status();
-    shell::update_recording_indicator(app, status.state);
     let _ = app.emit(events::RECORDING_STATE, status);
+    shell::refresh_tray(app);
 }
 
 /// Carga Parakeet en segundo plano si los modelos están descargados y aún no se cargó.
@@ -217,7 +224,7 @@ pub fn start_recording(app: &AppHandle) -> Result<SessionInfo> {
         info
     };
     emit_recording_status(app);
-    let _ = app.emit(events::MEETINGS_CHANGED, ());
+    notify_meetings_changed(app);
     Ok(info)
 }
 
@@ -244,7 +251,7 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
     let result = tauri::async_runtime::spawn_blocking(move || session.stop()).await;
     *state.stopping.lock().unwrap() = None;
     emit_recording_status(app);
-    let _ = app.emit(events::MEETINGS_CHANGED, ());
+    notify_meetings_changed(app);
 
     let meta = result.map_err(|e| anyhow!("Error al parar la grabación: {e}"))??;
 
@@ -319,6 +326,6 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
         Ok(_) => emit("ready", None),
         Err(e) => emit("error", Some(format!("{e:#}"))),
     }
-    let _ = app.emit(events::MEETINGS_CHANGED, ());
+    notify_meetings_changed(app);
     result
 }

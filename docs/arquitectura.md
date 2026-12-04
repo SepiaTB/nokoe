@@ -36,7 +36,7 @@
 | `settings.rs` | Ajustes en JSON; API keys en el Llavero (`keyring`) |
 | `state.rs` | Estado global y acciones: cargar el motor, empezar y parar, generar notas |
 | `commands.rs` / `events.rs` | El contrato con la interfaz |
-| `shell.rs` | Icono de la barra (con «● REC»), menú y atajos globales |
+| `shell.rs` | Icono de la barra (con «● REC»), su menú y los atajos globales. El menú muestra la versión, el estado (con el tiempo de grabación), grabar o parar, las reuniones recientes, copiar las últimas notas, la carpeta, abrir la ventana, ajustes y salir; se rehace cuando cambian la grabación, el motor o las reuniones |
 
 ## Hilos durante una grabación
 
@@ -93,6 +93,7 @@
 | `engine-status` | `EngineStatus` |
 | `app-warning` | Texto para mostrar como aviso |
 | `meetings-changed` | — (recargar listas) |
+| `navigate` | `{ view: settings/meetings/meeting, meetingId }`: el menú del icono pide mostrar una vista |
 
 ## Datos en disco
 

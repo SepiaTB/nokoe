@@ -5,7 +5,7 @@ import { MeetingsView } from "./components/MeetingsView";
 import { RecordingView } from "./components/RecordingView";
 import { SettingsView } from "./components/settings/SettingsView";
 import { useTauriEvent } from "./hooks";
-import type { AppInfo } from "./types";
+import type { AppInfo, NavigateEvent } from "./types";
 import "./App.css";
 
 type View = "recording" | "meetings" | "settings";
@@ -28,6 +28,16 @@ function App() {
     setOpenMeeting(id);
     setView("meetings");
   }
+
+  // Desde el menú del icono: «Ajustes…», «Ver todas» o una reunión reciente.
+  useTauriEvent<NavigateEvent>(EVENTS.navigate, (e) => {
+    if (e.view === "settings") setView("settings");
+    if (e.view === "meetings") {
+      setOpenMeeting(null);
+      setView("meetings");
+    }
+    if (e.view === "meeting" && e.meetingId) showMeeting(e.meetingId);
+  });
 
   const tabs: { id: View; label: string }[] = [
     { id: "recording", label: "Grabación" },
@@ -84,7 +94,9 @@ function App() {
         ))}
       {view === "settings" && <SettingsView info={info} />}
 
-      <footer>{info ? `v${info.version} · ${info.toggleShortcut} muestra u oculta esta ventana` : ""}</footer>
+      <footer>
+        {info ? `v${info.version} · ${info.recordShortcut} graba · ${info.toggleShortcut} muestra u oculta esta ventana` : ""}
+      </footer>
     </main>
   );
 }

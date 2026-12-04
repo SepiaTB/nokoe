@@ -1,12 +1,11 @@
 //! Commands de Tauri: la mitad «órdenes» del contrato interfaz ↔ núcleo
-//! (ver `docs/investigacion/05-app-de-escritorio.md`). Los tipos equivalentes en
+//! (ver `docs/arquitectura.md`). Los tipos equivalentes en
 //! TypeScript están en `src/types.ts`.
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Emitter, Manager, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::events;
 use crate::meetings::{MeetingDetail, MeetingMeta, MeetingSummary};
 use crate::models::{self, ModelStatus};
 use crate::notes::providers::{self, ProviderCheck};
@@ -101,7 +100,7 @@ pub fn delete_meeting(app: AppHandle, state: State<'_, AppState>, id: String) ->
         return Err("No se puede borrar la reunión que se está grabando".into());
     }
     state.store.delete(&id).map_err(err)?;
-    let _ = app.emit(events::MEETINGS_CHANGED, ());
+    state::notify_meetings_changed(&app);
     Ok(())
 }
 
@@ -118,7 +117,7 @@ pub fn rename_meeting(
     title: String,
 ) -> CmdResult<MeetingMeta> {
     let meta = state.store.rename(&id, &title).map_err(err)?;
-    let _ = app.emit(events::MEETINGS_CHANGED, ());
+    state::notify_meetings_changed(&app);
     Ok(meta)
 }
 
