@@ -11,9 +11,9 @@ Los datos salen de la carpeta de la reunión (`transcript.jsonl`, los dos WAV y 
 | Pipeline en vivo | No pierde audio: sin la app salen 2.156 palabras y en vivo 2.140 | — |
 | Velocidad | 37 veces más rápido que el tiempo real (sin la app) | Medirlo también en vivo |
 | Transcripción | Buena; los errores son sobre todo nombres propios | Vocabulario (ya existe) |
-| Cortes a 20 s | El 53 % de las frases del sistema se cortan a la fuerza; parten palabras y en un tramo se perdió texto | Corte inteligente |
-| Eco | Detectado en 28 de 36 segmentos del micro (78 %) | Detección por audio |
-| Frases fantasma en inglés | «Yeah.», «Okay.» en fragmentos de menos de 1 s | Filtrar fragmentos cortos |
+| Cortes a 20 s | El 53 % de las frases del sistema se cortan a la fuerza y parten palabras | ✅ Corte inteligente (D26): de 30 cortes forzados a 2 |
+| Eco | Detectado en 28 de 36 segmentos del micro (78 %) | ✅ Cancelación de eco AEC3 (D25): 0 segmentos de eco |
+| Frases fantasma en inglés | «Yeah.», «Okay.» en fragmentos de menos de 1 s | ✅ Desaparecen: eran eco del micro |
 | Separación de voces | Todas las del podcast van a «Otros» | Diarización, empezando por nombrar participantes |
 | Notas | Muy buenas: corrige nombres y distingue presentador e invitado por el contexto | Pequeños ajustes del prompt |
 | Logs | Hora en UTC y sin resumen de la grabación | Hora local y resumen |
@@ -25,14 +25,10 @@ Un podcast casi no tiene pausas de 600 ms, que es lo que necesita el segmentador
 Consecuencias:
 
 - **Palabras partidas** entre dos frases, que se transcriben mal en ambas: «en cualquier libre» (librería), «Tendréis a | Pantalla».
-- **Texto perdido.** Entre 07:07 y 07:37, la transcripción en vivo no tiene la frase en la que el invitado dice en qué empresa trabajaba. Al transcribir ese tramo de 21 s de una vez, sí aparece completa. Parakeet pierde precisión cuando una frase empieza a mitad de oración, sin contexto.
+- **Texto perdido.** Entre 07:07 y 07:37, la transcripción en vivo no tiene la frase en la que el invitado dice en qué empresa trabajaba. Al volver a pasar el WAV sin la app, con el mismo segmentador, sí aparece. La diferencia está en dónde caen los cortes: Parakeet es sensible a dónde empieza y acaba cada trozo. El mismo tramo, recortado 50 ms antes o después, a veces pierde una cláusula entera (3 de 12 variantes de un tramo del vídeo de la primera prueba), y añadir silencio delante no lo arregla. Es una variabilidad del modelo; cortar en pausas reduce los cortes arbitrarios, pero no la elimina.
 - **Varias personas en un mismo segmento**, porque el corte no coincide con el cambio de turno.
 
-**Propuesta: corte inteligente.**
-
-- A partir de unos 10–12 s, cerrar la frase con una pausa más corta (unos 200 ms) en lugar de esperar 600 ms.
-- Si aun así llega al máximo, cortar en el momento de menos energía de los últimos 2–3 s, no justo a los 20 s. Es lo mismo que hace `EnergyAdaptiveChunked` en `transcribe-rs`.
-- Se puede validar sin la app con esta grabación: contar los cortes forzados y comprobar que aparece el tramo perdido.
+**Hecho: corte inteligente (D26).** A partir de 10 s, una pausa de 210 ms marca un posible corte, que se hace si después se sigue hablando 2 s. Al llegar a 20 s se corta en esa pausa o en la trama más silenciosa de los últimos 3 s. Con esta grabación, los cortes forzados pasan de 30 a 2, sin palabras partidas, y salen 40 palabras más.
 
 ## 2. Eco
 
@@ -53,21 +49,24 @@ En cambio, el audio los separa todos sin dudas. Se ha medido, para cada segmento
 
 La correlación de la forma de onda, sin envolvente, no sirve: da 0,03–0,15 por la reverberación de la sala.
 
-**Propuesta: detección de eco por audio.**
+**Hecho: cancelación de eco (D25).** En lugar de detectar el eco, se elimina: el micro pasa por el AEC3 de WebRTC (el de Google Meet y Discord, crate `sonora`) con el audio del sistema como referencia. Es la técnica que usan las apps de videollamada, y nosotros ya tenemos la referencia exacta.
 
-- Un segmento del micro es eco si está muy por debajo del sistema y su envolvente sigue a la del sistema. El texto queda como complemento.
-- Detectarlo en el hilo del micro, antes de transcribir: además de no mostrarlo, ahorra el motor. En esta prueba se transcribieron unos 5,5 minutos de eco para nada, con sus borradores.
-- Falta calibrarlo con una prueba hablando por encima del audio, sin auriculares.
+| | Antes | Con AEC3 |
+|---|---|---|
+| Este podcast | 36 segmentos de eco en el micro | 0 |
+| Vídeo de la primera prueba | eco a −45 dB | −88/−93 dB; la frase propia se conserva intacta |
+
+Además, el motor deja de gastar tiempo transcribiendo eco: en esta prueba eran unos 5,5 minutos. La detección por texto queda como red de seguridad. Falta probar un rato hablando por encima del audio.
 
 ## 3. Frases fantasma en inglés
 
 En fragmentos de menos de 1 s con poco contenido (ruido, risas, eco muy bajo), Parakeet devuelve muletillas en inglés: «Yeah.», «Okay.». También pasa en el canal del sistema, tras una risa.
 
-**Propuesta:** subir la duración mínima de una frase de 0,4 a unos 0,8 s y descartar los fragmentos cortos que solo contengan una muletilla en inglés cuando la reunión es en otro idioma.
+**Resuelto sin filtro:** seis de las siete eran eco del micro y desaparecen con la cancelación de eco. Con el corte aplazado, los trozos cortos que quedan en el canal del sistema son todos legítimos («Hoy en día.», «Si no.», «Sin exagerar.»). Un filtro de muletillas en inglés borraría respuestas reales en reuniones en inglés, así que no se añade.
 
 ## 4. ¿Sirve indicar el idioma de la reunión?
 
-**Para la transcripción, no.** Parakeet v3 detecta el idioma solo y no admite que se lo indiquen: `transcribe-rs` ignora la pista de idioma en Parakeet. En los 12 minutos, el canal del sistema salió siempre en español. Solo se equivoca con eco muy bajo y fragmentos de menos de 1 s, y eso se arregla con los puntos 2 y 3.
+**Para la transcripción, no.** Parakeet v3 detecta el idioma solo y no admite que se lo indiquen: `transcribe-rs` ignora la pista de idioma en Parakeet. En los 12 minutos, el canal del sistema salió siempre en español. Solo se equivocaba con eco muy bajo y fragmentos de menos de 1 s, que la cancelación de eco ya elimina.
 
 Hay un motor que sí lo admite: **Canary 1B v2** (27 idiomas, también en `transcribe-rs`). Es unas tres veces más grande y más lento, así que no compensa de momento. Se podría añadir detrás del trait `SpeechEngine` si algún día hace falta.
 

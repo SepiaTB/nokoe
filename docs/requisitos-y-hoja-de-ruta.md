@@ -6,9 +6,9 @@
 |---|---|---|
 | 1 | **Captura:** micro y audio del sistema por separado (Yo / Otros). La app pide sus propios permisos a macOS | ✅ Implementado · ⏳ falta probar con permisos reales |
 | 2 | **Grabación de seguridad:** los dos WAV a disco durante toda la reunión | ✅ |
-| 3 | **Troceo por frases:** Silero VAD, con duración máxima (20 s) por si alguien habla sin pausa | ✅ Probado con un WAV |
+| 3 | **Troceo por frases:** Silero VAD, con corte inteligente en frases largas (D26) | ✅ Probado con un podcast de 12 min |
 | 4 | **Transcripción local:** Parakeet v3, con borrador en vivo y texto final | ✅ Probado con un WAV (≈30× tiempo real) |
-| 5 | **Eco:** quitar duplicados cuando no se usan auriculares | ✅ Probado con un vídeo por altavoces y corregido (D20) · ⏳ falta una llamada real |
+| 5 | **Eco:** quitar duplicados cuando no se usan auriculares | ✅ Cancelación de eco AEC3 (D25), probada con dos grabaciones · ⏳ falta hablar por encima del audio en una llamada real |
 | 6 | **Notas con IA:** finales y en vivo, con interruptor y cuatro proveedores (Claude Code, API de Claude, modelo local, otros compatibles con OpenAI) y «Probar conexión» (D21) | ✅ Probado con `claude -p` · ⏳ API key, Ollama y Gemini sin probar |
 | 7 | **Guardado:** una carpeta por reunión con `transcript.jsonl`, `notes.md` y el audio | ✅ |
 | 8 | **Más adelante:** diarización, detección automática de reuniones, calendario, preguntar a reuniones pasadas, Windows | ⬜ |
@@ -30,9 +30,9 @@
 
 De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/06-prueba-podcast.md)) y de los comentarios del usuario, sin priorizar todavía:
 
-- **Eco por audio:** detectarlo por nivel y envolvente frente al sistema, y no transcribirlo.
-- **Corte inteligente de frases:** pausas más cortas en frases largas y corte en el punto de menos energía al llegar al máximo.
-- **Frases fantasma:** filtrar fragmentos de menos de ~0,8 s con muletillas en inglés.
+- ✅ **Cancelación de eco** con AEC3 de WebRTC (D25), en lugar de detectarlo por nivel.
+- ✅ **Corte inteligente de frases** (D26).
+- ✅ **Frases fantasma:** desaparecen con la cancelación de eco; no hace falta filtro.
 - **Logs:** hora local y resumen de cada grabación (motor, borradores, eco, notas).
 - **Scroll de la transcripción en vivo:** no saltar al final si el usuario ha subido; botón «Ver lo último», como en Slack.
 - **Ajustes:** quitar la tarjeta de atajos y dar otro formato al vocabulario y a las instrucciones.

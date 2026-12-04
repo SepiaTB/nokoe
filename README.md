@@ -44,7 +44,7 @@
 - ⚡ **Transcribe mientras se habla.** Ves cada frase en borrador y se fija en cuanto hay una pausa.
 - 🔒 **El audio no sale de tu Mac.** La transcripción la hace Parakeet v3 en local, unas 30 veces más rápido que el tiempo real. Entiende 25 idiomas europeos, también el español.
 - 📝 **Notas con la IA que prefieras.** Al terminar (o en vivo, cada pocos minutos): resumen, decisiones, tareas y preguntas abiertas. Con Claude Code, Claude por API, un modelo local (Ollama, LM Studio) o Gemini, OpenRouter, Groq u OpenAI.
-- 🔁 **Sin auriculares también.** Detecta cuando tu micrófono capta lo que suena por los altavoces y no lo duplica.
+- 🔁 **Sin auriculares también.** Cancela el eco de los altavoces, como Teams o Meet, para que lo que dicen los demás no aparezca como tuyo.
 - 🗂️ **Todas tus reuniones a mano.** Historial con búsqueda, notas en Markdown y una carpeta por reunión con la transcripción y el audio.
 
 ## Cómo funciona

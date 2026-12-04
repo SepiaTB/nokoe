@@ -44,7 +44,7 @@
 - ⚡ **Transcribes as people speak.** Each phrase shows up as a draft and is finalized at the next pause.
 - 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages.
 - 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
-- 🔁 **Works without headphones too.** It detects when your microphone picks up the speakers and drops the duplicate.
+- 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
 - 🗂️ **All your meetings at hand.** Searchable history, Markdown notes and one folder per meeting with the transcript and the audio.
 
 ## How it works
