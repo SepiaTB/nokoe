@@ -42,17 +42,33 @@ De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/
 - ✅ **Prompt de notas:** corrige los errores de transcripción sin comentarlos.
 - **Idioma de la reunión:** descartado por ahora, porque Parakeet no lo admite (ver la investigación).
 
-## Pendiente
+## Backlog
 
-Por prioridad aproximada:
+De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendiente. Primero, lo que no necesita decisiones grandes, en el orden en que se aborda:
 
-1. **Probar con audio real** siguiendo [pruebas.md](pruebas.md) y ajustar el VAD y el eco con lo que salga. Siguiente paso del eco: no transcribir el micro cuando su volumen va muy por debajo del sistema (ver D20).
-2. **Primera versión publicada** con el workflow de release: el `.dmg` ya se genera, falta probarlo y publicar la primera (ver [compilar-y-publicar.md](compilar-y-publicar.md)).
-3. **Plantillas de notas** por tipo de reunión.
-4. **Preguntar** a reuniones pasadas con IA (la búsqueda por texto ya está).
-5. **Exportar** notas (Markdown a una carpeta elegida, por ejemplo Obsidian).
+1. **Separación de voces dentro de «Otros»** en Rust puro, sin `cmake` (decidido): segmentación de pyannote + embeddings de voz con el ONNX Runtime que ya tenemos. Primero una prueba con el podcast; si distingue bien, integrarla al terminar cada reunión, con «Persona 1, 2…» y la opción de ponerles nombre de la lista de participantes.
+2. **Plantillas de notas** por tipo de reunión (general, daily, 1:1, entrevista, charla o podcast, preguntas frecuentes), elegibles por defecto en Ajustes y en cada reunión.
+3. **Preguntar a una reunión:** un chat en el detalle de la reunión con la IA configurada, que recibe la transcripción y las notas, con instrucciones de no inventar.
+4. **Espacio en disco:** ver cuánto ocupa cada reunión y el total, y mandar el audio a la Papelera (de una reunión o de las de más de N días), conservando transcripción y notas.
+5. **Portabilidad a Windows en el código:** Claude Code sin `zsh` y copiar notas con el portapapeles de Tauri en lugar de `pbcopy`.
 6. **Avisar si el motor de transcripción falla** a mitad de una grabación (ahora solo queda en el log; el audio se sigue guardando).
-7. **Diarización** dentro de «Otros» (FluidAudio/Sortformer o pyannote).
-8. **Detección automática** de reuniones (micro en uso por otra app) y calendario.
-9. **Firma y notarización** para distribuir la app.
-10. **Windows.**
+7. **Exportar** notas en Markdown a una carpeta (por ejemplo, Obsidian).
+8. **Probar con llamadas reales**, siguiendo [pruebas.md](pruebas.md). Incluye comprobar que Teams sigue usando el micro mientras se graba.
+
+## Para decidir
+
+Con análisis hecho, para hablarlo:
+
+| Tema | Análisis | Decisión |
+|---|---|---|
+| App en el móvil para reuniones en persona | [07-movil.md](investigacion/07-movil.md) | No es un comando más: Xcode o Android Studio, ONNX Runtime en el móvil y distribución. Alternativa barata: **importar audio** grabado con el móvil |
+| Windows | [08-windows.md](investigacion/08-windows.md) | Cerca: tres detalles de código y compilar en un runner de Windows. ¿Lo añadimos al workflow? ¿Quién lo prueba? |
+| Catalán y selector de modelos | [09-catalan-y-otros-modelos.md](investigacion/09-catalan-y-otros-modelos.md) | Parakeet no sabe catalán. Whisper sí: con `cmake` (whisper.cpp) o con `whisperfile` (sin compilar, más descargas) |
+| Limpieza automática o compresión del audio | [10-espacio-en-disco.md](investigacion/10-espacio-en-disco.md) | ~220 MB/h. ¿Borrar el audio pasados N días? ¿Comprimir a FLAC? |
+| Primera release publicada | [compilar-y-publicar.md](compilar-y-publicar.md) | Cuándo |
+| Licencia | — | Si el repositorio se hace público |
+
+## Más adelante
+
+- **Detección automática** de reuniones (micro en uso por otra app) y calendario.
+- **Firma y notarización** para distribuir la app sin avisos.

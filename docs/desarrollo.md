@@ -85,4 +85,9 @@ La estrategia está en D22 de [decisiones.md](decisiones.md). En resumen:
 | [investigacion/04-transcripcion-en-vivo.md](investigacion/04-transcripcion-en-vivo.md) | Niveles de «en vivo» y motores de transcripción |
 | [investigacion/05-app-de-escritorio.md](investigacion/05-app-de-escritorio.md) | Tauri, dónde vive el núcleo y el contrato |
 | [investigacion/06-prueba-podcast.md](investigacion/06-prueba-podcast.md) | Prueba con un podcast: cortes, eco, idioma, separación de voces y notas |
+| [investigacion/07-movil.md](investigacion/07-movil.md) | App en el móvil: qué haría falta y la alternativa de importar audio |
+| [investigacion/08-windows.md](investigacion/08-windows.md) | Qué falta para la versión de Windows |
+| [investigacion/09-catalan-y-otros-modelos.md](investigacion/09-catalan-y-otros-modelos.md) | Catalán y selector de modelos de transcripción |
+| [investigacion/10-espacio-en-disco.md](investigacion/10-espacio-en-disco.md) | Cuánto ocupan las reuniones y opciones de limpieza |
+| [preguntas-frecuentes.md](preguntas-frecuentes.md) | Micro compartido con Teams, auriculares, privacidad, idiomas |
 | [referencias.md](referencias.md) | Todos los enlaces |

@@ -103,7 +103,7 @@ El estado completo está en la [hoja de ruta](docs/requisitos-y-hoja-de-ruta.md)
 
 ## Desarrollo
 
-Comandos, estructura del código, tests y documentación: [docs/desarrollo.md](docs/desarrollo.md). Las decisiones de diseño, con sus porqués, están en [docs/decisiones.md](docs/decisiones.md).
+Comandos, estructura del código, tests y documentación: [docs/desarrollo.md](docs/desarrollo.md). Dudas de uso (micro compartido con Teams, auriculares, idiomas): [docs/preguntas-frecuentes.md](docs/preguntas-frecuentes.md). Las decisiones de diseño, con sus porqués, están en [docs/decisiones.md](docs/decisiones.md).
 
 Hecho con [Tauri](https://tauri.app) (núcleo en Rust, ventana en React + TypeScript), [`cpal`](https://github.com/RustAudio/cpal) para el audio y [`transcribe-rs`](https://docs.rs/crate/transcribe-rs) para Silero VAD y Parakeet.
 

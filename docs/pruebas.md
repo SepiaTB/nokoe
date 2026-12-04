@@ -45,6 +45,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 ## 4. Reunión real
 
 - [ ] Una llamada de Teams, Meet o Slack con **auriculares**: Yo y Otros se separan bien.
+- [ ] Mientras meeting-notes graba, **Teams sigue oyéndote** (el micro se comparte, no se bloquea).
 - [ ] La misma llamada **sin auriculares**: las frases de los demás no deberían salir como «Yo» (cancelación de eco). El medidor «Yo» casi no debería moverse cuando solo hablan los demás.
 - [ ] **Sin auriculares, hablando por encima** de alguien o de un vídeo: tu frase sale como «Yo» y bien transcrita. Anota los casos en que falle.
 - [ ] Ctrl+⌥+R empieza y para la grabación; en la barra aparece «● REC».
