@@ -154,19 +154,19 @@ impl MeetingStore {
     }
 
     pub fn save_notes(&self, id: &str, markdown: &str) -> Result<()> {
-        write_atomic(&self.dir(id)?.join("notes.md"), markdown.as_bytes())
+        write_atomic(&self.dir(id)?.join("notes.md"), with_final_newline(markdown).as_bytes())
     }
 
     pub fn load_notes(&self, id: &str) -> Result<Option<String>> {
-        read_optional(&self.dir(id)?.join("notes.md"))
+        Ok(read_optional(&self.dir(id)?.join("notes.md"))?.map(|n| n.trim_end().to_string()))
     }
 
     pub fn save_live_notes(&self, id: &str, markdown: &str) -> Result<()> {
-        write_atomic(&self.dir(id)?.join("live-notes.md"), markdown.as_bytes())
+        write_atomic(&self.dir(id)?.join("live-notes.md"), with_final_newline(markdown).as_bytes())
     }
 
     pub fn load_live_notes(&self, id: &str) -> Result<Option<String>> {
-        read_optional(&self.dir(id)?.join("live-notes.md"))
+        Ok(read_optional(&self.dir(id)?.join("live-notes.md"))?.map(|n| n.trim_end().to_string()))
     }
 
     pub fn list(&self) -> Result<Vec<MeetingSummary>> {
@@ -268,6 +268,11 @@ impl MeetingStore {
     }
 }
 
+/// Los ficheros de texto terminan en salto de línea, como espera cualquier editor.
+fn with_final_newline(text: &str) -> String {
+    format!("{}\n", text.trim_end())
+}
+
 /// Formatea la transcripción para el LLM: `[mm:ss] Yo: texto`, sin ecos.
 pub fn format_transcript(segments: &[Segment]) -> String {
     let mut sorted: Vec<&Segment> = segments.iter().filter(|s| !s.echo).collect();
@@ -348,6 +353,16 @@ mod tests {
             text: text.into(),
             echo,
         }
+    }
+
+    #[test]
+    fn notes_end_with_a_newline() {
+        let (store, root) = temp_store();
+        let (meta, _) = store.create(Local::now()).unwrap();
+        store.save_notes(&meta.id, "# Notas\n\n- Una").unwrap();
+        let raw = std::fs::read_to_string(store.dir(&meta.id).unwrap().join("notes.md")).unwrap();
+        assert_eq!(raw, "# Notas\n\n- Una\n");
+        std::fs::remove_dir_all(root).ok();
     }
 
     #[test]
