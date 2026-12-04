@@ -4,6 +4,14 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.4.0] - 2026-12-05
+
+### Añadido
+
+- Separación de voces de «Otros» al terminar cada reunión: «Persona 1», «Persona 2»… con un color cada una, y nombre editable en la sección «Voces» de la reunión. Las notas ya saben quién dice cada cosa.
+- Botón para separar las voces de reuniones anteriores.
+- En Ajustes → Transcripción: interruptor de la separación de voces y descarga de sus modelos (35 MB, opcionales).
+
 ## [0.3.1] - 2026-12-04
 
 ### Cambiado
