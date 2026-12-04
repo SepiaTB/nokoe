@@ -294,6 +294,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Contexto:** cada borrador vuelve a transcribir la frase entera desde el principio, así que su coste crece con la longitud de la frase. Midiendo con el segundo podcast (10 min, `transcribe_wav --borradores`), los borradores retranscribían unas 10 veces la duración de la grabación: 196 s de motor frente a 18 s de las frases finales. Solo el canal del sistema tenía el motor ocupado el 35 % del tiempo.
 - **Decisión:** borrador cada 0,7 s durante los primeros 5 s de una frase y cada 1,5 s a partir de ahí. El borrador sigue mostrando la frase entera.
 - **Resultado:** el motor pasa del 35 % al 20 % del tiempo de grabación (un 42 % menos de trabajo), con las mismas frases finales.
+- **Confirmado en vivo:** con la 0.3.0, un podcast de 19 min tuvo el motor ocupado el 38 % del tiempo (434 s de cálculo, 1.548 borradores), en línea con la estimación sin la app.
 - **Descartado:** transcribir solo los últimos segundos en cada borrador. Ahorra parecido en frases de 10 s y obliga a mostrar el borrador recortado («…y entonces…»).
 
 ## D30 · Descartar frases fantasma en inglés en reuniones en español
