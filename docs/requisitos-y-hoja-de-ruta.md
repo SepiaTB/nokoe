@@ -8,7 +8,7 @@
 | 2 | **Grabación de seguridad:** los dos WAV a disco durante toda la reunión | ✅ |
 | 3 | **Troceo por frases:** Silero VAD, con corte inteligente en frases largas (D26) | ✅ Probado con un podcast de 12 min |
 | 4 | **Transcripción local:** Parakeet v3, con borrador en vivo y texto final | ✅ Probado con un WAV (≈30× tiempo real) |
-| 5 | **Eco:** quitar duplicados cuando no se usan auriculares | ✅ Cancelación de eco AEC3 (D25), probada con dos grabaciones · ⏳ falta hablar por encima del audio en una llamada real |
+| 5 | **Eco:** quitar duplicados cuando no se usan auriculares | ✅ Cancelación de eco AEC3 (D25), probada en vivo con un podcast, también hablando por encima · ⏳ falta una llamada real |
 | 6 | **Notas con IA:** finales y en vivo, con interruptor y cuatro proveedores (Claude Code, API de Claude, modelo local, otros compatibles con OpenAI) y «Probar conexión» (D21) | ✅ Probado con `claude -p` · ⏳ API key, Ollama y Gemini sin probar |
 | 7 | **Guardado:** una carpeta por reunión con `transcript.jsonl`, `notes.md` y el audio | ✅ |
 | 8 | **Más adelante:** diarización, detección automática de reuniones, calendario, preguntar a reuniones pasadas, Windows | ⬜ |

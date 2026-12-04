@@ -4,6 +4,23 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.3.0] - 2026-12-04
+
+### Añadido
+
+- Menú del icono de la barra más completo: versión, estado con el tiempo de grabación, reuniones recientes, copiar las notas de la última reunión, abrir la carpeta, Ajustes… (⌘,) y Salir (⌘Q).
+- Participantes de cada reunión, durante la grabación o después, para que las notas usen sus nombres.
+- «Tu nombre» en Ajustes, para que las notas lo usen en lugar de «Yo».
+- Sugerencias de instrucciones para la IA, que se añaden de un clic.
+
+### Cambiado
+
+- La transcripción en vivo ya no salta al final si has subido a leer: aparece «Ver lo último», como en un chat.
+- El vocabulario se edita como etiquetas.
+- Fuera la tarjeta de atajos de Ajustes; el pie de la ventana muestra los dos atajos.
+- Las notas corrigen los errores de transcripción sin comentarlos.
+- Los logs usan la hora local y resumen cada grabación y la generación de notas.
+
 ## [0.2.0] - 2026-12-04
 
 ### Añadido

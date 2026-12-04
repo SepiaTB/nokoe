@@ -102,3 +102,15 @@ Ajustes posibles:
 - **La hora sale en UTC** (20:18 para una grabación de las 21:18). `tauri-plugin-log` tiene la opción de hora local.
 - **Falta un resumen al parar:** frases, borradores descartados, tiempo de motor, segmentos marcados como eco y duración de las notas con el proveedor usado. Sin eso no se puede saber si el motor va saturado en vivo, con borradores cada 700 ms de frases de hasta 20 s en los dos canales.
 - La captura del sistema tarda unos 2 s en arrancar después de la del micro (creación del tap). No afecta, porque la grabación empieza cuando las dos están listas.
+
+## Segunda prueba en vivo, con la 0.2.0
+
+Otro tramo del mismo tipo de podcast (10 min, por altavoces) con la cancelación de eco y el corte inteligente ya en la app:
+
+| | Primera prueba (0.1.0) | Con la 0.2.0 |
+|---|---|---|
+| Frases del micro | 36, todas eco | 2, las dos del usuario |
+| Eco que se coló como «Yo» | 8 | 0 |
+| Frases del sistema cortadas a la fuerza a 20 s | 29 de 55 | 0 de 61 |
+
+Una de las frases propias (7 s) se dijo por encima del podcast y se transcribió bien.

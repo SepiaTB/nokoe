@@ -243,7 +243,8 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - Voice Processing de Apple: obliga a dejar `cpal` para el micro, y su referencia es lo que reproduce la propia app, no las demás.
   - `webrtc-audio-processing`: necesita meson y ninja para compilar el C++.
   - SpeexDSP: un cancelador más antiguo y menos eficaz.
-- **Pendiente:** probar hablando por encima del audio durante un rato y con volúmenes altos.
+- **Prueba en vivo (0.2.0, podcast de 10 min por altavoces):** el micro solo tuvo 2 frases, las dos del usuario, y ningún eco (en la prueba anterior, 36). Una de ellas, de 7 s, la dijo por encima del podcast y se transcribió bien como «Yo». En el sistema, 61 frases y ninguna cortada a la fuerza a los 20 s.
+- **Pendiente:** más rato hablando por encima del audio y con volúmenes altos.
 
 ## D26 · Corte inteligente de frases (amplía D5)
 
