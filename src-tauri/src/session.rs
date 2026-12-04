@@ -122,17 +122,24 @@ impl RecordingSession {
         let system_level = Arc::new(SharedLevel::default());
         let infos: Vec<SourceInfo> = sources.iter().map(|(i, _)| i.clone()).collect();
 
+        // Se preparan todos los canales antes de arrancar ningún hilo, para poder
+        // deshacer limpiamente si algo falla.
+        let prepared: Result<Vec<_>> = sources
+            .into_iter()
+            .map(|(info, rx)| prepare_channel(&dir, &silero, &info).map(|(vad, wav)| (info, rx, vad, wav)))
+            .collect();
+        let prepared = match prepared {
+            Ok(p) => p,
+            Err(e) => {
+                let _ = stop_tx.send(());
+                let _ = capture.join();
+                let _ = std::fs::remove_dir_all(&dir);
+                return Err(e);
+            }
+        };
+
         let mut processors = Vec::new();
-        for (info, rx) in sources {
-            let prepared = prepare_channel(&dir, &silero, &info);
-            let (vad, wav) = match prepared {
-                Ok(v) => v,
-                Err(e) => {
-                    let _ = stop_tx.send(());
-                    let _ = capture.join();
-                    return Err(e);
-                }
-            };
+        for (info, rx, vad, wav) in prepared {
             let level = match info.channel {
                 Channel::Mic => mic_level.clone(),
                 Channel::System => system_level.clone(),
@@ -279,6 +286,10 @@ fn start_capture(
             }
         }
         let _ = ready_tx.send(results);
+        if opened.is_empty() {
+            // Nada que mantener vivo: no hay que esperar la orden de parar.
+            return;
+        }
         // Mantiene vivos los streams hasta la orden de parar (o hasta que se suelte el emisor).
         let _ = stop_rx.recv();
         drop(opened);
@@ -350,9 +361,11 @@ fn process_channel(
         }
         // Si el dispositivo dejó de enviar audio un rato, se rellena con silencio para
         // que las marcas de tiempo de los dos canales sigan alineadas con el reloj.
+        // Solo si no hay audio esperando en la cola: si lo hay, no es un hueco sino que
+        // el procesamiento va con retraso.
         let expected = (started.elapsed().as_secs_f64() * TARGET_SAMPLE_RATE as f64) as u64;
         let after = produced + samples.len() as u64;
-        if expected > after + MAX_GAP_SAMPLES {
+        if rx.is_empty() && expected > after + MAX_GAP_SAMPLES {
             let gap = vec![0.0; (expected - after) as usize];
             feed(&gap, &mut segmenter, &mut wav);
             produced += gap.len() as u64;

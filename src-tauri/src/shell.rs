@@ -47,7 +47,7 @@ pub fn toggle_recording(app: &AppHandle) {
         let result = if recording {
             state::stop_recording(&app).await.map(|_| ())
         } else {
-            state::start_recording(&app).map(|_| ())
+            state::start_recording_async(&app).await.map(|_| ())
         };
         if let Err(e) = result {
             log::warn!("{e:#}");

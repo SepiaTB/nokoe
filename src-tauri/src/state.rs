@@ -221,6 +221,15 @@ pub fn start_recording(app: &AppHandle) -> Result<SessionInfo> {
     Ok(info)
 }
 
+/// Igual que `start_recording`, pero fuera del hilo principal: abrir los dispositivos
+/// de audio puede tardar (y la primera vez, macOS pide permisos).
+pub async fn start_recording_async(app: &AppHandle) -> Result<SessionInfo> {
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || start_recording(&app))
+        .await
+        .map_err(|e| anyhow!("Error al empezar la grabación: {e}"))?
+}
+
 pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
     let state = app.state::<AppState>();
     let session = state

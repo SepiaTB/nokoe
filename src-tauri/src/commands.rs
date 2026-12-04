@@ -68,8 +68,8 @@ pub fn get_recording_status(state: State<'_, AppState>) -> RecordingStatus {
 }
 
 #[tauri::command]
-pub fn start_recording(app: AppHandle) -> CmdResult<SessionInfo> {
-    state::start_recording(&app).map_err(err)
+pub async fn start_recording(app: AppHandle) -> CmdResult<SessionInfo> {
+    state::start_recording_async(&app).await.map_err(err)
 }
 
 #[tauri::command]
