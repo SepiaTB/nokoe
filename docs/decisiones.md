@@ -244,3 +244,23 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - `webrtc-audio-processing`: necesita meson y ninja para compilar el C++.
   - SpeexDSP: un cancelador más antiguo y menos eficaz.
 - **Pendiente:** probar hablando por encima del audio durante un rato y con volúmenes altos.
+
+## D26 · Corte inteligente de frases (amplía D5)
+
+- **Fecha:** 4 de diciembre de 2026
+- **Contexto:** en el podcast, 30 de 54 frases del sistema llegaban al máximo de 20 s y se cortaban a la fuerza, partiendo palabras. En una conversación fluida casi no hay pausas de 600 ms, que es lo que espera el VAD para cerrar una frase.
+- **Decisión:**
+  - A partir de 10 s, una pausa corta (210 ms) marca un posible corte. Solo se corta ahí si después se sigue hablando al menos 2 s. Si la frase termina antes, se queda entera.
+  - Si la frase llega a 20 s, se corta en la última pausa marcada o, si no la hay, en la trama más silenciosa de los últimos 3 s. Lo que viene después empieza la frase siguiente, sin perder audio.
+  - Al parar la grabación, solo se recorta el silencio real del final; antes se quitaban siempre 450 ms, aunque fueran voz.
+- **Por qué esperar 2 s:** cortar en la pausa en cuanto aparece dejaba trozos finales de medio segundo, que Parakeet transcribe vacíos por falta de contexto. Pasó en el vídeo de la primera prueba con «Claro, hay que ranquear».
+- **Resultados con el podcast** (sin la app, `examples/transcribe_wav`):
+
+| | Antes | Corte inmediato | Corte aplazado (elegido) |
+|---|---|---|---|
+| Frases | 54 | 76 | 71 |
+| Cortadas a la fuerza a los 20 s | 30 | 1 | 2 |
+| Trozos de menos de 1,5 s | 4 | 6 | 4 (todos legítimos) |
+| Palabras | 2.156 | 2.219 | 2.196 |
+
+- **Límite conocido:** Parakeet es sensible a dónde empieza y acaba cada trozo. El mismo tramo, recortado 50 ms antes o después, a veces pierde una cláusula entera: pasó en 3 de 12 variantes de un tramo del vídeo, y añadir silencio delante no lo arregla. Cortar en pausas evita las palabras partidas, pero no elimina esta variabilidad del modelo.

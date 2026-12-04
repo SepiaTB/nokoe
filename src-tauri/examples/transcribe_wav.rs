@@ -2,7 +2,9 @@
 //! WAV → remuestreo a 16 kHz → VAD Silero + segmentador → Parakeet.
 //!
 //! Uso:
-//!   cargo run --release --example transcribe_wav -- <fichero.wav> [--notes claude-cli] [--vocabulary "Parakeet, Tauri"]
+//!   cargo run --release --example transcribe_wav -- <fichero.wav> [--sin-vad] [--notes claude-cli] [--vocabulary "Parakeet, Tauri"]
+//!
+//! Con `--sin-vad` transcribe el fichero entero de una vez, sin trocear.
 //!
 //! Con `--notes claude-cli` genera además las notas con Claude Code (`claude -p`).
 //! Busca los modelos donde los descarga la app:
@@ -40,6 +42,14 @@ fn main() -> anyhow::Result<()> {
     let t = Instant::now();
     let mut engine = ParakeetEngine::load(&models.join("parakeet-tdt-0.6b-v3-int8"))?;
     println!("Modelo cargado en {} ms", t.elapsed().as_millis());
+
+    // --sin-vad: transcribe el fichero entero de una vez (para comparar trozos exactos).
+    if args.iter().any(|a| a == "--sin-vad") {
+        let t = Instant::now();
+        let text = engine.transcribe(&audio16)?;
+        println!("[{:.1} s] ({} ms) {text}", audio16.len() as f32 / 16_000.0, t.elapsed().as_millis());
+        return Ok(());
+    }
 
     let vad = SileroVad::new(models.join("silero_vad_v4.onnx"), 0.5)
         .map_err(|e| anyhow::anyhow!("{e}"))?;
@@ -88,6 +98,16 @@ fn main() -> anyhow::Result<()> {
         }
     }
     let elapsed = t.elapsed().as_millis().max(1);
+    let max_ms = SegmenterConfig::default().max_segment_ms;
+    let forced = segments.iter().filter(|s| s.end_ms - s.start_ms + 500 >= max_ms).count();
+    let mean_s = segments.iter().map(|s| (s.end_ms - s.start_ms) as f32).sum::<f32>()
+        / segments.len().max(1) as f32
+        / 1000.0;
+    println!(
+        "{} frases; {forced} llegan al máximo de {} s; duración media {mean_s:.1} s",
+        segments.len(),
+        max_ms / 1000
+    );
     println!(
         "{drafts} borradores generados; {total_audio_ms} ms de voz transcritos en {elapsed} ms ({:.0}× tiempo real)",
         total_audio_ms as f32 / elapsed as f32
