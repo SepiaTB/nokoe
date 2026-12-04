@@ -308,3 +308,20 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - Se comprueba al llegar cada frase y otra vez al terminar, con toda la reunión. Así cae también un fantasma del principio, cuando todavía no se sabía el idioma.
   - «Okay» no cuenta como inglés: se usa mucho hablando en español.
 - **Resultado con las cuatro grabaciones:** descarta «Pop in the aid.», «Hey.», «I then», tres «Yeah.», «This gap.» y «But you said that.», y conserva todas las frases cortas en español («Tonto.», «Siempre», «Eh.», «Si no.»). En una reunión en inglés no descarta nada.
+
+## D31 · Separación de voces en Rust puro con los modelos de pyannote
+
+- **Fecha:** 4 de diciembre de 2026 (noche). El usuario eligió Rust puro frente a instalar `cmake` para usar `pyannote-rs`.
+- **Decisión:** separar las voces del canal del sistema al terminar la reunión, con los mismos modelos que `pyannote-rs` (MIT) y el ONNX Runtime que ya usamos. No hacen falta herramientas nuevas.
+  - **Segmentación** (`segmentation-3.0.onnx`, 5,7 MB) en ventanas de 10 s: voz o silencio y cuál de hasta tres personas locales habla en cada trama. Se cortan turnos donde cambia la persona o hay silencio.
+  - **Huella de voz** (`wespeaker_en_voxceleb_CAM++.onnx`, 27,9 MB) de cada turno de al menos 2 s, a partir del fbank de Kaldi. El fbank está reescrito en Rust (`diarization/fbank.rs`) y comprobado contra el código de `kaldi-native-fbank`; ese crate es justo el que necesitaba `cmake`.
+  - **Agrupamiento** jerárquico por similitud coseno (enlace medio, umbral 0,5) en lugar del voraz de `pyannote-rs`. Las personas con menos de 4 s de voz se unen a la más parecida. Si hay participantes, su número sirve de tope.
+  - Cada frase de la transcripción recibe la persona que más habla durante ella.
+- **Hallazgo importante:** el modelo CAM++ exportado a ONNX solo da huellas fiables con ciertas longitudes exactas de entrada. Con 2, 4 o 6 s las voces distintas salen a ~0,1 de similitud; con 2,5, 3 o 7 s todas salen a ~0,9, es decir, iguales. Probablemente se debe a cómo se exportó su agrupamiento interno en bloques de 100 tramas. Por eso cada turno se trocea en ventanas de exactamente 2 s y se promedian las huellas.
+- **Resultados** (`examples/diarize_wav`):
+  - Conversación sintética con tres voces de `say` (Eddy, Mónica y Grandpa): con umbral 0,6, el 100 % de los turnos bien. Con 0,5 se juntan Eddy y Grandpa, dos voces sintéticas parecidas (similitud 0,5–0,65); entre personas reales, la similitud medida es de ~0,3.
+  - Los tres podcasts: 2 personas principales, presentador e invitado. El anuncio del libro, grabado aparte, queda con el presentador, y sus preguntas y comentarios caen en la persona correcta.
+  - Coste: unos 7 s por cada 12 minutos de audio.
+- **Límites:**
+  - Una frase con dos personas se atribuye entera a la que más habla.
+  - El mismo locutor con acústica muy distinta (otro micro, otra sala) puede salir como dos personas.

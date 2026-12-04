@@ -15,6 +15,7 @@
 
 pub mod audio;
 pub mod commands;
+pub mod diarization;
 pub mod events;
 pub mod meetings;
 pub mod models;

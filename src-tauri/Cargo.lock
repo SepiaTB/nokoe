@@ -2592,6 +2592,7 @@ dependencies = [
  "log",
  "ort",
  "reqwest",
+ "rustfft",
  "serde",
  "serde_json",
  "sonora",
