@@ -24,7 +24,7 @@ use chrono::{DateTime, Local};
 use crossbeam_channel::{bounded, unbounded, Receiver, Sender};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
-use transcribe_rs::vad::SileroVad;
+use transcribe_rs::vad::{SileroVad, Vad};
 
 use crate::audio::capture::{self, RawChunk, SourceInfo};
 use crate::audio::level::{meter_level, rms, SharedLevel};
@@ -50,6 +50,25 @@ const SAVE_INTERVAL: Duration = Duration::from_secs(2);
 const MAX_GAP_SAMPLES: u64 = TARGET_SAMPLE_RATE as u64;
 /// Segmentos recientes que se comparan para detectar eco.
 const ECHO_LOOKBACK: usize = 40;
+
+/// Destino de los eventos hacia la interfaz. En la app es el `AppHandle` de Tauri;
+/// en los tests, un recolector en memoria.
+pub trait EventSink: Clone + Send + 'static {
+    fn emit_json(&self, event: &str, payload: serde_json::Value);
+}
+
+impl EventSink for AppHandle {
+    fn emit_json(&self, event: &str, payload: serde_json::Value) {
+        let _ = Emitter::emit(self, event, payload);
+    }
+}
+
+fn emit<E: EventSink, T: Serialize>(sink: &E, event: &str, payload: T) {
+    match serde_json::to_value(payload) {
+        Ok(value) => sink.emit_json(event, value),
+        Err(e) => log::error!("No se pudo serializar el evento {event}: {e}"),
+    }
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -316,9 +335,15 @@ fn start_capture(
     Ok((handle, sources, warnings))
 }
 
-fn prepare_channel(dir: &Path, silero: &PathBuf, info: &SourceInfo) -> Result<(SileroVad, WavRecorder)> {
-    let vad = SileroVad::new(silero, VAD_THRESHOLD)
-        .map_err(|e| anyhow!("No se pudo cargar el detector de voz: {e}"))?;
+fn prepare_channel(
+    dir: &Path,
+    silero: &PathBuf,
+    info: &SourceInfo,
+) -> Result<(Box<dyn Vad>, WavRecorder)> {
+    let vad: Box<dyn Vad> = Box::new(
+        SileroVad::new(silero, VAD_THRESHOLD)
+            .map_err(|e| anyhow!("No se pudo cargar el detector de voz: {e}"))?,
+    );
     let wav = WavRecorder::create(
         &dir.join(format!("{}.wav", info.channel.as_str())),
         TARGET_SAMPLE_RATE,
@@ -330,7 +355,7 @@ fn prepare_channel(dir: &Path, silero: &PathBuf, info: &SourceInfo) -> Result<(S
 fn process_channel(
     info: SourceInfo,
     rx: Receiver<RawChunk>,
-    vad: SileroVad,
+    vad: Box<dyn Vad>,
     mut wav: WavRecorder,
     level: Arc<SharedLevel>,
     engine: EngineHandle,
@@ -339,7 +364,7 @@ fn process_channel(
 ) {
     let channel = info.channel;
     let mut resampler = Resampler::new(info.sample_rate, TARGET_SAMPLE_RATE);
-    let mut segmenter = Segmenter::new(Box::new(vad), SegmenterConfig::default());
+    let mut segmenter = Segmenter::new(vad, SegmenterConfig::default());
     let mut produced: u64 = 0;
 
     let submit = |events: Vec<SegmentEvent>| {
@@ -409,8 +434,8 @@ fn to_job(channel: Channel, event: SegmentEvent, reply: &Sender<Transcribed>) ->
     }
 }
 
-fn collect(
-    app: AppHandle,
+fn collect<E: EventSink>(
+    sink: E,
     store: MeetingStore,
     meeting_id: String,
     rx: Receiver<Transcribed>,
@@ -418,7 +443,8 @@ fn collect(
 ) {
     let mut last_save = Instant::now();
     let emit_segment = |segment: Segment, is_final: bool| {
-        let _ = app.emit(
+        emit(
+            &sink,
             events::TRANSCRIPT_SEGMENT,
             TranscriptSegmentEvent {
                 meeting_id: meeting_id.clone(),
@@ -459,7 +485,8 @@ fn collect(
             }
             JobKind::Final => {
                 if segment.text.is_empty() {
-                    let _ = app.emit(
+                    emit(
+                        &sink,
                         events::TRANSCRIPT_SEGMENT_REMOVED,
                         SegmentRemovedEvent {
                             meeting_id: meeting_id.clone(),
@@ -588,6 +615,121 @@ async fn live_notes_loop(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::audio::wav;
+    use crate::transcription::segmenter::FRAME_SAMPLES;
+    use crate::transcription::{worker, SpeechEngine};
+    use transcribe_rs::vad::EnergyVad;
+
+    /// Recolector de eventos en memoria.
+    #[derive(Clone, Default)]
+    struct TestSink(Arc<Mutex<Vec<(String, serde_json::Value)>>>);
+
+    impl EventSink for TestSink {
+        fn emit_json(&self, event: &str, payload: serde_json::Value) {
+            self.0.lock().unwrap().push((event.to_string(), payload));
+        }
+    }
+
+    /// Motor falso: devuelve la duración del audio que recibe.
+    struct FakeEngine;
+
+    impl SpeechEngine for FakeEngine {
+        fn name(&self) -> &'static str {
+            "fake"
+        }
+        fn transcribe(&mut self, samples: &[f32]) -> Result<String> {
+            Ok(format!("frase de {} ms", samples.len() / 16))
+        }
+    }
+
+    fn tone_48k(ms: usize) -> Vec<f32> {
+        (0..ms * 48)
+            .map(|i| 0.5 * (2.0 * std::f32::consts::PI * 500.0 * i as f32 / 48_000.0).sin())
+            .collect()
+    }
+
+    fn silence_48k(ms: usize) -> Vec<f32> {
+        vec![0.0; ms * 48]
+    }
+
+    /// Audio crudo a 48 kHz → remuestreo → WAV → VAD → hilo de transcripción →
+    /// colector → transcript.jsonl y eventos. Todo menos cpal y Parakeet.
+    #[test]
+    fn pipeline_from_raw_audio_to_transcript_file() {
+        let root = std::env::temp_dir().join(format!(
+            "mn-session-{}-{}",
+            std::process::id(),
+            chrono::Utc::now().timestamp_nanos_opt().unwrap()
+        ));
+        let store = MeetingStore::new(root.clone());
+        let (meta, dir) = store.create(Local::now()).unwrap();
+
+        let (engine, worker_thread) = worker::spawn(Box::new(FakeEngine));
+        let (raw_tx, raw_rx) = unbounded();
+        let (results_tx, results_rx) = unbounded();
+        let info = SourceInfo {
+            channel: Channel::System,
+            sample_rate: 48_000,
+            device_name: "prueba".into(),
+        };
+        let vad: Box<dyn Vad> = Box::new(EnergyVad::new(FRAME_SAMPLES, 0.05));
+        let wav_rec = WavRecorder::create(&dir.join("system.wav"), TARGET_SAMPLE_RATE).unwrap();
+        let level = Arc::new(SharedLevel::default());
+        let processor = {
+            let engine = engine.clone();
+            let level = level.clone();
+            thread::spawn(move || {
+                process_channel(info, raw_rx, vad, wav_rec, level, engine, results_tx, Instant::now())
+            })
+        };
+        let sink = TestSink::default();
+        let transcript = Arc::new(Mutex::new(Transcript::default()));
+        let collector = {
+            let sink = sink.clone();
+            let store = store.clone();
+            let id = meta.id.clone();
+            let transcript = transcript.clone();
+            thread::spawn(move || collect(sink, store, id, results_rx, transcript))
+        };
+
+        // 0,5 s de silencio, 1,5 s de voz, 1 s de silencio y 1 s de voz que cierra `flush`.
+        let audio = [silence_48k(500), tone_48k(1_500), silence_48k(1_000), tone_48k(1_000)].concat();
+        for chunk in audio.chunks(480) {
+            raw_tx.send(chunk.to_vec()).unwrap();
+        }
+        drop(raw_tx);
+        processor.join().unwrap();
+        collector.join().unwrap();
+        engine.shutdown();
+        worker_thread.join().unwrap();
+
+        // Transcripción guardada en disco.
+        let segments = store.load_transcript(&meta.id).unwrap();
+        assert_eq!(segments.len(), 2, "{segments:?}");
+        assert!(segments.iter().all(|s| s.channel == Channel::System));
+        assert!(segments.iter().all(|s| s.text.starts_with("frase de")));
+        assert!(segments[0].start_ms < 600 && segments[1].start_ms > 2_000, "{segments:?}");
+        assert_eq!(segments[0].id, "system-0");
+
+        // WAV de seguridad a 16 kHz con la duración de la entrada.
+        let (samples, rate) = wav::read_mono(&dir.join("system.wav")).unwrap();
+        assert_eq!(rate, 16_000);
+        assert!((samples.len() as i64 - 4 * 16_000).abs() < 100, "{}", samples.len());
+
+        // Eventos: frases finales y el nivel se actualizó.
+        let events = sink.0.lock().unwrap();
+        let finals = events
+            .iter()
+            .filter(|(e, p)| e == events::TRANSCRIPT_SEGMENT && p["isFinal"] == true)
+            .count();
+        assert_eq!(finals, 2);
+        assert!(events
+            .iter()
+            .all(|(_, p)| p["meetingId"] == serde_json::Value::String(meta.id.clone())));
+        assert!(level.take() > 0.0);
+
+        std::fs::remove_dir_all(root).ok();
+    }
 
     fn seg(channel: Channel, start: u64, text: &str) -> Segment {
         Segment {
