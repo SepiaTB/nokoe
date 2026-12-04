@@ -1,16 +1,40 @@
 # meeting-notes: contexto para Claude
 
-- **Idioma:** conversación y documentación en español.
-- **Qué es:** app Tauri v2 de barra de menús que transcribe en local el micro y el audio del sistema y genera notas con IA. Ver `README.md`.
+- **Idioma:** conversación, documentación, mensajes de commit, textos de la interfaz y comentarios del código en español.
+- **Qué es:** app Tauri v2 de barra de menús que transcribe en local el micro y el audio del sistema y genera notas con IA. Ver `README.md`; el código, en `docs/arquitectura.md`.
 - **Antes de proponer cambios de arquitectura**, leer `docs/decisiones.md`. Si una decisión cambia, se marca como sustituida y se añade la nueva; no se borra.
-- **Decisiones cerradas:**
-  - El núcleo es nativo en Rust, sin Python.
-  - Parakeet v3 vía `transcribe-rs` es el motor por defecto y ya está validado por el uso diario con Handy: no proponer pruebas previas.
-  - ownscribe está descartado como núcleo.
-- **Referencia de código:** Meetily (MIT). Para consultarlo, clonarlo en una carpeta temporal, no dentro de este repositorio. Si se copia código, mantener la atribución MIT.
-- **Arquitectura:**
-  - La interfaz y el núcleo se comunican por commands y events de Tauri (contrato en `docs/investigacion/05-app-de-escritorio.md`).
-  - El motor de transcripción va detrás de un trait.
-  - Micro y sistema se procesan como canales separados y siempre se guardan dos WAV a disco.
-- **Documentar sobre la marcha:** las decisiones nuevas van a `docs/decisiones.md`, y los hallazgos de investigación a `docs/investigacion/`.
-- **Nunca subir a git** `archivo/` (exportaciones de conversaciones), modelos ni grabaciones.
+
+## Decisiones cerradas
+
+- El núcleo es nativo en Rust, sin Python.
+- La captura se hace con `cpal` 0.18: micro, y audio del sistema abriendo un stream de entrada sobre el dispositivo de salida (D12). No usar `cidre`: necesita Xcode completo.
+- Parakeet v3 int8 vía `transcribe-rs` es el motor por defecto y ya está validado: no proponer pruebas previas.
+- `ort` está fijado a `=2.0.0-rc.12` porque `transcribe-rs` 0.3.12 no compila con versiones posteriores (D13).
+- La ventana es React + TypeScript (D11).
+- ownscribe está descartado como núcleo.
+
+## Arquitectura
+
+- La interfaz y el núcleo se comunican por commands (`src-tauri/src/commands.rs` ↔ `src/api.ts`) y eventos (`events.rs` ↔ `EVENTS`). Los tipos están duplicados en `src/types.ts` y deben coincidir con los de Rust (serde en camelCase).
+- El motor de transcripción va detrás del trait `SpeechEngine`.
+- Micro y sistema se procesan como canales separados y siempre se guardan dos WAV a disco.
+- Los eventos de la sesión pasan por el trait `EventSink`, para poder probarla sin Tauri.
+
+## Cómo comprobar los cambios
+
+- `cd src-tauri && cargo test`: tiene que pasar sin avisos.
+- `npx tsc --noEmit` y `npm run build`.
+- Interfaz: `npm run dev` abre la app con el núcleo simulado (`src/dev/mockCore.ts`). Si se añade un command o un evento, hay que añadirlo también allí.
+- Pipeline real sin interfaz: `cargo run --release --example transcribe_wav -- fichero.wav`. Con `say -v "Eddy (Español (España))" -o x.aiff "…"` y `afconvert` se generan audios de prueba.
+
+## Referencias de código
+
+Meetily y Handy (MIT). Para consultarlos, clonarlos en una carpeta temporal, no dentro de este repositorio. Si se copia código, mantener la atribución MIT.
+
+## Documentar sobre la marcha
+
+- Las decisiones nuevas van a `docs/decisiones.md`.
+- Los hallazgos de investigación, a `docs/investigacion/`.
+- El estado de las fases, a `docs/requisitos-y-hoja-de-ruta.md`.
+
+**Nunca subir a git** `archivo/` (exportaciones de conversaciones), modelos ni grabaciones.

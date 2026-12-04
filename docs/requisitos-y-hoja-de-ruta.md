@@ -22,7 +22,7 @@
 | **2. Transcripción por frases** | VAD + Parakeet, frases en la ventana y en `transcript.jsonl` | ✅ |
 | **3. Borrador en vivo y eco** | Borradores cada 700 ms; detección de eco | ✅ · ⏳ prueba real del eco |
 | **4. Notas con IA** | Notas finales y en vivo, proveedores, API key en el Llavero, vocabulario | ✅ |
-| **5. Historial** | Lista de reuniones, detalle, renombrar, abrir carpeta ✅ · búsqueda y exportación ⬜ | 🟡 Parcial |
+| **5. Historial** | Lista, detalle, renombrar, abrir carpeta, buscar y borrar ✅ · exportar y preguntar a las reuniones ⬜ | 🟡 Parcial |
 | **Después** | Ver lista de pendientes | ⬜ |
 
 ## Pendiente
@@ -30,11 +30,11 @@
 Por prioridad aproximada:
 
 1. **Probar con audio real** siguiendo [pruebas.md](pruebas.md) y ajustar el VAD y el eco con lo que salga.
-2. **Borrar reuniones** desde la app (a la Papelera).
-3. **Plantillas de notas** por tipo de reunión.
-4. **Buscar y preguntar** a reuniones pasadas.
-5. **Exportar** notas (Markdown a una carpeta elegida, por ejemplo Obsidian).
-6. **Icono de la app** propio (ahora es el de Tauri; el de la barra de menús ya es propio).
+2. **Plantillas de notas** por tipo de reunión.
+3. **Preguntar** a reuniones pasadas con IA (la búsqueda por texto ya está).
+4. **Exportar** notas (Markdown a una carpeta elegida, por ejemplo Obsidian).
+5. **Icono de la app** propio (ahora es el de Tauri; el de la barra de menús ya es propio).
+6. **Avisar si el motor de transcripción falla** a mitad de una grabación (ahora solo queda en el log; el audio se sigue guardando).
 7. **Diarización** dentro de «Otros» (FluidAudio/Sortformer o pyannote).
 8. **Detección automática** de reuniones (micro en uso por otra app) y calendario.
 9. **Firma y notarización** para distribuir la app.
