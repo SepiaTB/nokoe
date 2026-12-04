@@ -1,0 +1,330 @@
+//! Almacenamiento de reuniones: una carpeta por reunión.
+//!
+//! ```text
+//! meetings/<id>/
+//!   meeting.json      metadatos (título, fechas, duración…)
+//!   transcript.jsonl  un segmento final por línea
+//!   notes.md          notas finales generadas con IA
+//!   live-notes.md     últimas notas en vivo (si se activaron)
+//!   mic.wav           grabación de seguridad del micrófono (16 kHz)
+//!   system.wav        grabación de seguridad del audio del sistema (16 kHz)
+//! ```
+
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use anyhow::{anyhow, Context, Result};
+use chrono::{DateTime, Local};
+use serde::{Deserialize, Serialize};
+
+use crate::audio::Channel;
+
+/// Un fragmento de transcripción.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Segment {
+    pub id: String,
+    pub channel: Channel,
+    pub start_ms: u64,
+    pub end_ms: u64,
+    pub text: String,
+    /// Eco del audio del sistema captado por el micro: no cuenta para las notas.
+    #[serde(default)]
+    pub echo: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MeetingMeta {
+    pub id: String,
+    pub title: String,
+    pub started_at: DateTime<Local>,
+    #[serde(default)]
+    pub ended_at: Option<DateTime<Local>>,
+    #[serde(default)]
+    pub duration_ms: u64,
+}
+
+/// Resumen para el listado de reuniones.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MeetingSummary {
+    #[serde(flatten)]
+    pub meta: MeetingMeta,
+    pub has_notes: bool,
+    pub segment_count: usize,
+}
+
+/// Reunión completa para la vista de detalle.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MeetingDetail {
+    pub meta: MeetingMeta,
+    pub segments: Vec<Segment>,
+    pub notes: Option<String>,
+    pub live_notes: Option<String>,
+    pub dir: String,
+}
+
+pub struct MeetingStore {
+    root: PathBuf,
+}
+
+impl MeetingStore {
+    pub fn new(root: PathBuf) -> Self {
+        Self { root }
+    }
+
+    pub fn root(&self) -> &Path {
+        &self.root
+    }
+
+    pub fn dir(&self, id: &str) -> Result<PathBuf> {
+        // Evita rutas fuera de la carpeta de reuniones.
+        if id.is_empty() || id.contains('/') || id.contains('\\') || id.contains("..") {
+            return Err(anyhow!("Identificador de reunión no válido"));
+        }
+        Ok(self.root.join(id))
+    }
+
+    /// Crea la carpeta de una reunión nueva.
+    pub fn create(&self, started_at: DateTime<Local>) -> Result<(MeetingMeta, PathBuf)> {
+        fs::create_dir_all(&self.root)?;
+        let base = started_at.format("%Y-%m-%d_%H%M%S").to_string();
+        let mut id = base.clone();
+        let mut n = 2;
+        while self.root.join(&id).exists() {
+            id = format!("{base}-{n}");
+            n += 1;
+        }
+        let dir = self.root.join(&id);
+        fs::create_dir_all(&dir)?;
+        let meta = MeetingMeta {
+            id,
+            title: format!("Reunión del {}", started_at.format("%d/%m/%Y %H:%M")),
+            started_at,
+            ended_at: None,
+            duration_ms: 0,
+        };
+        self.save_meta(&meta)?;
+        Ok((meta, dir))
+    }
+
+    pub fn save_meta(&self, meta: &MeetingMeta) -> Result<()> {
+        let path = self.dir(&meta.id)?.join("meeting.json");
+        write_atomic(&path, serde_json::to_string_pretty(meta)?.as_bytes())
+    }
+
+    pub fn load_meta(&self, id: &str) -> Result<MeetingMeta> {
+        let path = self.dir(id)?.join("meeting.json");
+        let raw = fs::read_to_string(&path)
+            .with_context(|| format!("No se encontró la reunión {id}"))?;
+        Ok(serde_json::from_str(&raw)?)
+    }
+
+    pub fn save_transcript(&self, id: &str, segments: &[Segment]) -> Result<()> {
+        let mut out = String::new();
+        for s in segments {
+            out.push_str(&serde_json::to_string(s)?);
+            out.push('\n');
+        }
+        write_atomic(&self.dir(id)?.join("transcript.jsonl"), out.as_bytes())
+    }
+
+    pub fn load_transcript(&self, id: &str) -> Result<Vec<Segment>> {
+        let path = self.dir(id)?.join("transcript.jsonl");
+        if !path.exists() {
+            return Ok(Vec::new());
+        }
+        let raw = fs::read_to_string(path)?;
+        let mut segments = Vec::new();
+        for line in raw.lines().filter(|l| !l.trim().is_empty()) {
+            match serde_json::from_str(line) {
+                Ok(s) => segments.push(s),
+                Err(e) => log::warn!("Línea de transcripción ilegible en {id}: {e}"),
+            }
+        }
+        Ok(segments)
+    }
+
+    pub fn save_notes(&self, id: &str, markdown: &str) -> Result<()> {
+        write_atomic(&self.dir(id)?.join("notes.md"), markdown.as_bytes())
+    }
+
+    pub fn load_notes(&self, id: &str) -> Result<Option<String>> {
+        read_optional(&self.dir(id)?.join("notes.md"))
+    }
+
+    pub fn save_live_notes(&self, id: &str, markdown: &str) -> Result<()> {
+        write_atomic(&self.dir(id)?.join("live-notes.md"), markdown.as_bytes())
+    }
+
+    pub fn load_live_notes(&self, id: &str) -> Result<Option<String>> {
+        read_optional(&self.dir(id)?.join("live-notes.md"))
+    }
+
+    pub fn list(&self) -> Result<Vec<MeetingSummary>> {
+        if !self.root.exists() {
+            return Ok(Vec::new());
+        }
+        let mut out = Vec::new();
+        for entry in fs::read_dir(&self.root)? {
+            let entry = entry?;
+            if !entry.file_type()?.is_dir() {
+                continue;
+            }
+            let id = entry.file_name().to_string_lossy().to_string();
+            let Ok(meta) = self.load_meta(&id) else {
+                continue;
+            };
+            let dir = entry.path();
+            let segment_count = fs::read_to_string(dir.join("transcript.jsonl"))
+                .map(|s| s.lines().filter(|l| !l.trim().is_empty()).count())
+                .unwrap_or(0);
+            out.push(MeetingSummary {
+                meta,
+                has_notes: dir.join("notes.md").exists(),
+                segment_count,
+            });
+        }
+        out.sort_by(|a, b| b.meta.started_at.cmp(&a.meta.started_at));
+        Ok(out)
+    }
+
+    pub fn detail(&self, id: &str) -> Result<MeetingDetail> {
+        Ok(MeetingDetail {
+            meta: self.load_meta(id)?,
+            segments: self.load_transcript(id)?,
+            notes: self.load_notes(id)?,
+            live_notes: self.load_live_notes(id)?,
+            dir: self.dir(id)?.to_string_lossy().to_string(),
+        })
+    }
+
+    pub fn rename(&self, id: &str, title: &str) -> Result<MeetingMeta> {
+        let title = title.trim();
+        if title.is_empty() {
+            return Err(anyhow!("El título no puede estar vacío"));
+        }
+        let mut meta = self.load_meta(id)?;
+        meta.title = title.to_string();
+        self.save_meta(&meta)?;
+        Ok(meta)
+    }
+}
+
+/// Formatea la transcripción para el LLM: `[mm:ss] Yo: texto`, sin ecos.
+pub fn format_transcript(segments: &[Segment]) -> String {
+    let mut sorted: Vec<&Segment> = segments.iter().filter(|s| !s.echo).collect();
+    sorted.sort_by_key(|s| s.start_ms);
+    sorted
+        .iter()
+        .map(|s| {
+            let secs = s.start_ms / 1000;
+            let stamp = if secs >= 3600 {
+                format!("{}:{:02}:{:02}", secs / 3600, (secs / 60) % 60, secs % 60)
+            } else {
+                format!("{:02}:{:02}", secs / 60, secs % 60)
+            };
+            format!("[{stamp}] {}: {}", s.channel.speaker_label(), s.text)
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+fn read_optional(path: &Path) -> Result<Option<String>> {
+    match fs::read_to_string(path) {
+        Ok(s) => Ok(Some(s)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e.into()),
+    }
+}
+
+/// Escribe en un fichero temporal y lo renombra, para no dejar ficheros a medias.
+fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
+    let tmp = path.with_extension("tmp");
+    {
+        let mut f = fs::File::create(&tmp)?;
+        f.write_all(data)?;
+        f.sync_all()?;
+    }
+    fs::rename(&tmp, path)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_store() -> (MeetingStore, PathBuf) {
+        let root = std::env::temp_dir().join(format!(
+            "mn-store-{}-{}",
+            std::process::id(),
+            chrono::Utc::now().timestamp_nanos_opt().unwrap()
+        ));
+        (MeetingStore::new(root.clone()), root)
+    }
+
+    fn seg(channel: Channel, start: u64, text: &str, echo: bool) -> Segment {
+        Segment {
+            id: format!("{}-{start}", channel.as_str()),
+            channel,
+            start_ms: start,
+            end_ms: start + 1_000,
+            text: text.into(),
+            echo,
+        }
+    }
+
+    #[test]
+    fn create_save_and_list() {
+        let (store, root) = temp_store();
+        let (meta, _) = store.create(Local::now()).unwrap();
+        store
+            .save_transcript(&meta.id, &[seg(Channel::Mic, 0, "Hola", false)])
+            .unwrap();
+        store.save_notes(&meta.id, "# Notas").unwrap();
+
+        let list = store.list().unwrap();
+        assert_eq!(list.len(), 1);
+        assert!(list[0].has_notes);
+        assert_eq!(list[0].segment_count, 1);
+
+        let detail = store.detail(&meta.id).unwrap();
+        assert_eq!(detail.segments[0].text, "Hola");
+        assert_eq!(detail.notes.as_deref(), Some("# Notas"));
+        assert!(detail.live_notes.is_none());
+
+        let renamed = store.rename(&meta.id, "  Sprint review  ").unwrap();
+        assert_eq!(renamed.title, "Sprint review");
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn rejects_path_traversal() {
+        let (store, _) = temp_store();
+        assert!(store.dir("../etc").is_err());
+        assert!(store.dir("a/b").is_err());
+    }
+
+    #[test]
+    fn same_second_gets_unique_ids() {
+        let (store, root) = temp_store();
+        let now = Local::now();
+        let (a, _) = store.create(now).unwrap();
+        let (b, _) = store.create(now).unwrap();
+        assert_ne!(a.id, b.id);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn transcript_format_skips_echo_and_sorts() {
+        let text = format_transcript(&[
+            seg(Channel::System, 65_000, "¿Lo vemos el lunes?", false),
+            seg(Channel::Mic, 3_000, "Buenos días", false),
+            seg(Channel::Mic, 65_100, "¿Lo vemos el lunes?", true),
+        ]);
+        assert_eq!(text, "[00:03] Yo: Buenos días\n[01:05] Otros: ¿Lo vemos el lunes?");
+    }
+}

@@ -5,6 +5,10 @@
 //! command (`get_app_info`) para comprobar el canal interfaz ↔ núcleo.
 //! El contrato completo está en `docs/investigacion/05-app-de-escritorio.md`.
 
+pub mod audio;
+pub mod meetings;
+pub mod transcription;
+
 use serde::Serialize;
 use tauri::{
     menu::{Menu, MenuItem},
