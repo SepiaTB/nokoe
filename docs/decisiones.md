@@ -295,3 +295,15 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Decisión:** borrador cada 0,7 s durante los primeros 5 s de una frase y cada 1,5 s a partir de ahí. El borrador sigue mostrando la frase entera.
 - **Resultado:** el motor pasa del 35 % al 20 % del tiempo de grabación (un 42 % menos de trabajo), con las mismas frases finales.
 - **Descartado:** transcribir solo los últimos segundos en cada borrador. Ahorra parecido en frases de 10 s y obliga a mostrar el borrador recortado («…y entonces…»).
+
+## D30 · Descartar frases fantasma en inglés en reuniones en español
+
+- **Fecha:** 4 de diciembre de 2026
+- **Contexto:** en las tres pruebas con podcasts, Parakeet devolvió muletillas en inglés en fragmentos muy cortos con risas, ruido o la música de entrada: «Yeah.», «Hey.», «I then», «Pop in the aid.». En D26 se descartó un filtro de muletillas porque borraría respuestas reales en reuniones en inglés.
+- **Decisión:** se descarta un fragmento solo si se cumplen las tres condiciones:
+  - dura menos de 1,5 s y tiene 4 palabras o menos;
+  - es claramente inglés: contiene palabras como «the», «in» o «yeah», ninguna española, y no lleva tildes, eñes ni signos de apertura;
+  - el resto de la reunión está claramente en español: al menos 10 palabras funcionales españolas y más del triple que inglesas.
+  - Se comprueba al llegar cada frase y otra vez al terminar, con toda la reunión. Así cae también un fantasma del principio, cuando todavía no se sabía el idioma.
+  - «Okay» no cuenta como inglés: se usa mucho hablando en español.
+- **Resultado con las cuatro grabaciones:** descarta «Pop in the aid.», «Hey.», «I then», tres «Yeah.», «This gap.» y «But you said that.», y conserva todas las frases cortas en español («Tonto.», «Siempre», «Eh.», «Si no.»). En una reunión en inglés no descarta nada.

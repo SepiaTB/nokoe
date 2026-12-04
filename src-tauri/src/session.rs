@@ -40,6 +40,7 @@ use crate::models;
 use crate::notes::{prompts, providers};
 use crate::settings::Settings;
 use crate::transcription::echo::is_echo;
+use crate::transcription::phantom::{is_phantom, phantom_ids};
 use crate::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
 use crate::transcription::worker::{EngineHandle, EngineStats, Job, JobKind, Transcribed};
 
@@ -530,6 +531,16 @@ fn collect<E: EventSink>(
     transcript: Arc<Mutex<Transcript>>,
 ) {
     let mut last_save = Instant::now();
+    let emit_removed = |id: String| {
+        emit(
+            &sink,
+            events::TRANSCRIPT_SEGMENT_REMOVED,
+            SegmentRemovedEvent {
+                meeting_id: meeting_id.clone(),
+                id,
+            },
+        );
+    };
     let emit_segment = |segment: Segment, is_final: bool| {
         emit(
             &sink,
@@ -572,15 +583,12 @@ fn collect<E: EventSink>(
                 }
             }
             JobKind::Final => {
-                if segment.text.is_empty() {
-                    emit(
-                        &sink,
-                        events::TRANSCRIPT_SEGMENT_REMOVED,
-                        SegmentRemovedEvent {
-                            meeting_id: meeting_id.clone(),
-                            id,
-                        },
-                    );
+                let phantom = is_phantom(&segment, &transcript.lock().unwrap().segments);
+                if segment.text.is_empty() || phantom {
+                    if phantom {
+                        log::info!("Frase fantasma descartada: {:?}", segment.text);
+                    }
+                    emit_removed(id);
                     continue;
                 }
                 let (segment, updated) = {
@@ -603,7 +611,18 @@ fn collect<E: EventSink>(
         }
     }
 
+    // Repaso final, con el idioma de toda la reunión: una frase fantasma del principio
+    // no se pudo descartar cuando llegó.
     let mut tr = transcript.lock().unwrap();
+    let phantoms = phantom_ids(&tr.segments);
+    if !phantoms.is_empty() {
+        log::info!("Frases fantasma descartadas al terminar: {}", phantoms.len());
+        tr.segments.retain(|s| !phantoms.contains(&s.id));
+        tr.dirty = true;
+        for id in phantoms {
+            emit_removed(id);
+        }
+    }
     save_transcript(&store, &meeting_id, &mut tr);
 }
 

@@ -1,6 +1,7 @@
 //! Transcripción: motor de voz, segmentación por frases y detección de eco.
 
 pub mod echo;
+pub mod phantom;
 pub mod segmenter;
 pub mod worker;
 
