@@ -95,6 +95,7 @@ Cada decisión indica la fecha, qué se decidió, por qué y qué se descartó. 
 - Nombre definitivo del proyecto. `meeting-notes` es provisional.
 - Plantillas de notas por tipo de reunión (daily, 1:1, cliente…). De momento hay una plantilla fija más instrucciones adicionales (D16).
 - Si las reuniones deben poder guardarse en una carpeta elegida por el usuario (por ejemplo, dentro de Obsidian).
+- Licencia, si el repositorio se hace público (Meetily y Handy son MIT).
 
 ---
 

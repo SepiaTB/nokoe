@@ -16,7 +16,7 @@ Queremos que el texto vaya apareciendo **mientras se habla**, no al final. El mo
 
 ### Cómo trocea Meetily (nivel 2)
 
-No corta en bloques de tiempo fijo, sino en las pausas naturales, con Silero VAD (crate `silero_rs`):
+No corta en bloques de tiempo fijo, sino en las pausas naturales, con Silero VAD (crate `silero_rs`; al implementarlo se usó el Silero que trae `transcribe-rs`, ver `transcription/segmenter.rs`):
 
 - Umbrales de voz: 0,50 para empezar a considerar voz, 0,35 para dejar de hacerlo (los valores por defecto de Silero).
 - 300 ms de margen antes de cada frase y 400 ms después.

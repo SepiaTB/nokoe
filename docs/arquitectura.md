@@ -1,6 +1,6 @@
 # Arquitectura del código
 
-> Estado a 4 de diciembre de 2026 (fases 0–4 implementadas). Para el porqué de cada elección, ver [decisiones.md](decisiones.md).
+> Estado a 4 de diciembre de 2026 (fases 0–4 implementadas, más los ajustes de D21). Para el porqué de cada elección, ver [decisiones.md](decisiones.md).
 
 ## Visión general
 
@@ -31,7 +31,7 @@
 | `meetings.rs` | Almacenamiento: una carpeta por reunión |
 | `models.rs` | Descarga de Parakeet v3 y Silero VAD |
 | `notes/prompts.rs` | Prompts de notas finales y en vivo, vocabulario, extracción del título |
-| `notes/providers.rs` | API de Claude (HTTP), servidor compatible con OpenAI y Claude Code (`claude -p`) |
+| `notes/providers.rs` | API de Claude (HTTP), modelo local y otros servicios compatibles con OpenAI, y Claude Code (`claude -p`). `check` comprueba el proveedor sin generar nada (D21) |
 | `settings.rs` | Ajustes en JSON; API keys en el Llavero (`keyring`) |
 | `state.rs` | Estado global y acciones: cargar el motor, empezar y parar, generar notas |
 | `commands.rs` / `events.rs` | El contrato con la interfaz |
@@ -115,7 +115,11 @@ Llavero: servicio «com.meetingnotes.desktop», cuentas anthropic-api-key / open
 
 ## Pruebas
 
-- `cd src-tauri && cargo test`: tests unitarios del núcleo (remuestreo, WAV, niveles, segmentador, eco, cola de transcripción, almacenamiento, ajustes, prompts y proveedores).
-- `cargo run --release --example transcribe_wav -- fichero.wav [--notes claude-cli] [--vocabulary "…"]`: pipeline real (VAD + Parakeet y, opcionalmente, notas) sobre un WAV, sin interfaz.
-- `npm run dev` y abrir http://localhost:1420: la interfaz con un **núcleo simulado** (`src/dev/mockCore.ts`) que imita una grabación. Sirve para trabajar en la interfaz sin micrófono ni Tauri. No se incluye en las builds.
+La estrategia está en D22 y los comandos, en [desarrollo.md](desarrollo.md#tests). En resumen:
+
+- `cd src-tauri && cargo test`: tests unitarios del núcleo y la prueba de integración del pipeline de grabación (audio sintético, motor falso, sin micro).
+- `npm test`: tests de componentes de la interfaz con Vitest y un núcleo falso (`src/test/core.ts`).
+- `cd src-tauri && cargo test --test modelo_real -- --ignored`: voz generada con `say` → Silero → Parakeet, con los modelos reales.
+- `cargo run --release --example transcribe_wav -- fichero.wav [--notes claude-cli] [--vocabulary "…"]`: pipeline real sobre un WAV, sin interfaz.
+- `npm run dev` y abrir http://localhost:1420: la interfaz con un **núcleo simulado** (`src/dev/mockCore.ts`) que imita una grabación. No se incluye en las builds.
 - Pruebas manuales con audio real: [pruebas.md](pruebas.md).

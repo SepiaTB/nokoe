@@ -36,7 +36,7 @@ Es decir: una aplicación web local metida en una ventana. Lo **descartamos** po
 
 | | **A. Rust dentro de Tauri** ✅ | **B. Ayudante en Swift** | **C. Ayudante o servidor en Python** |
 |---|---|---|---|
-| **Piezas** | `cidre` (taps) + `cpal` (micro) + `silero_rs` (VAD) + `transcribe-rs` (Parakeet) | SpeechAnalyzer o FluidAudio, que manda eventos JSON a Tauri | `audiotee`/`catap` + Silero + parakeet-mlx, o WhisperLiveKit |
+| **Piezas** | `cidre` (taps) + `cpal` (micro) + `silero_rs` (VAD) + `transcribe-rs` (Parakeet). Al implementarlo: `cpal` para las dos fuentes (D12) y el VAD de `transcribe-rs` | SpeechAnalyzer o FluidAudio, que manda eventos JSON a Tauri | `audiotee`/`catap` + Silero + parakeet-mlx, o WhisperLiveKit |
 | **En vivo** | Nivel 2,5 | Nivel 3 de serie | Nivel 3 |
 | **Un solo binario** | ✅ | ❌ (Rust + Swift) | ❌ (y un Python pesado) |
 | **Windows en el futuro** | ✅ | ❌ | Depende |

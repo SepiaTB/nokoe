@@ -9,7 +9,7 @@
 | 3 | **Troceo por frases:** Silero VAD, con duración máxima (20 s) por si alguien habla sin pausa | ✅ Probado con un WAV |
 | 4 | **Transcripción local:** Parakeet v3, con borrador en vivo y texto final | ✅ Probado con un WAV (≈30× tiempo real) |
 | 5 | **Eco:** quitar duplicados cuando no se usan auriculares | ✅ Probado con un vídeo por altavoces y corregido (D20) · ⏳ falta una llamada real |
-| 6 | **Notas con IA:** finales y en vivo, proveedor intercambiable (API de Claude, Ollama, `claude -p`) | ✅ Probado con `claude -p` · ⏳ API key y Ollama sin probar |
+| 6 | **Notas con IA:** finales y en vivo, con interruptor y cuatro proveedores (Claude Code, API de Claude, modelo local, otros compatibles con OpenAI) y «Probar conexión» (D21) | ✅ Probado con `claude -p` · ⏳ API key, Ollama y Gemini sin probar |
 | 7 | **Guardado:** una carpeta por reunión con `transcript.jsonl`, `notes.md` y el audio | ✅ |
 | 8 | **Más adelante:** diarización, detección automática de reuniones, calendario, preguntar a reuniones pasadas, Windows | ⬜ |
 
@@ -23,6 +23,7 @@
 | **3. Borrador en vivo y eco** | Borradores cada 700 ms; detección de eco | ✅ · ⏳ prueba real del eco |
 | **4. Notas con IA** | Notas finales y en vivo, proveedores, API key en el Llavero, vocabulario | ✅ |
 | **5. Historial** | Lista, detalle, renombrar, abrir carpeta, buscar y borrar ✅ · exportar y preguntar a las reuniones ⬜ | 🟡 Parcial |
+| **Calidad y publicación** | Tests de componentes (D22), workflows de tests, compilar y release (D23), README tipo landing, icono propio | ✅ · tests en cada push apagados de momento |
 | **Después** | Ver lista de pendientes | ⬜ |
 
 ## Pendiente
@@ -30,10 +31,10 @@
 Por prioridad aproximada:
 
 1. **Probar con audio real** siguiendo [pruebas.md](pruebas.md) y ajustar el VAD y el eco con lo que salga. Siguiente paso del eco: no transcribir el micro cuando su volumen va muy por debajo del sistema (ver D20).
-2. **Plantillas de notas** por tipo de reunión.
-3. **Preguntar** a reuniones pasadas con IA (la búsqueda por texto ya está).
-4. **Exportar** notas (Markdown a una carpeta elegida, por ejemplo Obsidian).
-5. **Icono de la app** propio (ahora es el de Tauri; el de la barra de menús ya es propio).
+2. **Primera versión publicada** con el workflow de release: el `.dmg` ya se genera, falta probarlo y publicar la 0.1.0 (ver [compilar-y-publicar.md](compilar-y-publicar.md)).
+3. **Plantillas de notas** por tipo de reunión.
+4. **Preguntar** a reuniones pasadas con IA (la búsqueda por texto ya está).
+5. **Exportar** notas (Markdown a una carpeta elegida, por ejemplo Obsidian).
 6. **Avisar si el motor de transcripción falla** a mitad de una grabación (ahora solo queda en el log; el audio se sigue guardando).
 7. **Diarización** dentro de «Otros» (FluidAudio/Sortformer o pyannote).
 8. **Detección automática** de reuniones (micro en uso por otra app) y calendario.

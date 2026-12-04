@@ -20,7 +20,7 @@ La clave para que la app sea genérica es capturar el audio **a nivel del sistem
 - Parece que el aviso de permiso salta al empezar a grabar desde el dispositivo agregado que contiene el tap, no al crear el tap. Hay que comprobarlo en nuestra versión de macOS.
 - Si el proceso que captura se lanza desde una terminal, macOS atribuye el permiso a la terminal. Si lo lanza nuestra app, se lo atribuye a nuestra app. Por eso la app tiene que declarar en su `Info.plist` los textos de uso del micrófono (`NSMicrophoneUsageDescription`) y del audio del sistema (`NSAudioCaptureUsageDescription`).
 - Durante el desarrollo, macOS puede volver a pedir los permisos tras cada recompilación, porque cambia la firma del binario.
-- Desde Rust, Meetily usa la crate [`cidre`](https://github.com/yury/cidre) para los taps (ver su `core_audio.rs`).
+- Desde Rust, Meetily usa la crate [`cidre`](https://github.com/yury/cidre) para los taps (ver su `core_audio.rs`). Este proyecto usa `cpal` 0.18, que crea el tap al abrir un stream de entrada sobre el dispositivo de salida: `cidre` necesita Xcode completo (D12).
 
 ## Windows y Linux (para más adelante)
 
