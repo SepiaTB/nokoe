@@ -26,6 +26,7 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 use transcribe_rs::vad::{SileroVad, Vad};
 
+use crate::audio::aec::EchoStage;
 use crate::audio::capture::{self, RawChunk, SourceInfo};
 use crate::audio::level::{meter_level, rms, SharedLevel};
 use crate::audio::resample::Resampler;
@@ -48,6 +49,10 @@ const VAD_THRESHOLD: f32 = 0.5;
 const SAVE_INTERVAL: Duration = Duration::from_secs(2);
 /// Si un canal se retrasa más que esto respecto al reloj, se rellena con silencio.
 const MAX_GAP_SAMPLES: u64 = TARGET_SAMPLE_RATE as u64;
+/// Al empezar, un canal que arranca más tarde que esto se alinea con el reloj. Más
+/// fino que `MAX_GAP_SAMPLES`: la cancelación de eco necesita los dos canales
+/// alineados al principio (20 ms).
+const START_TOLERANCE_SAMPLES: u64 = TARGET_SAMPLE_RATE as u64 / 50;
 /// Segmentos recientes que se comparan para detectar eco.
 const ECHO_LOOKBACK: usize = 40;
 
@@ -157,17 +162,29 @@ impl RecordingSession {
             }
         };
 
+        // Cancelación de eco: con las dos fuentes, el hilo del sistema pasa su audio al
+        // del micro como referencia de lo que sonaba por los altavoces (D25).
+        let has = |c: Channel| prepared.iter().any(|(i, ..)| i.channel == c);
+        let (mut reference_tx, mut reference_rx) = if has(Channel::Mic) && has(Channel::System) {
+            let (tx, rx) = unbounded::<Vec<f32>>();
+            log::info!("Cancelación de eco activada");
+            (Some(tx), Some(rx))
+        } else {
+            (None, None)
+        };
+
         let mut processors = Vec::new();
         for (info, rx, vad, wav) in prepared {
-            let level = match info.channel {
-                Channel::Mic => mic_level.clone(),
-                Channel::System => system_level.clone(),
+            let (level, echo, reference) = match info.channel {
+                Channel::Mic => (mic_level.clone(), reference_rx.take().map(EchoStage::new), None),
+                Channel::System => (system_level.clone(), None, reference_tx.take()),
             };
             let engine = engine.clone();
             let reply = results_tx.clone();
+            let io = ChannelIo { echo, reference };
             let handle = thread::Builder::new()
                 .name(format!("audio-{}", info.channel.as_str()))
-                .spawn(move || process_channel(info, rx, vad, wav, level, engine, reply, started))?;
+                .spawn(move || process_channel(info, rx, vad, wav, level, engine, reply, started, io))?;
             processors.push(handle);
         }
         drop(results_tx);
@@ -351,6 +368,15 @@ fn prepare_channel(
     Ok((vad, wav))
 }
 
+/// Conexiones de un canal con el otro para la cancelación de eco.
+#[derive(Default)]
+struct ChannelIo {
+    /// Micro: quita el eco usando la referencia del sistema.
+    echo: Option<EchoStage>,
+    /// Sistema: envía su audio al micro como referencia.
+    reference: Option<Sender<Vec<f32>>>,
+}
+
 #[allow(clippy::too_many_arguments)]
 fn process_channel(
     info: SourceInfo,
@@ -361,22 +387,36 @@ fn process_channel(
     engine: EngineHandle,
     reply: Sender<Transcribed>,
     started: Instant,
+    mut io: ChannelIo,
 ) {
     let channel = info.channel;
     let mut resampler = Resampler::new(info.sample_rate, TARGET_SAMPLE_RATE);
     let mut segmenter = Segmenter::new(vad, SegmenterConfig::default());
     let mut produced: u64 = 0;
+    let mut aligned = false;
 
     let submit = |events: Vec<SegmentEvent>| {
         for event in events {
             engine.submit(to_job(channel, event, &reply));
         }
     };
-    let feed = |samples: &[f32], segmenter: &mut Segmenter, wav: &mut WavRecorder| {
+    // El WAV guarda el audio tal cual; el VAD, el motor y el medidor reciben el del
+    // micro ya sin eco.
+    let mut feed = |samples: &[f32], segmenter: &mut Segmenter, wav: &mut WavRecorder| {
         if let Err(e) = wav.write(samples) {
             log::error!("No se pudo escribir el WAV de {}: {e:#}", channel.as_str());
         }
-        submit(segmenter.push(samples));
+        if let Some(tx) = &io.reference {
+            let _ = tx.send(samples.to_vec());
+        }
+        let clean = match io.echo.as_mut() {
+            Some(stage) => stage.push(samples),
+            None => samples.to_vec(),
+        };
+        if !clean.is_empty() {
+            level.update(meter_level(rms(&clean)));
+            submit(segmenter.push(&clean));
+        }
     };
 
     for chunk in rx.iter() {
@@ -387,20 +427,30 @@ fn process_channel(
         // Si el dispositivo dejó de enviar audio un rato, se rellena con silencio para
         // que las marcas de tiempo de los dos canales sigan alineadas con el reloj.
         // Solo si no hay audio esperando en la cola: si lo hay, no es un hueco sino que
-        // el procesamiento va con retraso.
+        // el procesamiento va con retraso. Al principio la tolerancia es menor, para que
+        // un canal que arranca tarde (el del sistema tarda en crear el tap) quede
+        // alineado con el otro.
         let expected = (started.elapsed().as_secs_f64() * TARGET_SAMPLE_RATE as f64) as u64;
         let after = produced + samples.len() as u64;
-        if rx.is_empty() && expected > after + MAX_GAP_SAMPLES {
-            let gap = vec![0.0; (expected - after) as usize];
-            feed(&gap, &mut segmenter, &mut wav);
-            produced += gap.len() as u64;
+        if rx.is_empty() {
+            let tolerance = if aligned { MAX_GAP_SAMPLES } else { START_TOLERANCE_SAMPLES };
+            aligned = true;
+            if expected > after + tolerance {
+                let gap = vec![0.0; (expected - after) as usize];
+                feed(&gap, &mut segmenter, &mut wav);
+                produced += gap.len() as u64;
+            }
         }
 
-        level.update(meter_level(rms(&samples)));
         feed(&samples, &mut segmenter, &mut wav);
         produced += samples.len() as u64;
     }
 
+    drop(feed);
+    if let Some(stage) = io.echo.as_mut() {
+        let rest = stage.flush();
+        submit(segmenter.push(&rest));
+    }
     submit(segmenter.flush());
     if let Err(e) = wav.finalize() {
         log::error!("No se pudo cerrar el WAV de {}: {e:#}", channel.as_str());
@@ -685,7 +735,17 @@ mod tests {
             let engine = engine.clone();
             let level = level.clone();
             thread::spawn(move || {
-                process_channel(info, raw_rx, vad, wav_rec, level, engine, results_tx, Instant::now())
+                process_channel(
+                    info,
+                    raw_rx,
+                    vad,
+                    wav_rec,
+                    level,
+                    engine,
+                    results_tx,
+                    Instant::now(),
+                    ChannelIo::default(),
+                )
             })
         };
         let sink = TestSink::default();

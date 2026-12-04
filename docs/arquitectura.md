@@ -23,6 +23,7 @@
 | `audio/resample.rs` | Remuestreo en streaming a 16 kHz: FIR paso bajo (sinc con ventana Blackman, 127 coeficientes) + interpolación lineal |
 | `audio/wav.rs` | WAV de seguridad (16 kHz, 16 bits); actualiza la cabecera cada 5 s |
 | `audio/level.rs` | RMS → nivel 0..1 (−60..0 dBFS) para los medidores |
+| `audio/aec.rs` | Cancelación de eco (AEC3 de WebRTC vía `sonora`): limpia el micro con el audio del sistema como referencia (D25) |
 | `transcription/mod.rs` | Trait `SpeechEngine` y su implementación `ParakeetEngine` (Parakeet TDT v3 int8 vía `transcribe-rs`) |
 | `transcription/segmenter.rs` | VAD Silero suavizado y troceo por frases: emite `Draft` cada 700 ms y `Final` al cerrar la frase |
 | `transcription/worker.rs` | Hilo único dueño del modelo. Descarta borradores obsoletos y procesa primero los finales |
@@ -44,13 +45,13 @@
  ┌──────────────────┐  RawChunk  ┌──────────────────────────────┐  Job   ┌──────────────────┐
  │ stream micro     │──────────► │ remuestreo 16 kHz            │──────► │ Parakeet (único, │
  │ stream sistema   │──────────► │ relleno de huecos (reloj)    │        │ compartido entre │
- └──────────────────┘            │ WAV de seguridad · niveles   │        │ grabaciones)     │
-                                 │ VAD + segmentador            │        └────────┬─────────┘
-                                 └──────────────────────────────┘                 │ Transcribed
-                                                                                  ▼
- hilo «niveles» ──► evento audio-level (10 Hz)                          hilo «colector»
- tarea «notas en vivo» (opcional, cada N min)                           · eco micro/sistema
-                                                                        · transcript.jsonl (cada 2 s)
+ └──────────────────┘            │ WAV de seguridad             │        │ grabaciones)     │
+                                 │ micro: cancelación de eco    │        └────────┬─────────┘
+                                 │   (referencia: el sistema)   │                 │ Transcribed
+                                 │ niveles · VAD + segmentador  │                 ▼
+                                 └──────────────────────────────┘        hilo «colector»
+ hilo «niveles» ──► evento audio-level (10 Hz)                          · eco micro/sistema (texto)
+ tarea «notas en vivo» (opcional, cada N min)                           · transcript.jsonl (cada 2 s)
                                                                         · eventos transcript-segment
 ```
 

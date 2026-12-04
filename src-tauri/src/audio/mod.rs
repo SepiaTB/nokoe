@@ -1,5 +1,6 @@
 //! Audio: captura del micrófono y del sistema, remuestreo, niveles y WAV.
 
+pub mod aec;
 pub mod capture;
 pub mod level;
 pub mod resample;

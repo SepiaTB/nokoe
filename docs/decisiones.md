@@ -167,7 +167,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - Umbral: 0,6. Con menos de 4 palabras, 0,85, para no confundir un «sí, vale» propio con el eco.
   - Cuando llega un segmento nuevo del sistema, se vuelven a evaluar los del micro de alrededor.
 - **Resultado con la grabación de la prueba:** el duplicado da 0,74 (eco) y la frase propia, 0,14.
-- **Pendiente:** que el micro deje de transcribir el eco directamente, comparando su volumen con el del sistema en cada momento. En la prueba, el eco llegaba 27 dB por debajo y la voz propia, por encima del sistema. Depende del volumen de los altavoces, así que hace falta probarlo con más grabaciones antes de fijar un umbral.
+- **Pendiente (sustituido por D25):** que el micro deje de transcribir el eco directamente, comparando su volumen con el del sistema en cada momento. En la prueba, el eco llegaba 27 dB por debajo y la voz propia, por encima del sistema. Depende del volumen de los altavoces, así que hace falta probarlo con más grabaciones antes de fijar un umbral.
 - **Hallazgo:** después de hablar, el VAD dejó de detectar el eco del vídeo aunque seguía llegando igual de fuerte. Se reproduce pasando el VAD sin la app sobre el `mic.wav`. No hay que contar con ello: es comportamiento del VAD, no una protección.
 
 ## D21 · Ajustes de notas: interruptor, cuatro proveedores y comprobación sin gastar tokens (amplía D7)
@@ -221,3 +221,26 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Decisión:** de momento, las releases se hacen desde el Mac del desarrollador con `npm run release -- X.Y.Z` (`scripts/release.mjs`). El script hace lo mismo que el workflow Release: comprueba la versión y el repositorio, pasa los tests, compila y sube a GitHub una release en borrador con el `.dmg` y la `.app` comprimida. Publicarla sigue siendo un paso manual después de probarla.
 - **Se mantienen los workflows de GitHub** (D23) como alternativa: no necesitan el Mac y están listos si algún día compensa usarlos.
 - **Detalles:** `--ensayo` hace todo menos subir y convierte las comprobaciones que fallan en avisos, para probar el proceso con cambios sin commit.
+
+## D25 · Cancelación de eco con AEC3 de WebRTC (`sonora`)
+
+- **Fecha:** 4 de diciembre de 2026
+- **Contexto:** en la prueba del podcast, la detección por texto (D20) dejó pasar 8 de 36 segmentos de eco. Uno, porque el micro lo transcribió en inglés. El usuario preguntó cómo lo hacen Teams o Meet: con **cancelación de eco acústico** (AEC). Meet y Discord usan el AEC3 de WebRTC; Teams, uno propio; en Apple, el «Voice Processing» del sistema.
+- **Decisión:** el micro pasa por AEC3 antes del VAD y del motor, con el audio del sistema como referencia. Usamos [`sonora`](https://github.com/dignifiedquire/sonora), un port a Rust puro del procesado de audio de WebRTC (licencia BSD-3, sin compilar C++).
+  - Tenemos ventaja sobre una app de videollamadas: ya capturamos exactamente lo que sonaba, para todas las apps a la vez.
+  - El hilo del sistema envía su audio (16 kHz) al hilo del micro, que lo empareja por posición; los dos cuentan muestras desde el inicio y se alinean con el reloj al empezar con una tolerancia de 20 ms.
+  - El medidor «Yo» muestra el micro ya limpio. `mic.wav` se sigue guardando sin procesar, para poder volver a procesarlo.
+  - La detección por texto (D20) se mantiene como red de seguridad.
+- **Resultados con las grabaciones reales** (`examples/aec_wav`):
+
+| Grabación | Antes | Con AEC3 |
+|---|---|---|
+| Vídeo por altavoces + una frase propia | eco a −45 dB, transcrito como «Yo» | eco a −88/−93 dB; solo queda la frase propia, intacta (−28,4 → −29,0 dB) |
+| Podcast, 12,6 min | 36 segmentos de eco en el micro | 0 segmentos |
+
+  - Coste: 12,6 minutos en 2,6 s (unas 300 veces más rápido que el tiempo real).
+- **Descartado:**
+  - Voice Processing de Apple: obliga a dejar `cpal` para el micro, y su referencia es lo que reproduce la propia app, no las demás.
+  - `webrtc-audio-processing`: necesita meson y ninja para compilar el C++.
+  - SpeexDSP: un cancelador más antiguo y menos eficaz.
+- **Pendiente:** probar hablando por encima del audio durante un rato y con volúmenes altos.

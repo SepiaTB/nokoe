@@ -11,6 +11,7 @@
 - Parakeet v3 int8 vía `transcribe-rs` es el motor por defecto y ya está validado: no proponer pruebas previas.
 - `ort` está fijado a `=2.0.0-rc.12` porque `transcribe-rs` 0.3.12 no compila con versiones posteriores (D13).
 - La ventana es React + TypeScript (D11).
+- El eco se cancela con AEC3 de WebRTC (crate `sonora`, Rust puro) usando el audio del sistema como referencia (D25). `mic.wav` se guarda sin procesar.
 - ownscribe está descartado como núcleo.
 
 ## Arquitectura
