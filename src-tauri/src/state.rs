@@ -255,17 +255,53 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
 
     let meta = result.map_err(|e| anyhow!("Error al parar la grabación: {e}"))??;
 
+    // Después de guardar: separar las voces (si se puede) y luego las notas, que así ya
+    // saben quién dice cada cosa.
     let settings = state.settings.lock().unwrap().clone();
-    if settings.auto_notes && settings.notes_enabled {
-        let app = app.clone();
-        let id = meta.id.clone();
-        tauri::async_runtime::spawn(async move {
+    let app = app.clone();
+    let id = meta.id.clone();
+    tauri::async_runtime::spawn(async move {
+        if settings.diarization_enabled {
+            match diarize_meeting(&app, &id).await {
+                Ok(Some(n)) => log::info!("Voces de {id} separadas: {n} personas"),
+                Ok(None) => {}
+                Err(e) => log::warn!("Separación de voces de {id}: {e:#}"),
+            }
+        }
+        if settings.auto_notes && settings.notes_enabled {
             if let Err(e) = generate_notes(&app, &id).await {
                 log::warn!("Notas automáticas: {e:#}");
             }
-        });
-    }
+        }
+    });
     Ok(meta)
+}
+
+/// Separa las voces de «Otros» de una reunión guardada y asigna una persona a cada
+/// frase del sistema (D31). Devuelve cuántas personas hay, o `None` si no se puede
+/// (faltan los modelos o no hay audio del sistema).
+pub async fn diarize_meeting(app: &AppHandle, meeting_id: &str) -> Result<Option<usize>> {
+    let state = app.state::<AppState>();
+    if !models::status(&state.models_dir).diarization_ready {
+        log::info!("Sin modelos de separación de voces: no se separan las voces de {meeting_id}");
+        return Ok(None);
+    }
+    let dir = state.store.dir(meeting_id)?;
+    let wav = dir.join("system.wav");
+    if !wav.exists() {
+        return Ok(None);
+    }
+    let models_dir = state.models_dir.clone();
+    let store = state.store.clone();
+    let user_name = state.settings.lock().unwrap().user_name.clone();
+    let id = meeting_id.to_string();
+    let count = tauri::async_runtime::spawn_blocking(move || {
+        crate::diarization::diarize_saved(&store, &models_dir, &id, &user_name)
+    })
+    .await
+    .map_err(|e| anyhow!("Error al separar las voces: {e}"))??;
+    notify_meetings_changed(app);
+    Ok(Some(count))
 }
 
 /// Para la grabación en curso de forma síncrona (al salir de la app).

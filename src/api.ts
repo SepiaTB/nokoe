@@ -37,6 +37,9 @@ export const api = {
     invoke<MeetingMeta>("rename_meeting", { id, title }),
   setParticipants: (id: string, participants: string[]) =>
     invoke<MeetingMeta>("set_participants", { id, participants }),
+  diarizeMeeting: (id: string) => invoke<number | null>("diarize_meeting", { id }),
+  setSpeakerName: (id: string, speaker: number, name: string) =>
+    invoke<MeetingMeta>("set_speaker_name", { id, speaker, name }),
   generateNotes: (id: string) => invoke<string>("generate_notes", { id }),
   openMeetingFolder: (id: string) => invoke<void>("open_meeting_folder", { id }),
   openMeetingsFolder: () => invoke<void>("open_meetings_folder"),

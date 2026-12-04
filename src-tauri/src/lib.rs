@@ -88,6 +88,8 @@ pub fn run() {
             commands::set_secret,
             commands::check_notes_provider,
             commands::set_participants,
+            commands::diarize_meeting,
+            commands::set_speaker_name,
             commands::open_meetings_folder,
         ])
         .build(tauri::generate_context!())

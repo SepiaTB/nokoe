@@ -19,6 +19,8 @@ Todo lo necesario para trabajar en el código. Para compilar la app y publicar v
 | `npx tsc --noEmit` | Comprobación de tipos |
 | `cd src-tauri && cargo test` | Tests del núcleo, incluida la prueba de integración del pipeline de grabación. Tiene que pasar sin avisos |
 | `cd src-tauri && cargo test --test modelo_real -- --ignored` | Voz generada con `say` → Silero → Parakeet, con los modelos reales |
+| `cd src-tauri && cargo test --test separar_voces -- --ignored` | Separación de voces de punta a punta con dos voces de `say` (necesita los modelos de voces) |
+| `cd src-tauri && cargo run --release --example diarize_wav -- <carpeta de reunión>` | Separa las voces de una reunión y muestra quién dice cada frase (`--umbral`, `--personas`, `--turnos` para diagnóstico) |
 | `cd src-tauri && cargo run --release --example transcribe_wav -- audio.wav [--notes claude-cli]` | Pipeline real sobre un WAV y, opcionalmente, las notas. Sirve para reproducir problemas con los WAV de una reunión |
 | `node scripts/capturas.mjs` | Regenera las capturas del README (con `npm run dev` en marcha y Chrome instalado) |
 | `swift scripts/icono.swift src-tauri/icons/app-icon.png` y `npx tauri icon src-tauri/icons/app-icon.png` | Regenera el icono de la app |

@@ -109,6 +109,24 @@ pub fn get_meeting(state: State<'_, AppState>, id: String) -> CmdResult<MeetingD
     state.store.detail(&id).map_err(err)
 }
 
+/// Separa las voces de una reunión ya guardada. Devuelve cuántas personas hay, o
+/// `None` si faltan los modelos o el audio del sistema.
+#[tauri::command]
+pub async fn diarize_meeting(app: AppHandle, id: String) -> CmdResult<Option<usize>> {
+    state::diarize_meeting(&app, &id).await.map_err(err)
+}
+
+/// Pone nombre a una persona detectada (vacío para quitarlo).
+#[tauri::command]
+pub fn set_speaker_name(
+    state: State<'_, AppState>,
+    id: String,
+    speaker: u32,
+    name: String,
+) -> CmdResult<MeetingMeta> {
+    state.store.set_speaker_name(&id, speaker, &name).map_err(err)
+}
+
 #[tauri::command]
 pub fn set_participants(
     state: State<'_, AppState>,

@@ -1,4 +1,6 @@
-//! Modelos locales: Parakeet TDT v3 (int8, ONNX) y Silero VAD v4.
+//! Modelos locales: Parakeet TDT v3 (int8, ONNX) y Silero VAD v4, imprescindibles
+//! para grabar, y los de separación de voces (D31), opcionales: si faltan, se graba
+//! igual y simplemente no se separan las voces.
 //!
 //! Se descargan la primera vez en `<datos de la app>/models/`. La descarga escribe
 //! cada fichero como `.part` y lo renombra al terminar, así que una descarga
@@ -24,7 +26,11 @@ struct ModelFile {
     path: String,
     url: String,
     size: u64,
+    /// Imprescindible para grabar (transcripción).
+    required: bool,
 }
+
+const DIARIZATION_BASE: &str = "https://github.com/thewh1teagle/pyannote-rs/releases/download/v0.1.0";
 
 fn files() -> Vec<ModelFile> {
     let parakeet = [
@@ -40,13 +46,26 @@ fn files() -> Vec<ModelFile> {
             path: format!("{PARAKEET_DIR}/{name}"),
             url: format!("{PARAKEET_BASE}/{name}"),
             size: *size,
+            required: true,
         })
         .collect();
     out.push(ModelFile {
         path: SILERO_FILE.to_string(),
         url: SILERO_URL.to_string(),
         size: 1_807_522,
+        required: true,
     });
+    for (name, url_name, size) in [
+        (crate::diarization::SEGMENTATION_MODEL, "segmentation-3.0.onnx", 5_983_836),
+        (crate::diarization::EMBEDDING_MODEL, "wespeaker_en_voxceleb_CAM%2B%2B.onnx", 29_292_684),
+    ] {
+        out.push(ModelFile {
+            path: format!("diarizacion/{name}"),
+            url: format!("{DIARIZATION_BASE}/{url_name}"),
+            size,
+            required: false,
+        });
+    }
     out
 }
 
@@ -59,7 +78,10 @@ fn is_present(models_dir: &Path, file: &ModelFile) -> bool {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelStatus {
+    /// Están los modelos imprescindibles para grabar.
     pub ready: bool,
+    /// Están los de separación de voces.
+    pub diarization_ready: bool,
     pub total_bytes: u64,
     pub missing_bytes: u64,
     pub dir: String,
@@ -73,8 +95,10 @@ pub fn status(models_dir: &Path) -> ModelStatus {
         .filter(|f| !is_present(models_dir, f))
         .map(|f| f.size)
         .sum();
+    let present = |required: bool| files.iter().filter(|f| f.required == required).all(|f| is_present(models_dir, f));
     ModelStatus {
-        ready: missing_bytes == 0,
+        ready: present(true),
+        diarization_ready: present(false),
         total_bytes,
         missing_bytes,
         dir: models_dir.to_string_lossy().to_string(),
@@ -179,6 +203,22 @@ pub async fn download_missing(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn missing_diarization_models_do_not_block_recording() {
+        let dir = std::env::temp_dir().join(format!("mn-models-{}", std::process::id()));
+        // Ficheros dispersos del tamaño exacto: no ocupan disco.
+        for f in files().iter().filter(|f| f.required) {
+            let path = dir.join(&f.path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::File::create(&path).unwrap().set_len(f.size).unwrap();
+        }
+        let s = status(&dir);
+        assert!(s.ready);
+        assert!(!s.diarization_ready);
+        assert_eq!(s.missing_bytes, 5_983_836 + 29_292_684);
+        std::fs::remove_dir_all(dir).ok();
+    }
 
     #[test]
     fn empty_dir_is_not_ready() {

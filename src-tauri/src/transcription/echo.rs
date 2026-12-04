@@ -110,6 +110,7 @@ mod tests {
             end_ms: end,
             text: text.to_string(),
             echo: false,
+            speaker: None,
         }
     }
 

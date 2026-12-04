@@ -64,7 +64,13 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] **Notas en vivo:** actívalas con un intervalo de 1 min y comprueba que aparecen durante la grabación.
 - [ ] **Vocabulario:** añade nombres que se transcriban mal y regenera las notas.
 
-## 6. Qué anotar si algo falla
+## 6. Separación de voces
+
+- [ ] En Ajustes → Transcripción, «Separar las voces de «Otros»» está activado y, si hace falta, descarga los modelos de voces (35 MB).
+- [ ] En una llamada con dos o más personas, al parar, la transcripción de la reunión muestra «Persona 1», «Persona 2»… en lugar de «Otros», y cuadra con quién habló.
+- [ ] En el detalle, «Voces» deja poner un nombre a cada persona; la transcripción lo usa al momento y las notas, al regenerarlas.
+
+## 7. Qué anotar si algo falla
 
 - Logs: `~/Library/Logs/com.meetingnotes.desktop/`, con la hora local. Al parar cada grabación hay una línea de resumen con las frases por canal, las marcadas como eco y el trabajo del motor. Si el porcentaje del tiempo de grabación que pasa calculando se acerca al 100 %, el motor va saturado y los borradores llegarán con retraso. Al generar las notas se anota el proveedor y cuánto tardó.
 - Si la transcripción va desfasada o hay frases cortadas, anota la duración de la reunión y si había música o ruido.

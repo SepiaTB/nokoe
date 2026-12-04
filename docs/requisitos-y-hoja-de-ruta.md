@@ -11,7 +11,8 @@
 | 5 | **Eco:** quitar duplicados cuando no se usan auriculares | ✅ Cancelación de eco AEC3 (D25), probada en vivo con un podcast, también hablando por encima · ⏳ falta una llamada real |
 | 6 | **Notas con IA:** finales y en vivo, con interruptor y cuatro proveedores (Claude Code, API de Claude, modelo local, otros compatibles con OpenAI) y «Probar conexión» (D21) | ✅ Probado con `claude -p` · ⏳ API key, Ollama y Gemini sin probar |
 | 7 | **Guardado:** una carpeta por reunión con `transcript.jsonl`, `notes.md` y el audio | ✅ |
-| 8 | **Más adelante:** diarización, detección automática de reuniones, calendario, preguntar a reuniones pasadas, Windows | ⬜ |
+| 8 | **Separación de voces** dentro de «Otros» al terminar cada reunión (D31) | ✅ Probado con voces sintéticas y tres podcasts · ⏳ falta una reunión real |
+| 9 | **Más adelante:** detección automática de reuniones, calendario, preguntar a reuniones pasadas, Windows | ⬜ |
 
 ## Hoja de ruta
 
@@ -46,7 +47,7 @@ De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/
 
 De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendiente. Primero, lo que no necesita decisiones grandes, en el orden en que se aborda:
 
-1. **Separación de voces dentro de «Otros»** en Rust puro, sin `cmake` (decidido): segmentación de pyannote + embeddings de voz con el ONNX Runtime que ya tenemos. Primero una prueba con el podcast; si distingue bien, integrarla al terminar cada reunión, con «Persona 1, 2…» y la opción de ponerles nombre de la lista de participantes.
+1. ✅ **Separación de voces dentro de «Otros»** en Rust puro, sin `cmake` (D31): al terminar cada reunión, «Persona 1, 2…» con nombre editable.
 2. **Plantillas de notas** por tipo de reunión (general, daily, 1:1, entrevista, charla o podcast, preguntas frecuentes), elegibles por defecto en Ajustes y en cada reunión.
 3. **Preguntar a una reunión:** un chat en el detalle de la reunión con la IA configurada, que recibe la transcripción y las notas, con instrucciones de no inventar.
 4. **Espacio en disco:** ver cuánto ocupa cada reunión y el total, y mandar el audio a la Papelera (de una reunión o de las de más de N días), conservando transcripción y notas.

@@ -70,6 +70,7 @@ let settings: Settings = {
   notesInstructions: "",
   vocabulary: "",
   userName: "",
+  diarizationEnabled: true,
 };
 
 const secrets = { anthropicApiKey: false, openaiApiKey: false };
@@ -110,7 +111,7 @@ let timers: number[] = [];
 function addMeeting(id: string, title: string, minutesAgo: number, segments: Segment[], notes: string | null) {
   const startedAt = new Date(Date.now() - minutesAgo * 60_000).toISOString();
   meetings.set(id, {
-    meta: { id, title, startedAt, endedAt: new Date().toISOString(), durationMs: 23 * 60_000, participants: [] },
+    meta: { id, title, startedAt, endedAt: new Date().toISOString(), durationMs: 23 * 60_000, participants: [], speakerNames: {} },
     segments,
     notes,
     liveNotes: null,
@@ -167,7 +168,7 @@ const handlers: Record<string, Handler> = {
     recordShortcut: "Ctrl+⌥+R",
     meetingsDir: "/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings",
   }),
-  get_model_status: () => ({ ready: true, totalBytes: 672_427_325, missingBytes: 0, dir: "/models" }),
+  get_model_status: () => ({ ready: true, diarizationReady: true, totalBytes: 672_427_325, missingBytes: 0, dir: "/models" }),
   download_models: () => undefined,
   get_engine_status: () => ({ state: "ready", engineName: "Parakeet TDT v3", error: null }),
   get_recording_status: () => recording,
@@ -221,6 +222,19 @@ const handlers: Record<string, Handler> = {
     const m = meetings.get(id as string);
     if (!m) throw "No se encontró la reunión";
     return m;
+  },
+  diarize_meeting: async ({ id }) => {
+    await new Promise((r) => setTimeout(r, 800));
+    const m = meetings.get(id as string)!;
+    let n = 0;
+    for (const s of m.segments) if (s.channel === "system") s.speaker = n++ % 2;
+    return 2;
+  },
+  set_speaker_name: ({ id, speaker, name }) => {
+    const m = meetings.get(id as string)!;
+    if ((name as string).trim()) m.meta.speakerNames[String(speaker)] = (name as string).trim();
+    else delete m.meta.speakerNames[String(speaker)];
+    return m.meta;
   },
   set_participants: ({ id, participants }) => {
     const m = meetings.get(id as string)!;

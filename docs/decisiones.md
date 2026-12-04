@@ -325,3 +325,8 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Límites:**
   - Una frase con dos personas se atribuye entera a la que más habla.
   - El mismo locutor con acústica muy distinta (otro micro, otra sala) puede salir como dos personas.
+- **Integración en la app (misma noche):**
+  - Los dos modelos (35 MB) se descargan con los de transcripción, pero son opcionales: si faltan, se graba igual. En Ajustes → Transcripción hay un botón para descargarlos y un interruptor para desactivar la separación.
+  - Al parar una grabación se separan las voces antes de generar las notas automáticas, que así ya reciben «Persona 1», «Persona 2»…
+  - En el detalle de cada reunión, la sección «Voces» permite poner nombre a cada persona (con la lista de participantes como sugerencia) y volver a separar. En las reuniones anteriores aparece un botón para separar sus voces.
+  - La transcripción muestra el nombre o «Persona N», con un color por persona. El prompt de notas explica que las voces se han separado automáticamente.

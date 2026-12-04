@@ -14,6 +14,8 @@ export type Segment = {
   text: string;
   /** Eco del audio del sistema captado por el micro: no se muestra ni cuenta para las notas. */
   echo: boolean;
+  /** Persona que habla (frases del sistema con las voces separadas), desde 0. */
+  speaker?: number | null;
 };
 
 export type AppInfo = {
@@ -26,6 +28,8 @@ export type AppInfo = {
 
 export type ModelStatus = {
   ready: boolean;
+  /** Están los modelos de separación de voces (opcionales). */
+  diarizationReady: boolean;
   totalBytes: number;
   missingBytes: number;
   dir: string;
@@ -70,6 +74,8 @@ export type MeetingMeta = {
   durationMs: number;
   /** Quienes participan, para que las notas usen sus nombres. */
   participants: string[];
+  /** Nombre asignado a cada persona detectada al separar las voces (clave: número). */
+  speakerNames: Record<string, string>;
 };
 
 export type MeetingSummary = MeetingMeta & {
@@ -106,6 +112,8 @@ export type Settings = {
   vocabulary: string;
   /** Nombre de quien usa la app, para que las notas lo usen en lugar de «Yo». */
   userName: string;
+  /** Separar las voces de «Otros» al terminar cada reunión. */
+  diarizationEnabled: boolean;
 };
 
 export type SecretKind = "anthropic-api-key" | "openai-api-key";

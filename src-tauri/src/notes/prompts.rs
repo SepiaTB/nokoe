@@ -1,6 +1,6 @@
 //! Prompts para generar las notas.
 
-use crate::meetings::{format_transcript, MeetingMeta, Segment};
+use crate::meetings::{format_transcript, format_transcript_with_names, MeetingMeta, Segment};
 
 const FINAL_SYSTEM: &str = "\
 Eres un asistente que redacta las notas de una reunión a partir de su transcripción automática.
@@ -109,6 +109,14 @@ pub fn final_notes(
 ) -> (String, String) {
     let mut system = FINAL_SYSTEM.to_string();
     push_speakers(&mut system, user_name, &meta.participants);
+    if segments.iter().any(|s| s.speaker.is_some()) {
+        system.push_str(
+            "\n\nLas voces de «Otros» se han separado automáticamente: «Persona 1», «Persona 2»… \
+             (o el nombre que les haya puesto el usuario) son personas distintas. Atribuye lo que \
+             dice cada una con esos nombres. La separación puede equivocarse en frases donde \
+             hablan dos personas a la vez.",
+        );
+    }
     push_vocabulary(&mut system, vocabulary);
     if !extra.trim().is_empty() {
         system.push_str("\n\nInstrucciones adicionales del usuario:\n");
@@ -120,7 +128,7 @@ pub fn final_notes(
         meta.title,
         meta.started_at.format("%d/%m/%Y %H:%M"),
         minutes.max(1),
-        format_transcript(segments)
+        format_transcript_with_names(segments, &meta.speaker_names)
     );
     (system, user)
 }
@@ -169,6 +177,7 @@ mod tests {
             started_at: Local::now(),
             ended_at: None,
             participants: Vec::new(),
+            speaker_names: Default::default(),
             duration_ms: 125_000,
         }
     }
@@ -182,6 +191,7 @@ mod tests {
             end_ms: 1_000,
             text: "Hola".into(),
             echo: false,
+            speaker: None,
         }];
         let (system, user) = final_notes(&meta(), &segs, "Usa viñetas cortas", "Parakeet, Tauri", "");
         assert!(system.contains("Usa viñetas cortas"));
@@ -245,5 +255,31 @@ mod tests {
     fn transcription_errors_are_fixed_without_comments() {
         let (system, _) = final_notes(&meta(), &[], "", "", "");
         assert!(system.contains("sin comentar cómo los escribía la transcripción"));
+    }
+
+    fn seg(channel: Channel, start: u64, text: &str) -> Segment {
+        Segment {
+            id: format!("{}-{start}", channel.as_str()),
+            channel,
+            start_ms: start,
+            end_ms: start + 2_000,
+            text: text.into(),
+            echo: false,
+            speaker: None,
+        }
+    }
+
+    #[test]
+    fn separated_voices_are_explained_and_named() {
+        let mut m = meta();
+        m.speaker_names.insert(1, "Ana".into());
+        let mut a = seg(Channel::System, 0, "Empezamos");
+        a.speaker = Some(0);
+        let mut b = seg(Channel::System, 3_000, "Vale");
+        b.speaker = Some(1);
+        let (system, user) = final_notes(&m, &[a, b], "", "", "");
+        assert!(system.contains("se han separado automáticamente"));
+        assert!(user.contains("Persona 1: Empezamos"), "{user}");
+        assert!(user.contains("Ana: Vale"), "{user}");
     }
 }

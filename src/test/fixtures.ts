@@ -15,6 +15,7 @@ export const settings: Settings = {
   notesInstructions: "",
   vocabulary: "",
   userName: "",
+  diarizationEnabled: true,
 };
 
 export function segment(id: string, text: string, extra: Partial<Segment> = {}): Segment {
@@ -43,6 +44,7 @@ export function meeting(extra: Partial<MeetingDetail> = {}): MeetingDetail {
       endedAt: "2026-12-03T10:23:00+01:00",
       durationMs: 23 * 60_000,
       participants: [],
+      speakerNames: {},
     },
     segments: [segment("system-0", "¿Empezamos con el presupuesto?"), segment("mic-1", "Sí, vamos.")],
     notes: null,

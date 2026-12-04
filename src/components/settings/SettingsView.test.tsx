@@ -109,6 +109,20 @@ describe("Ajustes de notas", () => {
     expect(screen.queryByRole("button", { name: /Destaca los riesgos/ })).not.toBeInTheDocument();
   });
 
+  it("ofrece descargar los modelos de voces si faltan y guarda el interruptor", async () => {
+    const { user, saved } = setup();
+    core.on("get_model_status", { ready: true, diarizationReady: false, totalBytes: 1, missingBytes: 35_276_520, dir: "/m" });
+    core.on("download_models", null);
+
+    const download = await screen.findByRole("button", { name: "Descargar los modelos de voces" });
+    expect(screen.getByText(/35 MB/)).toBeInTheDocument();
+    await user.click(download);
+    expect(core.callsTo("download_models")).toHaveLength(1);
+
+    await user.click(screen.getByRole("switch", { name: "Separar las voces de «Otros»" }));
+    await waitFor(() => expect(saved().diarizationEnabled).toBe(false));
+  });
+
   it("guarda lo pendiente al salir de la pestaña", async () => {
     const { user, unmount } = setup();
     await user.click(await screen.findByRole("switch", { name: "Generar notas con IA" }));

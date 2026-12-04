@@ -80,6 +80,7 @@ mod tests {
             end_ms: ms,
             text: text.into(),
             echo: false,
+            speaker: None,
         }
     }
 

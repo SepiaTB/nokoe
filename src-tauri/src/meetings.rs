@@ -32,6 +32,10 @@ pub struct Segment {
     /// Eco del audio del sistema captado por el micro: no cuenta para las notas.
     #[serde(default)]
     pub echo: bool,
+    /// Persona que habla, para las frases del sistema con las voces separadas (D31).
+    /// Numeradas desde 0 por orden de aparición.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub speaker: Option<u32>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -47,6 +51,9 @@ pub struct MeetingMeta {
     /// Quienes participan, para que las notas usen sus nombres.
     #[serde(default)]
     pub participants: Vec<String>,
+    /// Nombre asignado a cada persona detectada al separar las voces.
+    #[serde(default)]
+    pub speaker_names: std::collections::BTreeMap<u32, String>,
 }
 
 /// Resumen para el listado de reuniones.
@@ -111,6 +118,7 @@ impl MeetingStore {
             ended_at: None,
             duration_ms: 0,
             participants: Vec::new(),
+            speaker_names: Default::default(),
         };
         self.save_meta(&meta)?;
         Ok((meta, dir))
@@ -253,6 +261,29 @@ impl MeetingStore {
         Ok(meta)
     }
 
+    /// Guarda la persona de cada frase tras separar las voces.
+    pub fn save_speakers(&self, id: &str, speakers: &[(String, Option<u32>)]) -> Result<()> {
+        let mut segments = self.load_transcript(id)?;
+        for s in &mut segments {
+            if let Some((_, sp)) = speakers.iter().find(|(sid, _)| *sid == s.id) {
+                s.speaker = *sp;
+            }
+        }
+        self.save_transcript(id, &segments)
+    }
+
+    /// Pone (o quita, con un nombre vacío) el nombre de una persona detectada.
+    pub fn set_speaker_name(&self, id: &str, speaker: u32, name: &str) -> Result<MeetingMeta> {
+        let mut meta = self.load_meta(id)?;
+        if name.trim().is_empty() {
+            meta.speaker_names.remove(&speaker);
+        } else {
+            meta.speaker_names.insert(speaker, name.trim().to_string());
+        }
+        self.save_meta(&meta)?;
+        Ok(meta)
+    }
+
     /// Cambia los participantes (sin vacíos ni repetidos).
     pub fn set_participants(&self, id: &str, participants: &[String]) -> Result<MeetingMeta> {
         let mut clean: Vec<String> = Vec::new();
@@ -275,6 +306,27 @@ fn with_final_newline(text: &str) -> String {
 
 /// Formatea la transcripción para el LLM: `[mm:ss] Yo: texto`, sin ecos.
 pub fn format_transcript(segments: &[Segment]) -> String {
+    format_transcript_with_names(segments, &Default::default())
+}
+
+/// Nombre de quien dice una frase: «Yo», «Otros», el nombre asignado a una persona
+/// detectada o «Persona N».
+pub fn speaker_name(segment: &Segment, names: &std::collections::BTreeMap<u32, String>) -> String {
+    match (segment.channel, segment.speaker) {
+        (Channel::System, Some(n)) => names
+            .get(&n)
+            .filter(|name| !name.trim().is_empty())
+            .cloned()
+            .unwrap_or_else(|| format!("Persona {}", n + 1)),
+        (channel, _) => channel.speaker_label().to_string(),
+    }
+}
+
+/// Como `format_transcript`, con las voces separadas y sus nombres.
+pub fn format_transcript_with_names(
+    segments: &[Segment],
+    names: &std::collections::BTreeMap<u32, String>,
+) -> String {
     let mut sorted: Vec<&Segment> = segments.iter().filter(|s| !s.echo).collect();
     sorted.sort_by_key(|s| s.start_ms);
     sorted
@@ -286,7 +338,7 @@ pub fn format_transcript(segments: &[Segment]) -> String {
             } else {
                 format!("{:02}:{:02}", secs / 60, secs % 60)
             };
-            format!("[{stamp}] {}: {}", s.channel.speaker_label(), s.text)
+            format!("[{stamp}] {}: {}", speaker_name(s, names), s.text)
         })
         .collect::<Vec<_>>()
         .join("\n")
@@ -352,7 +404,37 @@ mod tests {
             end_ms: start + 1_000,
             text: text.into(),
             echo,
+            speaker: None,
         }
+    }
+
+    #[test]
+    fn transcript_uses_speaker_names() {
+        let mut a = seg(Channel::System, 0, "Empezamos", false);
+        a.speaker = Some(0);
+        let mut b = seg(Channel::System, 2_000, "Vale", false);
+        b.speaker = Some(1);
+        let me = seg(Channel::Mic, 4_000, "Perfecto", false);
+        let mut names = std::collections::BTreeMap::new();
+        names.insert(1, "Ana".to_string());
+        assert_eq!(
+            format_transcript_with_names(&[a, b, me], &names),
+            "[00:00] Persona 1: Empezamos\n[00:02] Ana: Vale\n[00:04] Yo: Perfecto"
+        );
+    }
+
+    #[test]
+    fn speakers_and_their_names_are_saved() {
+        let (store, root) = temp_store();
+        let (meta, _) = store.create(Local::now()).unwrap();
+        store.save_transcript(&meta.id, &[seg(Channel::System, 0, "Hola", false)]).unwrap();
+        store.save_speakers(&meta.id, &[("system-0".into(), Some(2))]).unwrap();
+        assert_eq!(store.load_transcript(&meta.id).unwrap()[0].speaker, Some(2));
+        let named = store.set_speaker_name(&meta.id, 2, " Brais ").unwrap();
+        assert_eq!(named.speaker_names.get(&2).map(String::as_str), Some("Brais"));
+        let unnamed = store.set_speaker_name(&meta.id, 2, "").unwrap();
+        assert!(unnamed.speaker_names.is_empty());
+        std::fs::remove_dir_all(root).ok();
     }
 
     #[test]

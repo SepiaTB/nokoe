@@ -6,6 +6,7 @@ import type { MeetingDetail, NotesStatusEvent, Settings } from "../types";
 import { ChipsInput } from "./ChipsInput";
 import { Markdown } from "./Markdown";
 import { TranscriptList } from "./TranscriptList";
+import { VoicesPanel } from "./VoicesPanel";
 
 type Props = {
   id: string;
@@ -170,6 +171,14 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         }
       />
 
+      <VoicesPanel
+        meetingId={id}
+        segments={detail.segments}
+        meta={detail.meta}
+        onMetaChange={(meta) => setDetail((d) => (d ? { ...d, meta } : d))}
+        onDiarized={load}
+      />
+
       <div className="actions">
         <button
           className="primary"
@@ -221,7 +230,11 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             </p>
           ))}
         {tab === "transcript" && (
-          <TranscriptList segments={detail.segments} emptyText="No se transcribió ninguna frase." />
+          <TranscriptList
+            segments={detail.segments}
+            speakerNames={detail.meta.speakerNames}
+            emptyText="No se transcribió ninguna frase."
+          />
         )}
         {tab === "live" && detail.liveNotes && <Markdown text={detail.liveNotes} />}
       </div>

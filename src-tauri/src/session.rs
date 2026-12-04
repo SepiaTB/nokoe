@@ -562,6 +562,7 @@ fn collect<E: EventSink>(
             end_ms: t.end_ms,
             text: t.text,
             echo: false,
+            speaker: None,
         };
 
         match t.kind {
@@ -870,6 +871,7 @@ mod tests {
             end_ms: start + 3_000,
             text: text.into(),
             echo: false,
+            speaker: None,
         }
     }
 
@@ -881,6 +883,7 @@ mod tests {
             started_at: Local::now(),
             ended_at: None,
             participants: Vec::new(),
+            speaker_names: Default::default(),
             duration_ms: 100_000,
         };
         let mut echo = seg(Channel::Mic, 0, "hola");

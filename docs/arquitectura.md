@@ -29,6 +29,7 @@
 | `transcription/worker.rs` | Hilo único dueño del modelo. Descarta borradores obsoletos y procesa primero los finales |
 | `transcription/echo.rs` | Detección de eco: un segmento del micro cuyas palabras aparecen en el audio del sistema de ese momento (D20) |
 | `session.rs` | Una grabación: hilos de captura, procesamiento por canal, colector, niveles y notas en vivo |
+| `diarization/` | Separación de voces de «Otros» al terminar (D31): segmentación de pyannote, huellas CAM++ a partir de un fbank de Kaldi en Rust (`fbank.rs`), agrupamiento y asignación de una persona a cada frase |
 | `meetings.rs` | Almacenamiento: una carpeta por reunión |
 | `models.rs` | Descarga de Parakeet v3 y Silero VAD |
 | `notes/prompts.rs` | Prompts de notas finales y en vivo, vocabulario, extracción del título |
@@ -73,6 +74,8 @@
 | `list_meetings(query?)` / `get_meeting(id)` | Resúmenes (filtrados por título, notas y transcripción, sin tildes) / detalle con segmentos y notas |
 | `rename_meeting(id, title)` | `MeetingMeta` |
 | `set_participants(id, participants)` | `MeetingMeta` con los participantes, sin vacíos ni repetidos (D28) |
+| `diarize_meeting(id)` | Separa las voces de una reunión guardada; número de personas o `null` si faltan los modelos (D31) |
+| `set_speaker_name(id, speaker, name)` | `MeetingMeta` con el nombre de una persona detectada (vacío para quitarlo) |
 | `delete_meeting(id)` | Mueve la carpeta de la reunión a la Papelera (no deja borrar la que se está grabando) |
 | `generate_notes(id)` | Markdown de las notas |
 | `open_meeting_folder(id)` / `open_meetings_folder` | Abre la carpeta de una reunión / la de todas en el Finder |
@@ -103,10 +106,11 @@
   models/
     parakeet-tdt-0.6b-v3-int8/   encoder/decoder int8, nemo128.onnx, vocab.txt (~670 MB)
     silero_vad_v4.onnx           (~1,8 MB)
+    diarizacion/                 segmentation-3.0.onnx y wespeaker_en_voxceleb_CAM++.onnx (~35 MB, opcionales)
   meetings/
     2026-12-04_173000/
-      meeting.json      título, inicio, fin, duración y participantes
-      transcript.jsonl  una frase final por línea (con canal, tiempos y marca de eco)
+      meeting.json      título, inicio, fin, duración, participantes y nombres de las voces
+      transcript.jsonl  una frase final por línea (con canal, tiempos, marca de eco y persona)
       notes.md          notas finales
       live-notes.md     últimas notas en vivo
       mic.wav           micrófono (16 kHz)

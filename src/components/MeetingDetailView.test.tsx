@@ -72,6 +72,38 @@ describe("Detalle de reunión", () => {
     expect(screen.getByRole("button", { name: "Quitar «Brais»" })).toBeInTheDocument();
   });
 
+  it("con las voces separadas, la transcripción usa «Persona N» y los nombres que pongas", async () => {
+    const detail = meeting();
+    detail.segments = [
+      { ...detail.segments[0], speaker: 0 },
+      { ...detail.segments[0], id: "system-2", startMs: 6_000, text: "Yo me encargo.", speaker: 1 },
+    ];
+    detail.meta.speakerNames = { "1": "Ana" };
+    const { user } = setup({ detail });
+    core.on("set_speaker_name", ({ speaker, name }) => ({
+      ...detail.meta,
+      speakerNames: { "1": "Ana", [String(speaker)]: name as string },
+    }));
+
+    const first = await screen.findByLabelText("Nombre de la persona 1");
+    await user.type(first, "Brais{Enter}");
+
+    expect(core.callsTo("set_speaker_name")).toEqual([{ id: "2026-12-03_100000", speaker: 0, name: "Brais" }]);
+    await user.click(screen.getByRole("button", { name: "Transcripción" }));
+    expect(screen.getByText("Brais")).toBeInTheDocument();
+    expect(screen.getByText("Ana")).toBeInTheDocument();
+  });
+
+  it("sin voces separadas ofrece separarlas y avisa si faltan los modelos", async () => {
+    const { user } = setup();
+    core.on("diarize_meeting", null);
+
+    await user.click(await screen.findByRole("button", { name: /Separar las voces/ }));
+
+    expect(core.callsTo("diarize_meeting")).toEqual([{ id: "2026-12-03_100000" }]);
+    expect(await screen.findByText(/Faltan los modelos de separación de voces/)).toBeInTheDocument();
+  });
+
   it("borrar pide confirmación antes de mover la reunión a la Papelera", async () => {
     const { user, onBack } = setup();
 

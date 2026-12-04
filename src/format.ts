@@ -27,6 +27,18 @@ export function formatBytes(bytes: number): string {
   return `${bytes} B`;
 }
 
+/** Nombre de quien dice una frase: «Yo», «Otros», el nombre asignado a una persona
+ * detectada o «Persona N». Igual que `speaker_name` en el núcleo. */
+export function speakerName(
+  segment: { channel: "mic" | "system"; speaker?: number | null },
+  names: Record<string, string> = {},
+): string {
+  if (segment.channel === "system" && segment.speaker != null) {
+    return names[String(segment.speaker)]?.trim() || `Persona ${segment.speaker + 1}`;
+  }
+  return SPEAKER_LABEL[segment.channel];
+}
+
 export const SPEAKER_LABEL: Record<"mic" | "system", string> = {
   mic: "Yo",
   system: "Otros",

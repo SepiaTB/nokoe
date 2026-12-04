@@ -21,7 +21,7 @@ use ort::session::builder::GraphOptimizationLevel;
 use ort::session::Session;
 use ort::value::Tensor;
 
-use crate::meetings::Segment;
+use crate::meetings::{MeetingStore, Segment};
 use fbank::{Fbank, NUM_BINS};
 
 const SAMPLE_RATE: usize = 16_000;
@@ -374,6 +374,47 @@ fn merge_adjacent(turns: Vec<Turn>) -> Vec<Turn> {
     out
 }
 
+/// Separa las voces de una reunión guardada (su `system.wav`) y guarda la persona de
+/// cada frase del sistema en `transcript.jsonl`. Los participantes, sin contar a
+/// quien usa la app (`user_name`), son el tope de personas. Devuelve cuántas hay.
+pub fn diarize_saved(store: &MeetingStore, models_root: &Path, id: &str, user_name: &str) -> Result<usize> {
+    let started = std::time::Instant::now();
+    let meta = store.load_meta(id)?;
+    let segments = store.load_transcript(id)?;
+    let system: Vec<Segment> = segments
+        .iter()
+        .filter(|s| s.channel == crate::audio::Channel::System && !s.echo)
+        .cloned()
+        .collect();
+    if system.is_empty() {
+        return Ok(0);
+    }
+    let (audio, _) = crate::audio::wav::read_mono(&store.dir(id)?.join("system.wav"))?;
+    let others = meta
+        .participants
+        .iter()
+        .filter(|p| !p.eq_ignore_ascii_case(user_name.trim()))
+        .count();
+    let options = DiarizeOptions {
+        max_speakers: (others > 0).then_some(others),
+        ..Default::default()
+    };
+    let turns = Diarizer::load(models_root)?.diarize(&audio, options)?;
+    let who = assign(&system, &turns);
+    let speakers: Vec<(String, Option<u32>)> = system
+        .iter()
+        .zip(&who)
+        .map(|(s, w)| (s.id.clone(), w.map(|n| n as u32)))
+        .collect();
+    store.save_speakers(id, &speakers)?;
+    let count = turns.iter().map(|t| t.speaker).max().map(|m| m + 1).unwrap_or(0);
+    log::info!(
+        "Separación de voces de {id}: {count} personas en {:.1} s",
+        started.elapsed().as_secs_f64()
+    );
+    Ok(count)
+}
+
 /// Persona de cada frase: la que más tiempo habla durante la frase. `None` si ningún
 /// turno se solapa con ella.
 pub fn assign(segments: &[Segment], turns: &[Turn]) -> Vec<Option<usize>> {
@@ -467,6 +508,7 @@ mod tests {
             end_ms: e,
             text: "hola".into(),
             echo: false,
+            speaker: None,
         };
         let turns = vec![
             Turn { start_ms: 0, end_ms: 3_000, speaker: 0 },

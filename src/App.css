@@ -831,3 +831,39 @@ ul.help {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* ── Voces separadas: un tono por persona dentro de «Otros» ──────────────── */
+
+.speaker.system.voice-1 {
+  background: #c2410c;
+}
+
+.speaker.system.voice-2 {
+  background: #0f766e;
+}
+
+.speaker.system.voice-3 {
+  background: #a21caf;
+}
+
+.voices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.voice-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.voice-row .speaker {
+  flex: none;
+  min-width: 78px;
+  text-align: center;
+}
+
+.voice-row input {
+  flex: 1;
+}

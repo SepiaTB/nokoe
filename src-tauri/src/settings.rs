@@ -48,6 +48,8 @@ pub struct Settings {
     pub vocabulary: String,
     /// Nombre de quien usa la app, para que las notas lo usen en lugar de «Yo».
     pub user_name: String,
+    /// Separar las voces de «Otros» al terminar cada reunión (D31).
+    pub diarization_enabled: bool,
 }
 
 impl Default for Settings {
@@ -66,6 +68,7 @@ impl Default for Settings {
             notes_instructions: String::new(),
             vocabulary: String::new(),
             user_name: String::new(),
+            diarization_enabled: true,
         }
     }
 }

@@ -106,6 +106,7 @@ fn main() -> anyhow::Result<()> {
                     end_ms,
                     text,
                     echo: false,
+                    speaker: None,
                 });
             }
         }
@@ -156,6 +157,7 @@ fn main() -> anyhow::Result<()> {
             ended_at: None,
             duration_ms: audio.len() as u64 * 1000 / rate as u64,
             participants: Vec::new(),
+            speaker_names: Default::default(),
         };
         let vocabulary = args
             .iter()

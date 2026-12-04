@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { AppInfo, SecretsStatus, Settings } from "../../types";
 import { NotesSettings } from "./NotesSettings";
+import { TranscriptionSettings } from "./TranscriptionSettings";
 
 /** Espera desde el último cambio hasta guardar. */
 const SAVE_DELAY_MS = 500;
@@ -87,17 +88,7 @@ export function SettingsView({ info }: Props) {
         onSecretsChange={setSecrets}
       />
 
-      <div className="card">
-        <h2>Transcripción</h2>
-        <p className="help">
-          Parakeet v3 en local: el audio nunca sale de tu Mac. Detecta el idioma automáticamente entre
-          25 idiomas europeos (español, inglés, francés, alemán…).
-        </p>
-        <p className="help">
-          Sin auriculares, el eco de los altavoces se cancela automáticamente, como en una videollamada:
-          lo que dicen los demás no aparece como tuyo.
-        </p>
-      </div>
+      <TranscriptionSettings settings={settings} onUpdate={update} />
 
       {info && (
         <div className="card">
