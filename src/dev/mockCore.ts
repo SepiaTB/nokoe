@@ -1,0 +1,221 @@
+/**
+ * Simulador del núcleo para desarrollar la interfaz en un navegador normal
+ * (`npm run dev` y abrir http://localhost:1420), sin Tauri ni micrófono.
+ *
+ * Solo se carga en desarrollo y fuera de Tauri (ver `main.tsx`). Imita los commands
+ * de `src-tauri/src/commands.rs` y emite eventos de una grabación de ejemplo.
+ */
+import type {
+  MeetingDetail,
+  MeetingSummary,
+  RecordingStatus,
+  Segment,
+  SessionInfo,
+  Settings,
+} from "../types";
+
+type Handler = (args: Record<string, unknown>) => unknown;
+type Callback = (message: { event: string; id: number; payload: unknown }) => void;
+
+const callbacks = new Map<number, Callback>();
+const listeners = new Map<string, Set<number>>();
+let nextId = 1;
+
+function emit(event: string, payload: unknown) {
+  for (const id of listeners.get(event) ?? []) {
+    callbacks.get(id)?.({ event, id, payload });
+  }
+}
+
+const SCRIPT: { channel: "mic" | "system"; text: string }[] = [
+  { channel: "mic", text: "Buenos días a todos, empezamos con el estado del proyecto." },
+  { channel: "system", text: "Perfecto. Yo me encargo de la captura de audio y lo tendré listo el jueves." },
+  { channel: "mic", text: "Genial. ¿Alguien ha podido revisar el presupuesto del segundo trimestre?" },
+  { channel: "system", text: "Sí, lo revisé ayer. Nos falta confirmar el coste de las licencias." },
+  { channel: "mic", text: "Vale, entonces lo dejamos como pendiente para la semana que viene." },
+];
+
+const NOTES = `# Estado del proyecto de notas
+
+## Resumen
+Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
+
+## Decisiones
+- Dejar la confirmación del coste de licencias para la semana que viene.
+
+## Tareas
+| Tarea | Responsable | Fecha |
+| --- | --- | --- |
+| Terminar la captura de audio | Otros | Jueves |
+| Confirmar coste de licencias | — | Próxima semana |
+
+## Temas tratados
+- Captura de audio
+- Presupuesto del segundo trimestre
+`;
+
+let settings: Settings = {
+  notesProvider: "anthropic",
+  anthropicModel: "claude-opus-5-5",
+  openaiBaseUrl: "http://localhost:11434/v1",
+  openaiModel: "llama3.1",
+  autoNotes: true,
+  liveNotes: false,
+  liveNotesIntervalMin: 3,
+  notesInstructions: "",
+};
+
+const meetings = new Map<string, MeetingDetail>();
+let recording: RecordingStatus = { state: "idle", session: null };
+let timers: number[] = [];
+
+function addMeeting(id: string, title: string, minutesAgo: number, segments: Segment[], notes: string | null) {
+  const startedAt = new Date(Date.now() - minutesAgo * 60_000).toISOString();
+  meetings.set(id, {
+    meta: { id, title, startedAt, endedAt: new Date().toISOString(), durationMs: 23 * 60_000 },
+    segments,
+    notes,
+    liveNotes: null,
+    dir: `/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings/${id}`,
+  });
+}
+
+addMeeting(
+  "2026-12-02_101500",
+  "Daily del equipo",
+  60 * 24,
+  SCRIPT.map((s, i) => ({ id: `${s.channel}-${i}`, channel: s.channel, startMs: i * 6_000, endMs: i * 6_000 + 5_000, text: s.text, echo: false })),
+  NOTES,
+);
+
+function startScript(session: SessionInfo) {
+  timers.push(
+    window.setInterval(() => {
+      emit("audio-level", { mic: Math.random() * 0.7, system: Math.random() * 0.8 });
+    }, 100),
+  );
+  SCRIPT.forEach((line, i) => {
+    const words = line.text.split(" ");
+    const start = 1_500 + i * 5_000;
+    const id = `${line.channel}-${i}`;
+    for (let n = 3; n < words.length; n += 3) {
+      timers.push(
+        window.setTimeout(() => {
+          emit("transcript-segment", {
+            meetingId: session.meetingId,
+            isFinal: false,
+            segment: { id, channel: line.channel, startMs: start, endMs: start + n * 300, text: words.slice(0, n).join(" "), echo: false },
+          });
+        }, start + n * 300),
+      );
+    }
+    timers.push(
+      window.setTimeout(() => {
+        emit("transcript-segment", {
+          meetingId: session.meetingId,
+          isFinal: true,
+          segment: { id, channel: line.channel, startMs: start, endMs: start + words.length * 300, text: line.text, echo: false },
+        });
+      }, start + words.length * 300 + 600),
+    );
+  });
+}
+
+const handlers: Record<string, Handler> = {
+  get_app_info: () => ({
+    name: "meeting-notes",
+    version: "0.1.0-dev",
+    toggleShortcut: "Ctrl+⌥+N",
+    recordShortcut: "Ctrl+⌥+R",
+    meetingsDir: "/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings",
+  }),
+  get_model_status: () => ({ ready: true, totalBytes: 672_427_325, missingBytes: 0, dir: "/models" }),
+  download_models: () => undefined,
+  get_engine_status: () => ({ state: "ready", engineName: "Parakeet TDT v3", error: null }),
+  get_recording_status: () => recording,
+  start_recording: () => {
+    const session: SessionInfo = {
+      meetingId: new Date().toISOString().slice(0, 19).replace(/[-:T]/g, ""),
+      title: "Reunión de prueba",
+      startedAt: new Date().toISOString(),
+      sources: [
+        { channel: "mic", sampleRate: 48_000, deviceName: "Micrófono del MacBook Pro" },
+        { channel: "system", sampleRate: 48_000, deviceName: "Altavoces del MacBook Pro" },
+      ],
+      warnings: [],
+    };
+    recording = { state: "recording", session };
+    emit("recording-state", recording);
+    startScript(session);
+    return session;
+  },
+  stop_recording: async () => {
+    timers.forEach((t) => window.clearTimeout(t));
+    timers = [];
+    const session = recording.session!;
+    recording = { state: "stopping", session };
+    emit("recording-state", recording);
+    await new Promise((r) => setTimeout(r, 800));
+    recording = { state: "idle", session: null };
+    emit("recording-state", recording);
+    addMeeting(session.meetingId, session.title, 0, [], null);
+    emit("meetings-changed", null);
+    return meetings.get(session.meetingId)!.meta;
+  },
+  list_meetings: (): MeetingSummary[] =>
+    [...meetings.values()]
+      .map((m) => ({ ...m.meta, hasNotes: !!m.notes, segmentCount: m.segments.length }))
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt)),
+  get_meeting: ({ id }) => {
+    const m = meetings.get(id as string);
+    if (!m) throw "No se encontró la reunión";
+    return m;
+  },
+  rename_meeting: ({ id, title }) => {
+    const m = meetings.get(id as string)!;
+    m.meta.title = title as string;
+    return m.meta;
+  },
+  generate_notes: async ({ id }) => {
+    emit("notes-status", { meetingId: id, status: "generating", error: null });
+    await new Promise((r) => setTimeout(r, 1_500));
+    meetings.get(id as string)!.notes = NOTES;
+    emit("notes-status", { meetingId: id, status: "ready", error: null });
+    return NOTES;
+  },
+  open_meeting_folder: () => undefined,
+  get_settings: () => settings,
+  save_settings: ({ settings: s }) => (settings = s as Settings),
+  get_secrets_status: () => ({ anthropicApiKey: true, openaiApiKey: false }),
+  set_secret: () => ({ anthropicApiKey: true, openaiApiKey: false }),
+  "plugin:event|listen": ({ event, handler }) => {
+    const set = listeners.get(event as string) ?? new Set();
+    set.add(handler as number);
+    listeners.set(event as string, set);
+    return handler;
+  },
+  "plugin:event|unlisten": ({ event, eventId }) => {
+    listeners.get(event as string)?.delete(eventId as number);
+  },
+};
+
+Object.assign(window, {
+  __TAURI_INTERNALS__: {
+    transformCallback: (callback: Callback) => {
+      const id = nextId++;
+      callbacks.set(id, callback);
+      return id;
+    },
+    unregisterCallback: (id: number) => callbacks.delete(id),
+    invoke: async (cmd: string, args: Record<string, unknown> = {}) => {
+      const handler = handlers[cmd];
+      if (!handler) throw `Command simulado no implementado: ${cmd}`;
+      return handler(args);
+    },
+  },
+  __TAURI_EVENT_PLUGIN_INTERNALS__: {
+    unregisterListener: () => undefined,
+  },
+});
+
+console.info("meeting-notes: usando el núcleo simulado (src/dev/mockCore.ts)");

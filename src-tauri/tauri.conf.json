@@ -14,10 +14,10 @@
       {
         "label": "main",
         "title": "meeting-notes",
-        "width": 480,
-        "height": 640,
-        "minWidth": 380,
-        "minHeight": 480,
+        "width": 520,
+        "height": 720,
+        "minWidth": 420,
+        "minHeight": 520,
         "visible": true
       }
     ],

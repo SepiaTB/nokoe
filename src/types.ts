@@ -1,11 +1,124 @@
 /**
- * Tipos compartidos con el núcleo (Rust).
+ * Tipos compartidos con el núcleo (Rust). Deben coincidir con los `struct` de
+ * `src-tauri/src` (serde en camelCase).
  * Contrato completo: docs/investigacion/05-app-de-escritorio.md
  */
 
-/** Respuesta del command `get_app_info`. */
+export type Channel = "mic" | "system";
+
+export type Segment = {
+  id: string;
+  channel: Channel;
+  startMs: number;
+  endMs: number;
+  text: string;
+  /** Eco del audio del sistema captado por el micro: no se muestra ni cuenta para las notas. */
+  echo: boolean;
+};
+
 export type AppInfo = {
   name: string;
   version: string;
   toggleShortcut: string;
+  recordShortcut: string;
+  meetingsDir: string;
+};
+
+export type ModelStatus = {
+  ready: boolean;
+  totalBytes: number;
+  missingBytes: number;
+  dir: string;
+};
+
+export type DownloadProgress = {
+  file: string;
+  downloadedBytes: number;
+  totalBytes: number;
+};
+
+export type EngineStatus = {
+  state: "not-loaded" | "loading" | "ready" | "error";
+  engineName: string | null;
+  error: string | null;
+};
+
+export type SourceInfo = {
+  channel: Channel;
+  sampleRate: number;
+  deviceName: string;
+};
+
+export type SessionInfo = {
+  meetingId: string;
+  title: string;
+  startedAt: string;
+  sources: SourceInfo[];
+  warnings: string[];
+};
+
+export type RecordingStatus = {
+  state: "idle" | "recording" | "stopping";
+  session: SessionInfo | null;
+};
+
+export type MeetingMeta = {
+  id: string;
+  title: string;
+  startedAt: string;
+  endedAt: string | null;
+  durationMs: number;
+};
+
+export type MeetingSummary = MeetingMeta & {
+  hasNotes: boolean;
+  segmentCount: number;
+};
+
+export type MeetingDetail = {
+  meta: MeetingMeta;
+  segments: Segment[];
+  notes: string | null;
+  liveNotes: string | null;
+  dir: string;
+};
+
+export type NotesProvider = "none" | "anthropic" | "openai-compatible" | "claude-cli";
+
+export type Settings = {
+  notesProvider: NotesProvider;
+  anthropicModel: string;
+  openaiBaseUrl: string;
+  openaiModel: string;
+  autoNotes: boolean;
+  liveNotes: boolean;
+  liveNotesIntervalMin: number;
+  notesInstructions: string;
+};
+
+export type SecretKind = "anthropic-api-key" | "openai-api-key";
+
+export type SecretsStatus = {
+  anthropicApiKey: boolean;
+  openaiApiKey: boolean;
+};
+
+// ── Eventos ──────────────────────────────────────────────────────────────────
+
+export type AudioLevelEvent = { mic: number; system: number };
+
+export type TranscriptSegmentEvent = {
+  meetingId: string;
+  segment: Segment;
+  isFinal: boolean;
+};
+
+export type SegmentRemovedEvent = { meetingId: string; id: string };
+
+export type LiveNotesEvent = { meetingId: string; markdown: string };
+
+export type NotesStatusEvent = {
+  meetingId: string;
+  status: "generating" | "ready" | "error";
+  error: string | null;
 };

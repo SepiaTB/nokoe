@@ -1,0 +1,57 @@
+/**
+ * Acceso al núcleo: commands (órdenes) y nombres de eventos.
+ * Cada función corresponde a un `#[tauri::command]` de `src-tauri/src/commands.rs`.
+ */
+import { invoke } from "@tauri-apps/api/core";
+import type {
+  AppInfo,
+  EngineStatus,
+  MeetingDetail,
+  MeetingMeta,
+  MeetingSummary,
+  ModelStatus,
+  RecordingStatus,
+  SecretKind,
+  SecretsStatus,
+  SessionInfo,
+  Settings,
+} from "./types";
+
+export const api = {
+  getAppInfo: () => invoke<AppInfo>("get_app_info"),
+
+  getModelStatus: () => invoke<ModelStatus>("get_model_status"),
+  downloadModels: () => invoke<void>("download_models"),
+  getEngineStatus: () => invoke<EngineStatus>("get_engine_status"),
+
+  getRecordingStatus: () => invoke<RecordingStatus>("get_recording_status"),
+  startRecording: () => invoke<SessionInfo>("start_recording"),
+  stopRecording: () => invoke<MeetingMeta>("stop_recording"),
+
+  listMeetings: () => invoke<MeetingSummary[]>("list_meetings"),
+  getMeeting: (id: string) => invoke<MeetingDetail>("get_meeting", { id }),
+  renameMeeting: (id: string, title: string) =>
+    invoke<MeetingMeta>("rename_meeting", { id, title }),
+  generateNotes: (id: string) => invoke<string>("generate_notes", { id }),
+  openMeetingFolder: (id: string) => invoke<void>("open_meeting_folder", { id }),
+
+  getSettings: () => invoke<Settings>("get_settings"),
+  saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
+  getSecretsStatus: () => invoke<SecretsStatus>("get_secrets_status"),
+  setSecret: (kind: SecretKind, value: string) =>
+    invoke<SecretsStatus>("set_secret", { args: { kind, value } }),
+};
+
+/** Nombres de los eventos del núcleo (`src-tauri/src/events.rs`). */
+export const EVENTS = {
+  recordingState: "recording-state",
+  audioLevel: "audio-level",
+  transcriptSegment: "transcript-segment",
+  transcriptSegmentRemoved: "transcript-segment-removed",
+  liveNotes: "live-notes",
+  notesStatus: "notes-status",
+  modelDownload: "model-download",
+  engineStatus: "engine-status",
+  appWarning: "app-warning",
+  meetingsChanged: "meetings-changed",
+} as const;

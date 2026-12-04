@@ -33,6 +33,9 @@ pub fn run() {
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
+                // Las librerías de inferencia son muy verbosas en INFO.
+                .level_for("transcribe_rs", log::LevelFilter::Warn)
+                .level_for("ort", log::LevelFilter::Warn)
                 .build(),
         )
         .plugin(tauri_plugin_opener::init())
