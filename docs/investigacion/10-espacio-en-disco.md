@@ -25,4 +25,6 @@ El audio solo hace falta para volver a procesar una reunión (otra transcripció
 | Comprimir a FLAC al terminar (sin pérdida) | ~50 % | Ninguno en calidad | Para decidir. Hay codificador en Rust puro (`flacenc`) |
 | Comprimir a Opus (con pérdida, muy pequeño) | ~90 % | Algo de calidad; necesita `libopus` (C) | Para decidir |
 
+**Hecho (D34):** ver el espacio y borrar el audio a mano.
+
 **Recomendación:** de momento, ver el espacio y borrar el audio a mano. Cuando haya meses de uso, decidir entre borrar automáticamente y comprimir.

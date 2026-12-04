@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, EVENTS } from "../api";
-import { formatDateTime, formatDuration } from "../format";
+import { formatBytes, formatDateTime, formatDuration } from "../format";
 import { useTauriEvent } from "../hooks";
 import type { MeetingDetail, NotesStatusEvent, Settings, TemplateInfo } from "../types";
 import { ChipsInput } from "./ChipsInput";
@@ -29,6 +29,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [templates, setTemplates] = useState<TemplateInfo[]>([]);
   const [peopleOpen, setPeopleOpen] = useState(false);
+  const [confirmAudio, setConfirmAudio] = useState(false);
 
   function load() {
     api
@@ -102,6 +103,21 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
     try {
       const meta = await api.setParticipants(id, participants);
       setDetail((d) => (d ? { ...d, meta } : d));
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function removeAudio() {
+    if (!confirmAudio) {
+      setConfirmAudio(true);
+      window.setTimeout(() => setConfirmAudio(false), 4000);
+      return;
+    }
+    setConfirmAudio(false);
+    try {
+      await api.deleteMeetingAudio(id);
+      load();
     } catch (e) {
       setError(String(e));
     }
@@ -182,7 +198,21 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         )}
         <span className="meeting-meta">
           {formatDateTime(detail.meta.startedAt)} ·{" "}
-          {detail.meta.endedAt ? formatDuration(detail.meta.durationMs) : "en curso"} · {visibleSegments} frases
+          {detail.meta.endedAt ? formatDuration(detail.meta.durationMs) : "en curso"} · {visibleSegments} frases ·{" "}
+          {detail.audioBytes > 0 ? (
+            <>
+              audio {formatBytes(detail.audioBytes)}{" "}
+              <button
+                className="link inline"
+                onClick={removeAudio}
+                title="Manda el audio a la Papelera; la transcripción y las notas se conservan"
+              >
+                {confirmAudio ? "¿seguro? sí, borrar" : "(borrar)"}
+              </button>
+            </>
+          ) : (
+            "sin audio"
+          )}
         </span>
       </div>
 

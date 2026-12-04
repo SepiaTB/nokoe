@@ -143,6 +143,17 @@ describe("Detalle de reunión", () => {
     expect(onOpenSettings).toHaveBeenCalled();
   });
 
+  it("borrar el audio pide confirmación y conserva la reunión", async () => {
+    const { user } = setup();
+    core.on("delete_meeting_audio", 47_000_000);
+
+    await user.click(await screen.findByRole("button", { name: "(borrar)" }));
+    expect(core.callsTo("delete_meeting_audio")).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: /sí, borrar/ }));
+
+    expect(core.callsTo("delete_meeting_audio")).toEqual([{ id: "2026-12-03_100000" }]);
+  });
+
   it("borrar pide confirmación antes de mover la reunión a la Papelera", async () => {
     const { user, onBack } = setup();
 

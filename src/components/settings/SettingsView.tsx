@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { AppInfo, SecretsStatus, Settings } from "../../types";
 import { NotesSettings } from "./NotesSettings";
+import { StorageCard } from "./StorageCard";
 import { TranscriptionSettings } from "./TranscriptionSettings";
 
 /** Espera desde el último cambio hasta guardar. */
@@ -90,18 +91,7 @@ export function SettingsView({ info }: Props) {
 
       <TranscriptionSettings settings={settings} onUpdate={update} />
 
-      {info && (
-        <div className="card">
-          <h2>Datos</h2>
-          <p className="help">
-            Cada reunión se guarda en su carpeta, con la transcripción, las notas y el audio (mic.wav y
-            system.wav), en <code>{info.meetingsDir}</code>.
-          </p>
-          <button className="link" onClick={() => api.openMeetingsFolder()}>
-            Abrir la carpeta de reuniones
-          </button>
-        </div>
-      )}
+      {info && <StorageCard info={info} />}
     </section>
   );
 }

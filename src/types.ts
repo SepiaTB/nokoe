@@ -89,6 +89,18 @@ export type TemplateInfo = { id: string; name: string; description: string };
 export type MeetingSummary = MeetingMeta & {
   hasNotes: boolean;
   segmentCount: number;
+  /** Tamaño del audio guardado, en bytes. */
+  audioBytes: number;
+};
+
+/** Espacio de las reuniones y los modelos (`get_storage`). */
+export type StorageInfo = {
+  meetings: number;
+  totalBytes: number;
+  audioBytes: number;
+  oldAudioBytes: number;
+  oldAudioMeetings: number;
+  modelsBytes: number;
 };
 
 export type MeetingDetail = {
@@ -97,6 +109,8 @@ export type MeetingDetail = {
   notes: string | null;
   liveNotes: string | null;
   dir: string;
+  /** Tamaño del audio guardado, en bytes (0 si se borró). */
+  audioBytes: number;
 };
 
 export type NotesProvider = "claude-cli" | "anthropic" | "local" | "openai-compatible";

@@ -132,6 +132,32 @@ describe("Ajustes de notas", () => {
     await waitFor(() => expect(saved().diarizationEnabled).toBe(false));
   });
 
+  it("muestra el espacio y libera el audio antiguo tras confirmar", async () => {
+    core.on("get_storage", {
+      meetings: 4,
+      totalBytes: 160_000_000,
+      audioBytes: 159_000_000,
+      oldAudioBytes: 47_000_000,
+      oldAudioMeetings: 1,
+      modelsBytes: 707_000_000,
+    });
+    core
+      .on("delete_old_audio", 47_000_000)
+      .on("get_settings", defaults)
+      .on("get_secrets_status", { anthropicApiKey: false, openaiApiKey: false });
+    const view = render(
+      <SettingsView info={{ name: "m", version: "1", toggleShortcut: "", recordShortcut: "", meetingsDir: "/r" }} />,
+    );
+    const user = userEvent.setup();
+
+    expect(await view.findByText(/4 reuniones: 160 MB/)).toBeInTheDocument();
+    await user.click(view.getByRole("button", { name: "Borrar el audio de 1 reunión" }));
+    expect(core.callsTo("delete_old_audio")).toHaveLength(0);
+    await user.click(view.getByRole("button", { name: /Sí, borrar el audio/ }));
+    expect(core.callsTo("delete_old_audio")).toEqual([{ days: 30 }]);
+    expect(await view.findByText(/Liberados 47 MB/)).toBeInTheDocument();
+  });
+
   it("guarda lo pendiente al salir de la pestaña", async () => {
     const { user, unmount } = setup();
     await user.click(await screen.findByRole("switch", { name: "Generar notas con IA" }));

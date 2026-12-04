@@ -127,6 +127,7 @@ function addMeeting(id: string, title: string, minutesAgo: number, segments: Seg
     notes,
     liveNotes: null,
     dir: `/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings/${id}`,
+    audioBytes: 84_000_000,
   });
 }
 
@@ -222,7 +223,7 @@ const handlers: Record<string, Handler> = {
           (m.notes ?? "").toLowerCase().includes(q) ||
           m.segments.some((s) => s.text.toLowerCase().includes(q)),
       )
-      .map((m) => ({ ...m.meta, hasNotes: !!m.notes, segmentCount: m.segments.length }))
+      .map((m) => ({ ...m.meta, hasNotes: !!m.notes, segmentCount: m.segments.length, audioBytes: m.audioBytes }))
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   },
   delete_meeting: ({ id }) => {
@@ -235,6 +236,27 @@ const handlers: Record<string, Handler> = {
     return m;
   },
   list_templates: () => TEMPLATES,
+  get_storage: ({ days }) => {
+    const all = [...meetings.values()];
+    const limit = Date.now() - (days as number) * 86_400_000;
+    const old = all.filter((m) => Date.parse(m.meta.startedAt) < limit && m.audioBytes > 0);
+    const audio = all.reduce((n, m) => n + m.audioBytes, 0);
+    return {
+      meetings: all.length,
+      totalBytes: audio + all.length * 40_000,
+      audioBytes: audio,
+      oldAudioBytes: old.reduce((n, m) => n + m.audioBytes, 0),
+      oldAudioMeetings: old.length,
+      modelsBytes: 707_703_845,
+    };
+  },
+  delete_meeting_audio: ({ id }) => {
+    const m = meetings.get(id as string)!;
+    const freed = m.audioBytes;
+    m.audioBytes = 0;
+    return freed;
+  },
+  delete_old_audio: () => 0,
   get_questions: ({ id }) => questions.get(id as string) ?? [],
   ask_meeting: async ({ id, question }) => {
     await new Promise((r) => setTimeout(r, 900));

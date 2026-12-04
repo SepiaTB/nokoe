@@ -76,6 +76,20 @@ pub struct MeetingSummary {
     pub meta: MeetingMeta,
     pub has_notes: bool,
     pub segment_count: usize,
+    /// Tamaño del audio guardado (los WAV), en bytes.
+    pub audio_bytes: u64,
+}
+
+/// Espacio que ocupan las reuniones (D34).
+#[derive(Debug, Clone, Default, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct Storage {
+    pub meetings: usize,
+    pub total_bytes: u64,
+    pub audio_bytes: u64,
+    /// Audio de las reuniones de más de N días (las que se pueden liberar).
+    pub old_audio_bytes: u64,
+    pub old_audio_meetings: usize,
 }
 
 /// Reunión completa para la vista de detalle.
@@ -87,6 +101,7 @@ pub struct MeetingDetail {
     pub notes: Option<String>,
     pub live_notes: Option<String>,
     pub dir: String,
+    pub audio_bytes: u64,
 }
 
 #[derive(Clone)]
@@ -208,10 +223,15 @@ impl MeetingStore {
             let segment_count = fs::read_to_string(dir.join("transcript.jsonl"))
                 .map(|s| s.lines().filter(|l| !l.trim().is_empty()).count())
                 .unwrap_or(0);
+            let audio_bytes = ["mic.wav", "system.wav"]
+                .iter()
+                .map(|f| fs::metadata(dir.join(f)).map(|m| m.len()).unwrap_or(0))
+                .sum();
             out.push(MeetingSummary {
                 meta,
                 has_notes: dir.join("notes.md").exists(),
                 segment_count,
+                audio_bytes,
             });
         }
         out.sort_by(|a, b| b.meta.started_at.cmp(&a.meta.started_at));
@@ -225,7 +245,74 @@ impl MeetingStore {
             notes: self.load_notes(id)?,
             live_notes: self.load_live_notes(id)?,
             dir: self.dir(id)?.to_string_lossy().to_string(),
+            audio_bytes: self.audio_bytes(id)?,
         })
+    }
+
+    fn files_bytes(&self, id: &str, only_audio: bool) -> Result<u64> {
+        let mut total = 0;
+        for entry in fs::read_dir(self.dir(id)?)? {
+            let path = entry?.path();
+            let is_audio = path.extension().is_some_and(|e| e == "wav");
+            if !only_audio || is_audio {
+                total += fs::metadata(&path).map(|m| m.len()).unwrap_or(0);
+            }
+        }
+        Ok(total)
+    }
+
+    /// Tamaño de los WAV de una reunión.
+    pub fn audio_bytes(&self, id: &str) -> Result<u64> {
+        self.files_bytes(id, true)
+    }
+
+    /// Manda a la Papelera el audio de una reunión y conserva la transcripción y las
+    /// notas. Devuelve los bytes liberados.
+    pub fn delete_audio(&self, id: &str) -> Result<u64> {
+        let freed = self.audio_bytes(id)?;
+        for entry in fs::read_dir(self.dir(id)?)? {
+            let path = entry?.path();
+            if path.extension().is_some_and(|e| e == "wav") {
+                trash::delete(&path).map_err(|e| anyhow!("No se pudo mover a la Papelera: {e}"))?;
+            }
+        }
+        Ok(freed)
+    }
+
+    /// Reuniones de hace más de `days` días que aún tienen audio.
+    fn old_with_audio(&self, days: i64) -> Result<Vec<MeetingSummary>> {
+        let limit = Local::now() - chrono::Duration::days(days);
+        Ok(self
+            .list()?
+            .into_iter()
+            .filter(|m| m.meta.started_at < limit && m.audio_bytes > 0)
+            .collect())
+    }
+
+    /// Espacio total, del audio y del audio de las reuniones de más de `days` días.
+    pub fn storage(&self, days: i64) -> Result<Storage> {
+        let all = self.list()?;
+        let old = self.old_with_audio(days)?;
+        let mut total_bytes = 0;
+        for m in &all {
+            total_bytes += self.files_bytes(&m.meta.id, false)?;
+        }
+        Ok(Storage {
+            meetings: all.len(),
+            total_bytes,
+            audio_bytes: all.iter().map(|m| m.audio_bytes).sum(),
+            old_audio_bytes: old.iter().map(|m| m.audio_bytes).sum(),
+            old_audio_meetings: old.len(),
+        })
+    }
+
+    /// Manda a la Papelera el audio de las reuniones de más de `days` días.
+    pub fn delete_old_audio(&self, days: i64) -> Result<u64> {
+        let mut freed = 0;
+        for m in self.old_with_audio(days)? {
+            freed += self.delete_audio(&m.meta.id)?;
+        }
+        Ok(freed)
     }
 
     /// Reuniones cuyo título, notas o transcripción contienen `query`
@@ -485,6 +572,24 @@ mod tests {
         assert_eq!(store.load_questions(&meta.id).unwrap(), vec![q]);
         store.save_questions(&meta.id, &[]).unwrap();
         assert!(!dir.join("preguntas.json").exists());
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn storage_counts_audio_and_old_meetings() {
+        let (store, root) = temp_store();
+        let (old, old_dir) = store.create(Local::now() - chrono::Duration::days(40)).unwrap();
+        let (new, new_dir) = store.create(Local::now()).unwrap();
+        std::fs::write(old_dir.join("mic.wav"), vec![0u8; 1_000]).unwrap();
+        std::fs::write(new_dir.join("system.wav"), vec![0u8; 500]).unwrap();
+        store.save_notes(&old.id, "# Notas").unwrap();
+
+        let s = store.storage(30).unwrap();
+        assert_eq!(s.meetings, 2);
+        assert_eq!(s.audio_bytes, 1_500);
+        assert_eq!((s.old_audio_bytes, s.old_audio_meetings), (1_000, 1));
+        assert!(s.total_bytes > s.audio_bytes);
+        assert_eq!(store.detail(&new.id).unwrap().audio_bytes, 500);
         std::fs::remove_dir_all(root).ok();
     }
 

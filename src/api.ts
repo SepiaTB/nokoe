@@ -17,6 +17,7 @@ import type {
   SecretKind,
   SecretsStatus,
   SessionInfo,
+  StorageInfo,
   Settings,
 } from "./types";
 
@@ -43,6 +44,9 @@ export const api = {
   setSpeakerName: (id: string, speaker: number, name: string) =>
     invoke<MeetingMeta>("set_speaker_name", { id, speaker, name }),
   listTemplates: () => invoke<TemplateInfo[]>("list_templates"),
+  getStorage: (days: number) => invoke<StorageInfo>("get_storage", { days }),
+  deleteMeetingAudio: (id: string) => invoke<number>("delete_meeting_audio", { id }),
+  deleteOldAudio: (days: number) => invoke<number>("delete_old_audio", { days }),
   getQuestions: (id: string) => invoke<Question[]>("get_questions", { id }),
   askMeeting: (id: string, question: string) => invoke<Question[]>("ask_meeting", { id, question }),
   clearQuestions: (id: string) => invoke<void>("clear_questions", { id }),

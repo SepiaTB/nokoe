@@ -56,6 +56,7 @@ export function meeting(extra: Partial<MeetingDetail> = {}): MeetingDetail {
     notes: null,
     liveNotes: null,
     dir: "/tmp/reuniones/2026-12-03_100000",
+    audioBytes: 47_000_000,
     ...extra,
   };
 }

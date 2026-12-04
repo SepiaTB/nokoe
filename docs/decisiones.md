@@ -358,3 +358,13 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - Sin IA configurada, la pestaña lleva a Ajustes.
 - **Por qué dentro de la app:** con el proveedor de notas ya resuelto, era casi gratis. La alternativa, abrir Claude Code en la carpeta de la reunión, sigue siendo una idea para quien quiera más (que lea ficheros, cruce reuniones…).
 - **De paso:** participantes y voces pasan a una sección plegable, «Personas», con un resumen en una línea («2 participantes · 2 voces (1 sin nombre)»), para dejar sitio a las notas.
+
+## D34 · Ver y liberar espacio a mano
+
+- **Fecha:** 5 de diciembre de 2026 (de madrugada). Análisis en [investigacion/10-espacio-en-disco.md](investigacion/10-espacio-en-disco.md): unos 220 MB por hora, casi todo audio.
+- **Decisión:** de momento, solo a mano y sin perder nada definitivamente.
+  - Ajustes → Datos muestra cuántas reuniones hay, cuánto ocupan y qué parte es audio, y cuánto ocupan los modelos.
+  - Un botón manda a la Papelera el audio de las reuniones de más de 7, 30 o 90 días, tras confirmar. Las transcripciones y las notas se conservan.
+  - En cada reunión, junto a la duración, aparece el tamaño del audio con un enlace para borrarlo, también con confirmación. No se puede borrar el de la reunión que se está grabando.
+  - Sin audio no se pueden volver a separar las voces; la app lo dice si se intenta.
+- **Para decidir:** borrado automático del audio pasados N días o compresión a FLAC (ver el análisis).

@@ -260,8 +260,13 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
     let settings = state.settings.lock().unwrap().clone();
     let app = app.clone();
     let id = meta.id.clone();
+    let has_system_audio = state
+        .store
+        .dir(&id)
+        .map(|d| d.join("system.wav").exists())
+        .unwrap_or(false);
     tauri::async_runtime::spawn(async move {
-        if settings.diarization_enabled {
+        if settings.diarization_enabled && has_system_audio {
             match diarize_meeting(&app, &id).await {
                 Ok(Some(n)) => log::info!("Voces de {id} separadas: {n} personas"),
                 Ok(None) => {}
@@ -321,9 +326,8 @@ pub async fn diarize_meeting(app: &AppHandle, meeting_id: &str) -> Result<Option
         return Ok(None);
     }
     let dir = state.store.dir(meeting_id)?;
-    let wav = dir.join("system.wav");
-    if !wav.exists() {
-        return Ok(None);
+    if !dir.join("system.wav").exists() {
+        return Err(anyhow!("La reunión ya no tiene el audio del sistema: no se pueden separar las voces"));
     }
     let models_dir = state.models_dir.clone();
     let store = state.store.clone();

@@ -134,6 +134,44 @@ pub fn clear_questions(state: State<'_, AppState>, id: String) -> CmdResult<()> 
     state.store.save_questions(&id, &[]).map_err(err)
 }
 
+/// Espacio de las reuniones y de los modelos (D34). `days` marca qué reuniones son
+/// «antiguas» para liberar su audio.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageInfo {
+    #[serde(flatten)]
+    meetings: crate::meetings::Storage,
+    models_bytes: u64,
+}
+
+#[tauri::command]
+pub fn get_storage(state: State<'_, AppState>, days: i64) -> CmdResult<StorageInfo> {
+    let models_bytes = models::status(&state.models_dir);
+    Ok(StorageInfo {
+        meetings: state.store.storage(days).map_err(err)?,
+        models_bytes: models_bytes.total_bytes - models_bytes.missing_bytes,
+    })
+}
+
+/// Manda a la Papelera el audio de una reunión. Devuelve los bytes liberados.
+#[tauri::command]
+pub fn delete_meeting_audio(app: AppHandle, state: State<'_, AppState>, id: String) -> CmdResult<u64> {
+    if state.recording_status().session.is_some_and(|s| s.meeting_id == id) {
+        return Err("No se puede borrar el audio de la reunión que se está grabando".into());
+    }
+    let freed = state.store.delete_audio(&id).map_err(err)?;
+    state::notify_meetings_changed(&app);
+    Ok(freed)
+}
+
+/// Manda a la Papelera el audio de las reuniones de más de `days` días.
+#[tauri::command]
+pub fn delete_old_audio(app: AppHandle, state: State<'_, AppState>, days: i64) -> CmdResult<u64> {
+    let freed = state.store.delete_old_audio(days.max(1)).map_err(err)?;
+    state::notify_meetings_changed(&app);
+    Ok(freed)
+}
+
 /// Plantillas de notas disponibles.
 #[tauri::command]
 pub fn list_templates() -> Vec<crate::notes::templates::TemplateInfo> {
