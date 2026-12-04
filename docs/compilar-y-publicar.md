@@ -47,6 +47,9 @@ Están en `.github/workflows/`. Compilar no publica nada; el release compila y c
 | **Compilar** (`build.yml`) | A mano | Tests y `.dmg` + `.app` comprimida. Se descargan desde la ejecución durante 14 días | macOS |
 | **Release** (`release.yml`) | A mano, con la versión | Comprueba la versión y el CHANGELOG, compila con el workflow anterior y crea una **release en borrador** con el tag `vX.Y.Z` | Linux + macOS |
 
+> [!WARNING]
+> Los runners de macOS arm64 de GitHub pueden no estar disponibles. En la primera prueba (4 de diciembre de 2026), el trabajo del núcleo esperó 15 minutos dos veces y GitHub lo canceló sin llegar a empezar. Por eso, de momento, las releases se hacen desde el Mac (D24).
+
 ### Activar los tests en cada push
 
 De momento están apagados para no gastar cuota de Actions; los runners de macOS la consumen bastante más deprisa que los de Linux. Para activarlos, crea la variable del repositorio `CI_ON_PUSH` con el valor `true`:

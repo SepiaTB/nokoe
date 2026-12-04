@@ -217,7 +217,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 ## D24 · Release desde el Mac con un script (complementa D23)
 
 - **Fecha:** 4 de diciembre de 2026
-- **Contexto:** en la primera prueba del workflow Compilar, GitHub no consiguió un runner de macOS arm64 en 15 minutos y canceló el trabajo del núcleo («The job was not acquired by Runner of type hosted even after multiple attempts», por falta de capacidad).
+- **Contexto:** en la primera prueba del workflow Compilar, GitHub no consiguió un runner de macOS arm64 en 15 minutos y canceló el trabajo del núcleo («The job was not acquired by Runner of type hosted even after multiple attempts», por falta de capacidad). El reintento falló igual. El trabajo de la interfaz, en Linux, pasó en 22 s.
 - **Decisión:** de momento, las releases se hacen desde el Mac del desarrollador con `npm run release -- X.Y.Z` (`scripts/release.mjs`). El script hace lo mismo que el workflow Release: comprueba la versión y el repositorio, pasa los tests, compila y sube a GitHub una release en borrador con el `.dmg` y la `.app` comprimida. Publicarla sigue siendo un paso manual después de probarla.
 - **Se mantienen los workflows de GitHub** (D23) como alternativa: no necesitan el Mac y están listos si algún día compensa usarlos.
 - **Detalles:** `--ensayo` hace todo menos subir y convierte las comprobaciones que fallan en avisos, para probar el proceso con cambios sin commit.
