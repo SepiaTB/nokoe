@@ -47,7 +47,7 @@
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
 - 👥 **Who said what.** When the meeting ends, it tells the other voices apart (“Persona 1”, “Persona 2”…) and you can name them.
 - 💬 **Ask the meeting.** “Which tasks are mine?”, “what did we decide about…?”: the AI answers from the transcript and notes, citing the minute.
-- 🗂️ **All your meetings at hand.** Searchable history, Markdown notes and one folder per meeting with the transcript and the audio.
+- 🗂️ **All your meetings at hand.** Searchable history, note templates per meeting type, Markdown export (Obsidian) and one folder per meeting with the transcript and the audio.
 
 ## How it works
 

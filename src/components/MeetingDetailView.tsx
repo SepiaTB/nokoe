@@ -1,3 +1,4 @@
+import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { api, EVENTS } from "../api";
 import { formatBytes, formatDateTime, formatDuration } from "../format";
@@ -30,6 +31,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [templates, setTemplates] = useState<TemplateInfo[]>([]);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [confirmAudio, setConfirmAudio] = useState(false);
+  const [exported, setExported] = useState(false);
 
   function load() {
     api
@@ -103,6 +105,21 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
     try {
       const meta = await api.setParticipants(id, participants);
       setDetail((d) => (d ? { ...d, meta } : d));
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function exportMarkdown() {
+    if (!detail) return;
+    const date = detail.meta.startedAt.slice(0, 10);
+    const name = `${date} ${detail.meta.title}`.replace(/[\\/:*?"<>|]/g, "-").slice(0, 120);
+    try {
+      const path = await save({ defaultPath: `${name}.md`, filters: [{ name: "Markdown", extensions: ["md"] }] });
+      if (!path) return;
+      await api.exportMeeting(id, path);
+      setExported(true);
+      window.setTimeout(() => setExported(false), 2000);
     } catch (e) {
       setError(String(e));
     }
@@ -264,6 +281,9 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           {generating ? "Generando notas…" : detail.notes ? "Regenerar notas" : "Generar notas"}
         </button>
         {detail.notes && <button onClick={copyNotes}>{copied ? "Copiadas" : "Copiar notas"}</button>}
+        <button onClick={exportMarkdown} title="Guarda las notas y la transcripción en un fichero Markdown (por ejemplo, en Obsidian)">
+          {exported ? "Exportada" : "Exportar"}
+        </button>
         <button onClick={() => api.openMeetingFolder(id)}>Abrir carpeta</button>
         <button
           className={confirmDelete ? "danger-outline" : undefined}

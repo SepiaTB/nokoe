@@ -42,6 +42,7 @@ pub fn run() {
         )
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // App de barra de menús: sin icono en el Dock.
             #[cfg(target_os = "macos")]
@@ -93,6 +94,7 @@ pub fn run() {
             commands::set_speaker_name,
             commands::list_templates,
             commands::get_storage,
+            commands::export_meeting,
             commands::delete_meeting_audio,
             commands::delete_old_audio,
             commands::get_questions,

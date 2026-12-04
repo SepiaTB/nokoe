@@ -143,6 +143,16 @@ describe("Detalle de reunión", () => {
     expect(onOpenSettings).toHaveBeenCalled();
   });
 
+  it("exporta la reunión al fichero que elijas", async () => {
+    const { user } = setup();
+    core.on("plugin:dialog|save", "/tmp/notas.md").on("export_meeting", null);
+
+    await user.click(await screen.findByRole("button", { name: "Exportar" }));
+
+    expect(core.callsTo("export_meeting")).toEqual([{ id: "2026-12-03_100000", path: "/tmp/notas.md" }]);
+    expect(await screen.findByRole("button", { name: "Exportada" })).toBeInTheDocument();
+  });
+
   it("borrar el audio pide confirmación y conserva la reunión", async () => {
     const { user } = setup();
     core.on("delete_meeting_audio", 47_000_000);

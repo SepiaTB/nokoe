@@ -45,6 +45,7 @@ export const api = {
     invoke<MeetingMeta>("set_speaker_name", { id, speaker, name }),
   listTemplates: () => invoke<TemplateInfo[]>("list_templates"),
   getStorage: (days: number) => invoke<StorageInfo>("get_storage", { days }),
+  exportMeeting: (id: string, path: string) => invoke<void>("export_meeting", { id, path }),
   deleteMeetingAudio: (id: string) => invoke<number>("delete_meeting_audio", { id }),
   deleteOldAudio: (days: number) => invoke<number>("delete_old_audio", { days }),
   getQuestions: (id: string) => invoke<Question[]>("get_questions", { id }),

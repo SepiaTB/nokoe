@@ -469,6 +469,32 @@ pub fn format_transcript_with_names(
         .join("\n")
 }
 
+/// Reunión exportada a Markdown: cabecera YAML (fecha, duración, participantes, que
+/// Obsidian lee como propiedades), las notas y la transcripción.
+pub fn export_markdown(meta: &MeetingMeta, notes: Option<&str>, segments: &[Segment]) -> String {
+    let mut out = String::from("---\n");
+    out.push_str(&format!("titulo: \"{}\"\n", meta.title.replace('"', "'")));
+    out.push_str(&format!("fecha: {}\n", meta.started_at.format("%Y-%m-%d %H:%M")));
+    out.push_str(&format!("duracion: {} min\n", (meta.duration_ms / 60_000).max(1)));
+    if !meta.participants.is_empty() {
+        out.push_str("participantes:\n");
+        for p in &meta.participants {
+            out.push_str(&format!("  - \"{}\"\n", p.replace('"', "'")));
+        }
+    }
+    out.push_str("---\n\n");
+    match notes.filter(|n| !n.trim().is_empty()) {
+        Some(notes) => out.push_str(notes.trim()),
+        None => out.push_str(&format!("# {}", meta.title)),
+    }
+    out.push_str("\n\n## Transcripción\n\n");
+    for line in format_transcript_with_names(segments, &meta.speaker_names).lines() {
+        out.push_str(line);
+        out.push_str("  \n");
+    }
+    out.trim_end().to_string() + "\n"
+}
+
 /// Minúsculas y sin tildes, para buscar «reunion» y encontrar «Reunión».
 pub fn fold(text: &str) -> String {
     text.chars()
@@ -590,6 +616,21 @@ mod tests {
         assert_eq!((s.old_audio_bytes, s.old_audio_meetings), (1_000, 1));
         assert!(s.total_bytes > s.audio_bytes);
         assert_eq!(store.detail(&new.id).unwrap().audio_bytes, 500);
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn export_has_front_matter_notes_and_transcript() {
+        let (store, root) = temp_store();
+        let (mut meta, _) = store.create(Local::now()).unwrap();
+        meta.participants = vec!["Ana".into(), "Luis \"el jefe\"".into()];
+        let md = export_markdown(&meta, Some("# Presupuesto\n\n- Cerrar el jueves"), &[seg(Channel::System, 0, "Empezamos", false)]);
+        assert!(md.starts_with("---\ntitulo: \"Reunión del "), "{md}");
+        assert!(md.contains("participantes:\n  - \"Ana\"\n  - \"Luis 'el jefe'\"\n"), "{md}");
+        assert!(md.contains("---\n\n# Presupuesto"), "{md}");
+        assert!(md.contains("## Transcripción\n\n[00:00] Otros: Empezamos"), "{md}");
+        let without_notes = export_markdown(&meta, None, &[]);
+        assert!(without_notes.contains(&format!("# {}", meta.title)));
         std::fs::remove_dir_all(root).ok();
     }
 

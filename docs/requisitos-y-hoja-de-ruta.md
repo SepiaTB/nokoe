@@ -53,7 +53,7 @@ De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendie
 4. ✅ **Espacio en disco** (D34): ver cuánto ocupa y mandar el audio a la Papelera, de una reunión o de las de más de N días.
 5. ✅ **Portabilidad a Windows en el código:** Claude Code con `cmd /C`, portapapeles de Tauri e icono de la bandeja en color (ver [08-windows.md](investigacion/08-windows.md)).
 6. ✅ **Avisar si el motor de transcripción falla** a mitad de una grabación: aviso en la ventana, como mucho una vez por minuto.
-7. **Exportar** notas en Markdown a una carpeta (por ejemplo, Obsidian).
+7. ✅ **Exportar** una reunión a Markdown (cabecera YAML, notas y transcripción) con el diálogo de guardar. Pendiente de decidir: exportar automáticamente a una carpeta fija (Obsidian).
 8. **Probar con llamadas reales**, siguiendo [pruebas.md](pruebas.md). Incluye comprobar que Teams sigue usando el micro mientras se graba.
 
 ## Para decidir

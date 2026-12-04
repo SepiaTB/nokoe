@@ -236,6 +236,8 @@ const handlers: Record<string, Handler> = {
     return m;
   },
   list_templates: () => TEMPLATES,
+  "plugin:dialog|save": () => "/Users/demo/Documents/Obsidian/Reunión.md",
+  export_meeting: () => undefined,
   get_storage: ({ days }) => {
     const all = [...meetings.values()];
     const limit = Date.now() - (days as number) * 86_400_000;

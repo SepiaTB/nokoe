@@ -78,6 +78,7 @@
 | `diarize_meeting(id)` | Separa las voces de una reunión guardada; número de personas o `null` si faltan los modelos (D31) |
 | `set_speaker_name(id, speaker, name)` | `MeetingMeta` con el nombre de una persona detectada (vacío para quitarlo) |
 | `get_questions` / `ask_meeting(id, question)` / `clear_questions(id)` | Conversación con la IA sobre una reunión (D33) |
+| `export_meeting(id, path)` | Guarda la reunión en Markdown: cabecera YAML, notas y transcripción |
 | `get_storage(days)` / `delete_meeting_audio(id)` / `delete_old_audio(days)` | Espacio de reuniones y modelos / audio a la Papelera, de una reunión o de las de más de N días (D34) |
 | `list_templates` / `set_meeting_template(id, template)` | Plantillas de notas / elegir la de una reunión (`null`: la de por defecto) (D32) |
 | `delete_meeting(id)` | Mueve la carpeta de la reunión a la Papelera (no deja borrar la que se está grabando) |
