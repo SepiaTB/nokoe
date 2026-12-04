@@ -14,6 +14,7 @@ export const settings: Settings = {
   liveNotesIntervalMin: 3,
   notesInstructions: "",
   vocabulary: "",
+  userName: "",
 };
 
 export function segment(id: string, text: string, extra: Partial<Segment> = {}): Segment {
@@ -41,6 +42,7 @@ export function meeting(extra: Partial<MeetingDetail> = {}): MeetingDetail {
       startedAt: "2026-12-03T10:00:00+01:00",
       endedAt: "2026-12-03T10:23:00+01:00",
       durationMs: 23 * 60_000,
+      participants: [],
     },
     segments: [segment("system-0", "¿Empezamos con el presupuesto?"), segment("mic-1", "Sí, vamos.")],
     notes: null,

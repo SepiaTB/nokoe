@@ -72,6 +72,7 @@
 | `start_recording` / `stop_recording` | `SessionInfo` / `MeetingMeta` |
 | `list_meetings(query?)` / `get_meeting(id)` | Resúmenes (filtrados por título, notas y transcripción, sin tildes) / detalle con segmentos y notas |
 | `rename_meeting(id, title)` | `MeetingMeta` |
+| `set_participants(id, participants)` | `MeetingMeta` con los participantes, sin vacíos ni repetidos (D28) |
 | `delete_meeting(id)` | Mueve la carpeta de la reunión a la Papelera (no deja borrar la que se está grabando) |
 | `generate_notes(id)` | Markdown de las notas |
 | `open_meeting_folder(id)` / `open_meetings_folder` | Abre la carpeta de una reunión / la de todas en el Finder |
@@ -104,7 +105,7 @@
     silero_vad_v4.onnx           (~1,8 MB)
   meetings/
     2026-12-04_173000/
-      meeting.json      título, inicio, fin, duración
+      meeting.json      título, inicio, fin, duración y participantes
       transcript.jsonl  una frase final por línea (con canal, tiempos y marca de eco)
       notes.md          notas finales
       live-notes.md     últimas notas en vivo

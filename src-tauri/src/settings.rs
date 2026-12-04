@@ -46,6 +46,8 @@ pub struct Settings {
     /// Nombres propios y términos que suelen aparecer, para que la IA corrija la
     /// transcripción (separados por comas o saltos de línea).
     pub vocabulary: String,
+    /// Nombre de quien usa la app, para que las notas lo usen en lugar de «Yo».
+    pub user_name: String,
 }
 
 impl Default for Settings {
@@ -63,6 +65,7 @@ impl Default for Settings {
             live_notes_interval_min: 3,
             notes_instructions: String::new(),
             vocabulary: String::new(),
+            user_name: String::new(),
         }
     }
 }

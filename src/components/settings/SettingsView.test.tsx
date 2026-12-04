@@ -90,6 +90,14 @@ describe("Ajustes de notas", () => {
     await waitFor(() => expect(saved().vocabulary).toBe("Tauri, Ana López"));
   });
 
+  it("guarda tu nombre para las notas", async () => {
+    const { user, saved } = setup({ notesEnabled: true });
+
+    await user.type(await screen.findByRole("textbox", { name: /Tu nombre/ }), "Laura");
+
+    await waitFor(() => expect(saved().userName).toBe("Laura"));
+  });
+
   it("las sugerencias se añaden a las instrucciones y desaparecen de la lista", async () => {
     const { user, saved } = setup({ notesEnabled: true, notesInstructions: "Sé conciso." });
 

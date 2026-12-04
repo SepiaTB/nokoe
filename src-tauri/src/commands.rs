@@ -110,6 +110,15 @@ pub fn get_meeting(state: State<'_, AppState>, id: String) -> CmdResult<MeetingD
 }
 
 #[tauri::command]
+pub fn set_participants(
+    state: State<'_, AppState>,
+    id: String,
+    participants: Vec<String>,
+) -> CmdResult<MeetingMeta> {
+    state.store.set_participants(&id, &participants).map_err(err)
+}
+
+#[tauri::command]
 pub fn rename_meeting(
     app: AppHandle,
     state: State<'_, AppState>,

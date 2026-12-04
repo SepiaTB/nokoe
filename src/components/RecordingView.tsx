@@ -13,6 +13,7 @@ import type {
   SegmentRemovedEvent,
   TranscriptSegmentEvent,
 } from "../types";
+import { ChipsInput } from "./ChipsInput";
 import { FollowScroll } from "./FollowScroll";
 import { LevelMeter } from "./LevelMeter";
 import { Markdown } from "./Markdown";
@@ -38,6 +39,7 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
   const [segments, setSegments] = useState<ViewSegment[]>([]);
   const [liveNotes, setLiveNotes] = useState<string | null>(null);
   const [lastMeeting, setLastMeeting] = useState<MeetingMeta | null>(null);
+  const [participants, setParticipants] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,6 +73,17 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
     setSegments([]);
     setLiveNotes(null);
     setLastMeeting(null);
+    setParticipants([]);
+  }
+
+  async function saveParticipants(list: string[]) {
+    setParticipants(list);
+    if (!session) return;
+    try {
+      await api.setParticipants(session.meetingId, list);
+    } catch (e) {
+      setError(String(e));
+    }
   }
 
   useTauriEvent<EngineStatus>(EVENTS.engineStatus, setEngine);
@@ -189,6 +202,16 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
           hint={session?.sources.find((s) => s.channel === "system")?.deviceName}
         />
       </div>
+
+      {isRecording && (
+        <ChipsInput
+          id="participantes-grabacion"
+          label="Participantes (opcional)"
+          values={participants}
+          onChange={saveParticipants}
+          placeholder="Quién está en la reunión"
+        />
+      )}
 
       {lastMeeting && (
         <div className="card saved">

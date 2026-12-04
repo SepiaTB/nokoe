@@ -44,6 +44,9 @@ pub struct MeetingMeta {
     pub ended_at: Option<DateTime<Local>>,
     #[serde(default)]
     pub duration_ms: u64,
+    /// Quienes participan, para que las notas usen sus nombres.
+    #[serde(default)]
+    pub participants: Vec<String>,
 }
 
 /// Resumen para el listado de reuniones.
@@ -107,6 +110,7 @@ impl MeetingStore {
             started_at,
             ended_at: None,
             duration_ms: 0,
+            participants: Vec::new(),
         };
         self.save_meta(&meta)?;
         Ok((meta, dir))
@@ -248,6 +252,20 @@ impl MeetingStore {
         self.save_meta(&meta)?;
         Ok(meta)
     }
+
+    /// Cambia los participantes (sin vacíos ni repetidos).
+    pub fn set_participants(&self, id: &str, participants: &[String]) -> Result<MeetingMeta> {
+        let mut clean: Vec<String> = Vec::new();
+        for p in participants.iter().map(|p| p.trim()) {
+            if !p.is_empty() && !clean.iter().any(|c| c.eq_ignore_ascii_case(p)) {
+                clean.push(p.to_string());
+            }
+        }
+        let mut meta = self.load_meta(id)?;
+        meta.participants = clean;
+        self.save_meta(&meta)?;
+        Ok(meta)
+    }
 }
 
 /// Formatea la transcripción para el LLM: `[mm:ss] Yo: texto`, sin ecos.
@@ -330,6 +348,26 @@ mod tests {
             text: text.into(),
             echo,
         }
+    }
+
+    #[test]
+    fn participants_are_cleaned_and_saved() {
+        let (store, root) = temp_store();
+        let (meta, _) = store.create(Local::now()).unwrap();
+        let names = vec![" Ana ".to_string(), "".into(), "ana".into(), "Brais".into()];
+        let saved = store.set_participants(&meta.id, &names).unwrap();
+        assert_eq!(saved.participants, ["Ana", "Brais"]);
+        assert_eq!(store.load_meta(&meta.id).unwrap().participants, ["Ana", "Brais"]);
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn old_meta_without_participants_loads() {
+        let meta: MeetingMeta = serde_json::from_str(
+            r#"{"id":"x","title":"t","startedAt":"2026-12-03T10:00:00+01:00","endedAt":null,"durationMs":5}"#,
+        )
+        .unwrap();
+        assert!(meta.participants.is_empty());
     }
 
     #[test]

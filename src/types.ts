@@ -68,6 +68,8 @@ export type MeetingMeta = {
   startedAt: string;
   endedAt: string | null;
   durationMs: number;
+  /** Quienes participan, para que las notas usen sus nombres. */
+  participants: string[];
 };
 
 export type MeetingSummary = MeetingMeta & {
@@ -102,6 +104,8 @@ export type Settings = {
   notesInstructions: string;
   /** Nombres propios y términos habituales, para que la IA corrija la transcripción. */
   vocabulary: string;
+  /** Nombre de quien usa la app, para que las notas lo usen en lugar de «Yo». */
+  userName: string;
 };
 
 export type SecretKind = "anthropic-api-key" | "openai-api-key";

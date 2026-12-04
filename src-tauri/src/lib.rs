@@ -86,6 +86,7 @@ pub fn run() {
             commands::get_secrets_status,
             commands::set_secret,
             commands::check_notes_provider,
+            commands::set_participants,
             commands::open_meetings_folder,
         ])
         .build(tauri::generate_context!())

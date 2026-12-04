@@ -131,6 +131,7 @@ fn main() -> anyhow::Result<()> {
             started_at: Local::now(),
             ended_at: None,
             duration_ms: audio.len() as u64 * 1000 / rate as u64,
+            participants: Vec::new(),
         };
         let vocabulary = args
             .iter()
@@ -138,7 +139,7 @@ fn main() -> anyhow::Result<()> {
             .and_then(|i| args.get(i + 1))
             .cloned()
             .unwrap_or_default();
-        let (system, user) = prompts::final_notes(&meta, &segments, "", &vocabulary);
+        let (system, user) = prompts::final_notes(&meta, &segments, "", &vocabulary, "");
         let t = Instant::now();
         let notes = tokio::runtime::Runtime::new()?
             .block_on(providers::complete(&settings, &system, &user))?;

@@ -3,6 +3,7 @@ import { api, EVENTS } from "../api";
 import { formatDateTime, formatDuration } from "../format";
 import { useTauriEvent } from "../hooks";
 import type { MeetingDetail, NotesStatusEvent, Settings } from "../types";
+import { ChipsInput } from "./ChipsInput";
 import { Markdown } from "./Markdown";
 import { TranscriptList } from "./TranscriptList";
 
@@ -79,6 +80,17 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
     }
   }
 
+  async function saveParticipants(participants: string[]) {
+    if (!detail) return;
+    setDetail({ ...detail, meta: { ...detail.meta, participants } });
+    try {
+      const meta = await api.setParticipants(id, participants);
+      setDetail((d) => (d ? { ...d, meta } : d));
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   async function remove() {
     if (!confirmDelete) {
       setConfirmDelete(true);
@@ -121,6 +133,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         {editingTitle ? (
           <input
             className="title-input"
+            aria-label="Título"
             value={title}
             autoFocus
             onChange={(e) => setTitle(e.target.value)}
@@ -143,6 +156,19 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           {detail.meta.endedAt ? formatDuration(detail.meta.durationMs) : "en curso"} · {visibleSegments} frases
         </span>
       </div>
+
+      <ChipsInput
+        id="participantes"
+        label="Participantes"
+        values={detail.meta.participants}
+        onChange={saveParticipants}
+        placeholder="Quién estaba en la reunión"
+        help={
+          detail.notes
+            ? "Las notas usan sus nombres cuando el contexto deja claro quién habla. Regenera las notas para aplicarlos."
+            : "Las notas usarán sus nombres cuando el contexto deje claro quién habla."
+        }
+      />
 
       <div className="actions">
         <button

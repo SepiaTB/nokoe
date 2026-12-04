@@ -275,3 +275,14 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Además:** se recompila la app y se avisa al usuario de la versión nueva.
 - **Cambia el proceso de release (D23, D24):** ya no se pasa de «Sin publicar» a una versión al publicar. Publicar es subir a GitHub una versión que ya existe. `npm run release` y el workflow siguen comprobando que la versión coincide en todos los ficheros y tiene su sección en el CHANGELOG. `version:set` actualiza también el badge de versión de los dos README.
 - La primera versión con esta regla es la **0.2.0** (cancelación de eco y corte inteligente).
+
+## D28 · Participantes por reunión y nombre del usuario para las notas
+
+- **Fecha:** 4 de diciembre de 2026
+- **Contexto:** sin diarización, la IA de las notas solo ve «Yo» y «Otros». El usuario propuso indicarle cómo se llaman quienes participan.
+- **Decisión:**
+  - Cada reunión guarda sus **participantes** en `meeting.json`. Se añaden como etiquetas durante la grabación (así las notas automáticas al parar ya los usan) o después, en el detalle de la reunión (y se regeneran las notas).
+  - En Ajustes, **«Tu nombre»** sustituye a «Yo» en las notas.
+  - El prompt indica quién es quién y pide usar los nombres solo cuando el contexto deje claro quién habla (se presentan, alguien les nombra, hablan de su parte), sin atribuir nada por suposición. Lo mismo en las notas en vivo, que leen los participantes en cada actualización.
+  - De paso, el prompt pide corregir los errores evidentes de transcripción sin comentar cómo los escribía. En el podcast, las notas decían «la transcripción lo escribe…».
+- **Siguiente paso:** la diarización de «Otros» (`pyannote-rs`) daría «Persona 1, 2…» por frase, y esta lista de participantes serviría para ponerles nombre.

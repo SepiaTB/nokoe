@@ -679,7 +679,15 @@ async fn live_notes_loop(
             continue;
         }
 
-        let (system, user) = prompts::live_notes(previous.as_deref(), &new, &settings.vocabulary);
+        // Los participantes se pueden añadir durante la grabación: se leen cada vez.
+        let participants = store.load_meta(&meeting_id).map(|m| m.participants).unwrap_or_default();
+        let (system, user) = prompts::live_notes(
+            previous.as_deref(),
+            &new,
+            &settings.vocabulary,
+            &settings.user_name,
+            &participants,
+        );
         match providers::complete(&settings, &system, &user).await {
             Ok(markdown) => {
                 seen.extend(new.iter().map(|s| s.id.clone()));
@@ -853,6 +861,7 @@ mod tests {
             title: "t".into(),
             started_at: Local::now(),
             ended_at: None,
+            participants: Vec::new(),
             duration_ms: 100_000,
         };
         let mut echo = seg(Channel::Mic, 0, "hola");

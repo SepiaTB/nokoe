@@ -309,6 +309,7 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
             &segments,
             &settings.notes_instructions,
             &settings.vocabulary,
+            &settings.user_name,
         );
         let started = std::time::Instant::now();
         let markdown = providers::complete(&settings, &system, &user).await?;

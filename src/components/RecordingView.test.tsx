@@ -121,6 +121,17 @@ describe("Grabación", () => {
     expect(screen.queryByRole("button", { name: /Ver lo último/ })).not.toBeInTheDocument();
   });
 
+  it("mientras se graba se pueden añadir los participantes de la reunión", async () => {
+    const { user } = setup();
+    core.on("set_participants", ({ participants }) => ({ participants }));
+    expect(screen.queryByLabelText("Participantes (opcional)")).not.toBeInTheDocument();
+    await startRecording(user);
+
+    await user.type(screen.getByLabelText("Participantes (opcional)"), "Ana{Enter}");
+
+    expect(core.callsTo("set_participants")).toEqual([{ id: session.meetingId, participants: ["Ana"] }]);
+  });
+
   it("una grabación empezada con el atajo limpia la vista anterior", async () => {
     const { user } = setup();
     await startRecording(user);

@@ -10,7 +10,8 @@ La transcripción tiene una línea por frase con el formato `[mm:ss] Hablante: t
 - «Otros» agrupa a todos los demás participantes (el audio del ordenador). Si por el contexto se \
 deduce quién habla, puedes nombrarlo; si no, no lo inventes.
 - La transcripción es automática: puede haber palabras mal reconocidas, sobre todo nombres propios \
-y términos técnicos. Corrígelas solo cuando el contexto lo deje claro.
+y términos técnicos. Corrige directamente en las notas los errores evidentes, sin comentar cómo \
+los escribía la transcripción. Menciona una duda solo si cambia el sentido de lo que se dijo.
 
 Escribe las notas en español y en Markdown, con esta estructura:
 
@@ -49,6 +50,33 @@ Devuelve las notas actualizadas en español y en Markdown, breves y fáciles de 
 Integra la información nueva, no repitas frases literales y no inventes nada. \
 Responde solo con las notas.";
 
+/// Quién es quién: el nombre de «Yo» y los participantes de la reunión.
+fn push_speakers(system: &mut String, user_name: &str, participants: &[String]) {
+    let user_name = user_name.trim();
+    let others: Vec<&str> = participants
+        .iter()
+        .map(|p| p.trim())
+        .filter(|p| !p.is_empty() && !p.eq_ignore_ascii_case(user_name))
+        .collect();
+    if user_name.is_empty() && others.is_empty() {
+        return;
+    }
+    system.push_str("\n\nQuién es quién:");
+    if !user_name.is_empty() {
+        system.push_str(&format!(
+            "\n- «Yo» es {user_name}. En las notas, llámalo por su nombre."
+        ));
+    }
+    if !others.is_empty() {
+        system.push_str(&format!(
+            "\n- Participan también: {}. «Otros» puede ser cualquiera de ellos: usa sus nombres \
+             cuando el contexto deje claro quién habla (se presentan, alguien les nombra, hablan de \
+             su parte) y, si no, no se lo atribuyas a nadie.",
+            others.join(", ")
+        ));
+    }
+}
+
 /// Convierte el vocabulario del usuario (comas o saltos de línea) en una lista limpia.
 pub fn vocabulary_terms(vocabulary: &str) -> Vec<String> {
     let mut terms: Vec<String> = Vec::new();
@@ -77,8 +105,10 @@ pub fn final_notes(
     segments: &[Segment],
     extra: &str,
     vocabulary: &str,
+    user_name: &str,
 ) -> (String, String) {
     let mut system = FINAL_SYSTEM.to_string();
+    push_speakers(&mut system, user_name, &meta.participants);
     push_vocabulary(&mut system, vocabulary);
     if !extra.trim().is_empty() {
         system.push_str("\n\nInstrucciones adicionales del usuario:\n");
@@ -100,8 +130,11 @@ pub fn live_notes(
     previous: Option<&str>,
     new_segments: &[Segment],
     vocabulary: &str,
+    user_name: &str,
+    participants: &[String],
 ) -> (String, String) {
     let mut system = LIVE_SYSTEM.to_string();
+    push_speakers(&mut system, user_name, participants);
     push_vocabulary(&mut system, vocabulary);
     let previous = previous
         .filter(|p| !p.trim().is_empty())
@@ -135,6 +168,7 @@ mod tests {
             title: "Reunión del 03/12/2026 17:30".into(),
             started_at: Local::now(),
             ended_at: None,
+            participants: Vec::new(),
             duration_ms: 125_000,
         }
     }
@@ -149,7 +183,7 @@ mod tests {
             text: "Hola".into(),
             echo: false,
         }];
-        let (system, user) = final_notes(&meta(), &segs, "Usa viñetas cortas", "Parakeet, Tauri");
+        let (system, user) = final_notes(&meta(), &segs, "Usa viñetas cortas", "Parakeet, Tauri", "");
         assert!(system.contains("Usa viñetas cortas"));
         assert!(system.contains("Parakeet, Tauri"));
         assert!(user.contains("[00:00] Yo: Hola"));
@@ -158,7 +192,7 @@ mod tests {
 
     #[test]
     fn empty_vocabulary_adds_nothing() {
-        let (system, _) = final_notes(&meta(), &[], "", "  \n ");
+        let (system, _) = final_notes(&meta(), &[], "", "  \n ", "");
         assert!(!system.contains("Nombres propios y términos"));
     }
 
@@ -172,7 +206,7 @@ mod tests {
 
     #[test]
     fn live_prompt_without_previous_notes() {
-        let (_, user) = live_notes(None, &[], "");
+        let (_, user) = live_notes(None, &[], "", "", &[]);
         assert!(user.contains("todavía no hay notas"));
     }
 
@@ -183,5 +217,33 @@ mod tests {
             Some("Revisión del sprint 42".into())
         );
         assert_eq!(extract_title("## Resumen\nnada"), None);
+    }
+
+    #[test]
+    fn speakers_section_uses_names() {
+        let mut m = meta();
+        m.participants = vec!["Ana López".into(), "Laura".into(), " ".into()];
+        let (system, _) = final_notes(&m, &[], "", "", "Laura");
+        assert!(system.contains("«Yo» es Laura"), "{system}");
+        // El usuario no se repite entre los demás participantes.
+        assert!(system.contains("Participan también: Ana López."), "{system}");
+    }
+
+    #[test]
+    fn no_speakers_section_without_names() {
+        let (system, _) = final_notes(&meta(), &[], "", "", "  ");
+        assert!(!system.contains("Quién es quién"));
+    }
+
+    #[test]
+    fn live_notes_get_participants_too() {
+        let (system, _) = live_notes(None, &[], "", "", &["Brais".into()]);
+        assert!(system.contains("Participan también: Brais."), "{system}");
+    }
+
+    #[test]
+    fn transcription_errors_are_fixed_without_comments() {
+        let (system, _) = final_notes(&meta(), &[], "", "", "");
+        assert!(system.contains("sin comentar cómo los escribía la transcripción"));
     }
 }

@@ -48,7 +48,7 @@ describe("Detalle de reunión", () => {
     const { user } = setup();
 
     await user.click(await screen.findByRole("heading", { name: "Reunión del 03/12/2026 10:00" }));
-    const input = screen.getByRole("textbox");
+    const input = screen.getByRole("textbox", { name: "Título" });
     await user.clear(input);
     await user.type(input, "Presupuesto del Q2{Enter}");
 
@@ -56,6 +56,20 @@ describe("Detalle de reunión", () => {
       { id: "2026-12-03_100000", title: "Presupuesto del Q2" },
     ]);
     expect(await screen.findByRole("heading", { name: "Presupuesto del Q2" })).toBeInTheDocument();
+  });
+
+  it("los participantes se guardan en la reunión", async () => {
+    const { user } = setup();
+    core.on("set_participants", ({ participants }) => ({ ...meeting().meta, participants }));
+
+    await user.type(await screen.findByLabelText("Participantes"), "Ana López{Enter}Brais,");
+
+    const calls = core.callsTo("set_participants");
+    expect(calls[calls.length - 1]).toEqual({
+      id: "2026-12-03_100000",
+      participants: ["Ana López", "Brais"],
+    });
+    expect(screen.getByRole("button", { name: "Quitar «Brais»" })).toBeInTheDocument();
   });
 
   it("borrar pide confirmación antes de mover la reunión a la Papelera", async () => {

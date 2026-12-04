@@ -69,6 +69,7 @@ let settings: Settings = {
   liveNotesIntervalMin: 3,
   notesInstructions: "",
   vocabulary: "",
+  userName: "",
 };
 
 const secrets = { anthropicApiKey: false, openaiApiKey: false };
@@ -109,7 +110,7 @@ let timers: number[] = [];
 function addMeeting(id: string, title: string, minutesAgo: number, segments: Segment[], notes: string | null) {
   const startedAt = new Date(Date.now() - minutesAgo * 60_000).toISOString();
   meetings.set(id, {
-    meta: { id, title, startedAt, endedAt: new Date().toISOString(), durationMs: 23 * 60_000 },
+    meta: { id, title, startedAt, endedAt: new Date().toISOString(), durationMs: 23 * 60_000, participants: [] },
     segments,
     notes,
     liveNotes: null,
@@ -220,6 +221,11 @@ const handlers: Record<string, Handler> = {
     const m = meetings.get(id as string);
     if (!m) throw "No se encontró la reunión";
     return m;
+  },
+  set_participants: ({ id, participants }) => {
+    const m = meetings.get(id as string)!;
+    m.meta.participants = participants as string[];
+    return m.meta;
   },
   rename_meeting: ({ id, title }) => {
     const m = meetings.get(id as string)!;

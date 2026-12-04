@@ -1,70 +1,28 @@
-import { useState } from "react";
+import { ChipsInput, splitItems } from "../ChipsInput";
 
-/** Términos del vocabulario: separados por comas, punto y coma o saltos de línea, como
- * los lee el núcleo (`vocabulary_terms` en `notes/prompts.rs`). */
-export function parseTerms(value: string): string[] {
-  const terms: string[] = [];
-  for (const raw of value.split(/[,;\n]/)) {
-    const term = raw.trim();
-    if (term && !terms.some((t) => t.toLowerCase() === term.toLowerCase())) terms.push(term);
-  }
-  return terms;
+/** Vocabulario como etiquetas. Se guarda separado por comas, como lo lee el núcleo
+ * (`vocabulary_terms` en `notes/prompts.rs`). */
+export function VocabularyField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  return (
+    <ChipsInput
+      id="vocabulario"
+      label="Vocabulario"
+      values={splitItems(value)}
+      onChange={(terms) => onChange(terms.join(", "))}
+      placeholder="Ana López, Parakeet, Tauri…"
+      help="Nombres de personas, proyectos o productos que suelen salir. La transcripción se equivoca sobre todo con ellos, y la IA los corrige al redactar las notas."
+    />
+  );
 }
 
-/** Vocabulario como etiquetas: se escribe un término y Intro (o coma) lo añade. */
-export function VocabularyField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [draft, setDraft] = useState("");
-  const terms = parseTerms(value);
-
-  function add(text: string) {
-    const next = parseTerms([...terms, ...parseTerms(text)].join(","));
-    setDraft("");
-    if (next.length !== terms.length) onChange(next.join(", "));
-  }
-
-  function remove(term: string) {
-    onChange(terms.filter((t) => t !== term).join(", "));
-  }
-
+/** Nombre de quien usa la app, para que las notas no digan «Yo». */
+export function UserNameField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
-    <div className="field">
-      <label className="field-label" htmlFor="vocabulario">
-        Vocabulario
-      </label>
-      <div className="chips-input">
-        {terms.map((t) => (
-          <span key={t} className="chip">
-            {t}
-            <button type="button" aria-label={`Quitar «${t}»`} onClick={() => remove(t)}>
-              ×
-            </button>
-          </span>
-        ))}
-        <input
-          id="vocabulario"
-          value={draft}
-          placeholder={terms.length ? "Añadir…" : "Ana López, Parakeet, Tauri…"}
-          onChange={(e) => {
-            const text = e.target.value;
-            if (/[,;]/.test(text)) add(text);
-            else setDraft(text);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              add(draft);
-            } else if (e.key === "Backspace" && !draft && terms.length) {
-              remove(terms[terms.length - 1]);
-            }
-          }}
-          onBlur={() => draft.trim() && add(draft)}
-        />
-      </div>
-      <span className="help">
-        Nombres de personas, proyectos o productos que suelen salir. La transcripción se equivoca
-        sobre todo con ellos, y la IA los corrige al redactar las notas.
-      </span>
-    </div>
+    <label className="field">
+      <span className="field-label">Tu nombre</span>
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Por ejemplo: Laura" />
+      <span className="help">Para que las notas digan tu nombre en lugar de «Yo».</span>
+    </label>
   );
 }
 
