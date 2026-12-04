@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { NotesProvider, ProviderCheck, SecretsStatus, Settings } from "../../types";
 import { Switch } from "../Switch";
+import { InstructionsField, VocabularyField } from "./PersonalizeFields";
 import { SecretField } from "./SecretField";
 
 const PROVIDERS: { value: NotesProvider; title: string; subtitle: string }[] = [
@@ -169,28 +170,11 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
           </label>
 
           <h3>Personalizar</h3>
-          <label className="field">
-            <span className="field-label">Vocabulario</span>
-            <textarea
-              rows={2}
-              value={settings.vocabulary}
-              onChange={(e) => onUpdate({ vocabulary: e.target.value })}
-              placeholder="Nombres de personas, proyectos o productos que suelen salir: Ana López, Parakeet, Tauri…"
-            />
-            <span className="help">
-              La transcripción se equivoca sobre todo con nombres propios. Con esta lista, la IA los
-              corrige al redactar las notas.
-            </span>
-          </label>
-          <label className="field">
-            <span className="field-label">Instrucciones adicionales</span>
-            <textarea
-              rows={3}
-              value={settings.notesInstructions}
-              onChange={(e) => onUpdate({ notesInstructions: e.target.value })}
-              placeholder="Por ejemplo: «Escribe las notas en inglés» o «Destaca los riesgos del proyecto»."
-            />
-          </label>
+          <VocabularyField value={settings.vocabulary} onChange={(vocabulary) => onUpdate({ vocabulary })} />
+          <InstructionsField
+            value={settings.notesInstructions}
+            onChange={(notesInstructions) => onUpdate({ notesInstructions })}
+          />
         </>
       )}
     </div>

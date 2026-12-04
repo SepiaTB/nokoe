@@ -5,6 +5,7 @@
  * Solo se carga en desarrollo y fuera de Tauri (ver `main.tsx`). Imita los commands
  * de `src-tauri/src/commands.rs` y emite eventos de una grabación de ejemplo.
  */
+import pkg from "../../package.json";
 import type {
   MeetingDetail,
   MeetingSummary,
@@ -160,7 +161,7 @@ function startScript(session: SessionInfo) {
 const handlers: Record<string, Handler> = {
   get_app_info: () => ({
     name: "meeting-notes",
-    version: "0.1.0-dev",
+    version: `${pkg.version}-dev`,
     toggleShortcut: "Ctrl+⌥+N",
     recordShortcut: "Ctrl+⌥+R",
     meetingsDir: "/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings",

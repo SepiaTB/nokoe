@@ -93,14 +93,10 @@ export function SettingsView({ info }: Props) {
           Parakeet v3 en local: el audio nunca sale de tu Mac. Detecta el idioma automáticamente entre
           25 idiomas europeos (español, inglés, francés, alemán…).
         </p>
-      </div>
-
-      <div className="card">
-        <h2>Atajos</h2>
-        <ul className="help">
-          <li>{info?.toggleShortcut ?? "Ctrl+⌥+N"}: mostrar u ocultar esta ventana</li>
-          <li>{info?.recordShortcut ?? "Ctrl+⌥+R"}: empezar o parar la grabación</li>
-        </ul>
+        <p className="help">
+          Sin auriculares, el eco de los altavoces se cancela automáticamente, como en una videollamada:
+          lo que dicen los demás no aparece como tuyo.
+        </p>
       </div>
 
       {info && (

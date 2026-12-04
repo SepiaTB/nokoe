@@ -79,6 +79,28 @@ describe("Ajustes de notas", () => {
     expect(saved().localModel).toBe("");
   });
 
+  it("el vocabulario se edita como etiquetas", async () => {
+    const { user, saved } = setup({ notesEnabled: true, vocabulary: "Parakeet" });
+    const input = await screen.findByLabelText("Vocabulario");
+
+    await user.type(input, "Tauri{Enter}Ana López,");
+    await waitFor(() => expect(saved().vocabulary).toBe("Parakeet, Tauri, Ana López"));
+
+    await user.click(screen.getByRole("button", { name: "Quitar «Parakeet»" }));
+    await waitFor(() => expect(saved().vocabulary).toBe("Tauri, Ana López"));
+  });
+
+  it("las sugerencias se añaden a las instrucciones y desaparecen de la lista", async () => {
+    const { user, saved } = setup({ notesEnabled: true, notesInstructions: "Sé conciso." });
+
+    await user.click(await screen.findByRole("button", { name: /Destaca los riesgos/ }));
+
+    await waitFor(() =>
+      expect(saved().notesInstructions).toBe("Sé conciso.\nDestaca los riesgos y los bloqueos."),
+    );
+    expect(screen.queryByRole("button", { name: /Destaca los riesgos/ })).not.toBeInTheDocument();
+  });
+
   it("guarda lo pendiente al salir de la pestaña", async () => {
     const { user, unmount } = setup();
     await user.click(await screen.findByRole("switch", { name: "Generar notas con IA" }));
