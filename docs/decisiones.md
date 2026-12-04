@@ -200,3 +200,15 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - Tests contra las APIs reales de los proveedores: cuestan dinero y fallan por motivos ajenos.
   - Simular las respuestas HTTP de los proveedores más allá de lo que ya cubren los tests de lectura de respuestas.
 - **Comprobación de que los tests sirven:** al quitar a propósito el filtro del eco o la confirmación de borrado, fallan los tests correspondientes.
+
+## D23 · Workflows de GitHub: tests apagados, compilar y release a mano
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** tres workflows independientes. Compilar no implica publicar, pero publicar sí implica compilar:
+  - **Tests:** en cada push y pull request, pero solo si la variable del repositorio `CI_ON_PUSH` vale `true`. De momento está apagado. La interfaz se prueba en Linux y el núcleo en macOS (usa Core Audio, el Llavero y AppKit).
+  - **Compilar:** a mano. Pasa los tests y deja el `.dmg` y la `.app` como artefacto de la ejecución.
+  - **Release:** a mano, con la versión. Comprueba que coincide en los cinco ficheros y que tiene su sección en `CHANGELOG.md`, compila con el workflow anterior y crea una release **en borrador**. Publicarla, y con ello crear el tag, es una decisión manual después de probar el `.dmg`.
+- **Por qué:**
+  - Al principio del desarrollo no compensa gastar cuota de Actions en cada push, sobre todo en runners de macOS. Pero los workflows existen y se encienden con una variable, sin commits.
+  - El borrador separa «está compilado y pasa los tests» de «lo damos por bueno».
+- **Detalles:** `scripts/version.mjs` cambia y comprueba la versión. La firma sigue siendo ad hoc: una app descargada de una release necesita «Abrir igualmente» la primera vez. La guía está en [compilar-y-publicar.md](compilar-y-publicar.md).

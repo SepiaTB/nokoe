@@ -1,0 +1,48 @@
+# Compila la app para macOS (Apple Silicon): .dmg y .app comprimida.
+# Se lanza a mano (Actions → Compilar → Run workflow) y no publica nada: los ficheros
+# quedan como artefacto de la ejecución durante 14 días. El workflow de release lo
+# reutiliza. Ver docs/compilar-y-publicar.md.
+name: Compilar
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  macos:
+    name: App para macOS
+    needs: tests
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Compilar (.app y .dmg, firma ad hoc)
+        run: npm run tauri build -- --bundles app,dmg
+      - name: Reunir los ficheros
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          mkdir salida
+          cp src-tauri/target/release/bundle/dmg/*.dmg salida/
+          ditto -c -k --keepParent src-tauri/target/release/bundle/macos/meeting-notes.app \
+            "salida/meeting-notes_${version}_aarch64.app.zip"
+          ls -lh salida
+      - uses: actions/upload-artifact@v7
+        with:
+          name: meeting-notes-macos
+          path: salida/*
+          retention-days: 14
+          if-no-files-found: error

@@ -1,0 +1,56 @@
+# Tests de la interfaz y del núcleo. Ver docs/compilar-y-publicar.md.
+#
+# Existe para cada push y pull request, pero de momento está APAGADO para no gastar
+# cuota de Actions: solo corre si la variable del repositorio CI_ON_PUSH vale "true"
+# (Settings → Secrets and variables → Actions → Variables). Lanzado a mano o desde
+# los workflows de compilar y release corre siempre.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  interfaz:
+    name: Interfaz (tipos, Vitest y build)
+    if: github.event_name == 'workflow_dispatch' || vars.CI_ON_PUSH == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+      - run: npm run build
+
+  nucleo:
+    name: Núcleo (cargo test)
+    if: github.event_name == 'workflow_dispatch' || vars.CI_ON_PUSH == 'true'
+    # macOS: el núcleo usa Core Audio, el Llavero y AppKit.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      # Tauri incrusta la interfaz compilada (dist/) al compilar el núcleo.
+      - run: npm ci && npm run build
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: cargo test (sin avisos)
+        working-directory: src-tauri
+        env:
+          RUSTFLAGS: -D warnings
+        run: cargo test
