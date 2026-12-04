@@ -16,14 +16,14 @@ Cerca. No es un cambio de dirección: todas las piezas del núcleo funcionan en 
 | Parakeet (`transcribe-rs` + ONNX Runtime) | ✅ `ort` trae ONNX Runtime precompilado para Windows |
 | API keys (`keyring`) | ✅ Administrador de credenciales de Windows |
 | Papelera (`trash`) | ✅ |
-| Notas con Claude Code | ⚠️ Ahora se lanza `claude` con `/bin/zsh -lc`. En Windows hay que lanzarlo con `cmd /C` |
-| Copiar notas desde el menú del icono | ⚠️ Usa `pbcopy`, que es de macOS. Hay que pasar al plugin de portapapeles de Tauri |
-| Icono de la bandeja | ⚠️ El de macOS es una plantilla negra que el sistema colorea. En Windows hay que dar uno en color, o se pierde en la barra oscura |
+| Notas con Claude Code | ✅ Hecho: en Windows se lanza con `cmd /C` (que encuentra `claude.cmd`); en macOS, con una shell de login |
+| Copiar notas desde el menú del icono | ✅ Hecho: plugin de portapapeles de Tauri en lugar de `pbcopy` |
+| Icono de la bandeja | ✅ Hecho: fuera de macOS se usa el icono de la app, en color (la plantilla negra se perdería en una barra oscura) |
 | Firma | ⚠️ Sin certificado, Windows SmartScreen avisa la primera vez («Ejecutar de todos modos») |
 
 ## Qué haría falta
 
-1. **Código (pequeño):** los tres puntos ⚠️ de la tabla. Los dos primeros no necesitan ninguna decisión y van a la lista de pendientes.
+1. **Código:** hecho (5 de diciembre). Comprobar que compila desde el Mac (`cargo check --target x86_64-pc-windows-msvc`) llega a las dependencias, pero se para en el script de Tauri que compila los recursos de Windows (icono y manifiesto con `tauri-winres`), porque necesita `llvm-rc` o `rc.exe`. Para comprobarlo de verdad hay que compilar en Windows o en un runner de GitHub.
 2. **Compilación:** un trabajo `windows-latest` en el workflow Compilar, que genere el instalador `.msi` o `.exe`. Los runners de Windows gastan cuota más deprisa que los de Linux (menos que los de macOS). Compilar desde el Mac es posible (cargo-xwin), pero frágil.
 3. **Prueba real:** alguien con Windows que lo instale y repase [pruebas.md](../pruebas.md): permisos del micro, audio del sistema, eco y notas.
 

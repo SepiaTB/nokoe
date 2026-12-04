@@ -214,15 +214,8 @@ fn copy_last_notes(app: &AppHandle) {
     let Some(notes) = detail.notes else {
         return;
     };
-    let copied = std::process::Command::new("pbcopy")
-        .stdin(std::process::Stdio::piped())
-        .spawn()
-        .and_then(|mut child| {
-            use std::io::Write;
-            child.stdin.take().expect("stdin").write_all(notes.as_bytes())?;
-            child.wait()
-        });
-    if let Err(e) = copied {
+    use tauri_plugin_clipboard_manager::ClipboardExt;
+    if let Err(e) = app.clipboard().write_text(notes) {
         log::warn!("No se pudieron copiar las notas: {e}");
     }
 }
@@ -273,9 +266,12 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             }
         });
 
-    tray = match tray_icon() {
-        Some(icon) => tray.icon_templated(icon),
-        None => match app.default_window_icon() {
+    // En macOS, un icono plantilla que el sistema colorea según el tema. En Windows y
+    // Linux no existe ese concepto: el icono negro se perdería en una barra oscura, así
+    // que se usa el de la app, en color.
+    tray = match (cfg!(target_os = "macos"), tray_icon()) {
+        (true, Some(icon)) => tray.icon_templated(icon),
+        _ => match app.default_window_icon() {
             Some(icon) => tray.icon(icon.clone()),
             None => tray,
         },

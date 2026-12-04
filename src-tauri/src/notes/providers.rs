@@ -201,12 +201,25 @@ async fn openai_compatible(
         .ok_or_else(|| anyhow!("Respuesta inesperada del servidor"))
 }
 
-/// Ejecuta `claude -p` a través de una shell de login, para que encuentre el binario
-/// aunque la app se abra desde el Finder (sin el PATH de la terminal).
+/// Comando de la shell del sistema. En macOS, una shell de login, para que encuentre
+/// `claude` aunque la app se abra desde el Finder (sin el PATH de la terminal). En
+/// Windows, `cmd /C`, que también resuelve `claude.cmd` (instalado con npm).
+fn shell(command: &str) -> tokio::process::Command {
+    if cfg!(windows) {
+        let mut c = tokio::process::Command::new("cmd");
+        c.args(["/C", command]);
+        c
+    } else {
+        let mut c = tokio::process::Command::new("/bin/zsh");
+        c.args(["-lc", command]);
+        c
+    }
+}
+
+/// Ejecuta `claude -p` con la sesión iniciada de Claude Code.
 async fn claude_cli(system: &str, user: &str) -> Result<String> {
     let prompt = format!("{system}\n\n---\n\n{user}");
-    let mut child = tokio::process::Command::new("/bin/zsh")
-        .args(["-lc", "claude -p --output-format text"])
+    let mut child = shell("claude -p --output-format text")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -393,8 +406,7 @@ async fn openai_models(base_url: &str, api_key: Option<&str>) -> Result<Vec<Stri
 async fn claude_cli_version() -> Result<String> {
     let output = tokio::time::timeout(
         CHECK_TIMEOUT,
-        tokio::process::Command::new("/bin/zsh")
-            .args(["-lc", "claude --version"])
+        shell("claude --version")
             .kill_on_drop(true)
             .output(),
     )
