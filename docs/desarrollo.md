@@ -83,4 +83,5 @@ La estrategia está en D22 de [decisiones.md](decisiones.md). En resumen:
 | [investigacion/03-soluciones-existentes.md](investigacion/03-soluciones-existentes.md) | Meetily, ownscribe y compañía: comparativa |
 | [investigacion/04-transcripcion-en-vivo.md](investigacion/04-transcripcion-en-vivo.md) | Niveles de «en vivo» y motores de transcripción |
 | [investigacion/05-app-de-escritorio.md](investigacion/05-app-de-escritorio.md) | Tauri, dónde vive el núcleo y el contrato |
+| [investigacion/06-prueba-podcast.md](investigacion/06-prueba-podcast.md) | Prueba con un podcast: cortes, eco, idioma, separación de voces y notas |
 | [referencias.md](referencias.md) | Todos los enlaces |

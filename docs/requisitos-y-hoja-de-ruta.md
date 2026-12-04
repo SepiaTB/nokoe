@@ -26,6 +26,21 @@
 | **Calidad y publicación** | Tests de componentes (D22), workflows de tests, compilar y release (D23), README tipo landing, icono propio | ✅ · tests en cada push apagados de momento |
 | **Después** | Ver lista de pendientes | ⬜ |
 
+## Mejoras de las pruebas reales
+
+De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/06-prueba-podcast.md)) y de los comentarios del usuario, sin priorizar todavía:
+
+- **Eco por audio:** detectarlo por nivel y envolvente frente al sistema, y no transcribirlo.
+- **Corte inteligente de frases:** pausas más cortas en frases largas y corte en el punto de menos energía al llegar al máximo.
+- **Frases fantasma:** filtrar fragmentos de menos de ~0,8 s con muletillas en inglés.
+- **Logs:** hora local y resumen de cada grabación (motor, borradores, eco, notas).
+- **Scroll de la transcripción en vivo:** no saltar al final si el usuario ha subido; botón «Ver lo último», como en Slack.
+- **Ajustes:** quitar la tarjeta de atajos y dar otro formato al vocabulario y a las instrucciones.
+- **Menú del icono de la barra:** más secciones (estado, últimas reuniones, ajustes, información), tomando como referencia el de Handy.
+- **Participantes por reunión** para las notas y, después, **diarización** de «Otros» con `pyannote-rs`.
+- **Prompt de notas:** corregir errores de transcripción sin comentarlos.
+- **Idioma de la reunión:** descartado por ahora, porque Parakeet no lo admite (ver la investigación).
+
 ## Pendiente
 
 Por prioridad aproximada:
