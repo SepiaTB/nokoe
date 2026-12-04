@@ -94,7 +94,6 @@ Cada decisión indica la fecha, qué se decidió, por qué y qué se descartó. 
 
 - Nombre definitivo del proyecto. `meeting-notes` es provisional.
 - Plantillas de notas por tipo de reunión (daily, 1:1, cliente…). De momento hay una plantilla fija más instrucciones adicionales (D16).
-- Repositorio de GitHub público o privado.
 - Si las reuniones deben poder guardarse en una carpeta elegida por el usuario (por ejemplo, dentro de Obsidian).
 
 ---
@@ -150,3 +149,10 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Fecha:** 4 de diciembre de 2026
 - **Decisión:** ajuste «Vocabulario» con nombres y términos habituales, que se añade a los prompts de notas.
 - **Por qué:** Parakeet no admite pistas de vocabulario y falla sobre todo con nombres propios. Que los corrija el LLM al redactar es sencillo y funciona: en la prueba, «usar para que estén local» pasó a «usar Parakeet en local».
+
+## D19 · Repositorio privado en la cuenta personal
+
+- **Fecha:** 4 de diciembre de 2026
+- **Decisión:** el código está en GitHub como repositorio **privado** en la cuenta personal del usuario, no en una organización: `SepiaTB/meeting-notes`.
+- **Por qué:** es un proyecto personal y todavía experimental. Se puede hacer público más adelante si se decide.
+- **Detalles:** `archivo/`, los modelos y las grabaciones siguen fuera de git (`.gitignore`).
