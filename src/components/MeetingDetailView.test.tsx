@@ -206,6 +206,26 @@ describe("Meeting detail", () => {
     expect(screen.getByRole("option", { name: "Automatic (Daily or check-in)" })).toBeInTheDocument();
   });
 
+  it("warns in the re-transcribe panel only for a model that runs on the CPU", async () => {
+    const { user } = setup();
+    core
+      .on("list_speech_models", [
+        { id: "parakeet-v3", name: "Parakeet v3", engine: "parakeet", downloaded: true, available: true, cpuOnly: false },
+        { id: "whisper-large-v3-turbo", name: "Whisper Large v3 Turbo", engine: "whisper", downloaded: true, available: true, cpuOnly: true },
+      ])
+      .on("get_settings", { ...settings, notesEnabled: true });
+
+    await user.click(await screen.findByRole("button", { name: "Transcript" }));
+    await user.click(await screen.findByRole("button", { name: "Re-transcribe" }));
+    const select = await screen.findByRole("combobox", { name: "Model to re-transcribe with" });
+    const warning = /runs on the CPU here/;
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+    await user.selectOptions(select, "whisper-large-v3-turbo");
+    expect(screen.getByText(warning)).toBeInTheDocument();
+    await user.selectOptions(select, "parakeet-v3");
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+  });
+
   it("re-transcribes with another model and language and shows progress", async () => {
     const { user } = setup();
     core

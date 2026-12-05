@@ -114,6 +114,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] With Transcription language set to "Català", record a video in Catalan: it is transcribed in Catalan, live, and no made-up lines appear during silences.
 - [ ] In a recording that is already saved, Transcript tab → Re-transcribe with Whisper and "Català": the transcript changes, the voices are separated again and `transcript.anterior.jsonl` is left in the folder.
 - [ ] Switch back to Parakeet. Deleting Whisper asks for confirmation, and the model in use can't be deleted.
+- [ ] Windows: Whisper rows in Models, and the "Re-transcribe" panel when a Whisper model is chosen, say it runs on the CPU. On a Mac that note does not appear. Expect it to be slow: about 30 seconds per sentence with Large v3 Turbo, so try a short video (a minute or two) or the Small model.
 
 ## 9. Language
 

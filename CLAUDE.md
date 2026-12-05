@@ -11,7 +11,7 @@
 - The core is native Rust, no Python.
 - Capture uses `cpal` 0.18: the microphone, and the system audio by opening an input stream on the output device (D12). Do not use `cidre`: it needs full Xcode.
 - Parakeet v3 int8 through `transcribe-rs` is the default engine and is already validated: do not propose preliminary tests.
-- Whisper (Catalan and other languages) runs with whisper.cpp and Metal, macOS only for now (D40); building needs `cmake`. Voice separation stays pure Rust.
+- Whisper (Catalan and other languages) runs with whisper.cpp: with Metal on macOS and on the CPU on Windows (D40, D71); building needs `cmake`, and on Windows LLVM too (`scripts/build-windows.mjs` sets the compiler flags it needs). Voice separation stays pure Rust.
 - `ort` is pinned to `=2.0.0-rc.12` because `transcribe-rs` 0.3.12 does not build with later versions (D13).
 - The window is React + TypeScript (D11).
 - The voices in "Otros" (others) are separated after the meeting with the pyannote models in pure Rust (D31). The CAM++ model only gives reliable embeddings with exactly 2 s windows.

@@ -262,14 +262,14 @@ pub fn load_speech_engine(
 ) -> Result<Box<dyn crate::transcription::SpeechEngine>> {
     match models::speech_model_engine(model) {
         Some(models::EngineKind::Whisper) => {
-            #[cfg(target_os = "macos")]
+            #[cfg(any(target_os = "macos", target_os = "windows"))]
             {
                 let path = models::whisper_model_path(models_dir, model)
                     .ok_or_else(|| anyhow!(tr!("errors.unknownModel", model = model)))?;
                 let language = (!language.trim().is_empty()).then(|| language.trim().to_string());
                 Ok(Box::new(crate::transcription::WhisperSpeechEngine::load(&path, language)?))
             }
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(not(any(target_os = "macos", target_os = "windows")))]
             {
                 let _ = language;
                 Err(anyhow!(tr!("errors.whisperUnavailable")))
