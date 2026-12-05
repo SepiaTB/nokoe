@@ -102,7 +102,7 @@ flowchart LR
 | Step | What | Depends on | In parallel with | Branch |
 |---|---|---|---|---|
 | **0.1** | ✅ **Everything in English** (D47): documentation (with English file names), code comments, CLAUDE.md and commit convention. `README.md` in English and `README.es.md`. `building.md` becomes an index with one guide per OS (D54) | — | Nothing: it touches almost every file, so it goes alone and first | `english` |
-| **0.2** | **Workflow skills** (D53): new version and CHANGELOG, build, tests, release, documentation and screenshots | 0.1 (they're written in English and with the new conventions) | 0.3 and the security review: it only touches `.claude/skills/` | `skills` |
+| **0.2** | ✅ **Workflow skills** (D53): new version and CHANGELOG, build, tests, release, documentation and screenshots | 0.1 (they're written in English and with the new conventions) | 0.3 and the security review: it only touches `.claude/skills/` | `skills` |
 | **0.3** | **UI in English and Spanish** (D48), with a selector in Settings and the "Meetings" texts generalized | 0.1 | 0.2 and the security review | `i18n` |
 | **A** | **AI connectors** (D51): declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
 | **B** | **Quick notes** (D50): button and shortcut, list of notes, AI bullet points and a snippet of the ongoing recording | 0.3 | A and C | `quick-notes` |

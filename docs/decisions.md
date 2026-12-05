@@ -519,6 +519,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
 
 - **Date:** December 5, 2026. So that versioning, changelog, building, tests, releases and documentation are always done the same way, from any computer and without prior context.
 - **Decision:** one skill per workflow in `.claude/skills/`, which explains the steps and calls the existing scripts (`version.mjs`, `release.mjs`, `screenshots.mjs`…).
+- **Done in phase 0.2**: `checks`, `docs-update`, `feature-branch`, `version-batch` and `release`, plus `release-notes.sh`, which combines the CHANGELOG sections since the last published release. Changes that do not touch the app (docs, skills, CI) do not bump the version: they go out with the next batch.
 
 ## D54 · Building: an index and one guide per system
 
