@@ -58,23 +58,25 @@ De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendie
 4. ✅ **Espacio en disco** (D34): ver cuánto ocupa y mandar el audio a la Papelera, de una reunión o de las de más de N días.
 5. ✅ **Portabilidad a Windows en el código:** Claude Code con `cmd /C`, portapapeles de Tauri e icono de la bandeja en color (ver [08-windows.md](investigacion/08-windows.md)).
 6. ✅ **Avisar si el motor de transcripción falla** a mitad de una grabación: aviso en la ventana, como mucho una vez por minuto.
-7. ✅ **Exportar** una reunión a Markdown (cabecera YAML, notas y transcripción) con el diálogo de guardar. Pendiente de decidir: exportar automáticamente a una carpeta fija (Obsidian).
+7. ✅ **Exportar** una reunión a Markdown (cabecera YAML, notas y transcripción) con el diálogo de guardar. Exportar automáticamente a una carpeta: decidido (D38).
 8. **Probar con llamadas reales**, siguiendo [pruebas.md](pruebas.md). Incluye comprobar que Teams sigue usando el micro mientras se graba.
 
-## Para decidir
+## Decidido el 5 de diciembre
 
-Con análisis hecho, para hablarlo:
+Los temas que estaban para decidir, hablados en una entrevista con el usuario (D35–D43). Orden propuesto, de lo que mejora cada reunión desde ya a lo más grande:
 
-| Tema | Análisis | Decisión |
-|---|---|---|
-| App en el móvil para reuniones en persona | [07-movil.md](investigacion/07-movil.md) | No es un comando más: Xcode o Android Studio, ONNX Runtime en el móvil y distribución. Alternativa barata: **importar audio** grabado con el móvil |
-| Windows | [08-windows.md](investigacion/08-windows.md) | Cerca: tres detalles de código y compilar en un runner de Windows. ¿Lo añadimos al workflow? ¿Quién lo prueba? |
-| Catalán y selector de modelos | [09-catalan-y-otros-modelos.md](investigacion/09-catalan-y-otros-modelos.md) | Parakeet no sabe catalán. Whisper sí: con `cmake` (whisper.cpp) o con `whisperfile` (sin compilar, más descargas) |
-| Limpieza automática o compresión del audio | [10-espacio-en-disco.md](investigacion/10-espacio-en-disco.md) | ~220 MB/h. ¿Borrar el audio pasados N días? ¿Comprimir a FLAC? |
-| Nombres de las voces | Una prueba | La IA de las notas deduce el nombre de casi todas las «Persona N», pero no se guarda. ¿Que los sugiera en «Personas» para confirmarlos? |
-| Plantilla según el tipo de reunión | Una prueba | ¿Que la elija la IA, sugerir «Regenerar como Daily» por el título o recordarla por reunión (calendario)? |
-| Primera release publicada | [compilar-y-publicar.md](compilar-y-publicar.md) | Cuándo |
-| Licencia | — | Si el repositorio se hace público |
+| # | Qué | Decisión | Versión |
+|---|---|---|---|
+| 1 | **Primera release** | La 0.6.2 en borrador; el usuario prueba el `.dmg` y se publica como prerelease (D42) | 0.6.2 |
+| 2 | **Licencia** | MIT a nombre de SepiaTB; el repositorio sigue privado (D43) | — |
+| 3 | **Nombres de las voces** | La IA los sugiere en «Personas» y se confirman con un clic (D35) | 0.7.0 |
+| 4 | **Plantilla según la reunión** | Plantilla «Automática» por defecto: la IA elige la estructura (D36) | 0.7.0 |
+| 5 | **Plantillas propias** | Duplicar y editar en Ajustes (D37) | 0.7.0 |
+| 6 | **Exportar a una carpeta** | Automático al generar las notas, si hay carpeta en Ajustes (D38) | 0.7.0 |
+| 7 | **Windows** | Guía y script para compilar en un PC; lo prueba alguien con Windows (D41) | — |
+| 8 | **Móvil** | «Importar audio» en el Mac (D39) | 0.8.0 |
+| 9 | **Catalán y modelos** | Sección de modelos como en Handy, Whisper con whisper.cpp y Metal, en vivo, y «Volver a transcribir con…» (D40). Necesita `cmake` | 0.9.0 |
+| — | **Audio antiguo** | Se queda a mano; revisarlo tras un par de meses de uso (D34) | — |
 
 ## Más adelante
 

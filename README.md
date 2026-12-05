@@ -92,14 +92,15 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 
 ## Hoja de ruta
 
-- [x] Captura de micro y sistema, transcripción en vivo y eco
+- [x] Captura de micro y sistema, transcripción en vivo y cancelación de eco
 - [x] Notas con IA, proveedores intercambiables y vocabulario propio
-- [x] Historial con búsqueda
-- [ ] Probarlo a fondo en llamadas reales
-- [ ] Plantillas de notas por tipo de reunión
-- [ ] Preguntar a tus reuniones pasadas
-- [ ] Exportar las notas (por ejemplo, a Obsidian)
-- [ ] Firma y notarización de Apple, y Windows
+- [x] Historial con búsqueda, plantillas de notas, preguntar a una reunión y exportar a Markdown
+- [x] Separación de voces de «Otros»
+- [ ] Probarlo a fondo en llamadas reales (en marcha)
+- [ ] Nombres de las voces sugeridos por la IA, plantilla automática y plantillas propias
+- [ ] Importar audio grabado con el móvil
+- [ ] Elegir el modelo de transcripción, con Whisper para catalán
+- [ ] Windows, y firma y notarización de Apple
 
 El estado completo está en la [hoja de ruta](docs/requisitos-y-hoja-de-ruta.md) y lo que ha cambiado, en el [CHANGELOG](CHANGELOG.md).
 
@@ -117,4 +118,4 @@ Hecho con [Tauri](https://tauri.app) (núcleo en Rust, ventana en React + TypeSc
 
 ## Licencia
 
-Pendiente de decidir: de momento el repositorio es privado.
+[MIT](LICENSE). De momento el repositorio es privado.

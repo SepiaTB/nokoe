@@ -369,3 +369,73 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - En cada reunión, junto a la duración, aparece el tamaño del audio con un enlace para borrarlo, también con confirmación. No se puede borrar el de la reunión que se está grabando.
   - Sin audio no se pueden volver a separar las voces; la app lo dice si se intenta.
 - **Para decidir:** borrado automático del audio pasados N días o compresión a FLAC (ver el análisis).
+- **Revisado el 5 de diciembre de 2026:** se queda a mano. Se vuelve a mirar cuando haya un par de meses de uso.
+
+## D35 · Nombres de las voces sugeridos por la IA
+
+- **Fecha:** 5 de diciembre de 2026. Viene de una prueba: la IA de las notas dedujo por el contexto el nombre de la mayoría de las voces, pero solo quedaban en el texto de las notas.
+- **Decisión:** al generar las notas, la IA devuelve también, aparte, el nombre que deduce para cada «Persona N», solo cuando el contexto lo deja claro.
+  - En «Personas» aparece como sugerencia junto a cada voz. Un clic la guarda, y hay un botón para aceptarlas todas.
+  - No se guarda ningún nombre que el usuario no haya visto.
+- **Descartado:** guardarlos directamente. Un error de la IA se arrastraría a las notas regeneradas y a «Preguntar».
+
+## D36 · Plantilla «Automática» por defecto
+
+- **Fecha:** 5 de diciembre de 2026. En una prueba, con la plantilla de reunión, la IA improvisó un apartado por persona.
+- **Decisión:** nueva opción de plantilla, «Automática», que pasa a ser la de por defecto.
+  - La IA recibe las estructuras de todas las plantillas, también las propias (D37), y usa la que encaja con la reunión.
+  - La reunión guarda qué plantilla se usó. Se puede cambiar y regenerar, como ahora.
+- **Descartado:**
+  - Sugerir «Regenerar como Daily» según el título: un paso más y una llamada extra.
+  - Recordar la plantilla de cada reunión recurrente: necesita saber qué reunión es, es decir, el calendario.
+  - Elegirla siempre a mano.
+
+## D37 · Plantillas propias en Ajustes
+
+- **Fecha:** 5 de diciembre de 2026.
+- **Decisión:** en Ajustes se duplica una plantilla y se edita su nombre y su estructura en un campo de texto. Las propias aparecen junto a las seis de serie, en cada reunión y en «Automática».
+- **Descartado:** ficheros Markdown en una carpeta de la app. Van bien para versionarlas, pero se ven menos.
+
+## D38 · Exportar automáticamente a una carpeta
+
+- **Fecha:** 5 de diciembre de 2026.
+- **Decisión:** en Ajustes se puede elegir una carpeta, por ejemplo una bóveda de Obsidian. Si hay carpeta, el Markdown de la reunión se escribe al generar las notas y se actualiza al regenerarlas o al cambiar el nombre de una voz. El botón «Exportar» de cada reunión se queda.
+
+## D39 · Importar audio grabado con el móvil
+
+- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/07-movil.md](investigacion/07-movil.md).
+- **Decisión:** «Importar audio» en la app del Mac. Decodifica m4a, mp3 o wav con `symphonia` (Rust puro) y crea una reunión normal, con transcripción, voces separadas y notas. Para las reuniones en persona se graba con la app de notas de voz del móvil.
+  - Comparte la transcripción sin grabación con «Volver a transcribir» (D40).
+- **Descartado por ahora:** una app móvil nativa. Es un proyecto aparte: Xcode completo o Android Studio, comprobar el motor en el móvil y distribuirla.
+
+## D40 · Elegir el modelo de transcripción, con Whisper para catalán
+
+- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/09-catalan-y-otros-modelos.md](investigacion/09-catalan-y-otros-modelos.md). El usuario tiene de vez en cuando reuniones en catalán, y Parakeet no lo sabe.
+- **Decisión:**
+  - **Sección de modelos, como en Handy.** Indicas los idiomas que usas y la app te propone modelos según el idioma, la velocidad, la calidad y el tamaño. Se descargan desde la app.
+  - **Parakeet sigue por defecto.** Whisper se añade para catalán y otros idiomas, y con él se puede indicar el idioma.
+  - **Cambiar de modelo** antes de una reunión y **«Volver a transcribir con…»** una reunión ya grabada, a partir de su audio. Así sirve aunque se olvide cambiarlo antes.
+  - **En vivo también con Whisper**, aunque los borradores vayan más espaciados.
+  - **Whisper con whisper.cpp** (la opción `whisper-cpp` de `transcribe-rs`, con Metal), como Handy.
+- **Por qué whisper.cpp:** usa la GPU del Mac. Es lo más rápido, lo que permite transcribir en vivo, y Handy ya lo usa.
+- **Cambia:** compilar pasa a necesitar `cmake` (`brew install cmake`; los runners de GitHub ya lo traen). La separación de voces sigue en Rust puro (D31).
+- **Por comprobar:** que whisper.cpp con Metal compile con las Command Line Tools, sin Xcode completo.
+- **Descartado:**
+  - Whisper en ONNX escrito por nosotros: sin `cmake`, pero por CPU, más lento y con la decodificación por hacer.
+  - `whisperfile`: un ejecutable aparte, con más descargas y menos control.
+
+## D41 · Windows: compilar en un PC con guía y script
+
+- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/08-windows.md](investigacion/08-windows.md).
+- **Decisión:** una guía para compilar en Windows y un script que lo haga. Lo compila y lo prueba alguien con Windows, siguiendo [pruebas.md](pruebas.md).
+  - De momento no se añade al workflow Compilar ni se firma el instalador: SmartScreen avisará la primera vez.
+
+## D42 · Primera release: la 0.6.2, para probar
+
+- **Fecha:** 5 de diciembre de 2026.
+- **Decisión:** publicar ya la 0.6.2 como versión de prueba, sin firma de Apple. Se sube en borrador con el script (D24); el usuario prueba el `.dmg` y después se publica como prerelease.
+
+## D43 · Licencia MIT
+
+- **Fecha:** 5 de diciembre de 2026.
+- **Decisión:** licencia MIT a nombre de SepiaTB, la misma que Handy y Meetily. El fichero `LICENSE` se añade ya, aunque el repositorio sigue siendo privado.

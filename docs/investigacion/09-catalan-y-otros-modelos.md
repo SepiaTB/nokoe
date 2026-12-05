@@ -38,3 +38,5 @@ El motor ya está detrás del trait `SpeechEngine`, así que añadir uno es loca
 **Para decidir:**
 - ¿Necesitamos catalán de verdad (reuniones en catalán)?
 - Si sí, ¿`whisperfile` (sin compilar, más descargas) o `cmake` para whisper.cpp?
+
+**Decidido (5 de diciembre, D40):** sí hace falta, para alguna reunión suelta. Se hará una sección de modelos como la de Handy (eliges tus idiomas y te propone modelos), con Whisper vía whisper.cpp y Metal, que necesita `cmake`. Funcionará en vivo, y una reunión ya grabada se podrá volver a transcribir con otro modelo.

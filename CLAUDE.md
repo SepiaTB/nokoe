@@ -9,6 +9,7 @@
 - El núcleo es nativo en Rust, sin Python.
 - La captura se hace con `cpal` 0.18: micro, y audio del sistema abriendo un stream de entrada sobre el dispositivo de salida (D12). No usar `cidre`: necesita Xcode completo.
 - Parakeet v3 int8 vía `transcribe-rs` es el motor por defecto y ya está validado: no proponer pruebas previas.
+- Para catalán y otros idiomas se añadirá Whisper con whisper.cpp y Metal (D40), que necesita `cmake` para compilar. La separación de voces sigue en Rust puro.
 - `ort` está fijado a `=2.0.0-rc.12` porque `transcribe-rs` 0.3.12 no compila con versiones posteriores (D13).
 - La ventana es React + TypeScript (D11).
 - Las voces de «Otros» se separan al terminar con los modelos de pyannote en Rust puro (D31). El modelo CAM++ solo da huellas fiables con ventanas de 2 s exactos.

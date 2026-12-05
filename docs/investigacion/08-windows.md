@@ -31,3 +31,5 @@ Cerca. No es un cambio de dirección: todas las piezas del núcleo funcionan en 
 - ¿Añadimos Windows al workflow Compilar?
 - ¿Quién lo prueba?
 - ¿Firmamos el instalador o asumimos el aviso de SmartScreen?
+
+**Decidido (5 de diciembre, D41):** una guía y un script para compilar en un PC con Windows. Lo prueba alguien con un PC con Windows. De momento, ni workflow ni firma: SmartScreen avisará la primera vez.

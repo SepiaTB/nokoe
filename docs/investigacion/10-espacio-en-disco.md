@@ -28,3 +28,5 @@ El audio solo hace falta para volver a procesar una reunión (otra transcripció
 **Hecho (D34):** ver el espacio y borrar el audio a mano.
 
 **Recomendación:** de momento, ver el espacio y borrar el audio a mano. Cuando haya meses de uso, decidir entre borrar automáticamente y comprimir.
+
+**Decidido (5 de diciembre):** se queda a mano (D34). Se revisará cuando haya un par de meses de uso.

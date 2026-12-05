@@ -92,14 +92,15 @@ Drag the app to Applications. Signing and permissions are covered in [Compilar y
 
 ## Roadmap
 
-- [x] Microphone and system capture, live transcription and echo detection
+- [x] Microphone and system capture, live transcription and echo cancellation
 - [x] AI notes, swappable providers and custom vocabulary
-- [x] Searchable history
-- [ ] Thorough testing in real calls
-- [ ] Note templates per meeting type
-- [ ] Ask questions about past meetings
-- [ ] Export notes (for example, to Obsidian)
-- [ ] Apple signing and notarization, and Windows
+- [x] Searchable history, note templates, asking a meeting and Markdown export
+- [x] Telling apart the voices in “Otros” (others)
+- [ ] Thorough testing in real calls (under way)
+- [ ] AI-suggested names for the voices, automatic template and your own templates
+- [ ] Import audio recorded on your phone
+- [ ] Choose the transcription model, with Whisper for Catalan
+- [ ] Windows, and Apple signing and notarization
 
 ## Development
 
@@ -115,4 +116,4 @@ Built with [Tauri](https://tauri.app) (Rust core, React + TypeScript window), [`
 
 ## License
 
-Not decided yet: the repository is private for now.
+[MIT](LICENSE). The repository is private for now.

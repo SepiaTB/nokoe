@@ -34,3 +34,5 @@ Para decodificar basta con [`symphonia`](https://crates.io/crates/symphonia), qu
 **Para decidir:**
 - ¿Hacemos la importación de audio (pequeño, encaja ya)?
 - ¿Dejamos la app móvil nativa para cuando la importación se quede corta?
+
+**Decidido (5 de diciembre, D39):** se hace la importación de audio. La app móvil nativa queda para cuando se quede corta.
