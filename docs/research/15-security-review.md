@@ -60,6 +60,7 @@ base-uri 'none'; form-action 'none'
 **How it was checked:**
 
 - **Browser, same policy.** A production build of the window with the mock core (`NODE_ENV=development vite build`), served with this CSP as a header and a `report-uri`. Every view was used: recording with live meters and drafts, the meetings list, a meeting with notes and a table, "Ask", Settings, Models and About. Result: no violations. Then a remote image, an inline script, an inline `style` attribute and a `fetch` to another site were injected. All four were blocked and reported.
+- **Again after phase 0.3 (UI in English and Spanish, 0.11.0).** The same test with the i18n bundle, in Spanish and then English, switching languages in Settings: no violations. The translations are bundled into the JavaScript (`import.meta.glob` with `eager: true`), so the window fetches nothing at runtime.
 - **Real build.** `CI=true npm run tauri build -- --bundles app` builds and signs `meeting-notes.app` with the new CSP and capabilities. Tauri validates both at build time.
 - **Real webview.** The results of running the built app are in [Verification in the real app](#verification-in-the-real-app).
 
