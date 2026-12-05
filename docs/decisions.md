@@ -693,3 +693,17 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - A person the AI names from context is written one way everywhere: `Name (Persona N)`.
 - **Tried** with Antigravity on test transcripts: a YouTube explainer now gets `charla` (summary, key ideas, data and examples, topics, further reading), and a daily still gets `daily`.
 - **Still to decide with the user:** more templates for content that is not a meeting (item 2 of December 5, evening, in the roadmap).
+
+## D67 · What the user approved on December 5 by merging pull requests
+
+- **Date:** December 5, 2026. Built while the user was away, each in its own pull request, and merged by the user's decision after a short summary of each (released in 0.20.0).
+- **Decision:**
+  - **Transcript actions next to what they change** (#14, option A of the proposal): the header keeps Copy, Export (and Subtitles), Folder and Delete; the template and "Regenerate notes" sit under the Notes tab; "Re-transcribe", with an audio icon, is in the Transcript tab.
+  - **Templates for content that is not a meeting** (#15, extends D66): Class or training, Podcast or conversation, Voice memo, and Talk or presentation, which narrows the old "Talk, class or podcast" and keeps its id.
+  - **yt-dlp's signature is checked** (#16, completes D58): its checksums are used only if signed by yt-dlp's key, which the app embeds. A minimal check with `rsa` 0.10, not the `pgp` crate, which adds about 90 crates with three `cargo audit` advisories.
+  - **The microphone can be chosen**, by device name; if it is not connected, the system's default is recorded and the recording says so.
+  - **Subtitles**: `.srt` or `.vtt`, in cues of at most two lines of 42 characters.
+  - **Command-line actions for Shortcuts, Raycast or scripts**: `--toggle-recording` and the like. **No URL scheme**, because any web page could open one and start a recording.
+  - **Community files** for when the repository is public: CONTRIBUTING, SECURITY, code of conduct and templates. The GitHub About and topics wait for the new name (D49).
+  - **CLI connectors are also looked for where npm under nvm, Volta or Bun put them**.
+  - **Corrections fix the transcript itself**: one `wrong = right` per line, applied to new recordings, imports and re-transcriptions; the vocabulary (D18) still only helps the AI.
