@@ -1,4 +1,5 @@
-/** Formatting helpers for the UI (in Spanish). */
+/** Formatting helpers for the UI, in the app language. */
+import i18n from "./i18n";
 
 export function formatDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -11,7 +12,7 @@ export function formatDuration(ms: number): string {
 }
 
 export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("es-ES", {
+  return new Date(iso).toLocaleString(i18n.language, {
     weekday: "short",
     day: "numeric",
     month: "short",
@@ -21,30 +22,38 @@ export function formatDateTime(iso: string): string {
 }
 
 export function formatBytes(bytes: number): string {
-  if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
+  if (bytes >= 1e9) {
+    const gb = (bytes / 1e9).toLocaleString(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return `${gb} GB`;
+  }
   if (bytes >= 1e6) return `${Math.round(bytes / 1e6)} MB`;
   if (bytes >= 1e3) return `${Math.round(bytes / 1e3)} KB`;
   return `${bytes} B`;
 }
 
-/** Name of whoever says a line: "Yo" (me), "Otros" (others), the name given to a
- * detected person, or "Persona N". Same as `speaker_name` in the core. */
+/** A 0..1 fraction as a percentage, written the way the language does ("42%", "42 %"). */
+export function formatPercent(fraction: number): string {
+  return i18n.t("common.percent", { value: Math.round(fraction * 100) });
+}
+
+/** Name of whoever says a line: "Me", "Others", the name given to a detected person,
+ * or "Person N". The core writes "Yo", "Otros" and "Persona N" in what it sends to the
+ * AI and in the exports (`speaker_name`). */
 export function speakerName(
   segment: { channel: "mic" | "system"; speaker?: number | null },
   names: Record<string, string> = {},
 ): string {
   if (segment.channel === "system" && segment.speaker != null) {
-    return names[String(segment.speaker)]?.trim() || `Persona ${segment.speaker + 1}`;
+    return names[String(segment.speaker)]?.trim() || i18n.t("common.person", { number: segment.speaker + 1 });
   }
-  return SPEAKER_LABEL[segment.channel];
+  return speakerLabel(segment.channel);
 }
 
-export const SPEAKER_LABEL: Record<"mic" | "system", string> = {
-  mic: "Yo",
-  system: "Otros",
-};
+export function speakerLabel(channel: "mic" | "system"): string {
+  return i18n.t(channel === "mic" ? "common.me" : "common.others");
+}
 
-/** Languages offered as preferred (the same as `models::LANGUAGES`). */
+/** Languages offered as preferred, by their own names (the same as `models::LANGUAGES`). */
 export const LANGUAGES: { code: string; name: string }[] = [
   { code: "es", name: "Español" },
   { code: "en", name: "English" },

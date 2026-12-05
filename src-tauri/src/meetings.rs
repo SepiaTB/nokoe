@@ -132,7 +132,7 @@ impl MeetingStore {
 
     pub fn dir(&self, id: &str) -> Result<PathBuf> {
         if !is_valid_id(id) {
-            return Err(anyhow!("Identificador de reunión no válido"));
+            return Err(anyhow!(tr!("errors.invalidId")));
         }
         Ok(self.root.join(id))
     }
@@ -151,7 +151,7 @@ impl MeetingStore {
         fs::create_dir_all(&dir)?;
         let meta = MeetingMeta {
             id,
-            title: format!("Reunión del {}", started_at.format("%d/%m/%Y %H:%M")),
+            title: crate::i18n::default_title(crate::i18n::current(), started_at),
             started_at,
             ended_at: None,
             duration_ms: 0,
@@ -174,7 +174,7 @@ impl MeetingStore {
     pub fn load_meta(&self, id: &str) -> Result<MeetingMeta> {
         let path = self.dir(id)?.join("meeting.json");
         let raw = fs::read_to_string(&path)
-            .with_context(|| format!("No se encontró la reunión {id}"))?;
+            .with_context(|| tr!("errors.notFound", id = id))?;
         Ok(serde_json::from_str(&raw)?)
     }
 
@@ -287,7 +287,7 @@ impl MeetingStore {
         for entry in fs::read_dir(self.dir(id)?)? {
             let path = entry?.path();
             if path.extension().is_some_and(|e| e == "wav") {
-                trash::delete(&path).map_err(|e| anyhow!("No se pudo mover a la Papelera: {e}"))?;
+                trash::delete(&path).map_err(|e| anyhow!(tr!("errors.trash", error = e)))?;
             }
         }
         Ok(freed)
@@ -359,15 +359,15 @@ impl MeetingStore {
     pub fn delete(&self, id: &str) -> Result<()> {
         let dir = self.dir(id)?;
         if !dir.join("meeting.json").exists() {
-            return Err(anyhow!("No se encontró la reunión {id}"));
+            return Err(anyhow!(tr!("errors.notFound", id = id)));
         }
-        trash::delete(&dir).map_err(|e| anyhow!("No se pudo mover a la Papelera: {e}"))
+        trash::delete(&dir).map_err(|e| anyhow!(tr!("errors.trash", error = e)))
     }
 
     pub fn rename(&self, id: &str, title: &str) -> Result<MeetingMeta> {
         let title = title.trim();
         if title.is_empty() {
-            return Err(anyhow!("El título no puede estar vacío"));
+            return Err(anyhow!(tr!("errors.emptyTitle")));
         }
         let mut meta = self.load_meta(id)?;
         meta.title = title.to_string();
@@ -415,7 +415,7 @@ impl MeetingStore {
     /// changed, the previous file is renamed to the new name before writing it.
     pub fn export_to_folder(&self, id: &str, folder: &Path) -> Result<PathBuf> {
         if !folder.is_dir() {
-            return Err(anyhow!("No existe la carpeta de exportación: {}", folder.display()));
+            return Err(anyhow!(tr!("errors.exportFolderMissing", folder = folder.display())));
         }
         let detail = self.detail(id)?;
         let mut meta = detail.meta;
@@ -541,10 +541,10 @@ pub fn check_export_path(path: &Path) -> Result<()> {
         .and_then(|n| n.to_str())
         .is_none_or(|n| n.starts_with('.'));
     if !path.is_absolute() || !is_markdown || hidden {
-        return Err(anyhow!("Solo se puede exportar a un fichero .md"));
+        return Err(anyhow!(tr!("errors.exportNotMarkdown")));
     }
     if !path.parent().is_some_and(Path::is_dir) {
-        return Err(anyhow!("No existe la carpeta {}", path.parent().unwrap_or(path).display()));
+        return Err(anyhow!(tr!("errors.folderMissing", folder = path.parent().unwrap_or(path).display())));
     }
     Ok(())
 }
@@ -837,7 +837,7 @@ mod tests {
         let (mut meta, _) = store.create(Local::now()).unwrap();
         meta.participants = vec!["Ana".into(), "Luis \"el jefe\"".into()];
         let md = export_markdown(&meta, Some("# Presupuesto\n\n- Cerrar el jueves"), &[seg(Channel::System, 0, "Empezamos", false)]);
-        assert!(md.starts_with("---\ntitulo: \"Reunión del "), "{md}");
+        assert!(md.starts_with("---\ntitulo: \"Recording "), "{md}");
         assert!(md.contains("participantes:\n  - \"Ana\"\n  - \"Luis 'el jefe'\"\n"), "{md}");
         assert!(md.contains("---\n\n# Presupuesto"), "{md}");
         assert!(md.contains("## Transcripción\n\n[00:00] Otros: Empezamos"), "{md}");

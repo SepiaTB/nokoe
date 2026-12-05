@@ -48,7 +48,7 @@ pub struct Settings {
     /// Proper names and terms that come up often, so the AI can fix the transcript
     /// (separated by commas or line breaks).
     pub vocabulary: String,
-    /// Name of the person using the app, so the notes use it instead of "Yo" (me).
+    /// Name of the person using the app, so the notes use it instead of "Yo" (Me).
     pub user_name: String,
     /// Separate the voices in "Otros" (others) when each meeting ends (D31).
     pub diarization_enabled: bool,
@@ -66,6 +66,9 @@ pub struct Settings {
     pub transcription_language: String,
     /// Languages the user speaks, to recommend models (D40).
     pub languages: Vec<String>,
+    /// App language ("en", "es"…) for the window, the menu bar menu and the AI notes;
+    /// empty: the system's (D48, see `i18n`).
+    pub app_language: String,
     /// Settings format version, to migrate old settings (see `migrate`).
     pub version: u32,
 }
@@ -96,6 +99,7 @@ impl Default for Settings {
             speech_model: crate::models::DEFAULT_SPEECH_MODEL.to_string(),
             transcription_language: String::new(),
             languages: vec!["es".into(), "en".into()],
+            app_language: String::new(),
             version: SETTINGS_VERSION,
         }
     }
@@ -125,21 +129,21 @@ impl Settings {
 
     pub fn validate(&self) -> Result<()> {
         if self.live_notes_interval_min == 0 || self.live_notes_interval_min > 60 {
-            return Err(anyhow!("El intervalo de notas en vivo debe estar entre 1 y 60 minutos"));
+            return Err(anyhow!(tr!("errors.liveInterval")));
         }
         if self.anthropic_model.trim().is_empty() {
-            return Err(anyhow!("Indica un modelo de Claude"));
+            return Err(anyhow!(tr!("errors.claudeModel")));
         }
         let mut ids = std::collections::HashSet::new();
         for t in &self.custom_templates {
             if t.name.trim().is_empty() {
-                return Err(anyhow!("Cada plantilla propia necesita un nombre"));
+                return Err(anyhow!(tr!("errors.templateName")));
             }
             if t.structure.trim().is_empty() {
-                return Err(anyhow!("La plantilla «{}» no tiene estructura", t.name.trim()));
+                return Err(anyhow!(tr!("errors.templateStructure", name = t.name.trim())));
             }
             if t.id.trim().is_empty() || templates::is_builtin(&t.id) || !ids.insert(t.id.as_str()) {
-                return Err(anyhow!("La plantilla «{}» tiene un identificador no válido", t.name.trim()));
+                return Err(anyhow!(tr!("errors.templateId", name = t.name.trim())));
             }
         }
         Ok(())
@@ -193,7 +197,7 @@ impl SecretKind {
 
 fn entry(kind: SecretKind) -> Result<keyring::Entry> {
     keyring::Entry::new(KEYCHAIN_SERVICE, kind.account())
-        .map_err(|e| anyhow!("No se pudo acceder al Llavero: {e}"))
+        .map_err(|e| anyhow!(tr!("errors.keychainAccess", error = e)))
 }
 
 pub fn set_secret(kind: SecretKind, value: &str) -> Result<()> {
@@ -203,7 +207,7 @@ pub fn set_secret(kind: SecretKind, value: &str) -> Result<()> {
     }
     entry(kind)?
         .set_password(value)
-        .map_err(|e| anyhow!("No se pudo guardar la clave en el Llavero: {e}"))
+        .map_err(|e| anyhow!(tr!("errors.keychainSave", error = e)))
 }
 
 pub fn get_secret(kind: SecretKind) -> Option<String> {
@@ -218,7 +222,7 @@ pub fn delete_secret(kind: SecretKind) -> Result<()> {
     match entry(kind)?.delete_credential() {
         Ok(()) => Ok(()),
         Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(anyhow!("No se pudo borrar la clave del Llavero: {e}")),
+        Err(e) => Err(anyhow!(tr!("errors.keychainDelete", error = e))),
     }
 }
 

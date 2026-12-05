@@ -24,16 +24,16 @@ function sendSegment(s: Segment, isFinal: boolean, meetingId = session.meetingId
 }
 
 async function startRecording(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Empezar a grabar" }));
-  await screen.findByRole("button", { name: "Parar" });
+  await user.click(await screen.findByRole("button", { name: "Start recording" }));
+  await screen.findByRole("button", { name: "Stop" });
 }
 
-const lines = () => within(screen.getByLabelText("Transcripción")).queryAllByRole("listitem");
+const lines = () => within(screen.getByLabelText("Transcript")).queryAllByRole("listitem");
 
 describe("Recording", () => {
   it("asks to download the model if it is not there yet", async () => {
     setup({ modelReady: false });
-    expect(await screen.findByRole("button", { name: "Descargar modelo" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Download model" })).toBeInTheDocument();
   });
 
   it("replaces the draft with the final segment", async () => {
@@ -59,7 +59,7 @@ describe("Recording", () => {
     sendSegment(segment("mic-1", "Esto es de otra reunión."), true, "otra-reunion");
 
     expect(lines()).toHaveLength(1);
-    expect(lines()[0]).toHaveTextContent("Otros");
+    expect(lines()[0]).toHaveTextContent("Others");
   });
 
   it("a segment that turns into echo disappears", async () => {
@@ -79,11 +79,11 @@ describe("Recording", () => {
     sendSegment(segment("system-0", "Gracias a todos."), true);
     sendSegment(segment("mic-1", "hasta lue"), false);
 
-    await user.click(screen.getByRole("button", { name: "Parar" }));
+    await user.click(screen.getByRole("button", { name: "Stop" }));
     core.emit(EVENTS.recordingState, { state: "idle", session: null });
 
     expect(lines()).toHaveLength(1);
-    await user.click(await screen.findByRole("button", { name: "Ver reunión" }));
+    await user.click(await screen.findByRole("button", { name: "Open transcript" }));
     expect(onOpenMeeting).toHaveBeenCalledWith(session.meetingId);
   });
 
@@ -98,36 +98,36 @@ describe("Recording", () => {
   it("at the bottom, follows the latest content", async () => {
     const { user } = setup();
     await startRecording(user);
-    const box = screen.getByLabelText("Transcripción");
+    const box = screen.getByLabelText("Transcript");
     layout(box, { scrollTop: 700 });
 
     sendSegment(segment("system-0", "Una frase nueva."), true);
 
     expect(box.scrollTop).toBe(1_000);
-    expect(screen.queryByRole("button", { name: /Ver lo último/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Jump to latest/ })).not.toBeInTheDocument();
   });
 
-  it("if you scrolled up to read, stays put and offers \"Ver lo último\"", async () => {
+  it("if you scrolled up to read, stays put and offers \"Jump to latest\"", async () => {
     const { user } = setup();
     await startRecording(user);
-    const box = screen.getByLabelText("Transcripción");
+    const box = screen.getByLabelText("Transcript");
     layout(box, { scrollTop: 100 });
 
     sendSegment(segment("system-0", "Una frase nueva."), true);
 
     expect(box.scrollTop).toBe(100);
-    await user.click(screen.getByRole("button", { name: /Ver lo último/ }));
+    await user.click(screen.getByRole("button", { name: /Jump to latest/ }));
     expect(box.scrollTop).toBe(1_000);
-    expect(screen.queryByRole("button", { name: /Ver lo último/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Jump to latest/ })).not.toBeInTheDocument();
   });
 
   it("lets you add the meeting participants while recording", async () => {
     const { user } = setup();
     core.on("set_participants", ({ participants }) => ({ participants }));
-    expect(screen.queryByLabelText("Participantes (opcional)")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Participants (optional)")).not.toBeInTheDocument();
     await startRecording(user);
 
-    await user.type(screen.getByLabelText("Participantes (opcional)"), "Ana{Enter}");
+    await user.type(screen.getByLabelText("Participants (optional)"), "Ana{Enter}");
 
     expect(core.callsTo("set_participants")).toEqual([{ id: session.meetingId, participants: ["Ana"] }]);
   });

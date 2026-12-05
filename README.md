@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 or later" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
-  <img alt="Version 0.10.2, unreleased" src="https://img.shields.io/badge/version-0.10.2%20(unreleased)-8a4fd8">
+  <img alt="Version 0.11.0, unreleased" src="https://img.shields.io/badge/version-0.11.0%20(unreleased)-8a4fd8">
 </p>
 
 <p align="center">
@@ -23,13 +23,13 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/meeting-dark.png">
-    <img src="docs/images/meeting-light.png" width="720" alt="Saved meeting with its notes: summary, decisions and tasks">
+    <img src="docs/images/meeting-light.png" width="720" alt="A saved transcript with its notes: summary, decisions and tasks">
   </picture>
 </p>
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/recording-dark.png">
-    <img src="docs/images/recording-light.png" width="356" alt="Recording: phrases from Me ('Yo') and Others ('Otros') appearing as people speak">
+    <img src="docs/images/recording-light.png" width="356" alt="Recording: phrases from Me and Others appearing as people speak">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
@@ -38,26 +38,27 @@
 </p>
 
 > [!NOTE]
-> Work in progress with a provisional name. A first test version is available in [Releases](../../releases), but the repository is private: only people with access can download it. Otherwise, [build it on your Mac](#installation). For now the app interface is in Spanish; an English interface is planned.
+> Work in progress with a provisional name. A first test version is available in [Releases](../../releases), but the repository is private: only people with access can download it. Otherwise, [build it on your Mac](#installation).
 
 ## What it does
 
-- 🎙️ **Knows who is speaking, with zero setup.** It records your microphone as Me ("Yo") and your computer's audio as Others ("Otros"), separately, so it works with any video call app: no bots, no per-app integrations.
+- 🎙️ **Knows who is speaking, with zero setup.** It records your microphone as Me and your computer's audio as Others, separately, so it works with any video call app: no bots, no per-app integrations.
 - ⚡ **Transcribes as people speak.** Each phrase shows up as a draft and is finalized at the next pause.
 - 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages. For Catalan and other languages, download a Whisper model from the app itself.
 - 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
-- 👥 **Who said what.** When the meeting ends, it tells the other voices apart as Speaker 1, Speaker 2… ("Persona 1", "Persona 2"…) and the AI suggests their names from context.
+- 👥 **Who said what.** When the meeting ends, it tells the other voices apart as Person 1, Person 2… and the AI suggests their names from context.
 - 💬 **Ask the meeting.** "Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and notes, citing the minute.
 - 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
-- 🗂️ **All your meetings at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per meeting with the transcript and the audio.
+- 🗂️ **All your transcripts at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per transcript with the audio.
+- 🌍 **In English or Spanish.** The app follows your system's language, or the one you pick in Settings, and the AI writes the notes in it.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  mic["🎙️ Microphone<br>Me ('Yo')"] --> vad["Silero VAD<br>splits into phrases"]
-  sys["🔊 System audio<br>Others ('Otros')"] --> vad
+  mic["🎙️ Microphone<br>Me"] --> vad["Silero VAD<br>splits into phrases"]
+  sys["🔊 System audio<br>Others"] --> vad
   vad --> asr["Parakeet v3<br>on your Mac"]
   asr --> tr["Live<br>transcript"]
   tr --> ai["The AI you choose<br>gets text only"]
@@ -90,20 +91,23 @@ Drag the app to Applications. More details, including signing and permissions, i
 
 1. **Open meeting-notes** from Applications or Spotlight. It shows up in the menu bar, not in the Dock.
 2. **Download the transcription model** from the app itself (about 670 MB, only the first time).
-3. **Click Start recording ("Empezar a grabar")** or press Ctrl+⌥+R. macOS will ask for microphone and system audio permission.
-4. **To get notes**, turn on AI notes ("Notas con IA") in Settings ("Ajustes") and pick a provider. Test connection ("Probar conexión") tells you whether it is ready.
+3. **Click Start recording** or press Ctrl+⌥+R. macOS will ask for microphone and system audio permission.
+4. **To get notes**, turn on AI notes in Settings and pick a provider. Test connection tells you whether it is ready.
+
+The app speaks your system's language (English or Spanish, otherwise English). To change it, use App language in Settings.
 
 ## Roadmap
 
 - [x] Microphone and system capture, live transcription and echo cancellation
 - [x] AI notes, swappable providers and custom vocabulary
 - [x] Searchable history, note templates, asking a meeting and Markdown export
-- [x] Telling apart the voices in Others ("Otros")
+- [x] Telling apart the voices in Others
 - [ ] Thorough testing in real calls (under way)
 - [x] AI-suggested names for the voices, automatic template, your own templates and export to a folder
 - [x] New look, with a sidebar
 - [x] Import audio recorded on your phone
 - [x] Choose the transcription model, with Whisper for Catalan (on Mac)
+- [x] Interface in English and Spanish
 - [ ] Windows, and Apple signing and notarization
 - [ ] Public repository, with in-app updates and a download page
 

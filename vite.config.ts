@@ -8,6 +8,10 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(() => ({
   plugins: [react()],
 
+  // The window loads the bundle from disk, so a single ~560 kB chunk (React, Markdown,
+  // i18next and the translations, D57) is fine. The limit only flags unexpected growth.
+  build: { chunkSizeWarningLimit: 700 },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

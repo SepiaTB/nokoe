@@ -31,7 +31,7 @@ impl ParakeetEngine {
     /// `decoder_joint-model.int8.onnx`, `nemo128.onnx` and `vocab.txt`.
     pub fn load(model_dir: &Path) -> Result<Self> {
         let model = ParakeetModel::load(model_dir, &Quantization::Int8)
-            .map_err(|e| anyhow!("No se pudo cargar Parakeet: {e}"))?;
+            .map_err(|e| anyhow!(tr!("errors.parakeetLoad", error = e)))?;
         Ok(Self { model })
     }
 }
@@ -45,7 +45,7 @@ impl SpeechEngine for ParakeetEngine {
         let result = self
             .model
             .transcribe(samples, &TranscribeOptions::default())
-            .map_err(|e| anyhow!("Error de transcripción: {e}"))?;
+            .map_err(|e| anyhow!(tr!("errors.transcriptionError", error = e)))?;
         Ok(result.text.trim().to_string())
     }
 }
@@ -63,7 +63,7 @@ pub struct WhisperSpeechEngine {
 impl WhisperSpeechEngine {
     pub fn load(model_file: &Path, language: Option<String>) -> Result<Self> {
         let engine = transcribe_rs::whisper_cpp::WhisperEngine::load(model_file)
-            .map_err(|e| anyhow!("No se pudo cargar Whisper: {e}"))?;
+            .map_err(|e| anyhow!(tr!("errors.whisperLoad", error = e)))?;
         Ok(Self { engine, language })
     }
 }
@@ -91,7 +91,7 @@ impl SpeechEngine for WhisperSpeechEngine {
         let result = self
             .engine
             .transcribe_with(input, &params)
-            .map_err(|e| anyhow!("Error de transcripción: {e}"))?;
+            .map_err(|e| anyhow!(tr!("errors.transcriptionError", error = e)))?;
         Ok(clean_whisper_text(&result.text))
     }
 }

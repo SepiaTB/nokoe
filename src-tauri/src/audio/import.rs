@@ -21,7 +21,7 @@ pub const EXTENSIONS: &[&str] = &["m4a", "mp3", "wav", "aac", "flac", "ogg", "mp
 
 /// Decodes the file and returns it as mono, along with its sample rate.
 pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
-    let file = std::fs::File::open(path).with_context(|| format!("No se pudo abrir {}", path.display()))?;
+    let file = std::fs::File::open(path).with_context(|| tr!("errors.openFile", path = path.display()))?;
     let stream = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();
     if let Some(ext) = path.extension().and_then(|e| e.to_str()) {
@@ -29,21 +29,21 @@ pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
     }
     let probed = symphonia::default::get_probe()
         .format(&hint, stream, &FormatOptions::default(), &MetadataOptions::default())
-        .map_err(|e| anyhow!("Formato de audio no reconocido: {e}"))?;
+        .map_err(|e| anyhow!(tr!("errors.unknownAudioFormat", error = e)))?;
     let mut format = probed.format;
     let track = format
         .tracks()
         .iter()
         .find(|t| t.codec_params.codec != CODEC_TYPE_NULL)
-        .ok_or_else(|| anyhow!("El fichero no tiene audio"))?;
+        .ok_or_else(|| anyhow!(tr!("errors.noAudioInFile")))?;
     let track_id = track.id;
     let rate = track
         .codec_params
         .sample_rate
-        .ok_or_else(|| anyhow!("El fichero no indica su frecuencia de muestreo"))?;
+        .ok_or_else(|| anyhow!(tr!("errors.noSampleRate")))?;
     let mut decoder = symphonia::default::get_codecs()
         .make(&track.codec_params, &DecoderOptions::default())
-        .map_err(|e| anyhow!("Este tipo de audio no se puede leer: {e}"))?;
+        .map_err(|e| anyhow!(tr!("errors.unreadableAudio", error = e)))?;
 
     let mut mono = Vec::new();
     let mut buffer: Option<SampleBuffer<f32>> = None;
@@ -52,7 +52,7 @@ pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
             Ok(packet) => packet,
             Err(DecodeError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
             Err(DecodeError::ResetRequired) => break,
-            Err(e) => return Err(anyhow!("Error al leer el audio: {e}")),
+            Err(e) => return Err(anyhow!(tr!("errors.readAudio", error = e))),
         };
         if packet.track_id() != track_id {
             continue;
@@ -61,7 +61,7 @@ pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
             Ok(decoded) => decoded,
             // A damaged packet does not stop the rest from being read.
             Err(DecodeError::DecodeError(_)) => continue,
-            Err(e) => return Err(anyhow!("Error al decodificar el audio: {e}")),
+            Err(e) => return Err(anyhow!(tr!("errors.decodeAudio", error = e))),
         };
         let spec = *decoded.spec();
         let channels = spec.channels.count().max(1);
@@ -79,7 +79,7 @@ pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
         );
     }
     if mono.is_empty() {
-        return Err(anyhow!("El fichero no tiene audio"));
+        return Err(anyhow!(tr!("errors.noAudioInFile")));
     }
     Ok((mono, rate))
 }
@@ -135,7 +135,7 @@ mod tests {
         let path = temp("text.m4a");
         std::fs::write(&path, b"this is not audio").unwrap();
         let err = decode_mono(&path).unwrap_err().to_string();
-        assert!(err.contains("no reconocido"), "{err}");
+        assert!(err.contains("not recognized"), "{err}");
         std::fs::remove_file(path).ok();
     }
 

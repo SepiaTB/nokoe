@@ -103,14 +103,20 @@ flowchart LR
 |---|---|---|---|---|
 | **0.1** | ✅ **Everything in English** (D47): documentation (with English file names), code comments, CLAUDE.md and commit convention. `README.md` in English and `README.es.md`. `building.md` becomes an index with one guide per OS (D54) | — | Nothing: it touches almost every file, so it goes alone and first | `english` |
 | **0.2** | ✅ **Workflow skills** (D53): new version and CHANGELOG, build, tests, release, documentation and screenshots | 0.1 (they're written in English and with the new conventions) | 0.3 and the security review: it only touches `.claude/skills/` | `skills` |
-| **0.3** | **UI in English and Spanish** (D48), with a selector in Settings and the "Meetings" texts generalized | 0.1 | 0.2 and the security review | `i18n` |
+| **0.3** | ✅ **UI in English and Spanish** (D48, D57): i18next with one JSON file per language, shared with the core (menu bar menu, messages, default titles); "App language" in Settings, the system's by default; "Meetings" becomes "Transcripts"; the AI writes in the app language | 0.1 | 0.2 and the security review | `i18n` |
 | **A** | **AI connectors** (D51): declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
 | **B** | **Quick notes** (D50): button and shortcut, list of notes, AI bullet points and a snippet of the ongoing recording | 0.3 | A and C | `quick-notes` |
 | **C** | **Import from a URL** (D52): yt-dlp downloaded by the app, then the "Import audio" flow | 0.3 | A and B | `url-import` |
 | — | ✅ **Security review**: CSP, permissions, `cargo audit` and `npm audit`, secrets in the history, no meeting data (see "Later"). Findings and what remains in [15-security-review.md](research/15-security-review.md) | 0.1 | 0.2, 0.3, A, B and C | `security` |
 | — | **New name** (D49) and migration of the data folder | A, B and C (once it's clear what the app is used for) | — | `rename` |
 
-**Files shared by tracks A, B and C:** `src/types.ts`, `src/api.ts`, `src/dev/mockCore.ts`, `src/App.tsx`, `src/App.css`, the translations and the CHANGELOG. The changes are additive, so merge conflicts are small; the version and the CHANGELOG are set on merge.
+**Files shared by tracks A, B and C:** `src/types.ts`, `src/api.ts`, `src/dev/mockCore.ts`, `src/App.tsx`, `src/App.css`, the translations (`src/i18n/locales/`) and the CHANGELOG. The changes are additive, so merge conflicts are small; the version and the CHANGELOG are set on merge. New texts go into every translation file, in the window (`t("…")`) and in the core (`tr!("…")`).
+
+**Left from 0.3** (D57), to do once A and B have added their prompts:
+
+- **Prompts and templates in English** (or one set per language). Today they are in Spanish and ask the AI to write in the app language, translating the section titles; the structure that "New from" copies into a custom template is also in Spanish.
+- **Exported Markdown and the transcript sent to the AI:** the YAML keys (`titulo`, `fecha`…), "## Transcripción" and the "Yo", "Otros" and "Persona N" labels. They are a file format, and reading the AI's voice names depends on "Persona N", so it is better decided with the rename (D49).
+- **More languages:** Catalan is the obvious next one; it only needs `ca.json` and a line in `src-tauri/src/i18n.rs`.
 
 ## Later
 

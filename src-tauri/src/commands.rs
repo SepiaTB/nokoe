@@ -30,6 +30,8 @@ pub struct AppInfo {
     record_shortcut: String,
     meetings_dir: String,
     logs_dir: String,
+    /// App language that matches the system, for "System" in Settings (D48).
+    system_language: String,
 }
 
 #[tauri::command]
@@ -46,6 +48,7 @@ pub fn get_app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
             .app_log_dir()
             .map(|d| d.to_string_lossy().to_string())
             .unwrap_or_default(),
+        system_language: crate::i18n::system_language().to_string(),
     }
 }
 
@@ -103,7 +106,7 @@ pub fn list_meetings(
 pub fn delete_meeting(app: AppHandle, state: State<'_, AppState>, id: String) -> CmdResult<()> {
     let recording_id = state.recording_status().session.map(|s| s.meeting_id);
     if recording_id.as_deref() == Some(id.as_str()) {
-        return Err("No se puede borrar la reunión que se está grabando".into());
+        return Err(tr!("errors.deleteWhileRecording"));
     }
     state.store.delete(&id).map_err(err)?;
     state::notify_meetings_changed(&app);
@@ -163,7 +166,7 @@ pub fn get_storage(state: State<'_, AppState>, days: i64) -> CmdResult<StorageIn
 #[tauri::command]
 pub fn delete_meeting_audio(app: AppHandle, state: State<'_, AppState>, id: String) -> CmdResult<u64> {
     if state.recording_status().session.is_some_and(|s| s.meeting_id == id) {
-        return Err("No se puede borrar el audio de la reunión que se está grabando".into());
+        return Err(tr!("errors.deleteAudioWhileRecording"));
     }
     let freed = state.store.delete_audio(&id).map_err(err)?;
     state::notify_meetings_changed(&app);
@@ -186,7 +189,7 @@ pub fn export_meeting(state: State<'_, AppState>, id: String, path: String) -> C
     let notes = state.store.load_notes(&id).map_err(err)?;
     let segments = state.store.load_transcript(&id).map_err(err)?;
     let markdown = crate::meetings::export_markdown(&meta, notes.as_deref(), &segments);
-    std::fs::write(&path, markdown).map_err(|e| format!("No se pudo guardar {path}: {e}"))
+    std::fs::write(&path, markdown).map_err(|e| tr!("errors.exportWriteFailed", path = path, error = e))
 }
 
 /// Available notes templates.
@@ -336,10 +339,14 @@ pub fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Setti
     let engine_changed = previous.speech_model != settings.speech_model
         || previous.transcription_language != settings.transcription_language;
     if engine_changed && state.recording.lock().unwrap().is_some() {
-        return Err("No se puede cambiar de modelo mientras se graba".into());
+        return Err(tr!("errors.changeModelWhileRecording"));
     }
     settings.save(&state.settings_path).map_err(err)?;
     *state.settings.lock().unwrap() = settings.clone();
+    if previous.app_language != settings.app_language {
+        crate::i18n::set_language(&settings.app_language);
+        shell::refresh_tray(&app);
+    }
     if engine_changed {
         state::reload_engine(&app).map_err(err)?;
     }
@@ -361,7 +368,7 @@ pub async fn download_speech_model(app: AppHandle, id: String) -> CmdResult<()> 
 #[tauri::command]
 pub fn delete_speech_model(state: State<'_, AppState>, id: String) -> CmdResult<()> {
     if state.settings.lock().unwrap().speech_model == id {
-        return Err("Es el modelo en uso: elige otro antes de borrarlo".into());
+        return Err(tr!("errors.modelInUse"));
     }
     models::delete_speech_model(&state.models_dir, &id).map_err(err)
 }
@@ -395,8 +402,8 @@ pub fn set_secret(args: SetSecretArgs) -> CmdResult<SecretsStatus> {
     Ok(get_secrets_status())
 }
 
-/// Test connection ("Probar conexión"): checks the provider with the settings being
-/// edited, without generating anything.
+/// "Test connection": checks the provider with the settings being edited, without
+/// generating anything.
 #[tauri::command]
 pub async fn check_notes_provider(settings: Settings) -> ProviderCheck {
     providers::check(&settings).await

@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 /** Distance from the end, in pixels, that still counts as "at the bottom". */
 const BOTTOM_MARGIN = 48;
@@ -15,10 +16,11 @@ type Props = {
 
 /**
  * Scrolling container that behaves like a chat: while you are at the bottom, it follows
- * the latest content. If you scroll up to read, it stays where you are and shows "Ver lo
- * último" (see latest) to jump back down.
+ * the latest content. If you scroll up to read, it stays where you are and shows "Jump to
+ * latest" to go back down.
  */
 export function FollowScroll({ follow, changeKey, className, label, children }: Props) {
+  const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
   // Whether the user was at the bottom before the new content arrived.
   const stuck = useRef(true);
@@ -58,7 +60,7 @@ export function FollowScroll({ follow, changeKey, className, label, children }: 
       </div>
       {follow && unseen && (
         <button className="jump-latest" onClick={toBottom}>
-          ↓ Ver lo último
+          {t("recording.jumpToLatest")}
         </button>
       )}
     </div>

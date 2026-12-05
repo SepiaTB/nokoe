@@ -49,14 +49,14 @@ describe("Models", () => {
   it("separates downloaded models from those that fit your languages and those that don't", async () => {
     setup({ languages: ["es", "ca"] });
 
-    const mine = await screen.findByRole("region", { name: "En este Mac" });
+    const mine = await screen.findByRole("region", { name: "On this Mac" });
     expect(within(mine).getByText("Parakeet v3")).toBeInTheDocument();
-    expect(within(mine).getByText("En uso")).toBeInTheDocument();
+    expect(within(mine).getByText("In use")).toBeInTheDocument();
     // Parakeet doesn't know Catalan, but it is already downloaded; Turbo does know it.
-    const forYou = screen.getByRole("region", { name: "Para tus idiomas" });
+    const forYou = screen.getByRole("region", { name: "For your languages" });
     expect(within(forYou).getByText("Whisper Large v3 Turbo")).toBeInTheDocument();
-    expect(within(forYou).getByText("Recomendado")).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Les falta algún idioma" })).not.toBeInTheDocument();
+    expect(within(forYou).getByText("Recommended")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Missing some language" })).not.toBeInTheDocument();
   });
 
   it("downloads a model showing progress and then lets you use it", async () => {
@@ -65,13 +65,13 @@ describe("Models", () => {
     let finish: () => void = () => undefined;
     core.on("download_speech_model", () => new Promise<void>((resolve) => (finish = resolve)));
 
-    await user.click(await screen.findByRole("button", { name: "Descargar Whisper Large v3 Turbo" }));
+    await user.click(await screen.findByRole("button", { name: "Download Whisper Large v3 Turbo" }));
     core.emit(EVENTS.modelDownload, { file: "whisper", downloadedBytes: 287_000_000, totalBytes: 574_000_000 });
-    expect(screen.getByText("Descargando… 50 %")).toBeInTheDocument();
+    expect(screen.getByText("Downloading… 50%")).toBeInTheDocument();
     downloaded = true;
     finish();
 
-    await user.click(await screen.findByRole("button", { name: "Usar" }));
+    await user.click(await screen.findByRole("button", { name: "Use" }));
     await waitFor(() => expect(saved().speechModel).toBe("whisper-large-v3-turbo"));
     expect(core.callsTo("download_speech_model")).toEqual([{ id: "whisper-large-v3-turbo" }]);
   });
@@ -79,7 +79,7 @@ describe("Models", () => {
   it("with Whisper in use, the transcription language can be set", async () => {
     const { user, saved } = setup({ speechModel: "whisper-large-v3-turbo" }, [PARAKEET, { ...TURBO, downloaded: true }]);
 
-    await user.selectOptions(await screen.findByRole("combobox", { name: "Idioma de la transcripción" }), "ca");
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Transcription language" }), "ca");
 
     await waitFor(() => expect(saved().transcriptionLanguage).toBe("ca"));
   });
@@ -88,16 +88,16 @@ describe("Models", () => {
     const { user } = setup({}, [PARAKEET, { ...TURBO, downloaded: true }]);
     core.on("delete_speech_model", null);
 
-    await user.click(await screen.findByRole("button", { name: "Borrar Whisper Large v3 Turbo" }));
+    await user.click(await screen.findByRole("button", { name: "Delete Whisper Large v3 Turbo" }));
     expect(core.callsTo("delete_speech_model")).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: "Sí, borrar Whisper Large v3 Turbo" }));
+    await user.click(screen.getByRole("button", { name: "Yes, delete Whisper Large v3 Turbo" }));
     expect(core.callsTo("delete_speech_model")).toEqual([{ id: "whisper-large-v3-turbo" }]);
   });
 
   it("adding a language saves it to the settings", async () => {
     const { user, saved } = setup();
 
-    await user.type(await screen.findByLabelText("Idiomas que usas"), "Català{Enter}");
+    await user.type(await screen.findByLabelText("Languages you use"), "Català{Enter}");
 
     await waitFor(() => expect(saved().languages).toEqual(["es", "en", "ca"]));
   });

@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import { formatDuration, speakerName } from "../format";
 import type { Segment } from "../types";
 
@@ -12,6 +13,8 @@ type Props = {
 
 /** Transcript segments, without echo. The container handles scrolling. */
 export function TranscriptList({ segments, emptyText, speakerNames = {} }: Props) {
+  // Re-renders when the language changes ("Me", "Others", "Person N").
+  useTranslation();
   const visible = segments.filter((s) => !s.echo);
 
   if (visible.length === 0) {

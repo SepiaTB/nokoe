@@ -6,6 +6,7 @@
  * in `src-tauri/src/commands.rs` and emits the events of a sample recording.
  */
 import pkg from "../../package.json";
+import { effectiveLanguage, resolveLanguage } from "../i18n";
 import type {
   MeetingDetail,
   MeetingSummary,
@@ -29,15 +30,64 @@ function emit(event: string, payload: unknown) {
   }
 }
 
-const SCRIPT: { channel: "mic" | "system"; text: string }[] = [
-  { channel: "mic", text: "Buenos días a todos, empezamos con el estado del proyecto." },
-  { channel: "system", text: "Perfecto. Yo me encargo de la captura de audio y lo tendré listo el jueves." },
-  { channel: "mic", text: "Genial. ¿Alguien ha podido revisar el presupuesto del segundo trimestre?" },
-  { channel: "system", text: "Sí, lo revisé ayer. Nos falta confirmar el coste de las licencias." },
-  { channel: "mic", text: "Vale, entonces lo dejamos como pendiente para la semana que viene." },
-];
+/** The system language, as the core resolves it. The sample content follows it, so
+ * the screenshots for each README come out in its language; the core's messages
+ * follow the app language, as in the real core. */
+const SYSTEM_LANGUAGE = resolveLanguage(navigator.languages ?? [navigator.language]);
 
-const NOTES = `# Estado del proyecto de notas
+/** Sample content, the way a real meeting in each language would come out. */
+const SAMPLES = {
+  en: {
+    script: [
+      { channel: "mic", text: "Good morning, everyone. Let's start with the project status." },
+      { channel: "system", text: "Sure. I'm on the audio capture and I'll have it ready on Thursday." },
+      { channel: "mic", text: "Great. Has anyone had a chance to review the second quarter budget?" },
+      { channel: "system", text: "Yes, I went through it yesterday. We still need to confirm the license costs." },
+      { channel: "mic", text: "Okay, then let's leave that open until next week." },
+    ],
+    notes: `# Status of the notes project
+
+## Summary
+The team went over the project status and the second quarter budget.
+
+## Decisions
+- Confirm the license costs next week.
+
+## Tasks
+| Task | Owner | Date |
+| --- | --- | --- |
+| Finish the audio capture | Others | Thursday |
+| Confirm the license costs | — | Next week |
+
+## Topics
+- Audio capture
+- Second quarter budget
+`,
+    meetingTitle: "Team daily",
+    recordingTitle: (date: string) => `Recording ${date}`,
+    importedTitle: (file: string) => `Imported audio: ${file}`,
+    mic: "MacBook Pro Microphone",
+    speakers: "MacBook Pro Speakers",
+    answer: "According to the transcript, **the audio capture** will be ready on Thursday [00:06]. No dates were given for the rest.",
+    names: ["Laura", "James", "Carla", "Dan"],
+    claudeInstalled: "Claude Code 2.1.334 installed. It will use the session you are signed in to.",
+    connected: (n: number) => `Connected (${n} models available).`,
+    notListed: (n: number, model: string) => `Connected (${n} models available), but “${model}” is not on the list.`,
+    chooseModel: (n: number) => `Connected (${n} models available). Choose a model.`,
+    anthropicKeyMissing: "The Anthropic API key is missing.",
+    serviceKeyMissing: "The service API key is missing.",
+    localNotResponding: (url: string) => `${url} is not responding. Is Ollama or LM Studio open?`,
+    notFound: "Transcript not found",
+  },
+  es: {
+    script: [
+      { channel: "mic", text: "Buenos días a todos, empezamos con el estado del proyecto." },
+      { channel: "system", text: "Perfecto. Yo me encargo de la captura de audio y lo tendré listo el jueves." },
+      { channel: "mic", text: "Genial. ¿Alguien ha podido revisar el presupuesto del segundo trimestre?" },
+      { channel: "system", text: "Sí, lo revisé ayer. Nos falta confirmar el coste de las licencias." },
+      { channel: "mic", text: "Vale, entonces lo dejamos como pendiente para la semana que viene." },
+    ],
+    notes: `# Estado del proyecto de notas
 
 ## Resumen
 Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
@@ -54,7 +104,30 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
 ## Temas tratados
 - Captura de audio
 - Presupuesto del segundo trimestre
-`;
+`,
+    meetingTitle: "Daily del equipo",
+    recordingTitle: (date: string) => `Grabación del ${date}`,
+    importedTitle: (file: string) => `Audio importado: ${file}`,
+    mic: "Micrófono del MacBook Pro",
+    speakers: "Altavoces del MacBook Pro",
+    answer: "Según la transcripción, **la captura de audio** estará lista el jueves [00:06]. No se habló de fechas para lo demás.",
+    names: ["Laura", "Iker", "Carla", "Dani"],
+    claudeInstalled: "Claude Code 2.1.334 instalado. Usará la sesión que tengas iniciada.",
+    connected: (n: number) => `Conectado (${n} modelos disponibles).`,
+    notListed: (n: number, model: string) => `Conectado (${n} modelos disponibles), pero «${model}» no está en la lista.`,
+    chooseModel: (n: number) => `Conectado (${n} modelos disponibles). Elige un modelo.`,
+    anthropicKeyMissing: "Falta la API key de Anthropic.",
+    serviceKeyMissing: "Falta la API key del servicio.",
+    localNotResponding: (url: string) => `No responde ${url}. ¿Está abierto Ollama o LM Studio?`,
+    notFound: "No se encontró la transcripción",
+  },
+};
+const sample = (lang: string) => (lang === "es" ? SAMPLES.es : SAMPLES.en);
+const SAMPLE = sample(SYSTEM_LANGUAGE);
+/** Texts of the core in the app language, which can change in Settings. */
+const messages = () => sample(effectiveLanguage(settings.appLanguage, SYSTEM_LANGUAGE));
+const SCRIPT = SAMPLE.script as { channel: "mic" | "system"; text: string }[];
+const NOTES = SAMPLE.notes;
 
 let settings: Settings = {
   notesEnabled: true,
@@ -77,6 +150,7 @@ let settings: Settings = {
   speechModel: "parakeet-v3",
   transcriptionLanguage: "",
   languages: ["es", "en"],
+  appLanguage: "",
   version: 1,
 };
 
@@ -154,26 +228,26 @@ function mockCheck(s: Settings): ProviderCheck {
     status: model && models.includes(model) ? "ok" : "warning",
     message: model
       ? models.includes(model)
-        ? `Conectado (${models.length} modelos disponibles).`
-        : `Conectado (${models.length} modelos disponibles), pero «${model}» no está en la lista.`
-      : `Conectado (${models.length} modelos disponibles). Elige un modelo.`,
+        ? messages().connected(models.length)
+        : messages().notListed(models.length, model)
+      : messages().chooseModel(models.length),
     models,
   });
   switch (s.notesProvider) {
     case "claude-cli":
-      return { status: "ok", message: "Claude Code 2.1.334 instalado. Usará la sesión que tengas iniciada.", models: [] };
+      return { status: "ok", message: messages().claudeInstalled, models: [] };
     case "anthropic":
       return secrets.anthropicApiKey
         ? withModels(["claude-haiku-5-5", "claude-opus-5-5", "claude-sonnet-5-5"], s.anthropicModel)
-        : { status: "error", message: "Falta la API key de Anthropic.", models: [] };
+        : { status: "error", message: messages().anthropicKeyMissing, models: [] };
     case "local":
       return s.localBaseUrl.includes("11434")
         ? withModels(["llama3.1:8b", "qwen3:14b"], s.localModel)
-        : { status: "error", message: `No responde ${s.localBaseUrl}. ¿Está abierto Ollama o LM Studio?`, models: [] };
+        : { status: "error", message: messages().localNotResponding(s.localBaseUrl), models: [] };
     case "openai-compatible":
       return secrets.openaiApiKey
         ? withModels(["gemini-flash", "gemini-pro"], s.openaiModel)
-        : { status: "error", message: "Falta la API key del servicio.", models: [] };
+        : { status: "error", message: messages().serviceKeyMissing, models: [] };
   }
 }
 
@@ -196,7 +270,7 @@ function addMeeting(id: string, title: string, minutesAgo: number, segments: Seg
 
 addMeeting(
   "2026-12-02_101500",
-  "Daily del equipo",
+  SAMPLE.meetingTitle,
   60 * 24,
   SCRIPT.map((s, i) => ({ id: `${s.channel}-${i}`, channel: s.channel, startMs: i * 6_000, endMs: i * 6_000 + 5_000, text: s.text, echo: false })),
   NOTES,
@@ -243,6 +317,7 @@ const handlers: Record<string, Handler> = {
     recordShortcut: "Ctrl+⌥+R",
     meetingsDir: "/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings",
     logsDir: "/Users/demo/Library/Logs/com.meetingnotes.desktop",
+    systemLanguage: SYSTEM_LANGUAGE,
   }),
   get_model_status: () => ({ ready: true, diarizationReady: true, totalBytes: 672_427_325, missingBytes: 0, dir: "/models" }),
   download_models: () => undefined,
@@ -251,11 +326,11 @@ const handlers: Record<string, Handler> = {
   start_recording: () => {
     const session: SessionInfo = {
       meetingId: new Date().toISOString().slice(0, 19).replace(/[-:T]/g, ""),
-      title: "Reunión de prueba",
+      title: messages().recordingTitle(new Date().toISOString().slice(0, 16).replace("T", " ")),
       startedAt: new Date().toISOString(),
       sources: [
-        { channel: "mic", sampleRate: 48_000, deviceName: "Micrófono del MacBook Pro" },
-        { channel: "system", sampleRate: 48_000, deviceName: "Altavoces del MacBook Pro" },
+        { channel: "mic", sampleRate: 48_000, deviceName: SAMPLE.mic },
+        { channel: "system", sampleRate: 48_000, deviceName: SAMPLE.speakers },
       ],
       warnings: [],
     };
@@ -296,7 +371,7 @@ const handlers: Record<string, Handler> = {
   },
   get_meeting: ({ id }) => {
     const m = meetings.get(id as string);
-    if (!m) throw "No se encontró la reunión";
+    if (!m) throw messages().notFound;
     return m;
   },
   list_templates: () => [
@@ -336,7 +411,7 @@ const handlers: Record<string, Handler> = {
     const list = [...(questions.get(id as string) ?? [])];
     list.push({
       question: question as string,
-      answer: "Según la transcripción, **la captura de audio** estará lista el jueves [00:06]. No se habló de fechas para lo demás.",
+      answer: SAMPLE.answer,
       askedAt: new Date().toISOString(),
     });
     questions.set(id as string, list);
@@ -390,11 +465,11 @@ const handlers: Record<string, Handler> = {
     await new Promise((r) => setTimeout(r, 1_500));
     const m = meetings.get(id as string)!;
     m.notes = NOTES;
-    // With "Automática" (automatic), the AI picks the template (D36); the sample notes use the meeting one.
+    // With "automatica" (Automatic), the AI picks the template (D36); the sample notes use the meeting one.
     const template = m.meta.template ?? settings.defaultTemplate;
     m.meta.templateUsed = template === "automatica" ? "reunion" : template;
     // Like the real AI: suggests names for the voices that don't have one (D35).
-    const names = ["Laura", "Iker", "Carla", "Dani"];
+    const names = SAMPLE.names;
     const voices = [...new Set(m.segments.map((s) => s.speaker).filter((s): s is number => s != null))];
     m.meta.speakerSuggestions = Object.fromEntries(
       voices.filter((n) => !m.meta.speakerNames[String(n)]).map((n) => [String(n), names[n % names.length]]),
@@ -437,7 +512,7 @@ const handlers: Record<string, Handler> = {
     }
     meetings.set(id, structuredClone(meetings.values().next().value!));
     const m = meetings.get(id)!;
-    m.meta = { ...m.meta, id, title: `Audio importado: ${file}`, speakerNames: {}, speakerSuggestions: {} };
+    m.meta = { ...m.meta, id, title: messages().importedTitle(file), speakerNames: {}, speakerSuggestions: {} };
     emit("import-progress", { file, stage: "done", progress: 1, meetingId: id, error: null });
     emit("meetings-changed", null);
     return id;
