@@ -4,6 +4,12 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.15.1] - 2026-12-05
+
+### Fixed
+
+- Importing from sites that only stream audio in pieces, such as TED, no longer fails with "Requested format is not available": the app downloads the small video file instead and transcribes its audio (D58).
+
 ## [0.15.0] - 2026-12-05
 
 ### Changed
