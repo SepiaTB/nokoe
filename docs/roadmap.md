@@ -41,7 +41,10 @@ Checked on December 5 on GitHub, the Mac App Store and the web (domains not chec
 
 | Name | Meaning | What uses it |
 |---|---|---|
-| **Akoe** | Greek *akoē*: hearing, what is heard | Nothing found |
+| **Hakoe** | Japanese *hako* (box) + *koe* (voice): a box where voices are kept. In Spanish and Catalan the h is silent, so it sounds like Greek *akoē*, hearing | Nothing found; hakoe.app, .dev and .io available (.com taken, no site) |
+| **Okoe** | Japanese *o-koe*: voice, said politely | Nothing found, but close to the many voice apps called Koe |
+| **Akroama** | Greek: what is heard; Aristotle's "acroamatic" teachings were the ones given orally to listeners | Nothing found; akroama.dev and .io available |
+| **Keicho** | Japanese *keichō*: attentive listening | A small Japanese "listening bot" and a payroll app |
 | **Diurna** | From the *Acta Diurna*, the daily record Rome posted in the Forum | An old Hacker News client and an Android HR app |
 | **Auris** | Latin: ear | Small unrelated projects; Auris Health, a surgical robotics company |
 | **Recount** | English: to tell what happened | No app found, but a common word (a vote recount) |
@@ -51,7 +54,7 @@ Checked on December 5 on GitHub, the Mac App Store and the web (domains not chec
 | **Skald** | Old Norse: the poet who kept the record of deeds | Several AI startups |
 | **Notarius** | Latin: the Roman shorthand writer | Notarius, a Canadian digital-signature software company |
 
-Ruled out because a meeting, transcription or notes product already has the name: **Tiro** (a commercial AI meeting-notes app), **Scripta**, **Afterword** and **Overheard** (local meeting recorders), **Précis**, **Parley** and **Verbatim** (Mac transcription or meeting apps), **Rhema** (a Tauri app that transcribes sermons live), **Notae** (a KDE notes app), **Epitome** (an AI summarizer). Also out: **Earshot**, **Mimir**, **Gist**, **Verba**, **Tabula**, **Stylus** (big projects), **Hearsay** (it means rumour), **Colloquy** and **Sermo** (known products), **Hark**, **Earmark**, **Marginalia**, **Scribe**, **Kalamos**, **Volant**, **Lector** and **Mnemo**. The user chooses.
+Ruled out because a meeting, transcription or notes product already has the name: **Akoe** (Akoé, a transcription service with speaker separation and subtitles, and an iPhone live-captions app), **Koe**, **Kikoe** and **KoeNote** (voice and notes apps), **Akouo** (an audiobook platform), **Kiroku**, **Kakitori** and **Kotonoha**, **Tiro** (a commercial AI meeting-notes app), **Scripta**, **Afterword** and **Overheard** (local meeting recorders), **Précis**, **Parley** and **Verbatim** (Mac transcription or meeting apps), **Rhema** (a Tauri app that transcribes sermons live), **Notae** (a KDE notes app), **Epitome** (an AI summarizer). Also out: **Earshot**, **Mimir**, **Gist**, **Verba**, **Tabula**, **Stylus** (big projects), **Hearsay** (it means rumour), **Colloquy** and **Sermo** (known products), **Ekoe**, **Hark**, **Earmark**, **Marginalia**, **Scribe**, **Kalamos**, **Volant**, **Lector** and **Mnemo**. The user prefers the akoe direction (Greek hearing, Japanese *koe*, voice); Hakoe is the proposal that keeps it.
 
 ## Next
 
