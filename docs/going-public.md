@@ -69,7 +69,7 @@ The app does not include them: it downloads them from their sources when the use
 - [x] Security review, with the audits rerun on December 5 (no vulnerabilities, no leaks).
 - [x] Build and release workflows for macOS, Windows and Linux, ready to run (D65).
 - [x] "Responsible use" in the READMEs, PRIVACY.md and THIRD_PARTY.md (drafts to review).
-- [ ] The landing page polished and reviewed on localhost (`npm run landing`).
+- [x] The landing page updated to what the app does in 0.20.0, with responsible use and links to the privacy, license and third-party notes; its download buttons light up for Mac, Windows and Linux when the latest release has their files (`npm run landing`, to review). A Spanish version is a decision for the user.
 
 **On the day (in this order):**
 

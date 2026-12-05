@@ -137,6 +137,7 @@ h1 {
 .button.disabled {
   color: var(--muted);
   cursor: default;
+  pointer-events: none;
 }
 
 .small {
@@ -200,8 +201,9 @@ h2 {
 
 .shots {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
   gap: 20px;
+  align-items: start;
 }
 
 .privacy ul {
@@ -217,6 +219,38 @@ h2 {
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
+}
+
+.privacy .note {
+  max-width: 680px;
+  margin: 18px auto 0;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.privacy .note h3 {
+  margin: 0 0 6px;
+  font-size: 16px;
+}
+
+.privacy .note p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.privacy .note a,
+.bottom a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.privacy .note a:hover,
+.bottom a:hover {
+  text-decoration: underline;
 }
 
 .faq {
