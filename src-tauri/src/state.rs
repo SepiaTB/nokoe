@@ -53,6 +53,8 @@ pub struct AppState {
     pub store: MeetingStore,
     pub settings: Mutex<Settings>,
     pub engine: Mutex<EngineState>,
+    /// Modelo e idioma del motor cargado (D40).
+    pub loaded_model: Mutex<Option<(String, String)>>,
     pub recording: Mutex<Option<RecordingSession>>,
     pub stopping: Mutex<Option<SessionInfo>>,
     pub downloading: AtomicBool,
@@ -71,6 +73,7 @@ impl AppState {
             store: MeetingStore::new(data_dir.join("meetings")),
             settings: Mutex::new(settings),
             engine: Mutex::new(EngineState::NotLoaded),
+            loaded_model: Mutex::new(None),
             recording: Mutex::new(None),
             stopping: Mutex::new(None),
             downloading: AtomicBool::new(false),
@@ -150,7 +153,16 @@ fn emit_recording_status(app: &AppHandle) {
 /// Carga Parakeet en segundo plano si los modelos están descargados y aún no se cargó.
 pub fn ensure_engine(app: &AppHandle) {
     let state = app.state::<AppState>();
-    if !models::status(&state.models_dir).ready {
+    let settings = state.settings.lock().unwrap().clone();
+    // Si el modelo elegido ya no está (se borró), se usa el de por defecto.
+    let model = if models::speech_model_downloaded(&state.models_dir, &settings.speech_model) {
+        settings.speech_model.clone()
+    } else {
+        models::DEFAULT_SPEECH_MODEL.to_string()
+    };
+    if !models::silero_path(&state.models_dir).exists()
+        || !models::speech_model_downloaded(&state.models_dir, &model)
+    {
         return;
     }
     {
@@ -163,15 +175,15 @@ pub fn ensure_engine(app: &AppHandle) {
     emit_engine_status(app);
 
     let app = app.clone();
+    let language = settings.transcription_language.clone();
     std::thread::spawn(move || {
         let state = app.state::<AppState>();
-        let dir = models::parakeet_dir(&state.models_dir);
         let started = std::time::Instant::now();
-        let result = ParakeetEngine::load(&dir);
-        let new_state = match result {
+        let new_state = match load_speech_engine(&state.models_dir, &model, &language) {
             Ok(engine) => {
-                log::info!("Parakeet cargado en {} ms", started.elapsed().as_millis());
-                let (handle, _thread) = worker::spawn(Box::new(engine));
+                log::info!("Modelo {model} cargado en {} ms", started.elapsed().as_millis());
+                let (handle, _thread) = worker::spawn(engine);
+                *state.loaded_model.lock().unwrap() = Some((model, language));
                 EngineState::Ready(handle)
             }
             Err(e) => {
@@ -182,6 +194,70 @@ pub fn ensure_engine(app: &AppHandle) {
         *state.engine.lock().unwrap() = new_state;
         emit_engine_status(&app);
     });
+}
+
+/// Carga el motor de un modelo del catálogo (D40). `language` solo cuenta en Whisper.
+pub fn load_speech_engine(
+    models_dir: &std::path::Path,
+    model: &str,
+    language: &str,
+) -> Result<Box<dyn crate::transcription::SpeechEngine>> {
+    match models::speech_model_engine(model) {
+        Some(models::EngineKind::Whisper) => {
+            #[cfg(target_os = "macos")]
+            {
+                let path = models::whisper_model_path(models_dir, model)
+                    .ok_or_else(|| anyhow!("Modelo desconocido: {model}"))?;
+                let language = (!language.trim().is_empty()).then(|| language.trim().to_string());
+                Ok(Box::new(crate::transcription::WhisperSpeechEngine::load(&path, language)?))
+            }
+            #[cfg(not(target_os = "macos"))]
+            {
+                let _ = language;
+                Err(anyhow!("Whisper todavía no está disponible en este sistema"))
+            }
+        }
+        _ => Ok(Box::new(ParakeetEngine::load(&models::parakeet_dir(models_dir))?)),
+    }
+}
+
+/// Vuelve a cargar el motor con el modelo y el idioma de los ajustes. No se puede
+/// durante una grabación.
+pub fn reload_engine(app: &AppHandle) -> Result<()> {
+    let state = app.state::<AppState>();
+    if state.recording.lock().unwrap().is_some() {
+        return Err(anyhow!("No se puede cambiar de modelo mientras se graba"));
+    }
+    {
+        let mut engine = state.engine.lock().unwrap();
+        if matches!(*engine, EngineState::Loading) {
+            return Err(anyhow!("El modelo todavía se está cargando: inténtalo en unos segundos"));
+        }
+        if let EngineState::Ready(handle) = &*engine {
+            handle.shutdown();
+        }
+        *engine = EngineState::NotLoaded;
+    }
+    *state.loaded_model.lock().unwrap() = None;
+    ensure_engine(app);
+    Ok(())
+}
+
+/// Descarga un modelo de transcripción del catálogo (D40).
+pub async fn download_speech_model(app: &AppHandle, id: &str) -> Result<()> {
+    let state = app.state::<AppState>();
+    if state.downloading.swap(true, Ordering::SeqCst) {
+        return Err(anyhow!("Ya hay una descarga en marcha"));
+    }
+    let app_for_progress = app.clone();
+    let result = models::download_speech_model(&state.models_dir, id, move |p| {
+        let _ = app_for_progress.emit(events::MODEL_DOWNLOAD, p);
+    })
+    .await;
+    state.downloading.store(false, Ordering::SeqCst);
+    result?;
+    ensure_engine(app);
+    Ok(())
 }
 
 /// Descarga los modelos que falten y después carga el motor.
@@ -290,6 +366,103 @@ fn after_meeting(app: &AppHandle, meeting_id: &str) {
             }
         }
     });
+}
+
+/// Vuelve a transcribir una reunión guardada con otro modelo o idioma (D40), por
+/// ejemplo una reunión en catalán grabada con Parakeet. Guarda la transcripción
+/// anterior como `transcript.anterior.jsonl` y sigue como al parar una grabación
+/// (voces y notas). Devuelve el número de frases.
+pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, language: &str) -> Result<usize> {
+    let state = app.state::<AppState>();
+    if state.recording.lock().unwrap().is_some() {
+        return Err(anyhow!("Para volver a transcribir, para antes la grabación"));
+    }
+    if !models::speech_model_downloaded(&state.models_dir, model) {
+        return Err(anyhow!("Ese modelo no está descargado: descárgalo en Modelos"));
+    }
+    let dir = state.store.dir(id)?;
+    // El motor cargado sirve si es el mismo modelo e idioma; si no, se carga otro solo
+    // para esta reunión.
+    let shared = match (&*state.engine.lock().unwrap(), &*state.loaded_model.lock().unwrap()) {
+        (EngineState::Ready(handle), Some((m, l))) if m == model && l == language => Some(handle.clone()),
+        _ => None,
+    };
+    if state.importing.swap(true, Ordering::SeqCst) {
+        return Err(anyhow!("Ya hay otra transcripción en marcha"));
+    }
+    let name = models::speech_models(&state.models_dir)
+        .into_iter()
+        .find(|m| m.id == model)
+        .map(|m| m.name.to_string())
+        .unwrap_or_else(|| model.to_string());
+    let emit = {
+        let app = app.clone();
+        let (name, id) = (name.clone(), id.to_string());
+        move |stage: &'static str, progress: f32, error: Option<String>| {
+            let _ = app.emit(
+                events::RETRANSCRIBE_PROGRESS,
+                events::ImportProgressEvent {
+                    file: name.clone(),
+                    stage,
+                    progress,
+                    meeting_id: Some(id.clone()),
+                    error,
+                },
+            );
+        }
+    };
+    emit("decoding", 0.0, None);
+
+    let store = state.store.clone();
+    let models_dir = state.models_dir.clone();
+    let (model, language, meeting) = (model.to_string(), language.to_string(), id.to_string());
+    let progress_emit = emit.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || -> Result<usize> {
+        let started = std::time::Instant::now();
+        let (engine, temporary) = match shared {
+            Some(handle) => (handle, false),
+            None => {
+                let (handle, _thread) = worker::spawn(load_speech_engine(&models_dir, &model, &language)?);
+                (handle, true)
+            }
+        };
+        progress_emit("transcribing", 0.0, None);
+        let result = crate::transcription::offline::transcribe_meeting(&engine, &models_dir, &dir, |p| {
+            progress_emit("transcribing", p, None)
+        });
+        if temporary {
+            engine.shutdown();
+        }
+        let segments = result?;
+        let previous = dir.join("transcript.jsonl");
+        if previous.exists() {
+            std::fs::copy(&previous, dir.join("transcript.anterior.jsonl"))?;
+        }
+        store.save_transcript(&meeting, &segments)?;
+        log::info!(
+            "Reunión {meeting} transcrita de nuevo con {model} (idioma «{language}») en {:.0} s: {} frases",
+            started.elapsed().as_secs_f64(),
+            segments.len()
+        );
+        Ok(segments.len())
+    })
+    .await
+    .map_err(|e| anyhow!("Error al volver a transcribir: {e}"))
+    .and_then(|r| r);
+    state.importing.store(false, Ordering::SeqCst);
+    notify_meetings_changed(app);
+
+    match result {
+        Ok(count) => {
+            emit("done", 1.0, None);
+            after_meeting(app, id);
+            Ok(count)
+        }
+        Err(e) => {
+            emit("error", 0.0, Some(format!("{e:#}")));
+            Err(e)
+        }
+    }
 }
 
 /// Importa un fichero de audio como una reunión nueva (D39): lo decodifica, lo guarda

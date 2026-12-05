@@ -24,6 +24,70 @@ pub fn silero_vad(models_dir: &Path) -> Result<Box<dyn Vad>> {
     Ok(Box::new(vad))
 }
 
+/// Vuelve a transcribir una reunión guardada (D40) a partir de sus WAV: el sistema
+/// como «Otros» y el micro como «Yo», quitándole antes el eco con el audio del sistema
+/// (en `mic.wav` se guarda sin procesar, D25). Marca como eco las frases del micro que
+/// repiten lo que dijo el sistema. `progress` va de 0 a 1 para toda la reunión.
+pub fn transcribe_meeting(
+    engine: &EngineHandle,
+    models_dir: &Path,
+    dir: &Path,
+    mut progress: impl FnMut(f32),
+) -> Result<Vec<Segment>> {
+    let read = |name: &str| -> Result<Option<Vec<f32>>> {
+        let path = dir.join(name);
+        if !path.exists() {
+            return Ok(None);
+        }
+        let (audio, rate) = crate::audio::wav::read_mono(&path)?;
+        Ok(Some(if rate == TARGET_SAMPLE_RATE {
+            audio
+        } else {
+            crate::audio::resample::Resampler::new(rate, TARGET_SAMPLE_RATE).process(&audio)
+        }))
+    };
+    let system = read("system.wav")?;
+    let mic = read("mic.wav")?;
+    let mic = match (mic, &system) {
+        (Some(mut mic), Some(system)) => {
+            let frame = crate::audio::aec::FRAME;
+            let len = mic.len().max(system.len()).div_ceil(frame) * frame;
+            let mut reference = system.clone();
+            mic.resize(len, 0.0);
+            reference.resize(len, 0.0);
+            Some(crate::audio::aec::EchoCanceller::new().process(&mic, &reference))
+        }
+        (mic, _) => mic,
+    };
+    let total = system.as_ref().map_or(0, Vec::len) + mic.as_ref().map_or(0, Vec::len);
+    if total == 0 {
+        return Err(anyhow!("La reunión ya no tiene audio: no se puede volver a transcribir"));
+    }
+
+    let mut segments = Vec::new();
+    let mut done = 0.0;
+    if let Some(system) = &system {
+        let weight = system.len() as f32 / total as f32;
+        let base = done;
+        segments = transcribe(engine, silero_vad(models_dir)?, system, Channel::System, |p| {
+            progress(base + p * weight)
+        })?;
+        done += weight;
+    }
+    if let Some(mic) = &mic {
+        let weight = mic.len() as f32 / total as f32;
+        let base = done;
+        let mut mine = transcribe(engine, silero_vad(models_dir)?, mic, Channel::Mic, |p| progress(base + p * weight))?;
+        for s in &mut mine {
+            s.echo = super::echo::is_echo(s, segments.iter().filter(|o| o.channel == Channel::System));
+        }
+        segments.extend(mine);
+    }
+    segments.sort_by_key(|s| s.start_ms);
+    progress(1.0);
+    Ok(segments)
+}
+
 /// Transcribe `samples` (mono, 16 kHz) como frases de un canal. `progress` recibe la
 /// fracción del audio ya transcrita, de 0 a 1.
 pub fn transcribe(
@@ -138,6 +202,36 @@ mod tests {
         assert_eq!(seen.last(), Some(&1.0));
         assert!(seen.windows(2).all(|w| w[0] <= w[1]), "{seen:?}");
         engine.shutdown();
+    }
+
+    #[test]
+    fn a_saved_meeting_is_transcribed_from_both_wavs() {
+        let dir = std::env::temp_dir().join(format!("mn-retrans-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let write = |name: &str, audio: &[f32]| {
+            let mut w = crate::audio::wav::WavRecorder::create(&dir.join(name), TARGET_SAMPLE_RATE).unwrap();
+            w.write(audio).unwrap();
+            w.finalize().unwrap();
+        };
+        let mut system = vec![0.0; 16_000];
+        system.extend(tone(2_000));
+        system.extend(vec![0.0; 48_000]);
+        let mut mic = vec![0.0; 64_000];
+        mic.extend(tone(2_000));
+        mic.extend(vec![0.0; 16_000]);
+        write("system.wav", &system);
+        write("mic.wav", &mic);
+        // Sin modelos de verdad: el VAD Silero falla y se comprueba solo la lectura.
+        let (engine, _thread) = worker::spawn(Box::new(FakeEngine));
+        let err = transcribe_meeting(&engine, &dir.join("no-hay-modelos"), &dir, |_| {}).unwrap_err();
+        assert!(err.to_string().contains("detector de voz"), "{err}");
+        // Una reunión sin audio lo dice claramente.
+        let empty = dir.join("vacia");
+        std::fs::create_dir_all(&empty).unwrap();
+        let err = transcribe_meeting(&engine, &dir, &empty, |_| {}).unwrap_err();
+        assert!(err.to_string().contains("ya no tiene audio"), "{err}");
+        engine.shutdown();
+        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]

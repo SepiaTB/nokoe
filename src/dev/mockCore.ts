@@ -74,6 +74,9 @@ let settings: Settings = {
   defaultTemplate: "automatica",
   customTemplates: [],
   exportFolder: "",
+  speechModel: "parakeet-v3",
+  transcriptionLanguage: "",
+  languages: ["es", "en"],
   version: 1,
 };
 
@@ -85,6 +88,61 @@ const TEMPLATES = [
   { id: "entrevista", name: "Entrevista", description: "Puntos clave y siguientes pasos" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
   { id: "charla", name: "Charla, clase o podcast", description: "Ideas clave y para profundizar" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
   { id: "preguntas", name: "Preguntas frecuentes", description: "Las preguntas que surgieron, con su respuesta" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
+];
+
+const SPEECH_MODELS = [
+  {
+    id: "parakeet-v3",
+    name: "Parakeet v3",
+    description: "El más rápido y preciso en 25 idiomas europeos. No sabe catalán",
+    engine: "parakeet" as const,
+    grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "—" }],
+    languages: ["es", "en", "fr", "de", "it", "pt"],
+    speed: 4,
+    sizeBytes: 670_384_103,
+    downloaded: true,
+    available: true,
+    tag: null,
+  },
+  {
+    id: "whisper-large-v3-turbo",
+    name: "Whisper Large v3 Turbo",
+    description: "Casi 100 idiomas, también catalán, euskera y gallego, con buena precisión",
+    engine: "whisper" as const,
+    grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "B+" }],
+    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    speed: 3,
+    sizeBytes: 574_041_195,
+    downloaded: false,
+    available: true,
+    tag: "Recomendado",
+  },
+  {
+    id: "whisper-small",
+    name: "Whisper Small",
+    description: "Ligero y con muchos idiomas, pero menos preciso",
+    engine: "whisper" as const,
+    grades: [{ language: "es", grade: "B+" }, { language: "en", grade: "B" }, { language: "ca", grade: "C" }],
+    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    speed: 3,
+    sizeBytes: 264_464_607,
+    downloaded: false,
+    available: true,
+    tag: null,
+  },
+  {
+    id: "whisper-large-v3",
+    name: "Whisper Large v3",
+    description: "El más preciso en catalán y otros idiomas, pero más lento",
+    engine: "whisper" as const,
+    grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "A-" }],
+    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    speed: 1,
+    sizeBytes: 1_081_140_203,
+    downloaded: false,
+    available: true,
+    tag: "Más preciso",
+  },
 ];
 
 const secrets = { anthropicApiKey: false, openaiApiKey: false };
@@ -347,6 +405,26 @@ const handlers: Record<string, Handler> = {
   open_meeting_folder: () => undefined,
   open_meetings_folder: () => undefined,
   open_logs_folder: () => undefined,
+  list_speech_models: () => SPEECH_MODELS,
+  download_speech_model: async ({ id }) => {
+    for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {
+      emit("model-download", { file: "whisper", downloadedBytes: p * 574_041_195, totalBytes: 574_041_195 });
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    SPEECH_MODELS.find((m) => m.id === id)!.downloaded = true;
+  },
+  delete_speech_model: ({ id }) => {
+    SPEECH_MODELS.find((m) => m.id === id)!.downloaded = false;
+  },
+  retranscribe_meeting: async ({ id, model }) => {
+    const name = SPEECH_MODELS.find((m) => m.id === model)?.name ?? String(model);
+    for (const progress of [0, 0.3, 0.6, 1]) {
+      emit("retranscribe-progress", { file: name, stage: "transcribing", progress, meetingId: id, error: null });
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    emit("retranscribe-progress", { file: name, stage: "done", progress: 1, meetingId: id, error: null });
+    return meetings.get(id as string)!.segments.length;
+  },
   import_extensions: () => ["m4a", "mp3", "wav"],
   import_audio: async ({ path }) => {
     const file = String(path).split("/").pop() ?? "audio.m4a";

@@ -134,3 +134,46 @@ fn imported_m4a_voice_note_is_transcribed() {
     }
     std::fs::remove_dir_all(dir).ok();
 }
+
+/// Whisper (D40) en catalán con la voz catalana de macOS, que Parakeet no entiende.
+/// Necesita además el modelo Whisper Large v3 Turbo descargado (sección Modelos).
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "necesita los modelos descargados, Whisper Turbo incluido, y macOS"]
+fn whisper_transcribes_catalan() {
+    let model = models::whisper_model_path(&models_dir(), "whisper-large-v3-turbo").unwrap();
+    if !model.exists() {
+        eprintln!("Falta {}: se omite", model.display());
+        return;
+    }
+    let dir = std::env::temp_dir().join(format!("mn-catala-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let aiff = dir.join("catala.aiff");
+    let text = "Bon dia a tothom. Avui revisarem el pressupost del segon trimestre.";
+    let said = Command::new("say").args(["-v", "Montse", "-o"]).arg(&aiff).arg(text).status();
+    if !said.map(|s| s.success()).unwrap_or(false) {
+        eprintln!("Sin la voz Montse: se omite");
+        return;
+    }
+    let audio = meeting_notes_lib::audio::import::decode_16k(&aiff).unwrap();
+    let engine = meeting_notes_lib::transcription::WhisperSpeechEngine::load(&model, Some("ca".into())).unwrap();
+    let (handle, _thread) = meeting_notes_lib::transcription::worker::spawn(Box::new(engine));
+    let vad = meeting_notes_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
+    let started = std::time::Instant::now();
+    let segments = meeting_notes_lib::transcription::offline::transcribe(
+        &handle,
+        vad,
+        &audio,
+        meeting_notes_lib::audio::Channel::System,
+        |_| {},
+    )
+    .unwrap();
+    handle.shutdown();
+    eprintln!("{:?} en {} ms", segments.iter().map(|s| &s.text).collect::<Vec<_>>(), started.elapsed().as_millis());
+
+    let all: Vec<String> = segments.iter().flat_map(|s| words(&s.text)).collect();
+    for w in ["bon", "dia", "pressupost", "trimestre"] {
+        assert!(all.iter().any(|x| x == w), "falta «{w}» en {segments:?}");
+    }
+    std::fs::remove_dir_all(dir).ok();
+}

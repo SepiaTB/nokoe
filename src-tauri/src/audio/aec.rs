@@ -20,7 +20,7 @@ use sonora::{AudioProcessing, Config, StreamConfig};
 use super::TARGET_SAMPLE_RATE;
 
 /// Tramas de 10 ms a 16 kHz.
-const FRAME: usize = (TARGET_SAMPLE_RATE / 100) as usize;
+pub const FRAME: usize = (TARGET_SAMPLE_RATE / 100) as usize;
 /// Si la referencia del sistema va más de esto por detrás del micro (el hilo del
 /// sistema se ha parado o va con retraso), se sigue sin ella para no acumular retraso.
 const MAX_WAIT_SAMPLES: usize = TARGET_SAMPLE_RATE as usize * 3 / 2;

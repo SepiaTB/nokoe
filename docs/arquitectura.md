@@ -28,6 +28,7 @@
 | `transcription/mod.rs` | Trait `SpeechEngine` y su implementación `ParakeetEngine` (Parakeet TDT v3 int8 vía `transcribe-rs`) |
 | `transcription/segmenter.rs` | VAD Silero suavizado y troceo por frases: emite `Draft` cada 700 ms y `Final` al cerrar la frase |
 | `transcription/offline.rs` | Transcribe un audio ya grabado: VAD y segmentador como en vivo, pero solo frases finales, con progreso. Lo usa «Importar audio» (D39) y lo usará «Volver a transcribir» (D40) |
+| `transcription/mod.rs` | Trait `SpeechEngine` con Parakeet y, en macOS, Whisper (whisper.cpp con Metal, D40), que además limpia las alucinaciones típicas |
 | `transcription/worker.rs` | Hilo único dueño del modelo. Descarta borradores obsoletos y procesa primero los finales. Si falla una frase final, lo comunica y la sesión avisa en la ventana (como mucho una vez por minuto) |
 | `transcription/echo.rs` | Detección de eco: un segmento del micro cuyas palabras aparecen en el audio del sistema de ese momento (D20) |
 | `session.rs` | Una grabación: hilos de captura, procesamiento por canal, colector, niveles y notas en vivo |
@@ -66,7 +67,7 @@
 
 ## Ventana (`src/`)
 
-- `App.tsx`: barra lateral con las secciones (Grabación, Reuniones, Ajustes, Acerca de), el contenido y una barra inferior con el modelo y la versión (D46). Con la ventana estrecha, la barra lateral se queda en iconos.
+- `App.tsx`: barra lateral con las secciones (Grabación, Reuniones, Modelos, Ajustes, Acerca de), el contenido y una barra inferior con el modelo y la versión (D46). Con la ventana estrecha, la barra lateral se queda en iconos.
 - `components/settings/SettingRow.tsx`: `SettingsSection` (título en mayúsculas y tarjeta) y `SettingRow` (nombre, explicación en un ⓘ y control a la derecha), con los que se montan Ajustes y «Acerca de».
 - «Abrir al iniciar sesión» usa el plugin `autostart` de Tauri desde la propia ventana (`GeneralSettings.tsx`); no se guarda en `settings.json`, sino en el sistema.
 
@@ -96,6 +97,8 @@
 | `generate_notes(id)` | Markdown de las notas |
 | `open_meeting_folder(id)` / `open_meetings_folder` | Abre la carpeta de una reunión / la de todas en el Finder |
 | `import_audio(path)` / `import_extensions` | Importa un fichero de audio como reunión nueva y devuelve su id: se guarda como `system.wav`, se transcribe y sigue como al parar una grabación (voces y notas) / extensiones para el diálogo (D39) |
+| `list_speech_models` / `download_speech_model(id)` / `delete_speech_model(id)` | Catálogo de modelos de transcripción con lo descargado / descargar uno (progreso en `model-download`) / borrar un Whisper que no esté en uso (D40). Cambiar `speechModel` o `transcriptionLanguage` en `save_settings` recarga el motor |
+| `retranscribe_meeting(id, model, language)` | Vuelve a transcribir una reunión desde sus WAV con otro modelo o idioma; guarda `transcript.anterior.jsonl` y sigue con voces y notas (D40) |
 | `open_logs_folder` | Abre la carpeta de los logs («Acerca de»). La ruta llega en `get_app_info` (`logsDir`) |
 | `get_settings` / `save_settings(settings)` | `Settings` |
 | `get_secrets_status` / `set_secret({kind, value})` | Qué claves hay en el Llavero (nunca su valor) |
@@ -116,6 +119,7 @@
 | `app-warning` | Texto para mostrar como aviso |
 | `meetings-changed` | — (recargar listas) |
 | `navigate` | `{ view: settings/meetings/meeting, meetingId }`: el menú del icono pide mostrar una vista |
+| `retranscribe-progress` | Igual que `import-progress`, con el nombre del modelo en `file`: progreso de «Volver a transcribir» |
 | `import-progress` | `{ file, stage: decoding/transcribing/done/error, progress, meetingId, error }`: progreso de «Importar audio» |
 
 ## Datos en disco

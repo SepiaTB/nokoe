@@ -291,6 +291,20 @@ pub async fn import_audio(app: AppHandle, path: String) -> CmdResult<String> {
     state::import_audio(&app, std::path::Path::new(&path)).await.map_err(err)
 }
 
+/// Vuelve a transcribir una reunión con otro modelo o idioma (D40). Devuelve el número
+/// de frases.
+#[tauri::command]
+pub async fn retranscribe_meeting(
+    app: AppHandle,
+    id: String,
+    model: String,
+    language: Option<String>,
+) -> CmdResult<usize> {
+    state::retranscribe_meeting(&app, &id, &model, language.as_deref().unwrap_or(""))
+        .await
+        .map_err(err)
+}
+
 /// Extensiones de audio que se pueden importar, para el diálogo de abrir.
 #[tauri::command]
 pub fn import_extensions() -> Vec<&'static str> {
@@ -315,11 +329,40 @@ pub fn get_settings(state: State<'_, AppState>) -> Settings {
 }
 
 #[tauri::command]
-pub fn save_settings(state: State<'_, AppState>, settings: Settings) -> CmdResult<Settings> {
+pub fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Settings) -> CmdResult<Settings> {
     settings.validate().map_err(err)?;
+    let previous = state.settings.lock().unwrap().clone();
+    let engine_changed = previous.speech_model != settings.speech_model
+        || previous.transcription_language != settings.transcription_language;
+    if engine_changed && state.recording.lock().unwrap().is_some() {
+        return Err("No se puede cambiar de modelo mientras se graba".into());
+    }
     settings.save(&state.settings_path).map_err(err)?;
     *state.settings.lock().unwrap() = settings.clone();
+    if engine_changed {
+        state::reload_engine(&app).map_err(err)?;
+    }
     Ok(settings)
+}
+
+/// Catálogo de modelos de transcripción, con lo descargado (D40).
+#[tauri::command]
+pub fn list_speech_models(state: State<'_, AppState>) -> Vec<models::SpeechModelInfo> {
+    models::speech_models(&state.models_dir)
+}
+
+#[tauri::command]
+pub async fn download_speech_model(app: AppHandle, id: String) -> CmdResult<()> {
+    state::download_speech_model(&app, &id).await.map_err(err)
+}
+
+/// Borra un modelo Whisper descargado (no el que está en uso).
+#[tauri::command]
+pub fn delete_speech_model(state: State<'_, AppState>, id: String) -> CmdResult<()> {
+    if state.settings.lock().unwrap().speech_model == id {
+        return Err("Es el modelo en uso: elige otro antes de borrarlo".into());
+    }
+    models::delete_speech_model(&state.models_dir, &id).map_err(err)
 }
 
 #[derive(Serialize)]

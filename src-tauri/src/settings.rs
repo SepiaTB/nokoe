@@ -59,6 +59,13 @@ pub struct Settings {
     /// Carpeta a la que se exporta cada reunión al generar sus notas (D38). Vacía:
     /// no se exporta.
     pub export_folder: String,
+    /// Modelo de transcripción (D40), del catálogo de `models.rs`.
+    pub speech_model: String,
+    /// Idioma de la transcripción para Whisper («ca», «es»…); vacío: automático.
+    /// Parakeet lo detecta siempre solo.
+    pub transcription_language: String,
+    /// Idiomas que usa el usuario, para recomendar modelos (D40).
+    pub languages: Vec<String>,
     /// Versión del formato de los ajustes, para migrar los antiguos (ver `migrate`).
     pub version: u32,
 }
@@ -86,6 +93,9 @@ impl Default for Settings {
             default_template: templates::DEFAULT_TEMPLATE.to_string(),
             custom_templates: Vec::new(),
             export_folder: String::new(),
+            speech_model: crate::models::DEFAULT_SPEECH_MODEL.to_string(),
+            transcription_language: String::new(),
+            languages: vec!["es".into(), "en".into()],
             version: SETTINGS_VERSION,
         }
     }

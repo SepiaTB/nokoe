@@ -12,13 +12,14 @@ import type {
   ModelStatus,
   ProviderCheck,
   Question,
-  TemplateInfo,
   RecordingStatus,
   SecretKind,
   SecretsStatus,
   SessionInfo,
-  StorageInfo,
   Settings,
+  SpeechModelInfo,
+  StorageInfo,
+  TemplateInfo,
 } from "./types";
 
 export const api = {
@@ -62,6 +63,11 @@ export const api = {
   openLogsFolder: () => invoke<void>("open_logs_folder"),
   importAudio: (path: string) => invoke<string>("import_audio", { path }),
   importExtensions: () => invoke<string[]>("import_extensions"),
+  listSpeechModels: () => invoke<SpeechModelInfo[]>("list_speech_models"),
+  downloadSpeechModel: (id: string) => invoke<void>("download_speech_model", { id }),
+  deleteSpeechModel: (id: string) => invoke<void>("delete_speech_model", { id }),
+  retranscribeMeeting: (id: string, model: string, language: string | null) =>
+    invoke<number>("retranscribe_meeting", { id, model, language }),
 
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
@@ -86,4 +92,5 @@ export const EVENTS = {
   meetingsChanged: "meetings-changed",
   navigate: "navigate",
   importProgress: "import-progress",
+  retranscribeProgress: "retranscribe-progress",
 } as const;

@@ -14,12 +14,17 @@ type Props = {
 /** Tarjeta «Transcripción»: motor, cancelación de eco y separación de voces. */
 export function TranscriptionSettings({ settings, onUpdate }: Props) {
   const [models, setModels] = useState<ModelStatus | null>(null);
+  const [modelName, setModelName] = useState<string | null>(null);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api.getModelStatus().then(setModels).catch(() => undefined);
-  }, []);
+    api
+      .listSpeechModels()
+      .then((list) => setModelName(list.find((m) => m.id === settings.speechModel)?.name ?? list[0]?.name ?? null))
+      .catch(() => undefined);
+  }, [settings.speechModel]);
 
   useTauriEvent<DownloadProgress>(EVENTS.modelDownload, setProgress);
 
@@ -40,9 +45,9 @@ export function TranscriptionSettings({ settings, onUpdate }: Props) {
     <SettingsSection title="Transcripción">
       <SettingRow
         label="Modelo"
-        info="Parakeet v3 en local: el audio nunca sale de tu Mac. Detecta el idioma automáticamente entre 25 idiomas europeos (español, inglés, francés, alemán…)."
+        info="Transcribe en tu Mac: el audio nunca sale de él. Se elige en la sección Modelos, donde también están los de Whisper para catalán y otros idiomas."
       >
-        <span className="help">Parakeet v3 · en local</span>
+        <span className="help">{modelName ?? "…"} · se elige en Modelos</span>
       </SettingRow>
       <SettingRow
         label="Cancelación de eco"

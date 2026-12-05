@@ -1,21 +1,23 @@
-import { Info, ListVideo, Mic, Settings as SettingsIcon } from "lucide-react";
+import { Cpu, Info, ListVideo, Mic, Settings as SettingsIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { api, EVENTS } from "./api";
 import icono from "./assets/icono.png";
 import { AboutView } from "./components/AboutView";
 import { MeetingDetailView } from "./components/MeetingDetailView";
 import { MeetingsView } from "./components/MeetingsView";
+import { ModelsView } from "./components/ModelsView";
 import { RecordingView } from "./components/RecordingView";
 import { SettingsView } from "./components/settings/SettingsView";
 import { useTauriEvent } from "./hooks";
-import type { AppInfo, ModelStatus, NavigateEvent, RecordingStatus } from "./types";
+import type { AppInfo, ModelStatus, NavigateEvent, RecordingStatus, SpeechModelInfo } from "./types";
 import "./App.css";
 
-type View = "recording" | "meetings" | "settings" | "about";
+type View = "recording" | "meetings" | "models" | "settings" | "about";
 
 const SECTIONS: { id: View; label: string; icon: ReactNode }[] = [
   { id: "recording", label: "Grabación", icon: <Mic size={18} /> },
   { id: "meetings", label: "Reuniones", icon: <ListVideo size={18} /> },
+  { id: "models", label: "Modelos", icon: <Cpu size={18} /> },
   { id: "settings", label: "Ajustes", icon: <SettingsIcon size={18} /> },
   { id: "about", label: "Acerca de", icon: <Info size={18} /> },
 ];
@@ -26,12 +28,21 @@ function App() {
   const [openMeeting, setOpenMeeting] = useState<string | null>(null);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [model, setModel] = useState<ModelStatus | null>(null);
+  const [speechModel, setSpeechModel] = useState<SpeechModelInfo | null>(null);
   const [recording, setRecording] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
 
+  /** Modelo de transcripción en uso, para la barra inferior (D40). */
+  function refreshModel() {
+    api.getModelStatus().then(setModel).catch(() => undefined);
+    Promise.all([api.getSettings(), api.listSpeechModels()])
+      .then(([s, list]) => setSpeechModel(list.find((m) => m.id === s.speechModel) ?? list[0] ?? null))
+      .catch(() => undefined);
+  }
+
   useEffect(() => {
     api.getAppInfo().then(setInfo).catch(() => undefined);
-    api.getModelStatus().then(setModel).catch(() => undefined);
+    refreshModel();
     api
       .getRecordingStatus()
       .then((s) => setRecording(s.state === "recording"))
@@ -43,7 +54,7 @@ function App() {
   });
   useTauriEvent<RecordingStatus>(EVENTS.recordingState, (s) => setRecording(s.state === "recording"));
   // Cuando el motor cambia de estado (por ejemplo, tras descargar el modelo).
-  useTauriEvent(EVENTS.engineStatus, () => api.getModelStatus().then(setModel).catch(() => undefined));
+  useTauriEvent(EVENTS.engineStatus, refreshModel);
 
   function go(next: View) {
     setView(next);
@@ -115,18 +126,15 @@ function App() {
             ) : (
               <MeetingsView onOpen={setOpenMeeting} />
             ))}
+          {view === "models" && <ModelsView />}
           {view === "settings" && <SettingsView />}
           {view === "about" && <AboutView info={info} />}
         </div>
 
         <footer className="statusbar">
-          <button
-            className="model-status"
-            onClick={() => setView("settings")}
-            title="Modelo de transcripción (Ajustes)"
-          >
+          <button className="model-status" onClick={() => setView("models")} title="Modelo de transcripción (Modelos)">
             <span className={model?.ready ? "dot ok" : "dot pending"} />
-            {model === null ? "…" : model.ready ? "Parakeet v3" : "Falta el modelo"}
+            {model === null ? "…" : model.ready ? (speechModel?.name ?? "Parakeet v3") : "Falta el modelo"}
           </button>
           <span>{info ? `v${info.version}` : ""}</span>
         </footer>

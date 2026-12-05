@@ -1,5 +1,5 @@
 //! Lectura de ficheros de audio para «Importar audio» (D39): m4a (AAC o ALAC), mp3,
-//! wav, flac y ogg (Vorbis), con `symphonia`, que es Rust puro. Se mezcla a mono y
+//! wav, aiff, caf, flac y ogg (Vorbis), con `symphonia`, que es Rust puro. Se mezcla a mono y
 //! se remuestrea a 16 kHz, como la captura en vivo.
 
 use std::path::Path;
@@ -137,6 +137,20 @@ mod tests {
         let err = decode_mono(&path).unwrap_err().to_string();
         assert!(err.contains("no reconocido"), "{err}");
         std::fs::remove_file(path).ok();
+    }
+
+    /// AIFF, el formato que genera `say` en macOS.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn aiff_from_macos_is_decoded() {
+        let aiff = temp("voz2.aiff");
+        let ok = std::process::Command::new("say").args(["-o"]).arg(&aiff).arg("Hola").status();
+        if !ok.map(|s| s.success()).unwrap_or(false) {
+            return;
+        }
+        let audio = decode_16k(&aiff).unwrap();
+        assert!(audio.len() > 4_000 && audio.iter().any(|s| s.abs() > 0.01));
+        std::fs::remove_file(aiff).ok();
     }
 
     /// Una nota de voz como las del iPhone (AAC en m4a), creada con las herramientas

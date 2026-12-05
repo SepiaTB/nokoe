@@ -161,6 +161,12 @@ export type Settings = {
   customTemplates: CustomTemplate[];
   /** Carpeta a la que se exporta cada reunión al generar sus notas (D38); vacía: no se exporta. */
   exportFolder: string;
+  /** Modelo de transcripción (D40). */
+  speechModel: string;
+  /** Idioma de la transcripción para Whisper («ca», «es»…); vacío: automático. */
+  transcriptionLanguage: string;
+  /** Idiomas que usa el usuario, para recomendar modelos. */
+  languages: string[];
   /** Versión del formato de los ajustes (la gestiona el núcleo). */
   version: number;
 };
@@ -211,4 +217,23 @@ export type ImportProgressEvent = {
   progress: number;
   meetingId: string | null;
   error: string | null;
+};
+
+/** Un modelo de transcripción del catálogo (D40). */
+export type SpeechModelInfo = {
+  id: string;
+  name: string;
+  description: string;
+  engine: "parakeet" | "whisper";
+  /** Nota orientativa en castellano, inglés y catalán. */
+  grades: { language: string; grade: string }[];
+  /** Idiomas que sabe entre los que se ofrecen como preferidos. */
+  languages: string[];
+  /** De 1 (lento) a 4 (muy rápido). */
+  speed: number;
+  sizeBytes: number;
+  downloaded: boolean;
+  /** Se puede usar en este sistema (Whisper, de momento, solo en Mac). */
+  available: boolean;
+  tag: string | null;
 };

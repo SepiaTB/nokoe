@@ -1,10 +1,10 @@
-import { Copy, FileDown, FolderOpen, Trash2 } from "lucide-react";
+import { Copy, FileDown, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { api, EVENTS } from "../api";
-import { formatBytes, formatDateTime, formatDuration } from "../format";
+import { formatBytes, formatDateTime, formatDuration, LANGUAGES } from "../format";
 import { useTauriEvent } from "../hooks";
-import type { MeetingDetail, NotesStatusEvent, Settings, TemplateInfo } from "../types";
+import type { ImportProgressEvent, MeetingDetail, NotesStatusEvent, Settings, SpeechModelInfo, TemplateInfo } from "../types";
 import { ChipsInput } from "./ChipsInput";
 import { Markdown } from "./Markdown";
 import { QuestionsPanel } from "./QuestionsPanel";
@@ -30,6 +30,8 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [templates, setTemplates] = useState<TemplateInfo[]>([]);
+  const [retranscribe, setRetranscribe] = useState(false);
+  const [retranscribing, setRetranscribing] = useState<{ progress: number; model: string } | null>(null);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [confirmAudio, setConfirmAudio] = useState(false);
   const [exported, setExported] = useState(false);
@@ -69,6 +71,9 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       setError(null);
       load();
     }
+  });
+  useTauriEvent<ImportProgressEvent>(EVENTS.retranscribeProgress, (e) => {
+    if (e.meetingId === id && e.stage === "transcribing") setRetranscribing({ progress: e.progress, model: e.file });
   });
   useTauriEvent(EVENTS.meetingsChanged, () => {
     if (!editingTitle) load();
@@ -217,6 +222,15 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             <FileDown size={16} aria-hidden />
           </button>
           <button
+            className={retranscribe ? "icon-button active" : "icon-button"}
+            onClick={() => setRetranscribe((r) => !r)}
+            disabled={detail.audioBytes === 0 || retranscribing !== null}
+            aria-label="Volver a transcribir"
+            title={detail.audioBytes === 0 ? "Sin audio no se puede volver a transcribir" : "Volver a transcribir con otro modelo o idioma"}
+          >
+            <RefreshCw size={16} aria-hidden />
+          </button>
+          <button
             className="icon-button"
             onClick={() => api.openMeetingFolder(id)}
             aria-label="Abrir carpeta"
@@ -277,6 +291,35 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           )}
         </span>
       </div>
+
+      {retranscribe && (
+        <RetranscribePanel
+          onCancel={() => setRetranscribe(false)}
+          onStart={async (model, language) => {
+            setRetranscribe(false);
+            setError(null);
+            setRetranscribing({ progress: 0, model: "" });
+            try {
+              await api.retranscribeMeeting(id, model, language || null);
+              setTab("transcript");
+              load();
+            } catch (e) {
+              setError(String(e));
+            } finally {
+              setRetranscribing(null);
+            }
+          }}
+        />
+      )}
+      {retranscribing && (
+        <div className="import-progress" role="status">
+          <span>
+            Transcribiendo de nuevo{retranscribing.model ? ` con ${retranscribing.model}` : ""}…{" "}
+            {Math.round(retranscribing.progress * 100)} %
+          </span>
+          <progress value={retranscribing.progress} max={1} />
+        </div>
+      )}
 
       <details className="people" open={peopleOpen} onToggle={(e) => setPeopleOpen(e.currentTarget.open)}>
         <summary>{peopleSummary}</summary>
@@ -373,5 +416,63 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         )}
       </div>
     </section>
+  );
+}
+
+/** Elegir modelo e idioma para volver a transcribir la reunión (D40). */
+function RetranscribePanel({
+  onStart,
+  onCancel,
+}: {
+  onStart: (model: string, language: string) => void;
+  onCancel: () => void;
+}) {
+  const [models, setModels] = useState<SpeechModelInfo[]>([]);
+  const [model, setModel] = useState("");
+  const [language, setLanguage] = useState("");
+
+  useEffect(() => {
+    Promise.all([api.listSpeechModels(), api.getSettings()])
+      .then(([list, settings]) => {
+        const usable = list.filter((m) => m.downloaded && m.available);
+        setModels(usable);
+        setModel(usable.find((m) => m.id === settings.speechModel)?.id ?? usable[0]?.id ?? "");
+        setLanguage(settings.transcriptionLanguage);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  const chosen = models.find((m) => m.id === model);
+  return (
+    <div className="retranscribe-panel">
+      <div className="retranscribe-controls">
+        <span>Volver a transcribir con</span>
+        <select aria-label="Modelo para volver a transcribir" value={model} onChange={(e) => setModel(e.target.value)}>
+          {models.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+        {chosen?.engine === "whisper" && (
+          <select aria-label="Idioma de la reunión" value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="">Idioma automático</option>
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        )}
+        <button className="primary" disabled={!model} onClick={() => onStart(model, chosen?.engine === "whisper" ? language : "")}>
+          Transcribir
+        </button>
+        <button onClick={onCancel}>Cancelar</button>
+      </div>
+      <span className="help">
+        La transcripción anterior se guarda aparte. Después se vuelven a separar las voces y, si las notas automáticas están
+        activadas, se regeneran. Para más modelos, ve a Modelos.
+      </span>
+    </div>
   );
 }

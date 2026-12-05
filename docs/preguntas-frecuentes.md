@@ -20,11 +20,13 @@ Unos 220 MB por hora de reunión, casi todo el audio de los dos WAV. Ver [invest
 
 ## ¿Qué idiomas entiende?
 
-Los 25 idiomas europeos de Parakeet v3, entre ellos castellano, inglés, francés, alemán, italiano y portugués. El catalán no: ver [investigacion/09-catalan-y-otros-modelos.md](investigacion/09-catalan-y-otros-modelos.md).
+Con Parakeet v3, el modelo por defecto, los 25 idiomas europeos, entre ellos castellano, inglés, francés, alemán, italiano y portugués. El catalán no.
+
+Para catalán, euskera, gallego y casi 100 idiomas más, en la sección **Modelos** descarga un Whisper (el recomendado es Large v3 Turbo, 574 MB) y úsalo, o elige «Volver a transcribir» en una reunión ya grabada. Si la reunión es entera en un idioma, fíjalo en «Idioma de la transcripción»: en frases cortas, Whisper puede confundir el catalán con el castellano. De momento, Whisper solo está en la versión de Mac.
 
 ## ¿Y las reuniones en persona?
 
-Graba con la app de notas de voz del móvil y pasa el fichero al Mac (AirDrop, iCloud…). En Reuniones, «Importar audio» lo transcribe como una reunión más: separa las voces, genera las notas y puedes preguntarle. Lee m4a (las notas de voz del iPhone), mp3, wav, flac y ogg. El formato Opus, que usan algunas grabadoras de Android, todavía no.
+Graba con la app de notas de voz del móvil y pasa el fichero al Mac (AirDrop, iCloud…). En Reuniones, «Importar audio» lo transcribe como una reunión más: separa las voces, genera las notas y puedes preguntarle. Lee m4a (las notas de voz del iPhone), mp3, wav, aiff, caf, flac y ogg. El formato Opus, que usan algunas grabadoras de Android, todavía no.
 
 ## ¿Por qué la versión de la app cambia tan a menudo?
 

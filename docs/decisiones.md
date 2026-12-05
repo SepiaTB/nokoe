@@ -420,7 +420,13 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - **Whisper con whisper.cpp** (la opción `whisper-cpp` de `transcribe-rs`, con Metal), como Handy.
 - **Por qué whisper.cpp:** usa la GPU del Mac. Es lo más rápido, lo que permite transcribir en vivo, y Handy ya lo usa.
 - **Cambia:** compilar pasa a necesitar `cmake` (`brew install cmake`; los runners de GitHub ya lo traen). La separación de voces sigue en Rust puro (D31).
-- **Por comprobar:** que whisper.cpp con Metal compile con las Command Line Tools, sin Xcode completo.
+- **Comprobado:** whisper.cpp con Metal compila con las Command Line Tools y `cmake`, sin Xcode completo.
+- **Hecho en la 0.10.0.**
+  - Sección Modelos con tus idiomas, notas por idioma, velocidad y tamaño, como Handy. Catálogo: Parakeet v3 y Whisper Large v3 Turbo (recomendado), Small y Large v3, en `ggml` de whisper.cpp.
+  - Cambiar de modelo recarga el motor (no durante una grabación). Con Whisper se puede fijar el idioma.
+  - «Volver a transcribir con…» en cada reunión: quita el eco del micro como en vivo, guarda la transcripción anterior y vuelve a separar las voces.
+  - Whisper, de momento, solo en macOS: en Windows necesitaría además LLVM.
+  - Se quitan las alucinaciones típicas de Whisper con silencio («Subtítulos realizados por la comunidad de Amara.org») y las etiquetas de sonido.
 - **Descartado:**
   - Whisper en ONNX escrito por nosotros: sin `cmake`, pero por CPU, más lento y con la decodificación por hacer.
   - `whisperfile`: un ejecutable aparte, con más descargas y menos control.

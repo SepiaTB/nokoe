@@ -72,4 +72,6 @@ Si algo falla, el log es lo más útil: anota la versión (aparece en el menú d
 
 ## Problemas conocidos
 
+- **Whisper (catalán) todavía no está en Windows.** La sección Modelos lo enseña como «Solo en Mac por ahora». En Windows compilarlo necesitaría además LLVM; se añadirá cuando la versión de Windows esté probada.
+
 - **Compilar para Windows desde el Mac** (`cargo check --target x86_64-pc-windows-msvc`) se para al compilar los recursos de Windows: necesita `llvm-rc` o `rc.exe`. Hay que compilar en Windows.

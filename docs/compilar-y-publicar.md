@@ -4,7 +4,7 @@ Cómo se compila la app, qué hacen los workflows de GitHub y los pasos para pub
 
 ## Compilar en tu Mac
 
-Necesitas macOS 14.6 o posterior con Apple Silicon, Rust (stable), Node.js 22 y las Xcode Command Line Tools (`xcode-select --install`). No hace falta Xcode completo.
+Necesitas macOS 14.6 o posterior con Apple Silicon, Rust (stable), Node.js 22, las Xcode Command Line Tools (`xcode-select --install`) y `cmake` (`brew install cmake`), que compila whisper.cpp para los modelos Whisper (D40). No hace falta Xcode completo. Los runners de macOS de GitHub ya traen `cmake`.
 
 > Para compilar y probar en un PC con Windows, ver [compilar-en-windows.md](compilar-en-windows.md).
 

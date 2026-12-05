@@ -19,6 +19,9 @@ export const settings: Settings = {
   defaultTemplate: "reunion",
   customTemplates: [],
   exportFolder: "",
+  speechModel: "parakeet-v3",
+  transcriptionLanguage: "",
+  languages: ["es", "en"],
   version: 1,
 };
 

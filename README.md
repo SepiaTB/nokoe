@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 o posterior" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripción en local" src="https://img.shields.io/badge/transcripci%C3%B3n-en%20local-2e8540">
-  <img alt="Versión 0.9.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.9.0%20(sin%20publicar)-8a4fd8">
+  <img alt="Versión 0.10.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.10.0%20(sin%20publicar)-8a4fd8">
 </p>
 
 <p align="center">
@@ -44,7 +44,7 @@
 
 - 🎙️ **Separa quién habla sin configurar nada.** Graba tu micrófono («Yo») y el audio del ordenador («Otros») por separado, así que funciona con cualquier app de videollamadas, sin bots ni conectores.
 - ⚡ **Transcribe mientras se habla.** Ves cada frase en borrador y se fija en cuanto hay una pausa.
-- 🔒 **El audio no sale de tu Mac.** La transcripción la hace Parakeet v3 en local, unas 30 veces más rápido que el tiempo real. Entiende 25 idiomas europeos, también el español.
+- 🔒 **El audio no sale de tu Mac.** La transcripción la hace Parakeet v3 en local, unas 30 veces más rápido que el tiempo real, en 25 idiomas europeos. Para catalán y otros idiomas, descarga un modelo Whisper desde la propia app.
 - 📝 **Notas con la IA que prefieras.** Al terminar (o en vivo, cada pocos minutos): resumen, decisiones, tareas y preguntas abiertas. Con Claude Code, Claude por API, un modelo local (Ollama, LM Studio) o Gemini, OpenRouter, Groq u OpenAI.
 - 🔁 **Sin auriculares también.** Cancela el eco de los altavoces, como Teams o Meet, para que lo que dicen los demás no aparezca como tuyo.
 - 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
@@ -76,7 +76,7 @@ La app vive en la barra de menús. Ctrl+⌥+R empieza y para la grabación desde
 
 Necesitas un Mac con Apple Silicon y macOS 14.6 o posterior.
 
-Si tienes acceso al repositorio, descarga el `.dmg` de la última versión desde [Releases](../../releases). Si no, se compila con Rust, Node.js y las Xcode Command Line Tools:
+Si tienes acceso al repositorio, descarga el `.dmg` de la última versión desde [Releases](../../releases). Si no, se compila con Rust, Node.js, las Xcode Command Line Tools y `cmake` (`brew install cmake`):
 
 ```bash
 npm ci
@@ -103,7 +103,7 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 - [x] Nombres de las voces sugeridos por la IA, plantilla automática, plantillas propias y exportar a una carpeta
 - [x] Nueva estética, con barra lateral
 - [x] Importar audio grabado con el móvil
-- [ ] Elegir el modelo de transcripción, con Whisper para catalán
+- [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac)
 - [ ] Windows, y firma y notarización de Apple
 - [ ] Repositorio público, con actualizaciones desde la app y página de descarga
 

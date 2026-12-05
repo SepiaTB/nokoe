@@ -4,6 +4,18 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.10.0] - 2026-12-05
+
+### Añadido
+
+- Sección «Modelos», como la de Handy: eliges tus idiomas y ves qué modelos tienes, cuáles valen para tus idiomas y a cuáles les falta alguno, con una nota por idioma, la velocidad y el tamaño.
+- Whisper para catalán y casi 100 idiomas más (Large v3 Turbo, Small y Large v3), con la GPU del Mac. Se descarga desde Modelos y transcribe también en vivo. Con Whisper puedes fijar el idioma de la transcripción.
+- «Volver a transcribir» en cada reunión, con el modelo y el idioma que elijas: por ejemplo, una reunión en catalán que se grabó con Parakeet. Se guarda la transcripción anterior.
+
+### Cambiado
+
+- Para compilar en el Mac hace falta `cmake` (`brew install cmake`). Whisper todavía no está en la versión de Windows.
+
 ## [0.9.0] - 2026-12-05
 
 ### Añadido

@@ -40,3 +40,5 @@ El motor ya está detrás del trait `SpeechEngine`, así que añadir uno es loca
 - Si sí, ¿`whisperfile` (sin compilar, más descargas) o `cmake` para whisper.cpp?
 
 **Decidido (5 de diciembre, D40):** sí hace falta, para alguna reunión suelta. Se hará una sección de modelos como la de Handy (eliges tus idiomas y te propone modelos), con Whisper vía whisper.cpp y Metal, que necesita `cmake`. Funcionará en vivo, y una reunión ya grabada se podrá volver a transcribir con otro modelo.
+
+**Comprobado (5 de diciembre, 0.10.0):** con Whisper Large v3 Turbo (q5_0) y el idioma en catalán, la frase de Montse de arriba sale exacta, «Bon dia a tothom. Avui revisarem el pressupost del segon trimestre.», en 1,2 s (`cargo test --test modelo_real -- --ignored`).

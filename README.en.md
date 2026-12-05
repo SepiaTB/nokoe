@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 or later" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
-  <img alt="Version 0.9.0, unreleased" src="https://img.shields.io/badge/version-0.9.0%20(unreleased)-8a4fd8">
+  <img alt="Version 0.10.0, unreleased" src="https://img.shields.io/badge/version-0.10.0%20(unreleased)-8a4fd8">
 </p>
 
 <p align="center">
@@ -44,7 +44,7 @@
 
 - 🎙️ **Knows who is speaking, with zero setup.** It records your microphone (“Yo”, me) and your computer’s audio (“Otros”, others) separately, so it works with any video call app: no bots, no per-app integrations.
 - ⚡ **Transcribes as people speak.** Each phrase shows up as a draft and is finalized at the next pause.
-- 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages.
+- 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages. For Catalan and other languages, download a Whisper model from the app itself.
 - 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
 - 👥 **Who said what.** When the meeting ends, it tells the other voices apart (“Persona 1”, “Persona 2”…) and the AI suggests their names from context.
@@ -76,7 +76,7 @@ The app lives in the menu bar. Ctrl+⌥+R starts and stops recording from anywhe
 
 You need an Apple Silicon Mac with macOS 14.6 or later.
 
-If you have access to the repository, download the `.dmg` of the latest version from [Releases](../../releases). Otherwise, build it with Rust, Node.js and the Xcode Command Line Tools:
+If you have access to the repository, download the `.dmg` of the latest version from [Releases](../../releases). Otherwise, build it with Rust, Node.js, the Xcode Command Line Tools and `cmake` (`brew install cmake`):
 
 ```bash
 npm ci
@@ -103,7 +103,7 @@ Drag the app to Applications. Signing and permissions are covered in [Compilar y
 - [x] AI-suggested names for the voices, automatic template, your own templates and export to a folder
 - [x] New look, with a sidebar
 - [x] Import audio recorded on your phone
-- [ ] Choose the transcription model, with Whisper for Catalan
+- [x] Choose the transcription model, with Whisper for Catalan (on Mac)
 - [ ] Windows, and Apple signing and notarization
 - [ ] Public repository, with in-app updates and a download page
 

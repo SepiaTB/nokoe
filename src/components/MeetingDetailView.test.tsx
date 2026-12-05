@@ -1,6 +1,7 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { EVENTS } from "../api";
 import { core } from "../test/core";
 import { meeting, settings, templates } from "../test/fixtures";
 import type { MeetingDetail } from "../types";
@@ -184,6 +185,41 @@ describe("Detalle de reunión", () => {
     const select = await screen.findByRole("combobox", { name: "Plantilla de las notas" });
     expect(select).toHaveValue("automatica");
     expect(screen.getByRole("option", { name: "Automática (Daily o seguimiento)" })).toBeInTheDocument();
+  });
+
+  it("vuelve a transcribir con otro modelo e idioma y enseña el progreso", async () => {
+    const { user } = setup();
+    core
+      .on("list_speech_models", [
+        { id: "parakeet-v3", name: "Parakeet v3", engine: "parakeet", downloaded: true, available: true },
+        { id: "whisper-large-v3-turbo", name: "Whisper Large v3 Turbo", engine: "whisper", downloaded: true, available: true },
+        { id: "whisper-small", name: "Whisper Small", engine: "whisper", downloaded: false, available: true },
+      ])
+      .on("get_settings", { ...settings, notesEnabled: true });
+    let finish: (n: number) => void = () => undefined;
+    core.on("retranscribe_meeting", () => new Promise<number>((resolve) => (finish = resolve)));
+
+    await user.click(await screen.findByRole("button", { name: "Volver a transcribir" }));
+    const select = await screen.findByRole("combobox", { name: "Modelo para volver a transcribir" });
+    // Solo los modelos descargados.
+    expect(screen.queryByRole("option", { name: "Whisper Small" })).not.toBeInTheDocument();
+    await user.selectOptions(select, "whisper-large-v3-turbo");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Idioma de la reunión" }), "ca");
+    await user.click(screen.getByRole("button", { name: "Transcribir" }));
+
+    expect(core.callsTo("retranscribe_meeting")).toEqual([
+      { id: "2026-12-03_100000", model: "whisper-large-v3-turbo", language: "ca" },
+    ]);
+    core.emit(EVENTS.retranscribeProgress, {
+      file: "Whisper Large v3 Turbo",
+      stage: "transcribing",
+      progress: 0.25,
+      meetingId: "2026-12-03_100000",
+      error: null,
+    });
+    expect(screen.getByText(/Transcribiendo de nuevo con Whisper Large v3 Turbo… 25 %/)).toBeInTheDocument();
+    finish(12);
+    await waitFor(() => expect(screen.queryByText(/Transcribiendo de nuevo/)).not.toBeInTheDocument());
   });
 
   it("se puede preguntar a la reunión y la conversación se conserva", async () => {

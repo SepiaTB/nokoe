@@ -5,7 +5,7 @@ Todo lo necesario para trabajar en el código. Para compilar la app y publicar v
 ## Requisitos
 
 - macOS 14.6 o posterior con Apple Silicon.
-- Rust (stable), Node.js 22 y las Xcode Command Line Tools. No hace falta Xcode completo.
+- Rust (stable), Node.js 22, las Xcode Command Line Tools y `cmake` (`brew install cmake`), que compila whisper.cpp para los modelos Whisper (D40). No hace falta Xcode completo.
 - Para los ejemplos y el test con el modelo real: los modelos descargados desde la app (en `~/Library/Application Support/com.meetingnotes.desktop/models/`).
 
 ## Comandos

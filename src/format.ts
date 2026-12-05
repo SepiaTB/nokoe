@@ -43,3 +43,20 @@ export const SPEAKER_LABEL: Record<"mic" | "system", string> = {
   mic: "Yo",
   system: "Otros",
 };
+
+/** Idiomas que se ofrecen como preferidos (los mismos que `models::LANGUAGES`). */
+export const LANGUAGES: { code: string; name: string }[] = [
+  { code: "es", name: "Español" },
+  { code: "en", name: "English" },
+  { code: "ca", name: "Català" },
+  { code: "eu", name: "Euskara" },
+  { code: "gl", name: "Galego" },
+  { code: "fr", name: "Français" },
+  { code: "de", name: "Deutsch" },
+  { code: "it", name: "Italiano" },
+  { code: "pt", name: "Português" },
+];
+
+export function languageName(code: string): string {
+  return LANGUAGES.find((l) => l.code === code)?.name ?? code;
+}

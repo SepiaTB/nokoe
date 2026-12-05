@@ -30,6 +30,9 @@ pub const MEETINGS_CHANGED: &str = "meetings-changed";
 pub const NAVIGATE: &str = "navigate";
 /// Progreso de «Importar audio» (`ImportProgressEvent`, D39).
 pub const IMPORT_PROGRESS: &str = "import-progress";
+/// Progreso de «Volver a transcribir» (`ImportProgressEvent`, con el nombre del
+/// modelo en `file`, D40).
+pub const RETRANSCRIBE_PROGRESS: &str = "retranscribe-progress";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
