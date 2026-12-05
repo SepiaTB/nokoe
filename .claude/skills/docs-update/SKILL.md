@@ -1,6 +1,6 @@
 ---
 name: docs-update
-description: Keep the documentation in step with a change - decisions in docs/decisions.md (superseded, never deleted), research in docs/research/, phase status in docs/roadmap.md, user-visible changes for the CHANGELOG, both READMEs in sync, README screenshots regenerated, and new commands or events in the mock core. Use when finishing any change, before committing or opening a PR, or when the user asks to document something or "actualiza la documentación".
+description: Keep the documentation in step with a change - decisions in docs/decisions.md (superseded, never deleted), research in docs/research/, status in docs/roadmap.md, user-visible changes for the CHANGELOG, the three READMEs and landing pages in sync, new documents in the docs/README.md index, README screenshots regenerated, and new commands or events in the mock core. Use when finishing any change, before committing or opening a PR, or when the user asks to document something or "actualiza la documentación".
 ---
 
 # Update the documentation
@@ -15,7 +15,8 @@ Go through this list and do the items that apply to the change.
 |---|---|
 | A decision agreed with the user | `docs/decisions.md` |
 | A research finding, comparison or test with real data | `docs/research/NN-kebab-title.md` |
-| A phase or requirement that changes status | `docs/roadmap.md` |
+| Something that changes status, or a new item for later | `docs/roadmap.md` |
+| A new document | A row in the index, `docs/README.md` |
 | A change people who use the app will notice | The CHANGELOG, through the `version-batch` skill |
 | What the app does, how to install it or use it | `README.md`, `README.es.md` and `README.ca.md`, and the landing pages (`landing/index.html`, `landing/es/`, `landing/ca/`) |
 | What the UI looks like | The README screenshots in `docs/images/` (English), `docs/images/es/` (Spanish) and `docs/images/ca/` (Catalan) |
@@ -35,12 +36,13 @@ Go through this list and do the items that apply to the change.
 ## Research (`docs/research/`)
 
 - One file per topic, numbered after the last one (`ls docs/research`), with what was measured or compared, the numbers and the sources.
-- Add a row for it to the documentation table in `docs/development.md`, and link it from the decision it supports.
+- Add a row for it to the research table in `docs/README.md`, and link it from the decision it supports.
 
 ## Roadmap (`docs/roadmap.md`)
 
-- Update the status column with the markers already in use: ✅ done, 🟡 partial, ⏳ pending a real test, ⬜ not started. Add the version when the work ships.
-- In "Next stage", keep the dependency table and the diagram in step if a track is added or finished.
+- It says where the app stands and where it is going, not what happened day by day (D69): what shipped goes to the CHANGELOG, and the roadmap only updates its status.
+- Use the markers already in use: ✅ done, 🟡 partial, ⏳ built but waiting for a real test, ⬜ not started.
+- When something is finished, update its row in "Where it stands" and take it out of "Now", "Next" or "Later". Something ruled out goes to "Not planned", with its decision.
 
 ## CHANGELOG
 

@@ -45,7 +45,7 @@ For a security problem, do not open an issue: see [SECURITY.md](SECURITY.md).
   ```
 
   If you touched the audio pipeline or an engine, also run `cargo test --test real_model -- --ignored` (it needs the models downloaded).
-- **Docs.** Update what your change makes outdated: the READMEs (English and Spanish), the docs, and the manual tests in [docs/manual-testing.md](docs/manual-testing.md) if there is something to try by hand.
+- **Docs.** Update what your change makes outdated: the READMEs (English, Spanish and Catalan), the docs, and the manual tests in [docs/manual-testing.md](docs/manual-testing.md) if there is something to try by hand.
 - **No version bump** in a pull request: the version and the CHANGELOG section are set when it is merged. Write the CHANGELOG entry you propose in the pull request's description.
 
 Code written with AI tools is welcome, as long as you have read it, tested it, and can explain it in the review.

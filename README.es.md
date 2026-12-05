@@ -144,7 +144,7 @@ El estado completo está en la [hoja de ruta](docs/roadmap.md) y lo que ha cambi
 
 ## Desarrollo
 
-Comandos, estructura del código, tests y documentación: [docs/development.md](docs/development.md). Cómo avisar de un fallo o proponer un cambio: [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés); los problemas de seguridad: [SECURITY.md](SECURITY.md). Dudas de uso (micro compartido con Teams, auriculares, idiomas): [docs/faq.md](docs/faq.md). Las decisiones de diseño, con sus porqués, están en [docs/decisions.md](docs/decisions.md).
+Comandos, estructura del código y tests: [docs/development.md](docs/development.md); toda la documentación, según para quién es: [docs/README.md](docs/README.md). Cómo avisar de un fallo o proponer un cambio: [CONTRIBUTING.md](CONTRIBUTING.md) (en inglés); los problemas de seguridad: [SECURITY.md](SECURITY.md). Dudas de uso (micro compartido con Teams, auriculares, idiomas): [docs/faq.md](docs/faq.md). Las decisiones de diseño, con sus porqués, están en [docs/decisions.md](docs/decisions.md).
 
 Hecho con [Tauri](https://tauri.app) (núcleo en Rust, ventana en React + TypeScript), [`cpal`](https://github.com/RustAudio/cpal) para el audio y [`transcribe-rs`](https://docs.rs/crate/transcribe-rs) para Silero VAD y Parakeet.
 

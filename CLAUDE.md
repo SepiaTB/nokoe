@@ -1,8 +1,8 @@
 # meeting-notes: context for Claude
 
 - **Language** (D47, D48): everything that lives in the repository is in English: code, comments, logs, docs, commit messages, CHANGELOG and release notes. `README.md` is English, with `README.es.md` in Spanish and `README.ca.md` in Catalan (D68); the landing page too (`landing/`, `landing/es/`, `landing/ca/`). Talk to the user in whatever language they use (usually Spanish).
-  - The strings the user sees live in `src/i18n/locales/<lang>.json` (English, Spanish and Catalan, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. The AI prompts and templates are still Spanish (a follow-up in the roadmap).
-- **What it is:** a Tauri v2 menu-bar app that transcribes the microphone and the system audio locally and writes notes with AI. See `README.md`; the code in `docs/architecture.md`; commands, structure and conventions in `docs/development.md`; building in `docs/building.md` (one guide per OS) and releasing in `docs/releasing.md`.
+  - The strings the user sees live in `src/i18n/locales/<lang>.json` (English, Spanish and Catalan, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. The AI prompts are in English (D62); the export format and the transcript labels sent to the AI (`titulo`, "Yo", "Otros", "Persona N") are still Spanish, a follow-up in the roadmap.
+- **What it is:** a Tauri v2 menu-bar app that transcribes the microphone and the system audio locally and writes notes with AI. See `README.md`; every document is listed in `docs/README.md`; the code in `docs/architecture.md`; commands, structure and conventions in `docs/development.md`; building in `docs/building.md` (one guide per OS) and releasing in `docs/releasing.md`.
 - **Before proposing architecture changes**, read `docs/decisions.md`. When a decision changes, mark it as superseded and add the new one; never delete it.
 - **Workflows are skills** (D53) in `.claude/skills/`: `checks`, `docs-update`, `feature-branch`, `version-batch` and `release`. Use them instead of doing those steps from memory; the sections below are the short version.
 

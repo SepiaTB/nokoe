@@ -100,31 +100,4 @@ When a workflow changes, update its skill in the same commit as the script or th
 
 ## Documentation
 
-| Document | Contents |
-|---|---|
-| [decisions.md](decisions.md) | What was decided, why, and what was ruled out |
-| [roadmap.md](roadmap.md) | Status of each requirement and phase, and what is pending |
-| [architecture.md](architecture.md) | Modules, threads, the UI ↔ core contract and data on disk |
-| [building.md](building.md) | Building on each system, with the [macOS](building-macos.md) and [Windows](building-windows.md) guides |
-| [releasing.md](releasing.md) | Versions during development, GitHub workflows and publishing releases |
-| [manual-testing.md](manual-testing.md) | Checklist for testing with real audio |
-| [to-test.md](to-test.md) | What is built but still needs a real try, with links to its steps |
-| [going-public.md](going-public.md) | The plan to open the repository: legal notes, what is ready, what to decide and the steps on the day |
-| [research/01-how-it-works.md](research/01-how-it-works.md) | How note takers work, the flow and the costs |
-| [research/02-audio-capture.md](research/02-audio-capture.md) | System and mic capture on macOS, Windows and Linux |
-| [research/03-existing-solutions.md](research/03-existing-solutions.md) | Meetily, ownscribe and friends: a comparison |
-| [research/04-live-transcription.md](research/04-live-transcription.md) | Levels of "live" and transcription engines |
-| [research/05-desktop-app.md](research/05-desktop-app.md) | Tauri, where the core lives and the contract |
-| [research/06-podcast-test.md](research/06-podcast-test.md) | A podcast test: cuts, echo, language, voice separation and notes |
-| [research/07-mobile.md](research/07-mobile.md) | A mobile app: what it would take, and the alternative of importing audio |
-| [research/08-windows.md](research/08-windows.md) | What is missing for the Windows version |
-| [research/09-catalan-and-other-models.md](research/09-catalan-and-other-models.md) | Catalan and the transcription model picker |
-| [research/10-disk-space.md](research/10-disk-space.md) | How much space meetings take and cleanup options |
-| [research/12-per-app-audio.md](research/12-per-app-audio.md) | Including or excluding apps from the system audio |
-| [research/13-updates-and-downloads.md](research/13-updates-and-downloads.md) | In-app updates and the download page |
-| [research/14-look-and-feel.md](research/14-look-and-feel.md) | Look and feel, with Handy as a reference |
-| [research/15-security-review.md](research/15-security-review.md) | Security review before going public: CSP, permissions, commands, dependencies, history and keys |
-| [research/16-meeting-detection.md](research/16-meeting-detection.md) | Detecting that a call starts and ends from which app uses the microphone |
-| [research/17-ideas-from-handy-and-forks.md](research/17-ideas-from-handy-and-forks.md) | How Handy builds and publishes for every system, ideas from its forks, and detecting laughter |
-| [faq.md](faq.md) | Mic shared with Teams, headphones, privacy, languages |
-| [references.md](references.md) | All the links |
+Every document, grouped by who it is for, is listed in [docs/README.md](README.md).

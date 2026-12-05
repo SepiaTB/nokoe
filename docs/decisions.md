@@ -720,3 +720,14 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - **The name** (D49) will be in English or in an old language, not in Spanish.
 - **Still exposed after the rewrite:** GitHub keeps the old commits reachable from the pull requests (`refs/pull/*`), which we cannot rewrite. Before going public, either GitHub Support removes them, or the rewritten history is published as a new repository, which fits the new name and starts without the old pull requests.
 - **For whoever has a clone:** the history changed, so it has to be cloned again.
+
+## D69 · The documentation for going public (decided with the user)
+
+- **Date:** December 5, 2026 (night).
+- **Context:** the docs grew with the project: the roadmap had become a day-by-day log, mostly of finished work, and `docs/conversations/` held summaries of the sessions with Claude that built the app. Someone arriving at the public repository would not know where to start.
+- **Decision:**
+  - **A short roadmap:** where the app stands, what is left before going public, next, later and not planned. What shipped is in the CHANGELOG and why in this file; the old versions of the roadmap stay in the git history.
+  - **The conversation summaries are removed.** What mattered in them is already in the decisions, the research and the CHANGELOG.
+  - **An index, `docs/README.md`,** lists every document by who it is for: using the app, contributing, the project and the research. It replaces the table that was at the end of `development.md`.
+  - **The folders stay as they are.** With about fifteen documents an index is enough, and moving them into subfolders would break links from the code, the skills and CLAUDE.md for little gain. The root already has the usual layout of an open source project.
+- **Rejected:** grouping the docs into subfolders by audience (`docs/user/`, `docs/development/`…), for the reason above.

@@ -1,6 +1,6 @@
 # Code architecture
 
-> Status as of December 4, 2026 (phases 0–4 implemented, plus the D21 adjustments). For the reasoning behind each choice, see [decisions.md](decisions.md).
+> How the code fits together. For the reasoning behind each choice, see [decisions.md](decisions.md).
 
 ## Overview
 
