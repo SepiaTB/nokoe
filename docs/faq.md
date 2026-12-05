@@ -26,7 +26,7 @@ About 220 MB per hour of meeting, almost all of it the audio in the two WAV file
 
 With Parakeet v3, the default model, the 25 European languages, including Spanish, English, French, German, Italian and Portuguese. Not Catalan.
 
-For Catalan, Basque, Galician and almost 100 other languages, download a Whisper model in the **Models** section (the recommended one is Large v3 Turbo, 574 MB) and use it, or choose Re-transcribe in the Transcript tab of a meeting you already recorded. If the whole meeting is in one language, set it in Transcription language: on short sentences, Whisper can mistake Catalan for Spanish. For now, Whisper is only available in the Mac version.
+For Catalan, Basque, Galician and almost 100 other languages, download a Whisper model in the **Models** section (the recommended one is Large v3 Turbo, 574 MB) and use it, or choose Re-transcribe in the Transcript tab of a meeting you already recorded. If the whole meeting is in one language, set it in Transcription language: on short sentences, Whisper can mistake Catalan for Spanish. On Windows Whisper runs on the CPU, so it is much slower than on a Mac: with Large v3 Turbo, about 30 seconds per sentence on a laptop (the Small model is about three times quicker, with a worse Catalan).
 
 The app itself is in English, Spanish and Catalan: it follows the system's language, and App language in Settings → General changes it. The AI writes the notes in that language; to get them in the language of the meeting, add "Write the notes in the language of the recording" to the instructions for the AI.
 

@@ -135,7 +135,7 @@ The app speaks your system's language (English, Spanish or Catalan, otherwise En
 - [x] New look, with a sidebar
 - [x] Import audio recorded on your phone
 - [x] Import from a URL (YouTube, Vimeo, podcasts…) with yt-dlp
-- [x] Choose the transcription model, with Whisper for Catalan (on Mac)
+- [x] Choose the transcription model, with Whisper for Catalan (on Mac and Windows)
 - [x] Interface in English, Spanish and Catalan
 - [x] Quick notes, with their own list
 - [x] Meeting detection: offers to record when Teams opens the microphone (on Mac)

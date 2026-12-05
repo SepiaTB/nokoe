@@ -156,6 +156,7 @@
     "language": "Idioma del audio",
     "autoLanguage": "Idioma automático",
     "start": "Transcribir",
+    "cpuOnly": "Este modelo funciona aquí con la CPU, así que puede tardar mucho más que la propia grabación.",
     "help": "La transcripción anterior se guarda aparte. Después se vuelven a separar las voces y, si las notas automáticas están activadas, se regeneran. Para más modelos, ve a Modelos."
   },
   "questions": {
@@ -203,7 +204,8 @@
     "grade": "{{language}}: {{grade}}",
     "unknownLanguage": "no lo sabe",
     "speed": "Velocidad: {{speed}} de 4",
-    "macOnly": "Solo en Mac por ahora",
+    "unavailable": "Aún no disponible en este sistema",
+    "cpuOnly": "Aquí funciona con la CPU: lento, sobre todo grabando en directo",
     "inUse": "En uso",
     "use": "Usar",
     "delete": "Borrar {{name}}",

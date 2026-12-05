@@ -311,8 +311,10 @@ export type SpeechModelInfo = {
   speed: number;
   sizeBytes: number;
   downloaded: boolean;
-  /** Usable on this system (Whisper is Mac-only for now). */
+  /** Usable on this system (Whisper needs macOS or Windows). */
   available: boolean;
+  /** Runs on the CPU only on this system (Whisper on Windows): slow, above all live. */
+  cpuOnly: boolean;
   tag: string | null;
 };
 
