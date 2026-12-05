@@ -1,82 +1,82 @@
-# 5. La app de escritorio
+# 5. The desktop app
 
-> Investigación del 4 de diciembre de 2026.
+> Research from December 4, 2026.
 
-## Patrón: un núcleo, varias formas de usarlo
+## Pattern: one core, several ways to use it
 
-La app es una capa fina que dispara acciones y muestra el estado; debajo va el núcleo, que graba, transcribe y genera las notas. Así la CLI y la app pueden convivir usando el mismo motor. La única regla es que **la lógica vive en el núcleo, no en la interfaz**.
+The app is a thin layer that triggers actions and shows the state; underneath sits the core, which records, transcribes and generates the notes. That way the CLI and the app can coexist using the same engine. The only rule is that **the logic lives in the core, not in the UI**.
 
-### Caso estudiado: lightnovel-crawler (lncrawl)
+### Case study: lightnovel-crawler (lncrawl)
 
-[lncrawl](https://github.com/lncrawl/lightnovel-crawler) pasó de ser una CLI a tener una "app de escritorio". Lo hace así, según su código:
+[lncrawl](https://github.com/lncrawl/lightnovel-crawler) went from being a CLI to having a "desktop app". According to its code, it works like this:
 
-- El mismo motor en Python, más un servidor **FastAPI**.
-- `lncrawl app` arranca ese servidor en segundo plano, en un puerto libre de la máquina, y abre la interfaz web en Chrome/Chromium en **"modo app"** (una ventana sin barra de direcciones). Si no encuentra Chromium, usa el navegador normal (`server/webview.py`).
-- La interfaz es una web que vive en otro repositorio (lncrawl-web) y se compila dentro del paquete.
-- Lo empaquetan en un único ejecutable con **PyInstaller** (`setup_pyi.py`), y en Windows añaden un instalador con Inno Setup (`installer/installer.iss`).
+- The same Python engine, plus a **FastAPI** server.
+- `lncrawl app` starts that server in the background on a free port of the machine, and opens the web UI in Chrome/Chromium in **"app mode"** (a window without an address bar). If it cannot find Chromium, it uses the regular browser (`server/webview.py`).
+- The UI is a website that lives in another repository (lncrawl-web) and is built into the package.
+- It is packaged into a single executable with **PyInstaller** (`setup_pyi.py`), and on Windows they add an installer with Inno Setup (`installer/installer.iss`).
 
-Es decir: una aplicación web local metida en una ventana. Lo **descartamos** porque no se integra bien con el sistema: no hay icono en la barra de menús, ni atajos globales, ni permisos propios.
+In other words: a local web application inside a window. We **ruled it out** because it does not integrate well with the system: no menu bar icon, no global shortcuts, no permissions of its own.
 
-## Opciones para la interfaz
+## UI options
 
-| Enfoque | Cómo funciona | A favor | En contra | Ejemplos |
+| Approach | How it works | Pros | Cons | Examples |
 |---|---|---|---|---|
-| **Servidor local + ventana web** | El núcleo expone una API HTTP y la interfaz es una web | Reutiliza conocimientos web; todo en Python | Sin integración nativa | lncrawl |
-| **Tauri** ✅ | Una capa en Rust con interfaz web, usando el motor web del propio sistema | Ligero; icono en la barra de menús, atajos globales, notificaciones, auto-actualización, binarios externos ("sidecar") | Hay que aprender algo de Rust | Handy, Meetily |
-| **Electron** | Como Tauri, pero con Node y su propio Chromium | Todo en JavaScript | Pesado (más de 150 MB, mucha RAM) | VS Code, Slack |
-| **SwiftUI nativo** | App de barra de menús en Swift | La mejor integración con macOS | Solo Mac, otro lenguaje | — |
+| **Local server + web window** | The core exposes an HTTP API and the UI is a website | Reuses web skills; everything in Python | No native integration | lncrawl |
+| **Tauri** ✅ | A Rust layer with a web UI, using the system's own web engine | Lightweight; menu bar icon, global shortcuts, notifications, auto-update, external binaries ("sidecar") | Requires learning some Rust | Handy, Meetily |
+| **Electron** | Like Tauri, but with Node and its own Chromium | Everything in JavaScript | Heavy (over 150 MB, lots of RAM) | VS Code, Slack |
+| **Native SwiftUI** | Menu bar app in Swift | The best macOS integration | Mac only, another language | — |
 
-**Por qué Tauri:**
+**Why Tauri:**
 
-- La interfaz se hace con la tecnología web que ya conocemos.
-- Handy tiene justo el tamaño y la forma buscados (atajo global, icono en la barra, ventana de ajustes) y es MIT: sirve de plantilla.
-- Permite llevar todo el núcleo a Rust, como han hecho Handy y Meetily.
+- The UI is built with the web technology we already know.
+- Handy has exactly the size and shape we are after (global shortcut, menu bar icon, settings window) and is MIT: it works as a template.
+- It allows moving the whole core to Rust, as Handy and Meetily have done.
 
-## Dónde vive el núcleo
+## Where the core lives
 
-| | **A. Rust dentro de Tauri** ✅ | **B. Ayudante en Swift** | **C. Ayudante o servidor en Python** |
+| | **A. Rust inside Tauri** ✅ | **B. Swift helper** | **C. Python helper or server** |
 |---|---|---|---|
-| **Piezas** | `cidre` (taps) + `cpal` (micro) + `silero_rs` (VAD) + `transcribe-rs` (Parakeet). Al implementarlo: `cpal` para las dos fuentes (D12) y el VAD de `transcribe-rs` | SpeechAnalyzer o FluidAudio, que manda eventos JSON a Tauri | `audiotee`/`catap` + Silero + parakeet-mlx, o WhisperLiveKit |
-| **En vivo** | Nivel 2,5 | Nivel 3 de serie | Nivel 3 |
-| **Un solo binario** | ✅ | ❌ (Rust + Swift) | ❌ (y un Python pesado) |
-| **Windows en el futuro** | ✅ | ❌ | Depende |
-| **Esfuerzo** | Medio-alto, con Meetily como plantilla MIT | Medio | El prototipo más rápido |
-| **Riesgo** | Más Rust (hilos de audio, async) | Dos lenguajes, solo Mac | Empaquetado y consumo de recursos |
+| **Pieces** | `cidre` (taps) + `cpal` (mic) + `silero_rs` (VAD) + `transcribe-rs` (Parakeet). As implemented: `cpal` for both sources (D12) and the `transcribe-rs` VAD | SpeechAnalyzer or FluidAudio, sending JSON events to Tauri | `audiotee`/`catap` + Silero + parakeet-mlx, or WhisperLiveKit |
+| **Live** | Level 2.5 | Level 3 out of the box | Level 3 |
+| **Single binary** | ✅ | ❌ (Rust + Swift) | ❌ (plus a heavy Python) |
+| **Windows in the future** | ✅ | ❌ | Depends |
+| **Effort** | Medium-high, with Meetily as an MIT template | Medium | The fastest prototype |
+| **Risk** | More Rust (audio threads, async) | Two languages, Mac only | Packaging and resource usage |
 
-Elegimos **A**. B queda como posible "plugin" de motor en el futuro (por ejemplo, para usar Apple SpeechAnalyzer).
+We chose **A**. B remains a possible engine "plugin" in the future (for example, to use Apple SpeechAnalyzer).
 
-## Contrato entre la interfaz y el núcleo
+## Contract between the UI and the core
 
-Se define antes de programar, para que la interfaz no dependa del motor que haya debajo.
+It is defined before writing code, so that the UI does not depend on the engine underneath.
 
-**Órdenes (interfaz → núcleo):**
+**Commands (UI → core):**
 
 - `start_recording` / `stop_recording`
-- `transcribe_file(ruta)`
-- `summarize(reunión, plantilla)`
+- `transcribe_file(path)`
+- `summarize(meeting, template)`
 - `list_meetings` / `get_meeting(id)`
 
-**Eventos (núcleo → interfaz):**
+**Events (core → UI):**
 
 - `recording_started` / `recording_stopped`
-- `audio_level` (micro y sistema)
-- `segment` (borrador o final, con canal y marcas de tiempo)
+- `audio_level` (mic and system)
+- `segment` (draft or final, with channel and timestamps)
 - `progress`
 - `notes_updated` / `summary_ready`
 - `error`
 
-En Tauri, las órdenes son *commands* (`invoke` desde el frontend) y los eventos se emiten con `emit`. El motor de transcripción va detrás de un trait de Rust para poder cambiarlo (Parakeet, Whisper, Apple SpeechAnalyzer, Voxtral…).
+In Tauri, these commands are Tauri *commands* (called with `invoke` from the frontend) and events are emitted with `emit`. The transcription engine sits behind a Rust trait so it can be swapped (Parakeet, Whisper, Apple SpeechAnalyzer, Voxtral…).
 
-## Permisos, firma y empaquetado
+## Permissions, signing and packaging
 
-- Los permisos los pide la app. Su `Info.plist` debe declarar el uso del micrófono y del audio del sistema.
-- Durante el desarrollo, macOS puede volver a pedir los permisos tras cada recompilación.
-- Con un núcleo nativo en Rust no hay que empaquetar Python: es un solo binario. Los modelos (Parakeet v3 int8, unos cientos de MB) se descargan en el primer arranque, como hace Handy.
+- The app requests the permissions. Its `Info.plist` must declare microphone and system audio usage.
+- During development, macOS may ask for the permissions again after each rebuild.
+- With a native Rust core there is no Python to package: it is a single binary. The models (Parakeet v3 int8, a few hundred MB) are downloaded on first launch, as Handy does.
 
-## Configuración de la IA para las notas
+## AI configuration for the notes
 
-Una pantalla de ajustes con tres tipos de proveedor:
+A settings screen with three provider types:
 
-- **Modelo local:** Ollama u otro servidor compatible con OpenAI.
-- **API key:** por ejemplo la de Claude, guardada en el Llavero de macOS y no en un fichero.
-- **Sesión de Claude:** llamar a Claude Code en modo no interactivo (`claude -p`), que usa la sesión iniciada del usuario.
+- **Local model:** Ollama or another OpenAI-compatible server.
+- **API key:** for example a Claude one, stored in the macOS Keychain and not in a file.
+- **Claude session:** call Claude Code in non-interactive mode (`claude -p`), which uses the user's signed-in session.

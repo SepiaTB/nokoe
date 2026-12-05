@@ -4,8 +4,8 @@ import type { TemplateInfo } from "../../types";
 import { ChipsInput, splitItems } from "../ChipsInput";
 import { SettingRow } from "./SettingRow";
 
-/** Vocabulario como etiquetas. Se guarda separado por comas, como lo lee el núcleo
- * (`vocabulary_terms` en `notes/prompts.rs`). */
+/** Vocabulary as tags. Saved comma-separated, the way the core reads it
+ * (`vocabulary_terms` in `notes/prompts.rs`). */
 export function VocabularyField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <div className="setting-block">
@@ -21,7 +21,7 @@ export function VocabularyField({ value, onChange }: { value: string; onChange: 
   );
 }
 
-/** Plantilla de notas por defecto, entre las de serie y las propias. */
+/** Default notes template, chosen from the built-in and custom ones. */
 export function TemplateField({
   value,
   templates,
@@ -50,7 +50,7 @@ export function TemplateField({
   );
 }
 
-/** Nombre de quien usa la app, para que las notas no digan «Yo». */
+/** Name of the person using the app, so the notes don't say "Yo" (Me). */
 export function UserNameField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
     <SettingRow label="Tu nombre" htmlFor="tu-nombre" info="Para que las notas digan tu nombre en lugar de «Yo».">
@@ -66,7 +66,7 @@ const SUGGESTIONS = [
   "Añade una sección de próximos pasos.",
 ];
 
-/** Instrucciones libres para la IA, con sugerencias que se añaden de un clic. */
+/** Free-form instructions for the AI, with suggestions you can add in one click. */
 export function InstructionsField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const lines = value.split("\n").map((l) => l.trim());
   const pending = SUGGESTIONS.filter((s) => !lines.includes(s));
@@ -100,7 +100,7 @@ export function InstructionsField({ value, onChange }: { value: string; onChange
   );
 }
 
-/** Carpeta a la que se exporta cada reunión al generar sus notas (D38). */
+/** Folder each meeting is exported to when its notes are generated (D38). */
 export function ExportFolderField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   const [error, setError] = useState<string | null>(null);
 

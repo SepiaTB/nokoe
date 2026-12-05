@@ -1,7 +1,7 @@
-//! Separación de voces de punta a punta sobre una reunión guardada: dos voces de `say`
-//! que se turnan, como `system.wav`, y una frase por turno en la transcripción.
+//! End-to-end voice separation on a saved meeting: two `say` voices taking turns,
+//! as `system.wav`, and one phrase per turn in the transcript.
 //!
-//! Ignorado por defecto: necesita los modelos de voces y macOS.
+//! Ignored by default: needs the voice separation models and macOS.
 //!
 //! ```sh
 //! cargo test --test voice_separation -- --ignored
@@ -21,10 +21,10 @@ fn models_dir() -> PathBuf {
         .join("Library/Application Support/com.meetingnotes.desktop/models")
 }
 
-/// Audio a 16 kHz de una frase dicha con una voz de macOS.
+/// 16 kHz audio of a phrase spoken with a macOS voice.
 fn speak(voice: &str, text: &str, dir: &std::path::Path) -> Vec<f32> {
-    let aiff = dir.join("voz.aiff");
-    let out = dir.join("voz.wav");
+    let aiff = dir.join("voice.aiff");
+    let out = dir.join("voice.wav");
     assert!(Command::new("say").args(["-v", voice, "-o"]).arg(&aiff).arg(text).status().unwrap().success());
     assert!(Command::new("afconvert")
         .args(["-f", "WAVE", "-d", "LEI16@16000", "-c", "1"])
@@ -37,10 +37,10 @@ fn speak(voice: &str, text: &str, dir: &std::path::Path) -> Vec<f32> {
 }
 
 #[test]
-#[ignore = "necesita los modelos de voces y macOS"]
+#[ignore = "needs the voice separation models and macOS"]
 fn two_voices_get_two_speakers_in_the_transcript() {
-    assert!(models::status(&models_dir()).diarization_ready, "faltan los modelos de voces");
-    let root = std::env::temp_dir().join(format!("mn-voces-{}", std::process::id()));
+    assert!(models::status(&models_dir()).diarization_ready, "the voice separation models are missing");
+    let root = std::env::temp_dir().join(format!("mn-voices-{}", std::process::id()));
     let store = MeetingStore::new(root.clone());
     let (meta, dir) = store.create(Local::now()).unwrap();
 
@@ -76,7 +76,7 @@ fn two_voices_get_two_speakers_in_the_transcript() {
     std::fs::remove_dir_all(&root).ok();
 
     assert_eq!(count, 2, "{speakers:?}");
-    assert_eq!(speakers[0], speakers[2], "Eddy dice la 1.ª y la 3.ª: {speakers:?}");
-    assert_eq!(speakers[1], speakers[3], "Mónica dice la 2.ª y la 4.ª: {speakers:?}");
+    assert_eq!(speakers[0], speakers[2], "Eddy says the 1st and 3rd: {speakers:?}");
+    assert_eq!(speakers[1], speakers[3], "Mónica says the 2nd and 4th: {speakers:?}");
     assert_ne!(speakers[0], speakers[1], "{speakers:?}");
 }

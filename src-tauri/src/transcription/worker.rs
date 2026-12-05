@@ -1,11 +1,11 @@
-//! Hilo de transcripción.
+//! Transcription thread.
 //!
-//! Un único hilo es dueño del motor (el modelo se carga una vez y se reutiliza entre
-//! grabaciones). Recibe trabajos de los dos canales y responde por el canal que trae
-//! cada trabajo.
+//! A single thread owns the engine (the model is loaded once and reused across
+//! recordings). It receives jobs from both audio channels and replies through the
+//! reply channel each job carries.
 //!
-//! Los borradores son prescindibles: si en la cola hay un trabajo más reciente de la
-//! misma frase, el borrador antiguo se descarta. Así el hilo nunca se queda atrás.
+//! Drafts are expendable: if the queue holds a newer job for the same phrase, the old
+//! draft is dropped. That way the thread never falls behind.
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -42,7 +42,7 @@ pub struct Transcribed {
     pub start_ms: u64,
     pub end_ms: u64,
     pub text: String,
-    /// El motor falló con esta frase (solo en las finales; los borradores se ignoran).
+    /// The engine failed on this phrase (finals only; drafts are ignored).
     pub error: Option<String>,
 }
 
@@ -60,17 +60,17 @@ struct Counters {
     audio_ms: AtomicU64,
 }
 
-/// Trabajo acumulado del motor desde que se cargó. Para una grabación, se resta el
-/// valor del principio al del final (`since`).
+/// Engine work accumulated since it was loaded. For one recording, subtract the value
+/// at the start from the value at the end (`since`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct EngineStats {
     pub finals: u64,
     pub drafts: u64,
-    /// Borradores descartados porque llegó uno más reciente de la misma frase.
+    /// Drafts dropped because a newer one for the same phrase arrived.
     pub dropped_drafts: u64,
-    /// Tiempo de cálculo del motor.
+    /// Engine compute time.
     pub busy_ms: u64,
-    /// Audio transcrito (finales y borradores).
+    /// Transcribed audio (finals and drafts).
     pub audio_ms: u64,
 }
 
@@ -86,7 +86,7 @@ impl EngineStats {
     }
 }
 
-/// Acceso al hilo de transcripción. Se puede clonar.
+/// Handle to the transcription thread. It can be cloned.
 #[derive(Clone)]
 pub struct EngineHandle {
     tx: Sender<Msg>,
@@ -115,7 +115,7 @@ impl EngineHandle {
     }
 }
 
-/// Arranca el hilo con un motor ya cargado.
+/// Starts the thread with an already loaded engine.
 pub fn spawn(engine: Box<dyn SpeechEngine>) -> (EngineHandle, JoinHandle<()>) {
     let (tx, rx) = unbounded();
     let engine_name = engine.name();
@@ -124,7 +124,7 @@ pub fn spawn(engine: Box<dyn SpeechEngine>) -> (EngineHandle, JoinHandle<()>) {
     let handle = std::thread::Builder::new()
         .name("transcripcion".into())
         .spawn(move || run(engine, rx, thread_counters))
-        .expect("no se pudo crear el hilo de transcripción");
+        .expect("could not create the transcription thread");
     (
         EngineHandle {
             tx,
@@ -159,8 +159,8 @@ fn run(mut engine: Box<dyn SpeechEngine>, rx: Receiver<Msg>, counters: Arc<Count
             let text = match engine.transcribe(&job.samples) {
                 Ok(t) => t,
                 Err(e) => {
-                    log::error!("Fallo del motor de transcripción: {e}");
-                    // Las finales se avisan, para que la interfaz lo diga.
+                    log::error!("Transcription engine failure: {e}");
+                    // Finals are reported, so the UI can show it.
                     if job.kind == JobKind::Final {
                         let _ = job.reply.send(Transcribed {
                             channel: job.channel,
@@ -184,7 +184,7 @@ fn run(mut engine: Box<dyn SpeechEngine>, rx: Receiver<Msg>, counters: Arc<Count
                 JobKind::Draft => counters.drafts.fetch_add(1, Ordering::Relaxed),
             };
             log::debug!(
-                "{:?} {} #{} ({} ms de audio) transcrito en {} ms",
+                "{:?} {} #{} ({} ms of audio) transcribed in {} ms",
                 job.kind,
                 job.channel.as_str(),
                 job.seq,
@@ -206,11 +206,11 @@ fn run(mut engine: Box<dyn SpeechEngine>, rx: Receiver<Msg>, counters: Arc<Count
             break;
         }
     }
-    log::info!("Hilo de transcripción terminado");
+    log::info!("Transcription thread finished");
 }
 
-/// Descarta los borradores que ya tienen un trabajo más reciente de la misma frase
-/// y procesa primero los finales, que son los que se guardan.
+/// Drops drafts that already have a newer job for the same phrase and processes
+/// finals first, since those are the ones that get saved.
 fn coalesce(jobs: Vec<Job>) -> Vec<Job> {
     let mut seen: HashSet<(Channel, u64)> = HashSet::new();
     let mut kept: Vec<Job> = Vec::with_capacity(jobs.len());
@@ -263,7 +263,7 @@ mod tests {
             "fake"
         }
         fn transcribe(&mut self, samples: &[f32]) -> Result<String> {
-            Ok(format!("{} muestras", samples.len()))
+            Ok(format!("{} samples", samples.len()))
         }
     }
 
@@ -311,7 +311,7 @@ mod tests {
         drop(tx);
         let mut texts: Vec<String> = rx.iter().map(|t| t.text).collect();
         texts.sort();
-        assert_eq!(texts, vec!["10 muestras", "20 muestras"]);
+        assert_eq!(texts, vec!["10 samples", "20 samples"]);
         handle.shutdown();
         thread.join().unwrap();
     }

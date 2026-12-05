@@ -1,5 +1,5 @@
-// Enlace directo al .dmg de la última release y su versión. Si GitHub no responde
-// (por ejemplo, mientras el repositorio es privado), se queda el enlace a Releases.
+// Direct link to the latest release's .dmg, plus its version. If GitHub doesn't respond
+// (for example, while the repository is private), the link to Releases stays.
 const REPO = "SepiaTB/meeting-notes";
 
 async function latestRelease() {
@@ -15,6 +15,6 @@ latestRelease()
     if (!release || !dmg) return;
     document.getElementById("descarga-mac").href = dmg.browser_download_url;
     const version = document.getElementById("version");
-    version.textContent = `Versión ${release.tag_name.replace(/^v/, "")} · ${version.textContent}`;
+    version.textContent = `Version ${release.tag_name.replace(/^v/, "")} · ${version.textContent}`;
   })
   .catch(() => undefined);

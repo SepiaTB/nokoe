@@ -3,7 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 
 async function bootstrap() {
-  // Fuera de Tauri (navegador normal en desarrollo) se usa un núcleo simulado.
+  // Outside Tauri (a regular browser during development), a mock core is used.
   if (import.meta.env.DEV && !("__TAURI_INTERNALS__" in window)) {
     await import("./dev/mockCore");
   }

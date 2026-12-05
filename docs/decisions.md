@@ -1,532 +1,536 @@
-# Registro de decisiones
+# Decision log
 
-Cada decisión indica la fecha, qué se decidió, por qué y qué se descartó. Si una decisión cambia, no se borra: se marca como sustituida y se añade la nueva.
+Each decision states the date, what was decided, why, and what was rejected. If a decision changes, it is not deleted: it is marked as replaced and the new one is added.
 
-## D1 · Captura local a nivel de sistema operativo
+## D1 · Local capture at the operating system level
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** capturar el micrófono y el audio del sistema en el propio ordenador.
-- **Por qué:** funciona con cualquier app (Teams, Meet, Slack, YouTube, Twitch…) sin conectores por plataforma.
-- **Descartado:**
-  - Bots que se unen a la llamada: acoplados a cada plataforma.
-  - Extensión de navegador: solo captura pestañas, no las apps de escritorio.
-- **Más detalle:** [research/01-how-it-works.md](research/01-how-it-works.md), [research/02-audio-capture.md](research/02-audio-capture.md)
+- **Date:** December 4, 2026
+- **Decision:** capture the microphone and the system audio on the computer itself.
+- **Why:** it works with any app (Teams, Meet, Slack, YouTube, Twitch…) without per-platform connectors.
+- **Rejected:**
+  - Bots that join the call: tied to each platform.
+  - Browser extension: only captures tabs, not desktop apps.
+- **More detail:** [research/01-how-it-works.md](research/01-how-it-works.md), [research/02-audio-capture.md](research/02-audio-capture.md)
 
-## D2 · App de escritorio con Tauri v2 en la barra de menús
+## D2 · Desktop app with Tauri v2 in the menu bar
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** la app vive en la barra de menús y pide sus propios permisos al sistema.
-- **Por qué:** integración nativa (icono, atajos globales, notificaciones), interfaz con tecnología web, y Handy y Meetily demuestran que funciona.
-- **Descartado:**
-  - Servidor local + ventana web (estilo lncrawl): sin integración nativa.
-  - Electron: pesado.
-  - SwiftUI: solo Mac y otro lenguaje.
-- **Más detalle:** [research/05-desktop-app.md](research/05-desktop-app.md)
+- **Date:** December 4, 2026
+- **Decision:** the app lives in the menu bar and asks the system for its own permissions.
+- **Why:** native integration (icon, global shortcuts, notifications), a UI built with web technology, and Handy and Meetily show that it works.
+- **Rejected:**
+  - Local server + web window (lncrawl style): no native integration.
+  - Electron: heavy.
+  - SwiftUI: Mac only, and another language.
+- **More detail:** [research/05-desktop-app.md](research/05-desktop-app.md)
 
-## D3 · Núcleo nativo en Rust, sin Python
+## D3 · Native core in Rust, no Python
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** la captura, la segmentación y la transcripción van en Rust, dentro de la propia app Tauri.
-- **Por qué:** un solo binario, eventos en tiempo real hacia la interfaz, sin empaquetar Python, y puerta abierta a Windows.
-- **Descartado:**
-  - **ownscribe** como núcleo: solo transcribe al final y adaptarlo sería reescribirlo.
-  - Ayudante en Swift: queda como posible motor intercambiable en el futuro.
-  - Ayudante o servidor en Python.
-- **Más detalle:** [research/03-existing-solutions.md](research/03-existing-solutions.md)
+- **Date:** December 4, 2026
+- **Decision:** capture, segmentation and transcription are written in Rust, inside the Tauri app itself.
+- **Why:** a single binary, real-time events to the UI, no bundled Python, and the door left open to Windows.
+- **Rejected:**
+  - **ownscribe** as the core: it only transcribes at the end, and adapting it would mean rewriting it.
+  - A Swift helper: it remains a possible swappable engine in the future.
+  - A Python helper or server.
+- **More detail:** [research/03-existing-solutions.md](research/03-existing-solutions.md)
 
-## D4 · Parakeet TDT v3 como motor por defecto
+## D4 · Parakeet TDT v3 as the default engine
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** Parakeet v3 (int8, ONNX) a través de la crate `transcribe-rs`, con Whisper como alternativa (catalán, euskera).
-- **Por qué:** muy rápido, 25 idiomas europeos con español incluido, y calidad ya comprobada en el uso diario con Handy. **No hace falta validarlo antes de empezar.**
+- **Date:** December 4, 2026
+- **Decision:** Parakeet v3 (int8, ONNX) through the `transcribe-rs` crate, with Whisper as an alternative (Catalan, Basque).
+- **Why:** very fast, 25 European languages including Spanish, and its quality is already proven in daily use with Handy. **No need to validate it before starting.**
 
-## D5 · Transcripción por frases con borrador en vivo ("nivel 2,5")
+## D5 · Sentence-by-sentence transcription with a live draft ("level 2.5")
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** Silero VAD corta el audio por frases. La frase en curso se vuelve a transcribir cada ~0,5 s como borrador y se fija al llegar la pausa.
-- **Por qué:** el texto aparece mientras se habla y, si algo falla, no se pierde la reunión.
-- **Más detalle:** [research/04-live-transcription.md](research/04-live-transcription.md)
+- **Date:** December 4, 2026
+- **Decision:** Silero VAD splits the audio into sentences. The sentence in progress is re-transcribed every ~0.5 s as a draft and becomes final when the pause comes.
+- **Why:** text appears while people speak and, if something fails, the meeting is not lost.
+- **More detail:** [research/04-live-transcription.md](research/04-live-transcription.md)
 
-## D6 · Canales separados y grabación de seguridad
+## D6 · Separate channels and a backup recording
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** el micro ("Yo") y el sistema ("Otros") se procesan por separado, y siempre se guardan dos WAV a disco.
-- **Por qué:** distinguir quién habla sin diarización, no perder audio nunca y poder volver a transcribir.
+- **Date:** December 4, 2026
+- **Decision:** the mic ("Me") and the system ("Others") are processed separately, and two WAV files are always saved to disk.
+- **Why:** tell who is speaking without diarization, never lose audio, and be able to re-transcribe.
 
-## D7 · Proveedor de IA intercambiable para las notas
+## D7 · Swappable AI provider for notes
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** las notas se generan con el proveedor que elija el usuario: API de Claude, modelo local (Ollama o compatible con OpenAI) o Claude Code (`claude -p`).
-- **Por qué:** cada contexto (personal, trabajo, sin conexión) puede necesitar uno distinto.
+- **Date:** December 4, 2026
+- **Decision:** notes are generated with the provider the user chooses: the Claude API, a local model (Ollama or OpenAI-compatible) or Claude Code (`claude -p`).
+- **Why:** each context (personal, work, offline) may need a different one.
 
-## D8 · Contrato entre interfaz y núcleo; motor detrás de un trait
+## D8 · Contract between UI and core; engine behind a trait
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** la interfaz y el núcleo se comunican por órdenes y eventos definidos (commands y events de Tauri). El motor de transcripción implementa un trait de Rust.
-- **Por qué:** poder cambiar el motor (Whisper, Apple SpeechAnalyzer, Voxtral…) sin tocar la interfaz.
+- **Date:** December 4, 2026
+- **Decision:** the UI and the core talk through a defined set of commands and events (Tauri commands and events). The transcription engine implements a Rust trait.
+- **Why:** to be able to swap the engine (Whisper, Apple SpeechAnalyzer, Voxtral…) without touching the UI.
 
-## D9 · Meetily como referencia de código
+## D9 · Meetily as code reference
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** usar el código de Meetily (MIT) como guía para la captura, el VAD y la transcripción en Rust.
-- **Por qué:** resuelve exactamente nuestro problema con las mismas librerías. Si se copia código, se mantiene la atribución MIT.
+- **Date:** December 4, 2026
+- **Decision:** use Meetily's code (MIT) as a guide for capture, VAD and transcription in Rust.
+- **Why:** it solves exactly our problem with the same libraries. If code is copied, the MIT attribution is kept.
 
-## D10 · Plataforma inicial: macOS con Apple Silicon
+## D10 · Initial platform: macOS on Apple Silicon
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** primero macOS; no cerrar la puerta a Windows.
+- **Date:** December 4, 2026
+- **Decision:** macOS first; do not close the door to Windows.
 
-## D11 · Frontend con React + TypeScript (Vite)
+## D11 · Frontend with React + TypeScript (Vite)
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** la ventana se hace con React y TypeScript sobre Vite, la plantilla oficial de Tauri.
-- **Criterio acordado:** Svelte solo si es igual de sencillo, va claramente más rápido y tiene documentación y soporte de IA suficientes. Si falla alguna de esas condiciones, React + TS.
-- **Por qué React:**
-  - **Velocidad:** en Tauri la diferencia es mínima. El bundle se carga desde disco y la memoria la consume sobre todo el WebView del sistema. Una lista de frases que se actualiza un par de veces por segundo va fluida en ambos.
-  - **IA y documentación:** React tiene mucho más material. Svelte 5 cambió mucho su sintaxis en 2024 (runes) y las IAs aún mezclan la nueva con la antigua.
-  - **Librerías:** el ecosistema de React es mayor. Por ejemplo, BlockNote, el editor de notas que usa Meetily, es de React.
-  - Handy y Meetily usan React, así que también podemos reutilizar ideas de su interfaz.
-- **Descartado:**
-  - Svelte 5 + SvelteKit: más ligero, pero sin una ventaja de rendimiento apreciable en este caso. Llegó a montarse y se deshizo antes del primer commit.
-  - Frontends en Rust (Leptos, Yew, Dioxus): ecosistema menos maduro y peor para iterar el diseño.
+- **Date:** December 4, 2026
+- **Decision:** the window is built with React and TypeScript on Vite, the official Tauri template.
+- **Agreed criterion:** Svelte only if it is just as simple, clearly faster, and has enough documentation and AI support. If any of those conditions fails, React + TS.
+- **Why React:**
+  - **Speed:** in Tauri the difference is minimal. The bundle loads from disk and memory goes mostly to the system WebView. A list of sentences updated a couple of times per second runs smoothly in both.
+  - **AI and documentation:** React has far more material. Svelte 5 changed its syntax a lot in 2024 (runes) and AIs still mix the new syntax with the old one.
+  - **Libraries:** React's ecosystem is larger. For example, BlockNote, the notes editor Meetily uses, is a React library.
+  - Handy and Meetily use React, so we can also reuse ideas from their UI.
+- **Rejected:**
+  - Svelte 5 + SvelteKit: lighter, but with no noticeable performance advantage in this case. It was set up and then undone before the first commit.
+  - Rust frontends (Leptos, Yew, Dioxus): less mature ecosystem and worse for iterating on the design.
 
-## Pendientes de decidir
+## Pending decisions
 
-- Nombre definitivo del proyecto. `meeting-notes` es provisional.
-- Plantillas de notas por tipo de reunión (daily, 1:1, cliente…). De momento hay una plantilla fija más instrucciones adicionales (D16).
-- Si las reuniones deben poder guardarse en una carpeta elegida por el usuario (por ejemplo, dentro de Obsidian).
-- Licencia, si el repositorio se hace público (Meetily y Handy son MIT).
+- The project's final name. `meeting-notes` is provisional.
+- Note templates per meeting type (daily, 1:1, client…). For now there is one fixed template plus additional instructions (D16).
+- Whether meetings can be saved in a folder the user chooses (for example, inside Obsidian).
+- License, if the repository goes public (Meetily and Handy are MIT).
 
 ---
 
-Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de diciembre de 2026 (tarde), al implementar las fases 1–4.
+Decisions D12–D18 were made during the autonomous development session on the afternoon of December 4, 2026, while implementing phases 1–4.
 
-## D12 · Captura con `cpal` en lugar de `cidre` (sustituye la elección de librería de D3)
+## D12 · Capture with `cpal` instead of `cidre` (replaces the library choice in D3)
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** usar `cpal` 0.18 para el micro **y** para el audio del sistema. En macOS, `cpal` crea por dentro un Core Audio process tap y un dispositivo agregado privado cuando se abre un stream de entrada sobre el dispositivo de salida.
-- **Por qué:**
-  - `cidre`, la crate que usa Meetily, necesita Xcode completo para compilar, y solo están instaladas las Command Line Tools.
-  - `cpal` resuelve las dos fuentes con la misma API, que además funciona en Windows (WASAPI loopback) y Linux.
-- **Consecuencia:** macOS mínimo 14.6 (`bundle.macOS.minimumSystemVersion`).
+- **Date:** December 4, 2026
+- **Decision:** use `cpal` 0.18 for the mic **and** for the system audio. On macOS, `cpal` internally creates a Core Audio process tap and a private aggregate device when an input stream is opened on the output device.
+- **Why:**
+  - `cidre`, the crate Meetily uses, needs full Xcode to build, and only the Command Line Tools are installed.
+  - `cpal` handles both sources with the same API, which also works on Windows (WASAPI loopback) and Linux.
+- **Consequence:** macOS 14.6 minimum (`bundle.macOS.minimumSystemVersion`).
 
-## D13 · VAD Silero de `transcribe-rs`; `ort` fijado a 2.0.0-rc.12
+## D13 · Silero VAD from `transcribe-rs`; `ort` pinned to 2.0.0-rc.12
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** usar `SileroVad` y `SmoothedVad` de `transcribe-rs` (feature `vad-silero`) en lugar de `silero_rs` o `earshot`.
-- **Por qué:** comparte el mismo ONNX Runtime que Parakeet. Dos versiones de `ort` en el mismo binario chocarían, porque las dos enlazan la misma librería nativa.
-- **Nota:** `transcribe-rs` 0.3.12 no compila con `ort` posteriores a rc.12, así que se fija con `ort = "=2.0.0-rc.12"`. Hay que revisarlo al actualizar `transcribe-rs`.
+- **Date:** December 4, 2026
+- **Decision:** use `SileroVad` and `SmoothedVad` from `transcribe-rs` (feature `vad-silero`) instead of `silero_rs` or `earshot`.
+- **Why:** it shares the same ONNX Runtime as Parakeet. Two versions of `ort` in the same binary would clash, because both link the same native library.
+- **Note:** `transcribe-rs` 0.3.12 does not compile with `ort` versions after rc.12, so it is pinned with `ort = "=2.0.0-rc.12"`. Revisit this when updating `transcribe-rs`.
 
-## D14 · Remuestreo propio
+## D14 · Our own resampler
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** remuestrear a 16 kHz con un filtro FIR paso bajo más interpolación lineal escritos a mano (~80 líneas con tests), en lugar de `rubato` 5.
-- **Por qué:** la API nueva de `rubato` 5 exige adaptadores de buffers que complican el uso en streaming. Para voz a 16 kHz basta con un filtro sencillo, y los tests comprueban la longitud, la banda de paso y la atenuación del aliasing.
+- **Date:** December 4, 2026
+- **Decision:** resample to 16 kHz with a hand-written low-pass FIR filter plus linear interpolation (~80 lines with tests), instead of `rubato` 5.
+- **Why:** the new `rubato` 5 API requires buffer adapters that make streaming use awkward. For speech at 16 kHz a simple filter is enough, and the tests check the length, the passband and the aliasing attenuation.
 
-## D15 · Datos en carpetas, en Application Support
+## D15 · Data in folders, in Application Support
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** una carpeta por reunión en `~/Library/Application Support/com.meetingnotes.desktop/meetings/`, con `meeting.json`, `transcript.jsonl`, `notes.md`, `live-notes.md` y los dos WAV a 16 kHz. Sin base de datos.
-- **Por qué:** fácil de inspeccionar, copiar o sincronizar, y de usar desde otras herramientas. Los WAV a 16 kHz bastan para volver a transcribir y ocupan un tercio que a 48 kHz.
-- **Detalles:** la transcripción se reescribe de forma atómica como mucho cada 2 s. El WAV actualiza su cabecera cada 5 s, así que sigue siendo legible aunque la app se cierre de golpe.
+- **Date:** December 4, 2026
+- **Decision:** one folder per meeting in `~/Library/Application Support/com.meetingnotes.desktop/meetings/`, with `meeting.json`, `transcript.jsonl`, `notes.md`, `live-notes.md` and the two 16 kHz WAV files. No database.
+- **Why:** easy to inspect, copy or sync, and to use from other tools. 16 kHz WAV files are enough to re-transcribe and take a third of the space of 48 kHz ones.
+- **Details:** the transcript is rewritten atomically at most every 2 s. The WAV file updates its header every 5 s, so it stays readable even if the app quits abruptly.
 
-## D16 · Notas: formato fijo, Claude Opus 5.5 por defecto, título automático
+## D16 · Notes: fixed format, Claude Opus 5.5 by default, automatic title
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:**
-  - Las notas siguen una estructura fija en Markdown (título, resumen, decisiones, tareas en tabla, preguntas abiertas y temas), con un campo de instrucciones adicionales.
-  - El primer encabezado se usa como título de la reunión si aún tiene el título por defecto.
-  - Con la API de Claude, el modelo por defecto es `claude-opus-5-5` con `effort: medium`. Se activa además el reintento automático en otro modelo si Claude se niega (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`), solo en los modelos que lo admiten. El modelo se puede cambiar en Ajustes.
-  - Claude Code se invoca con `/bin/zsh -lc "claude -p --output-format text"`, para que encuentre el binario aunque la app se abra desde el Finder.
+- **Date:** December 4, 2026
+- **Decision:**
+  - Notes follow a fixed Markdown structure (title, summary, decisions, tasks in a table, open questions and topics), with a field for additional instructions.
+  - The first heading is used as the meeting title if the meeting still has the default title.
+  - With the Claude API, the default model is `claude-opus-5-5` with `effort: medium`. Automatic retry on another model when Claude refuses is also enabled (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`), only on the models that support it. The model can be changed in Settings.
+  - Claude Code is invoked with `/bin/zsh -lc "claude -p --output-format text"`, so it finds the binary even when the app is opened from Finder.
 
-## D17 · Núcleo simulado para desarrollar la interfaz
+## D17 · Mock core for UI development
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** `src/dev/mockCore.ts` imita los commands y eventos del núcleo cuando la interfaz se abre en un navegador normal (`npm run dev`). Solo se carga en desarrollo y fuera de Tauri.
-- **Por qué:** permite iterar la interfaz sin micro, sin permisos y sin compilar Rust. También permitió revisarla visualmente durante el desarrollo autónomo.
+- **Date:** December 4, 2026
+- **Decision:** `src/dev/mockCore.ts` imitates the core's commands and events when the UI is opened in a regular browser (`npm run dev`). It only loads in development and outside Tauri.
+- **Why:** it lets us iterate on the UI without a mic, without permissions and without compiling Rust. It also made visual review possible during the autonomous development session.
 
-## D18 · Vocabulario para corregir nombres propios
+## D18 · Vocabulary to fix proper names
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** ajuste «Vocabulario» con nombres y términos habituales, que se añade a los prompts de notas.
-- **Por qué:** Parakeet no admite pistas de vocabulario y falla sobre todo con nombres propios. Que los corrija el LLM al redactar es sencillo y funciona: en la prueba, «usar para que estén local» pasó a «usar Parakeet en local».
+- **Date:** December 4, 2026
+- **Decision:** a "Vocabulary" setting with common names and terms, appended to the notes prompts.
+- **Why:** Parakeet does not support vocabulary hints and fails mostly on proper names. Letting the LLM fix them while writing is simple and works: in the test, "usar para que estén local" became "usar Parakeet en local" ("use Parakeet locally").
 
-## D19 · Repositorio privado en la cuenta personal
+## D19 · Private repository on the personal account
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** el código está en GitHub como repositorio **privado** en la cuenta personal del usuario, no en una organización: `SepiaTB/meeting-notes`.
-- **Por qué:** es un proyecto personal y todavía experimental. Se puede hacer público más adelante si se decide.
-- **Detalles:** `archivo/`, los modelos y las grabaciones siguen fuera de git (`.gitignore`).
+- **Date:** December 4, 2026
+- **Decision:** the code is on GitHub as a **private** repository on the user's personal account, not in an organization: `SepiaTB/meeting-notes`.
+- **Why:** it is a personal project and still experimental. It can be made public later if we decide to.
+- **Details:** `archivo/`, the models and the recordings stay out of git (`.gitignore`).
 
-## D20 · Eco: buscar la frase del micro dentro del audio del sistema
+## D20 · Echo: look for the mic sentence inside the system audio
 
-- **Fecha:** 4 de diciembre de 2026
-- **Contexto:** en la primera prueba real (un vídeo por altavoces, sin auriculares), el micro captó el vídeo durante toda la grabación, unos 27 dB por debajo del audio del sistema. Un duplicado no se marcó como eco: la frase del sistema duraba 18 s (40 palabras) y el micro solo captó 10 s (22 palabras). La comparación anterior dividía las palabras en común entre las de la frase más larga y daba 0,43, por debajo del umbral de 0,6.
-- **Decisión:** un segmento del micro es eco si sus palabras aparecen, en orden y con pocos cambios, dentro del texto de los segmentos del sistema que se solapan con él (±1,5 s), unidos en orden.
-  - Es una distancia de edición por palabras contra el tramo del sistema que mejor encaja, sin tildes, y las palabras parecidas («fresa» y «presa») cuentan como medio acierto.
-  - Umbral: 0,6. Con menos de 4 palabras, 0,85, para no confundir un «sí, vale» propio con el eco.
-  - Cuando llega un segmento nuevo del sistema, se vuelven a evaluar los del micro de alrededor.
-- **Resultado con la grabación de la prueba:** el duplicado da 0,74 (eco) y la frase propia, 0,14.
-- **Pendiente (sustituido por D25):** que el micro deje de transcribir el eco directamente, comparando su volumen con el del sistema en cada momento. En la prueba, el eco llegaba 27 dB por debajo y la voz propia, por encima del sistema. Depende del volumen de los altavoces, así que hace falta probarlo con más grabaciones antes de fijar un umbral.
-- **Hallazgo:** después de hablar, el VAD dejó de detectar el eco del vídeo aunque seguía llegando igual de fuerte. Se reproduce pasando el VAD sin la app sobre el `mic.wav`. No hay que contar con ello: es comportamiento del VAD, no una protección.
+- **Date:** December 4, 2026
+- **Context:** in the first real test (a video played through speakers, no headphones), the mic picked up the video during the whole recording, about 27 dB below the system audio. One duplicate was not flagged as echo: the system sentence lasted 18 s (40 words) and the mic only picked up 10 s (22 words). The previous comparison divided the shared words by the word count of the longer sentence and gave 0.43, below the 0.6 threshold.
+- **Decision:** a mic segment is echo if its words appear, in order and with few changes, within the text of the system segments that overlap it (±1.5 s), joined in order.
+  - It is a word-level edit distance against the best-matching stretch of the system text, ignoring accents, and similar words ("fresa" and "presa") count as half a match.
+  - Threshold: 0.6. With fewer than 4 words, 0.85, so a short "sí, vale" ("yes, OK") from the user is not mistaken for echo.
+  - When a new system segment arrives, the mic segments around it are evaluated again.
+- **Result with the test recording:** the duplicate scores 0.74 (echo) and the user's own sentence, 0.14.
+- **Pending (replaced by D25):** stop the mic from transcribing the echo in the first place, by comparing its volume with the system's at each moment. In the test, the echo arrived 27 dB below the system and the user's own voice, above it. It depends on the speaker volume, so it needs testing with more recordings before setting a threshold.
+- **Finding:** after the user spoke, the VAD stopped detecting the video's echo even though it kept arriving just as loud. It reproduces when running the VAD on `mic.wav` without the app. Do not rely on it: it is VAD behavior, not a safeguard.
 
-## D21 · Ajustes de notas: interruptor, cuatro proveedores y comprobación sin gastar tokens (amplía D7)
+## D21 · Notes settings: a toggle, four providers and a check that spends no tokens (extends D7)
 
-- **Fecha:** 4 de diciembre de 2026
-- **Contexto:** en la primera prueba, la pestaña de Ajustes no resultaba intuitiva. «Sin IA» era una opción más del desplegable de proveedores, había que acordarse de pulsar «Guardar» y no había forma de saber si el proveedor funcionaba hasta generar unas notas.
-- **Decisión:**
-  - Un interruptor «Notas con IA» (`notesEnabled`) separado del proveedor. Apagado, solo se transcribe.
-  - Cuatro proveedores en tarjetas: **Claude Code** (por defecto), **Claude por API**, **Modelo local** (Ollama o LM Studio, sin clave) y **Otro servicio** (Gemini, OpenRouter, Groq, OpenAI o cualquier URL, con API key).
-  - Los servicios con la API de OpenAI son accesos directos a una URL, no código por proveedor: todos usan el mismo cliente.
-  - «Probar conexión» (`check_notes_provider`) no genera nada: lista los modelos del proveedor (`GET /models`) o mira si `claude --version` responde. Se lanza sola al cambiar de proveedor o de campos, y la lista de modelos se ofrece como desplegable.
-  - Los ajustes se guardan solos medio segundo después del último cambio. Las API keys siguen guardándose aparte, con su botón, en el Llavero.
-- **Migración:** un `settings.json` anterior con `"notesProvider": "none"` pasa a `notesEnabled: false`.
+- **Date:** December 4, 2026
+- **Context:** in the first test, the Settings tab was not intuitive. "No AI" was just another option in the provider dropdown, you had to remember to press "Save", and there was no way to know whether the provider worked until you generated notes.
+- **Decision:**
+  - An "AI notes" toggle (`notesEnabled`) separate from the provider. When it is off, the app only transcribes.
+  - Four providers shown as cards: **Claude Code** (default), **Claude API**, **Local model** (Ollama or LM Studio, no key) and **Other service** (Gemini, OpenRouter, Groq, OpenAI or any URL, with an API key).
+  - Services with an OpenAI-compatible API are shortcuts to a URL, not per-provider code: they all use the same client.
+  - "Test connection" (`check_notes_provider`) does not generate anything: it lists the provider's models (`GET /models`) or checks whether `claude --version` responds. It runs on its own when the provider or its fields change, and the model list is offered as a dropdown.
+  - Settings save themselves half a second after the last change. API keys are still saved separately, with their own button, in the Keychain.
+- **Migration:** an older `settings.json` with `"notesProvider": "none"` becomes `notesEnabled: false`.
 
-## D22 · Estrategia de tests
+## D22 · Testing strategy
 
-- **Fecha:** 4 de diciembre de 2026
-- **Criterio:** probar la lógica propia que se puede romper, sin simular servicios externos porque sí.
-- **Decisión:**
+- **Date:** December 4, 2026
+- **Criterion:** test our own logic that can break, without mocking external services just because.
+- **Decision:**
 
-| Nivel | Qué | Dónde | En CI |
+| Level | What | Where | In CI |
 |---|---|---|---|
-| Unitarios (Rust) | Remuestreo, WAV, niveles, segmentador, eco, cola de transcripción, reuniones, ajustes, prompts y lectura de respuestas de los proveedores | `cargo test` | Sí |
-| Integración (Rust) | Pipeline de grabación completo con audio sintético, motor falso y sin micro | `session.rs` | Sí |
-| Componentes (interfaz) | Grabación (borrador → frase final, eco), detalle de reunión (generar, renombrar, borrar) y Ajustes (interruptor, proveedores, modelos, guardado) | `npm test` (Vitest + Testing Library, con un núcleo falso en `src/test/core.ts`) | Sí |
-| Modelo real (local) | Voz en español generada con `say` → VAD → Parakeet → palabras esperadas | `cargo test --test real_model -- --ignored` | No: necesita los modelos y macOS |
-| Manual | Permisos, audio real, eco en llamadas | [manual-testing.md](manual-testing.md) | — |
+| Unit (Rust) | Resampling, WAV, levels, segmenter, echo, transcription queue, meetings, settings, prompts and parsing of provider responses | `cargo test` | Yes |
+| Integration (Rust) | Full recording pipeline with synthetic audio, a fake engine and no mic | `session.rs` | Yes |
+| Components (UI) | Recording (draft → final sentence, echo), meeting detail (generate, rename, delete) and Settings (toggle, providers, models, saving) | `npm test` (Vitest + Testing Library, with a fake core in `src/test/core.ts`) | Yes |
+| Real model (local) | Spanish speech generated with `say` → VAD → Parakeet → expected words | `cargo test --test real_model -- --ignored` | No: needs the models and macOS |
+| Manual | Permissions, real audio, echo during calls | [manual-testing.md](manual-testing.md) | — |
 
-- **Descartado:**
-  - E2E de la app real: el driver de WebDriver de Tauri no funciona en macOS.
-  - Tests contra las APIs reales de los proveedores: cuestan dinero y fallan por motivos ajenos.
-  - Simular las respuestas HTTP de los proveedores más allá de lo que ya cubren los tests de lectura de respuestas.
-- **Comprobación de que los tests sirven:** al quitar a propósito el filtro del eco o la confirmación de borrado, fallan los tests correspondientes.
+- **Rejected:**
+  - E2E tests of the real app: Tauri's WebDriver driver does not work on macOS.
+  - Tests against the providers' real APIs: they cost money and fail for reasons outside our control.
+  - Mocking the providers' HTTP responses beyond what the response-parsing tests already cover.
+- **Checking that the tests are useful:** deliberately removing the echo filter or the delete confirmation makes the matching tests fail.
 
-## D23 · Workflows de GitHub: tests apagados, compilar y release a mano
+## D23 · GitHub workflows: tests switched off, build and release by hand
 
-- **Fecha:** 4 de diciembre de 2026
-- **Decisión:** tres workflows independientes. Compilar no implica publicar, pero publicar sí implica compilar:
-  - **Tests:** en cada push y pull request, pero solo si la variable del repositorio `CI_ON_PUSH` vale `true`. De momento está apagado. La interfaz se prueba en Linux y el núcleo en macOS (usa Core Audio, el Llavero y AppKit).
-  - **Compilar:** a mano. Pasa los tests y deja el `.dmg` y la `.app` como artefacto de la ejecución.
-  - **Release:** a mano, con la versión. Comprueba que coincide en los cinco ficheros y que tiene su sección en `CHANGELOG.md`, compila con el workflow anterior y crea una release **en borrador**. Publicarla, y con ello crear el tag, es una decisión manual después de probar el `.dmg`.
-- **Por qué:**
-  - Al principio del desarrollo no compensa gastar cuota de Actions en cada push, sobre todo en runners de macOS. Pero los workflows existen y se encienden con una variable, sin commits.
-  - El borrador separa «está compilado y pasa los tests» de «lo damos por bueno».
-- **Detalles:** `scripts/version.mjs` cambia y comprueba la versión. La firma sigue siendo ad hoc: una app descargada de una release necesita «Abrir igualmente» la primera vez. La guía está en [building.md](building.md).
+- **Date:** December 4, 2026
+- **Decision:** three independent workflows. Building does not imply releasing, but releasing does imply building:
+  - **Tests:** on every push and pull request, but only if the repository variable `CI_ON_PUSH` is `true`. For now it is off. The UI is tested on Linux and the core on macOS (it uses Core Audio, the Keychain and AppKit).
+  - **Build:** run by hand. It runs the tests and leaves the `.dmg` and the `.app` as artifacts of the run.
+  - **Release:** run by hand, with the version. It checks that the version matches in the five files and has its section in `CHANGELOG.md`, builds with the previous workflow and creates a **draft** release. Publishing it, and with that creating the tag, is a manual decision after testing the `.dmg`.
+- **Why:**
+  - Early in development it is not worth spending Actions quota on every push, especially on macOS runners. But the workflows exist and are switched on with a variable, no commits needed.
+  - The draft separates "it is built and passes the tests" from "we consider it good".
+- **Details:** `scripts/version.mjs` changes and checks the version. Signing is still ad hoc: an app downloaded from a release needs "Open Anyway" the first time. The guide is in [releasing.md](releasing.md).
 
-## D24 · Release desde el Mac con un script (complementa D23)
+## D24 · Releasing from the Mac with a script (complements D23)
 
-- **Fecha:** 4 de diciembre de 2026
-- **Contexto:** en la primera prueba del workflow Compilar, GitHub no consiguió un runner de macOS arm64 en 15 minutos y canceló el trabajo del núcleo («The job was not acquired by Runner of type hosted even after multiple attempts», por falta de capacidad). El reintento falló igual. El trabajo de la interfaz, en Linux, pasó en 22 s.
-- **Decisión:** de momento, las releases se hacen desde el Mac del desarrollador con `npm run release -- X.Y.Z` (`scripts/release.mjs`). El script hace lo mismo que el workflow Release: comprueba la versión y el repositorio, pasa los tests, compila y sube a GitHub una release en borrador con el `.dmg` y la `.app` comprimida. Publicarla sigue siendo un paso manual después de probarla.
-- **Se mantienen los workflows de GitHub** (D23) como alternativa: no necesitan el Mac y están listos si algún día compensa usarlos.
-- **Detalles:** `--ensayo` hace todo menos subir y convierte las comprobaciones que fallan en avisos, para probar el proceso con cambios sin commit.
+- **Date:** December 4, 2026
+- **Context:** on the first run of the Build workflow, GitHub could not get a macOS arm64 runner within 15 minutes and cancelled the core job ("The job was not acquired by Runner of type hosted even after multiple attempts", due to lack of capacity). The retry failed the same way. The UI job, on Linux, passed in 22 s.
+- **Decision:** for now, releases are made from the developer's Mac with `npm run release -- X.Y.Z` (`scripts/release.mjs`). The script does the same as the Release workflow: it checks the version and the repository, runs the tests, builds, and uploads a draft release to GitHub with the `.dmg` and the zipped `.app`. Publishing it is still a manual step after testing it.
+- **The GitHub workflows stay** (D23) as an alternative: they do not need the Mac and are ready if they are ever worth using.
+- **Details:** `--dry-run` (dry run) does everything except upload, and turns failing checks into warnings, so the process can be tested with uncommitted changes.
 
-## D25 · Cancelación de eco con AEC3 de WebRTC (`sonora`)
+## D25 · Echo cancellation with WebRTC AEC3 (`sonora`)
 
-- **Fecha:** 4 de diciembre de 2026
-- **Contexto:** en la prueba del podcast, la detección por texto (D20) dejó pasar 8 de 36 segmentos de eco. Uno, porque el micro lo transcribió en inglés. El usuario preguntó cómo lo hacen Teams o Meet: con **cancelación de eco acústico** (AEC). Meet y Discord usan el AEC3 de WebRTC; Teams, uno propio; en Apple, el «Voice Processing» del sistema.
-- **Decisión:** el micro pasa por AEC3 antes del VAD y del motor, con el audio del sistema como referencia. Usamos [`sonora`](https://github.com/dignifiedquire/sonora), un port a Rust puro del procesado de audio de WebRTC (licencia BSD-3, sin compilar C++).
-  - Tenemos ventaja sobre una app de videollamadas: ya capturamos exactamente lo que sonaba, para todas las apps a la vez.
-  - El hilo del sistema envía su audio (16 kHz) al hilo del micro, que lo empareja por posición; los dos cuentan muestras desde el inicio y se alinean con el reloj al empezar con una tolerancia de 20 ms.
-  - El medidor «Yo» muestra el micro ya limpio. `mic.wav` se sigue guardando sin procesar, para poder volver a procesarlo.
-  - La detección por texto (D20) se mantiene como red de seguridad.
-- **Resultados con las grabaciones reales** (`examples/aec_wav`):
+- **Date:** December 4, 2026
+- **Context:** in the podcast test, text-based detection (D20) let 8 of 36 echo segments through. One of them because the mic transcribed it in English. The user asked how Teams or Meet handle it: with **acoustic echo cancellation** (AEC). Meet and Discord use WebRTC's AEC3; Teams uses its own; on Apple platforms, the system's "Voice Processing".
+- **Decision:** the mic goes through AEC3 before the VAD and the engine, with the system audio as the reference. We use [`sonora`](https://github.com/dignifiedquire/sonora), a pure-Rust port of WebRTC's audio processing (BSD-3 license, no C++ to compile).
+  - We have an advantage over a video-call app: we already capture exactly what was playing, for all apps at once.
+  - The system thread sends its audio (16 kHz) to the mic thread, which pairs it by position; both count samples from the start and are aligned to the clock when recording starts, with a 20 ms tolerance.
+  - The "Me" meter shows the already-cleaned mic. `mic.wav` is still saved unprocessed, so it can be processed again.
+  - Text-based detection (D20) stays as a safety net.
+- **Results with the real recordings** (`examples/aec_wav`):
 
-| Grabación | Antes | Con AEC3 |
+| Recording | Before | With AEC3 |
 |---|---|---|
-| Vídeo por altavoces + una frase propia | eco a −45 dB, transcrito como «Yo» | eco a −88/−93 dB; solo queda la frase propia, intacta (−28,4 → −29,0 dB) |
-| Podcast, 12,6 min | 36 segmentos de eco en el micro | 0 segmentos |
+| Video through speakers + one sentence from the user | echo at −45 dB, transcribed as "Me" | echo at −88/−93 dB; only the user's sentence remains, intact (−28.4 → −29.0 dB) |
+| Podcast, 12.6 min | 36 echo segments on the mic | 0 segments |
 
-  - Coste: 12,6 minutos en 2,6 s (unas 300 veces más rápido que el tiempo real).
-- **Descartado:**
-  - Voice Processing de Apple: obliga a dejar `cpal` para el micro, y su referencia es lo que reproduce la propia app, no las demás.
-  - `webrtc-audio-processing`: necesita meson y ninja para compilar el C++.
-  - SpeexDSP: un cancelador más antiguo y menos eficaz.
-- **Prueba en vivo (0.2.0, podcast de 10 min por altavoces):** el micro solo tuvo 2 frases, las dos del usuario, y ningún eco (en la prueba anterior, 36). Una de ellas, de 7 s, la dijo por encima del podcast y se transcribió bien como «Yo». En el sistema, 61 frases y ninguna cortada a la fuerza a los 20 s.
-- **Pendiente:** más rato hablando por encima del audio y con volúmenes altos.
+  - Cost: 12.6 minutes in 2.6 s (about 300 times faster than real time).
+- **Rejected:**
+  - Apple's Voice Processing: it means dropping `cpal` for the mic, and its reference is what the app itself plays, not other apps.
+  - `webrtc-audio-processing`: needs meson and ninja to compile the C++.
+  - SpeexDSP: an older and less effective canceller.
+- **Live test (0.2.0, 10-minute podcast through speakers):** the mic only had 2 sentences, both from the user, and no echo (36 in the previous test). One of them, 7 s long, was spoken over the podcast and correctly transcribed as "Me". On the system channel, 61 sentences, none force-cut at 20 s.
+- **Pending:** longer stretches of talking over the audio, and high volumes.
 
-## D26 · Corte inteligente de frases (amplía D5)
+## D26 · Smart sentence splitting (extends D5)
 
-- **Fecha:** 4 de diciembre de 2026
-- **Contexto:** en el podcast, 30 de 54 frases del sistema llegaban al máximo de 20 s y se cortaban a la fuerza, partiendo palabras. En una conversación fluida casi no hay pausas de 600 ms, que es lo que espera el VAD para cerrar una frase.
-- **Decisión:**
-  - A partir de 10 s, una pausa corta (210 ms) marca un posible corte. Solo se corta ahí si después se sigue hablando al menos 2 s. Si la frase termina antes, se queda entera.
-  - Si la frase llega a 20 s, se corta en la última pausa marcada o, si no la hay, en la trama más silenciosa de los últimos 3 s. Lo que viene después empieza la frase siguiente, sin perder audio.
-  - Al parar la grabación, solo se recorta el silencio real del final; antes se quitaban siempre 450 ms, aunque fueran voz.
-- **Por qué esperar 2 s:** cortar en la pausa en cuanto aparece dejaba trozos finales de medio segundo, que Parakeet transcribe vacíos por falta de contexto. Pasó en el vídeo de la primera prueba con «Claro, hay que ranquear».
-- **Resultados con el podcast** (sin la app, `examples/transcribe_wav`):
+- **Date:** December 4, 2026
+- **Context:** in the podcast, 30 of 54 system sentences reached the 20 s maximum and were force-cut, splitting words. A fluid conversation has almost no 600 ms pauses, which is what the VAD waits for to close a sentence.
+- **Decision:**
+  - After 10 s, a short pause (210 ms) marks a possible cut. The cut only happens there if speech continues for at least 2 s afterwards. If the sentence ends earlier, it stays whole.
+  - If the sentence reaches 20 s, it is cut at the last marked pause or, if there is none, at the quietest frame of the last 3 s. What comes after starts the next sentence, without losing audio.
+  - When recording stops, only the actual trailing silence is trimmed; before, 450 ms were always removed, even if they were speech.
+- **Why wait 2 s:** cutting at the pause as soon as it appeared left final chunks of half a second, which Parakeet transcribes as empty for lack of context. It happened in the first test's video with "Claro, hay que ranquear".
+- **Results with the podcast** (without the app, `examples/transcribe_wav`):
 
-| | Antes | Corte inmediato | Corte aplazado (elegido) |
+| | Before | Immediate cut | Deferred cut (chosen) |
 |---|---|---|---|
-| Frases | 54 | 76 | 71 |
-| Cortadas a la fuerza a los 20 s | 30 | 1 | 2 |
-| Trozos de menos de 1,5 s | 4 | 6 | 4 (todos legítimos) |
-| Palabras | 2.156 | 2.219 | 2.196 |
+| Sentences | 54 | 76 | 71 |
+| Force-cut at 20 s | 30 | 1 | 2 |
+| Chunks under 1.5 s | 4 | 6 | 4 (all legitimate) |
+| Words | 2,156 | 2,219 | 2,196 |
 
-- **Límite conocido:** Parakeet es sensible a dónde empieza y acaba cada trozo. El mismo tramo, recortado 50 ms antes o después, a veces pierde una cláusula entera: pasó en 3 de 12 variantes de un tramo del vídeo, y añadir silencio delante no lo arregla. Cortar en pausas evita las palabras partidas, pero no elimina esta variabilidad del modelo.
+- **Known limit:** Parakeet is sensitive to where each chunk starts and ends. The same stretch, trimmed 50 ms earlier or later, sometimes loses a whole clause: it happened in 3 of 12 variants of a stretch of the video, and adding silence in front does not fix it. Cutting at pauses avoids split words, but does not remove this variability of the model.
 
-## D27 · Cada tanda de cambios sube la versión (cambia D23 y D24)
+## D27 · Every batch of changes bumps the version (changes D23 and D24)
 
-- **Fecha:** 4 de diciembre de 2026
-- **Contexto:** la app mostraba v0.1.0 en todas las compilaciones de desarrollo, así que el usuario no podía saber si tenía abierta la última o una anterior.
-- **Decisión:** cada tanda de cambios sube la versión y añade su sección al CHANGELOG, aunque no se publique como release:
-  - funciones nuevas o cambios visibles → sube la segunda cifra (0.2.0 → 0.3.0);
-  - solo correcciones → sube la tercera (0.3.0 → 0.3.1).
-- **Además:** se recompila la app y se avisa al usuario de la versión nueva.
-- **Cambia el proceso de release (D23, D24):** ya no se pasa de «Sin publicar» a una versión al publicar. Publicar es subir a GitHub una versión que ya existe. `npm run release` y el workflow siguen comprobando que la versión coincide en todos los ficheros y tiene su sección en el CHANGELOG. `version:set` actualiza también el badge de versión de los dos README.
-- La primera versión con esta regla es la **0.2.0** (cancelación de eco y corte inteligente).
+- **Date:** December 4, 2026
+- **Context:** the app showed v0.1.0 in every development build, so the user could not tell whether they had the latest build open or an older one.
+- **Decision:** every batch of changes bumps the version and adds its section to the CHANGELOG, even if it is not published as a release:
+  - new features or visible changes → bump the second number (0.2.0 → 0.3.0);
+  - fixes only → bump the third (0.3.0 → 0.3.1).
+- **Also:** the app is rebuilt and the user is told about the new version.
+- **Changes the release process (D23, D24):** releasing no longer turns "Unreleased" into a version. Releasing means uploading to GitHub a version that already exists. `npm run release` and the workflow still check that the version matches in every file and has its section in the CHANGELOG. `version:set` also updates the version badge in both READMEs.
+- The first version under this rule is **0.2.0** (echo cancellation and smart splitting).
 
-## D28 · Participantes por reunión y nombre del usuario para las notas
+## D28 · Participants per meeting and the user's name for the notes
 
-- **Fecha:** 4 de diciembre de 2026
-- **Contexto:** sin diarización, la IA de las notas solo ve «Yo» y «Otros». El usuario propuso indicarle cómo se llaman quienes participan.
-- **Decisión:**
-  - Cada reunión guarda sus **participantes** en `meeting.json`. Se añaden como etiquetas durante la grabación (así las notas automáticas al parar ya los usan) o después, en el detalle de la reunión (y se regeneran las notas).
-  - En Ajustes, **«Tu nombre»** sustituye a «Yo» en las notas.
-  - El prompt indica quién es quién y pide usar los nombres solo cuando el contexto deje claro quién habla (se presentan, alguien les nombra, hablan de su parte), sin atribuir nada por suposición. Lo mismo en las notas en vivo, que leen los participantes en cada actualización.
-  - De paso, el prompt pide corregir los errores evidentes de transcripción sin comentar cómo los escribía. En el podcast, las notas decían «la transcripción lo escribe…».
-- **Siguiente paso:** la diarización de «Otros» (`pyannote-rs`) daría «Persona 1, 2…» por frase, y esta lista de participantes serviría para ponerles nombre.
+- **Date:** December 4, 2026
+- **Context:** without diarization, the notes AI only sees "Me" and "Others". The user suggested telling it who the participants are.
+- **Decision:**
+  - Each meeting stores its **participants** in `meeting.json`. They are added as tags during the recording (so the automatic notes on stop already use them) or afterwards, in the meeting detail (and the notes are regenerated).
+  - In Settings, **"Your name"** replaces "Me" in the notes.
+  - The prompt says who is who and asks to use the names only when the context makes it clear who is speaking (they introduce themselves, someone addresses them by name, they talk about their part), without attributing anything by guesswork. The same goes for the live notes, which read the participants on every update.
+  - Along the way, the prompt asks to fix obvious transcription errors without commenting on how they were written. In the podcast, the notes said "the transcript writes it as…".
+- **Next step:** diarization of "Others" (`pyannote-rs`) would give "Speaker 1, 2…" per sentence, and this participant list would be used to name them.
 
-## D29 · Borradores más espaciados en frases largas
+## D29 · Wider spacing between drafts in long sentences
 
-- **Fecha:** 4 de diciembre de 2026
-- **Contexto:** cada borrador vuelve a transcribir la frase entera desde el principio, así que su coste crece con la longitud de la frase. Midiendo con el segundo podcast (10 min, `transcribe_wav --borradores`), los borradores retranscribían unas 10 veces la duración de la grabación: 196 s de motor frente a 18 s de las frases finales. Solo el canal del sistema tenía el motor ocupado el 35 % del tiempo.
-- **Decisión:** borrador cada 0,7 s durante los primeros 5 s de una frase y cada 1,5 s a partir de ahí. El borrador sigue mostrando la frase entera.
-- **Resultado:** el motor pasa del 35 % al 20 % del tiempo de grabación (un 42 % menos de trabajo), con las mismas frases finales.
-- **Confirmado en vivo:** con la 0.3.0, un podcast de 19 min tuvo el motor ocupado el 38 % del tiempo (434 s de cálculo, 1.548 borradores), en línea con la estimación sin la app.
-- **Descartado:** transcribir solo los últimos segundos en cada borrador. Ahorra parecido en frases de 10 s y obliga a mostrar el borrador recortado («…y entonces…»).
+- **Date:** December 4, 2026
+- **Context:** each draft re-transcribes the whole sentence from the start, so its cost grows with the sentence length. Measured with the second podcast (10 min, `transcribe_wav --drafts`), drafts re-transcribed about 10 times the length of the recording: 196 s of engine time against 18 s for the final sentences. The system channel alone kept the engine busy 35% of the time.
+- **Decision:** a draft every 0.7 s during the first 5 s of a sentence and every 1.5 s after that. The draft still shows the whole sentence.
+- **Result:** the engine goes from 35% to 20% of the recording time (42% less work), with the same final sentences.
+- **Confirmed live:** with 0.3.0, a 19-minute podcast kept the engine busy 38% of the time (434 s of compute, 1,548 drafts), in line with the estimate made without the app.
+- **Rejected:** transcribing only the last few seconds in each draft. It saves about the same in 10 s sentences and forces the draft to be shown truncated ("…and then…").
 
-## D30 · Descartar frases fantasma en inglés en reuniones en español
+## D30 · Discard English phantom phrases in Spanish meetings
 
-- **Fecha:** 4 de diciembre de 2026
-- **Contexto:** en las tres pruebas con podcasts, Parakeet devolvió muletillas en inglés en fragmentos muy cortos con risas, ruido o la música de entrada: «Yeah.», «Hey.», «I then», «Pop in the aid.». En D26 se descartó un filtro de muletillas porque borraría respuestas reales en reuniones en inglés.
-- **Decisión:** se descarta un fragmento solo si se cumplen las tres condiciones:
-  - dura menos de 1,5 s y tiene 4 palabras o menos;
-  - es claramente inglés: contiene palabras como «the», «in» o «yeah», ninguna española, y no lleva tildes, eñes ni signos de apertura;
-  - el resto de la reunión está claramente en español: al menos 10 palabras funcionales españolas y más del triple que inglesas.
-  - Se comprueba al llegar cada frase y otra vez al terminar, con toda la reunión. Así cae también un fantasma del principio, cuando todavía no se sabía el idioma.
-  - «Okay» no cuenta como inglés: se usa mucho hablando en español.
-- **Resultado con las cuatro grabaciones:** descarta «Pop in the aid.», «Hey.», «I then», tres «Yeah.», «This gap.» y «But you said that.», y conserva todas las frases cortas en español («Tonto.», «Siempre», «Eh.», «Si no.»). En una reunión en inglés no descarta nada.
+- **Date:** December 4, 2026
+- **Context:** in the three podcast tests, Parakeet returned English filler words in very short fragments with laughter, noise or intro music: "Yeah.", "Hey.", "I then", "Pop in the aid.". In D26 a filler-word filter was rejected because it would delete real answers in English meetings.
+- **Decision:** a fragment is discarded only if all three conditions hold:
+  - it lasts less than 1.5 s and has 4 words or fewer;
+  - it is clearly English: it contains words such as "the", "in" or "yeah", no Spanish ones, and has no accents, ñ or opening punctuation marks (¿ ¡);
+  - the rest of the meeting is clearly Spanish: at least 10 Spanish function words, and more than three times as many as English ones.
+  - It is checked as each sentence arrives and again at the end, with the whole meeting. That way a phantom at the very start, when the language was not yet known, is also caught.
+  - "Okay" does not count as English: it is widely used when speaking Spanish.
+- **Result with the four recordings:** it discards "Pop in the aid.", "Hey.", "I then", three "Yeah.", "This gap." and "But you said that.", and keeps every short Spanish sentence ("Tonto.", "Siempre", "Eh.", "Si no."). In an English meeting it discards nothing.
 
-## D31 · Separación de voces en Rust puro con los modelos de pyannote
+## D31 · Voice separation in pure Rust with the pyannote models
 
-- **Fecha:** 4 de diciembre de 2026 (noche). El usuario eligió Rust puro frente a instalar `cmake` para usar `pyannote-rs`.
-- **Decisión:** separar las voces del canal del sistema al terminar la reunión, con los mismos modelos que `pyannote-rs` (MIT) y el ONNX Runtime que ya usamos. No hacen falta herramientas nuevas.
-  - **Segmentación** (`segmentation-3.0.onnx`, 5,7 MB) en ventanas de 10 s: voz o silencio y cuál de hasta tres personas locales habla en cada trama. Se cortan turnos donde cambia la persona o hay silencio.
-  - **Huella de voz** (`wespeaker_en_voxceleb_CAM++.onnx`, 27,9 MB) de cada turno de al menos 2 s, a partir del fbank de Kaldi. El fbank está reescrito en Rust (`diarization/fbank.rs`) y comprobado contra el código de `kaldi-native-fbank`; ese crate es justo el que necesitaba `cmake`.
-  - **Agrupamiento** jerárquico por similitud coseno (enlace medio, umbral 0,5) en lugar del voraz de `pyannote-rs`. Las personas con menos de 4 s de voz se unen a la más parecida. Si hay participantes, su número sirve de tope.
-  - Cada frase de la transcripción recibe la persona que más habla durante ella.
-- **Hallazgo importante:** el modelo CAM++ exportado a ONNX solo da huellas fiables con ciertas longitudes exactas de entrada. Con 2, 4 o 6 s las voces distintas salen a ~0,1 de similitud; con 2,5, 3 o 7 s todas salen a ~0,9, es decir, iguales. Probablemente se debe a cómo se exportó su agrupamiento interno en bloques de 100 tramas. Por eso cada turno se trocea en ventanas de exactamente 2 s y se promedian las huellas.
-- **Resultados** (`examples/diarize_wav`):
-  - Conversación sintética con tres voces de `say` (Eddy, Mónica y Grandpa): con umbral 0,6, el 100 % de los turnos bien. Con 0,5 se juntan Eddy y Grandpa, dos voces sintéticas parecidas (similitud 0,5–0,65); entre personas reales, la similitud medida es de ~0,3.
-  - Los tres podcasts: 2 personas principales, presentador e invitado. El anuncio del libro, grabado aparte, queda con el presentador, y sus preguntas y comentarios caen en la persona correcta.
-  - Coste: unos 7 s por cada 12 minutos de audio.
-- **Límites:**
-  - Una frase con dos personas se atribuye entera a la que más habla.
-  - El mismo locutor con acústica muy distinta (otro micro, otra sala) puede salir como dos personas.
-- **Integración en la app (misma noche):**
-  - Los dos modelos (35 MB) se descargan con los de transcripción, pero son opcionales: si faltan, se graba igual. En Ajustes → Transcripción hay un botón para descargarlos y un interruptor para desactivar la separación.
-  - Al parar una grabación se separan las voces antes de generar las notas automáticas, que así ya reciben «Persona 1», «Persona 2»…
-  - En el detalle de cada reunión, la sección «Voces» permite poner nombre a cada persona (con la lista de participantes como sugerencia) y volver a separar. En las reuniones anteriores aparece un botón para separar sus voces.
-  - La transcripción muestra el nombre o «Persona N», con un color por persona. El prompt de notas explica que las voces se han separado automáticamente.
+- **Date:** December 4, 2026 (night). The user chose pure Rust over installing `cmake` to use `pyannote-rs`.
+- **Decision:** separate the voices of the system channel when the meeting ends, with the same models as `pyannote-rs` (MIT) and the ONNX Runtime we already use. No new tools needed.
+  - **Segmentation** (`segmentation-3.0.onnx`, 5.7 MB) in 10 s windows: speech or silence, and which of up to three local speakers is talking in each frame. Turns are cut where the speaker changes or there is silence.
+  - **Voice embedding** (`wespeaker_en_voxceleb_CAM++.onnx`, 27.9 MB) of each turn of at least 2 s, computed from the Kaldi fbank. The fbank is rewritten in Rust (`diarization/fbank.rs`) and checked against the `kaldi-native-fbank` code; that crate is precisely the one that needed `cmake`.
+  - **Clustering:** hierarchical, by cosine similarity (average linkage, threshold 0.5), instead of the greedy clustering in `pyannote-rs`. Speakers with less than 4 s of speech are merged into the most similar one. If there are participants, their number is used as a cap.
+  - Each transcript sentence gets the speaker who talks the most during it.
+- **Key finding:** the CAM++ model exported to ONNX only gives reliable embeddings with certain exact input lengths. With 2, 4 or 6 s, different voices come out at ~0.1 similarity; with 2.5, 3 or 7 s they all come out at ~0.9, that is, identical. This is probably due to how its internal pooling in blocks of 100 frames was exported. That is why each turn is split into windows of exactly 2 s and the embeddings are averaged.
+- **Results** (`examples/diarize_wav`):
+  - Synthetic conversation with three `say` voices (Eddy, Mónica and Grandpa): with a 0.6 threshold, 100% of turns are correct. With 0.5, Eddy and Grandpa merge, two similar synthetic voices (similarity 0.5–0.65); between real people, the measured similarity is ~0.3.
+  - The three podcasts: 2 main speakers, host and guest. The book ad, recorded separately, stays with the host, and the host's questions and comments land on the right speaker.
+  - Cost: about 7 s per 12 minutes of audio.
+- **Limits:**
+  - A sentence with two people speaking is attributed entirely to the one who talks the most.
+  - The same speaker with very different acoustics (another mic, another room) can come out as two people.
+- **Integration into the app (same night):**
+  - The two models (35 MB) are downloaded with the transcription ones, but they are optional: if they are missing, recording still works. In Settings → Transcription there is a button to download them and a toggle to turn separation off.
+  - When a recording stops, the voices are separated before the automatic notes are generated, so the notes already get "Speaker 1", "Speaker 2"…
+  - In each meeting's detail, the "Voices" section lets you name each speaker (with the participant list as suggestions) and separate the voices again. Older meetings show a button to separate their voices.
+  - The transcript shows the name or "Speaker N", with one color per speaker. The notes prompt explains that the voices were separated automatically.
 
-## D32 · Plantillas de notas por tipo de reunión
+## D32 · Note templates per meeting type
 
-- **Fecha:** 5 de diciembre de 2026 (de madrugada). Venía de pendientes y de los apuntes del usuario («skills, instrucciones, plantillas… para tomar notas, hacer resumen, FAQs»).
-- **Decisión:** seis plantillas incluidas en la app (`notes/templates.rs`). Cada una es solo la estructura que se pide a la IA; las reglas comunes (cómo leer la transcripción, quién es quién, el vocabulario, no inventar) son las mismas para todas.
+- **Date:** December 5, 2026 (early morning). It came from the pending list and from the user's own notes ("skills, instructions, templates… for taking notes, summarizing, FAQs").
+- **Decision:** six templates built into the app (`notes/templates.rs`). Each one is just the structure requested from the AI; the common rules (how to read the transcript, who is who, the vocabulary, not making things up) are the same for all of them.
 
-| Plantilla | Para |
+| Template | For |
 |---|---|
-| Reunión (por defecto) | Resumen, decisiones, tareas, preguntas abiertas y temas |
-| Daily o seguimiento | Por persona: hecho, siguiente y bloqueos; acuerdos y tareas |
-| 1:1 | Temas, feedback, acuerdos y tareas, y temas para la próxima |
-| Entrevista | Puntos clave, preguntas y respuestas, señales y siguientes pasos |
-| Charla, clase o podcast | Ideas clave, datos destacados, temas y para profundizar |
-| Preguntas frecuentes | Cada pregunta con su respuesta, y las que quedaron sin responder |
+| Meeting (default) | Summary, decisions, tasks, open questions and topics |
+| Daily or check-in | Per person: done, next and blockers; agreements and tasks |
+| 1:1 | Topics, feedback, agreements and tasks, and topics for next time |
+| Interview | Key points, questions and answers, signals and next steps |
+| Talk, class or podcast | Key ideas, notable facts, topics and further reading |
+| FAQ | Each question with its answer, and the ones left unanswered |
 
-- Todas empiezan con un título `# …`, que se sigue usando como título de la reunión.
-- **Dónde se elige:** la plantilla por defecto, en Ajustes → Personalizar. Cada reunión puede usar otra desde el selector junto a «Generar notas»; volver a la de por defecto la quita de `meeting.json`.
-- **Para decidir más adelante:** plantillas propias escritas por el usuario.
+- They all start with a `# …` title, which is still used as the meeting title.
+- **Where it is chosen:** the default template, in Settings → Customize. Each meeting can use a different one from the selector next to "Generate notes"; switching back to the default removes it from `meeting.json`.
+- **To decide later:** custom templates written by the user.
 
-## D33 · Preguntar a una reunión
+## D33 · Ask a meeting
 
-- **Fecha:** 5 de diciembre de 2026 (de madrugada). Venía de los apuntes del usuario: evitar copiar la transcripción y las notas a otro chat para preguntar sobre ellas.
-- **Decisión:** una pestaña «Preguntar» en el detalle de cada reunión, con la misma IA de las notas.
-  - La IA recibe la transcripción (con las voces separadas y sus nombres), las notas si las hay, los participantes y la conversación previa. Las instrucciones: responder solo con lo que aparece y decirlo si no está, indicar el minuto `[mm:ss]` y tener en cuenta que la transcripción puede tener errores.
-  - Respuestas breves, porque se leen en un panel estrecho: al grano, sin encabezados y, en preguntas amplias, una línea por persona o por tema (0.6.2, después de que una respuesta ocupara 62 líneas).
-  - La conversación se guarda en `preguntas.json` dentro de la carpeta de la reunión, para retomarla, y se puede borrar.
-  - Sin IA configurada, la pestaña lleva a Ajustes.
-- **Por qué dentro de la app:** con el proveedor de notas ya resuelto, era casi gratis. La alternativa, abrir Claude Code en la carpeta de la reunión, sigue siendo una idea para quien quiera más (que lea ficheros, cruce reuniones…).
-- **De paso:** participantes y voces pasan a una sección plegable, «Personas», con un resumen en una línea («2 participantes · 2 voces (1 sin nombre)»), para dejar sitio a las notas.
+- **Date:** December 5, 2026 (early morning). It came from the user's own notes: avoid copying the transcript and the notes into another chat to ask questions about them.
+- **Decision:** an "Ask" tab in each meeting's detail, using the same AI as the notes.
+  - The AI receives the transcript (with the separated voices and their names), the notes if there are any, the participants and the previous conversation. The instructions: answer only with what appears there and say so if it is not there, give the `[mm:ss]` timestamp, and keep in mind that the transcript may have errors.
+  - Short answers, because they are read in a narrow panel: to the point, no headings and, for broad questions, one line per person or per topic (0.6.2, after one answer took 62 lines).
+  - The conversation is saved in `preguntas.json` inside the meeting folder, so it can be resumed, and it can be deleted.
+  - With no AI configured, the tab points to Settings.
+- **Why inside the app:** with the notes provider already in place, it came almost for free. The alternative, opening Claude Code in the meeting folder, is still an idea for those who want more (reading files, cross-referencing meetings…).
+- **Along the way:** participants and voices move to a collapsible section, "People", with a one-line summary ("2 participants · 2 voices (1 unnamed)"), to make room for the notes.
 
-## D34 · Ver y liberar espacio a mano
+## D34 · See and free up disk space by hand
 
-- **Fecha:** 5 de diciembre de 2026 (de madrugada). Análisis en [research/10-disk-space.md](research/10-disk-space.md): unos 220 MB por hora, casi todo audio.
-- **Decisión:** de momento, solo a mano y sin perder nada definitivamente.
-  - Ajustes → Datos muestra cuántas reuniones hay, cuánto ocupan y qué parte es audio, y cuánto ocupan los modelos.
-  - Un botón manda a la Papelera el audio de las reuniones de más de 7, 30 o 90 días, tras confirmar. Las transcripciones y las notas se conservan.
-  - En cada reunión, junto a la duración, aparece el tamaño del audio con un enlace para borrarlo, también con confirmación. No se puede borrar el de la reunión que se está grabando.
-  - Sin audio no se pueden volver a separar las voces; la app lo dice si se intenta.
-- **Para decidir:** borrado automático del audio pasados N días o compresión a FLAC (ver el análisis).
-- **Revisado el 5 de diciembre de 2026:** se queda a mano. Se vuelve a mirar cuando haya un par de meses de uso.
+- **Date:** December 5, 2026 (early morning). Analysis in [research/10-disk-space.md](research/10-disk-space.md): about 220 MB per hour, almost all of it audio.
+- **Decision:** for now, by hand only, and without losing anything for good.
+  - Settings → Data shows how many meetings there are, how much space they take and how much of it is audio, and how much space the models take.
+  - A button moves to the Trash the audio of meetings older than 7, 30 or 90 days, after confirmation. Transcripts and notes are kept.
+  - In each meeting, next to the duration, the audio size appears with a link to delete it, also with confirmation. The audio of the meeting being recorded cannot be deleted.
+  - Without audio, the voices cannot be separated again; the app says so if you try.
+- **To decide:** automatic deletion of the audio after N days, or compression to FLAC (see the analysis).
+- **Revisited on December 5, 2026:** it stays manual. To be reviewed again after a couple of months of use.
 
-## D35 · Nombres de las voces sugeridos por la IA
+## D35 · Voice names suggested by the AI
 
-- **Fecha:** 5 de diciembre de 2026. Viene de una prueba: la IA de las notas dedujo por el contexto el nombre de la mayoría de las voces, pero solo quedaban en el texto de las notas.
-- **Decisión:** al generar las notas, la IA devuelve también, aparte, el nombre que deduce para cada «Persona N», solo cuando el contexto lo deja claro.
-  - En «Personas» aparece como sugerencia junto a cada voz. Un clic la guarda, y hay un botón para aceptarlas todas.
-  - No se guarda ningún nombre que el usuario no haya visto.
-- **Descartado:** guardarlos directamente. Un error de la IA se arrastraría a las notas regeneradas y a «Preguntar».
+- **Date:** December 5, 2026. It came from a test: the notes AI worked out from context the names of most of the voices, but they only ended up in the text of the notes.
+- **Decision:** when generating the notes, the AI also returns, separately, the name it infers for each "Speaker N", only when the context makes it clear.
+  - In "People" it appears as a suggestion next to each voice. One click saves it, and there is a button to accept them all.
+  - No name is saved that the user has not seen.
+- **Rejected:** saving them directly. An AI mistake would carry over into regenerated notes and into "Ask".
 
-## D36 · Plantilla «Automática» por defecto
+## D36 · "Automatic" template by default
 
-- **Fecha:** 5 de diciembre de 2026. En una prueba, con la plantilla de reunión, la IA improvisó un apartado por persona.
-- **Decisión:** nueva opción de plantilla, «Automática», que pasa a ser la de por defecto.
-  - La IA recibe las estructuras de todas las plantillas, también las propias (D37), y usa la que encaja con la reunión.
-  - La reunión guarda qué plantilla se usó. Se puede cambiar y regenerar, como ahora.
-- **Descartado:**
-  - Sugerir «Regenerar como Daily» según el título: un paso más y una llamada extra.
-  - Recordar la plantilla de cada reunión recurrente: necesita saber qué reunión es, es decir, el calendario.
-  - Elegirla siempre a mano.
+- **Date:** December 5, 2026. In a test, with the meeting template, the AI improvised a section per person.
+- **Decision:** a new template option, "Automatic", which becomes the default.
+  - The AI receives the structures of every template, custom ones included (D37), and uses the one that fits the meeting.
+  - The meeting stores which template was used. It can be changed and the notes regenerated, as already possible.
+- **Rejected:**
+  - Suggesting "Regenerate as Daily" based on the title: one more step and an extra call.
+  - Remembering the template of each recurring meeting: it requires knowing which meeting it is, that is, the calendar.
+  - Always choosing it by hand.
 
-## D37 · Plantillas propias en Ajustes
+## D37 · Custom templates in Settings
 
-- **Fecha:** 5 de diciembre de 2026.
-- **Decisión:** en Ajustes se duplica una plantilla y se edita su nombre y su estructura en un campo de texto. Las propias aparecen junto a las seis de serie, en cada reunión y en «Automática».
-- **Descartado:** ficheros Markdown en una carpeta de la app. Van bien para versionarlas, pero se ven menos.
+- **Date:** December 5, 2026.
+- **Decision:** in Settings you duplicate a template and edit its name and its structure in a text field. Custom templates appear next to the six built-in ones, in each meeting and in "Automatic".
+- **Rejected:** Markdown files in an app folder. They are good for versioning, but less visible.
 
-## D38 · Exportar automáticamente a una carpeta
+## D38 · Automatic export to a folder
 
-- **Fecha:** 5 de diciembre de 2026.
-- **Decisión:** en Ajustes se puede elegir una carpeta, por ejemplo una bóveda de Obsidian. Si hay carpeta, el Markdown de la reunión se escribe al generar las notas y se actualiza al regenerarlas o al cambiar el nombre de una voz. El botón «Exportar» de cada reunión se queda.
+- **Date:** December 5, 2026.
+- **Decision:** in Settings you can choose a folder, for example an Obsidian vault. If a folder is set, the meeting's Markdown is written when the notes are generated and updated when they are regenerated or a voice is renamed. The "Export" button in each meeting stays.
 
-## D39 · Importar audio grabado con el móvil
+## D39 · Import audio recorded on the phone
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [research/07-mobile.md](research/07-mobile.md).
-- **Decisión:** «Importar audio» en la app del Mac. Decodifica m4a, mp3 o wav con `symphonia` (Rust puro) y crea una reunión normal, con transcripción, voces separadas y notas. Para las reuniones en persona se graba con la app de notas de voz del móvil.
-  - Comparte la transcripción sin grabación con «Volver a transcribir» (D40).
-- **Descartado por ahora:** una app móvil nativa. Es un proyecto aparte: Xcode completo o Android Studio, comprobar el motor en el móvil y distribuirla.
-- **Hecho en la 0.9.0.** El audio importado se guarda como `system.wav` (canal «Otros»), así que se separan las voces de todos, también la del usuario, que puede ponerse nombre. La fecha de la reunión es la del fichero. Opus (algunas grabadoras de Android) queda fuera: `symphonia` no lo decodifica.
+- **Date:** December 5, 2026. Analysis in [research/07-mobile.md](research/07-mobile.md).
+- **Decision:** "Import audio" in the Mac app. It decodes m4a, mp3 or wav with `symphonia` (pure Rust) and creates a regular meeting, with transcript, separated voices and notes. For in-person meetings, you record with the phone's voice memo app.
+  - It shares the transcription-without-recording path with "Re-transcribe" (D40).
+- **Rejected for now:** a native mobile app. It is a separate project: full Xcode or Android Studio, verifying the engine on the phone, and distributing it.
+- **Done in 0.9.0.** Imported audio is saved as `system.wav` ("Others" channel), so everyone's voices are separated, including the user's, who can then name themselves. The meeting date is the file's date. Opus (used by some Android recorders) is left out: `symphonia` does not decode it.
 
-## D40 · Elegir el modelo de transcripción, con Whisper para catalán
+## D40 · Choosing the transcription model, with Whisper for Catalan
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [research/09-catalan-and-other-models.md](research/09-catalan-and-other-models.md). El usuario tiene de vez en cuando reuniones en catalán, y Parakeet no lo sabe.
-- **Decisión:**
-  - **Sección de modelos, como en Handy.** Indicas los idiomas que usas y la app te propone modelos según el idioma, la velocidad, la calidad y el tamaño. Se descargan desde la app.
-  - **Parakeet sigue por defecto.** Whisper se añade para catalán y otros idiomas, y con él se puede indicar el idioma.
-  - **Cambiar de modelo** antes de una reunión y **«Volver a transcribir con…»** una reunión ya grabada, a partir de su audio. Así sirve aunque se olvide cambiarlo antes.
-  - **En vivo también con Whisper**, aunque los borradores vayan más espaciados.
-  - **Whisper con whisper.cpp** (la opción `whisper-cpp` de `transcribe-rs`, con Metal), como Handy.
-- **Por qué whisper.cpp:** usa la GPU del Mac. Es lo más rápido, lo que permite transcribir en vivo, y Handy ya lo usa.
-- **Cambia:** compilar pasa a necesitar `cmake` (`brew install cmake`; los runners de GitHub ya lo traen). La separación de voces sigue en Rust puro (D31).
-- **Comprobado:** whisper.cpp con Metal compila con las Command Line Tools y `cmake`, sin Xcode completo.
-- **Hecho en la 0.10.0.**
-  - Sección Modelos con tus idiomas, notas por idioma, velocidad y tamaño, como Handy. Catálogo: Parakeet v3 y Whisper Large v3 Turbo (recomendado), Small y Large v3, en `ggml` de whisper.cpp.
-  - Cambiar de modelo recarga el motor (no durante una grabación). Con Whisper se puede fijar el idioma.
-  - «Volver a transcribir con…» en cada reunión: quita el eco del micro como en vivo, guarda la transcripción anterior y vuelve a separar las voces.
-  - Whisper, de momento, solo en macOS: en Windows necesitaría además LLVM.
-  - Se quitan las alucinaciones típicas de Whisper con silencio («Subtítulos realizados por la comunidad de Amara.org») y las etiquetas de sonido.
-- **Descartado:**
-  - Whisper en ONNX escrito por nosotros: sin `cmake`, pero por CPU, más lento y con la decodificación por hacer.
-  - `whisperfile`: un ejecutable aparte, con más descargas y menos control.
+- **Date:** December 5, 2026. Analysis in [research/09-catalan-and-other-models.md](research/09-catalan-and-other-models.md). The user now and then has meetings in Catalan, and Parakeet does not support it.
+- **Decision:**
+  - **A models section, as in Handy.** You set the languages you use and the app suggests models by language, speed, quality and size. They are downloaded from the app.
+  - **Parakeet stays the default.** Whisper is added for Catalan and other languages, and with it the language can be set.
+  - **Switch models** before a meeting, and **"Re-transcribe with…"** a meeting already recorded, from its audio. That way it helps even if you forget to switch beforehand.
+  - **Live transcription with Whisper too**, even if drafts are more widely spaced.
+  - **Whisper through whisper.cpp** (the `whisper-cpp` option of `transcribe-rs`, with Metal), like Handy.
+- **Why whisper.cpp:** it uses the Mac's GPU. It is the fastest option, which makes live transcription possible, and Handy already uses it.
+- **Changes:** building now needs `cmake` (`brew install cmake`; GitHub runners already include it). Voice separation stays in pure Rust (D31).
+- **Verified:** whisper.cpp with Metal builds with the Command Line Tools and `cmake`, without full Xcode.
+- **Done in 0.10.0.**
+  - A Models section with your languages and, for each model, a grade per language, its speed and its size, like Handy. Catalog: Parakeet v3 and Whisper Large v3 Turbo (recommended), Small and Large v3, in whisper.cpp's `ggml` format.
+  - Switching models reloads the engine (not during a recording). With Whisper the language can be pinned.
+  - "Re-transcribe with…" in each meeting: it removes the mic echo as in live mode, keeps the previous transcript and separates the voices again.
+  - Whisper, for now, only on macOS: on Windows it would also need LLVM.
+  - Whisper's typical hallucinations on silence ("Subtítulos realizados por la comunidad de Amara.org") and sound tags are removed.
+- **Rejected:**
+  - Whisper on ONNX, written by us: no `cmake`, but CPU-only, slower, and with the decoding still to write.
+  - `whisperfile`: a separate executable, with more downloads and less control.
 
-## D41 · Windows: compilar en un PC con guía y script
+## D41 · Windows: build on a PC with a guide and a script
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [research/08-windows.md](research/08-windows.md).
-- **Decisión:** una guía para compilar en Windows y un script que lo haga. Lo compila y lo prueba alguien con Windows, siguiendo [manual-testing.md](manual-testing.md).
-  - De momento no se añade al workflow Compilar ni se firma el instalador: SmartScreen avisará la primera vez.
+- **Date:** December 5, 2026. Analysis in [research/08-windows.md](research/08-windows.md).
+- **Decision:** a guide to build on Windows and a script that does it. Someone with Windows builds and tests it on their machine, following [manual-testing.md](manual-testing.md).
+  - For now it is not added to the Build workflow and the installer is not signed: SmartScreen will warn the first time.
 
-## D42 · Primera release: la 0.6.2, para probar
+## D42 · First release: 0.6.2, for testing
 
-- **Fecha:** 5 de diciembre de 2026.
-- **Decisión:** publicar ya la 0.6.2 como versión de prueba, sin firma de Apple. Se sube en borrador con el script (D24); el usuario prueba el `.dmg` y después se publica como prerelease.
+- **Date:** December 5, 2026.
+- **Decision:** publish 0.6.2 now as a test version, without Apple signing. It is uploaded as a draft with the script (D24); the user tests the `.dmg` and then it is published as a prerelease.
 
-## D43 · Licencia MIT
+## D43 · MIT license
 
-- **Fecha:** 5 de diciembre de 2026.
-- **Decisión:** licencia MIT a nombre de SepiaTB, la misma que Handy y Meetily. El fichero `LICENSE` se añade ya, aunque el repositorio sigue siendo privado.
+- **Date:** December 5, 2026.
+- **Decision:** MIT license in the name of SepiaTB, the same as Handy and Meetily. The `LICENSE` file is added now, even though the repository is still private.
 
-## D44 · Audio por aplicación: por ahora no
+## D44 · Per-app audio: not for now
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [research/12-per-app-audio.md](research/12-per-app-audio.md).
-- **Decisión:** se sigue grabando todo el audio del sistema. Incluir o excluir aplicaciones es posible (el tap de Core Audio que crea `cpal` admite una lista de procesos), pero queda para más adelante.
-- **Por qué:** esfuerzo medio, una copia de `cpal` que mantener y un segundo tap para no romper la cancelación de eco, para un caso que de momento no molesta.
+- **Date:** December 5, 2026. Analysis in [research/12-per-app-audio.md](research/12-per-app-audio.md).
+- **Decision:** we keep recording all of the system audio. Including or excluding apps is possible (the Core Audio tap that `cpal` creates accepts a list of processes), but it is left for later.
+- **Why:** medium effort, a fork of `cpal` to maintain and a second tap so echo cancellation does not break, for a case that is not a problem for now.
 
-## D45 · Repositorio público, actualizaciones y página de descarga: más adelante
+## D45 · Public repository, updates and download page: later
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [research/13-updates-and-downloads.md](research/13-updates-and-downloads.md).
-- **Decisión:** el objetivo es que este repositorio sea público y de código abierto (MIT, D43), con actualizaciones desde la app (plugin `updater` de Tauri sobre las releases de GitHub) y una página de descarga en GitHub Pages. Pero no todavía: cuando la app esté más avanzada, más probada y revisada en seguridad.
-  - Mientras tanto, el repositorio sigue privado y la página de descarga se desarrolla en local, sin publicar.
-- **Descartado:** un repositorio público solo para las descargas. Se irá directamente a hacer público el código.
-- **Hecho:** la página está en `landing/` (HTML y CSS estáticos con Vite; `npm run landing`). Usa las capturas del README y, cuando GitHub responde, enlaza directamente al `.dmg` de la última release.
+- **Date:** December 5, 2026. Analysis in [research/13-updates-and-downloads.md](research/13-updates-and-downloads.md).
+- **Decision:** the goal is for this repository to be public and open source (MIT, D43), with in-app updates (Tauri's `updater` plugin on top of GitHub releases) and a download page on GitHub Pages. But not yet: only once the app is more advanced, better tested and security-reviewed.
+  - Meanwhile, the repository stays private and the download page is developed locally, unpublished.
+- **Rejected:** a public repository just for downloads. We will go straight to making the code public.
+- **Done:** the page lives in `landing/` (static HTML and CSS with Vite; `npm run landing`). It uses the README screenshots and, when GitHub responds, links straight to the `.dmg` of the latest release.
 
-## D46 · Rediseño con barra lateral, tomando como referencia Handy
+## D46 · Redesign with a sidebar, using Handy as the reference
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [research/14-look-and-feel.md](research/14-look-and-feel.md).
-- **Decisión:**
-  - Ventana algo más ancha (unos 760 × 600) con barra lateral: Grabación, Reuniones, Modelos, Ajustes y Acerca de. Con la ventana estrecha, la barra se queda en iconos.
-  - Ajustes en filas con ⓘ, agrupados en tarjetas con títulos en mayúsculas.
-  - Detalle de la reunión con un botón principal y el resto de acciones como iconos.
-  - Un acento propio y una barra inferior con el modelo activo y la versión.
-  - Va después de la 0.7.0, y empieza por una maqueta navegable con el núcleo simulado para ajustarla antes de pasarla a la app.
-- **Descartado:** mantener la ventana estrecha con pestañas y solo pulir el estilo.
-- **Hecho en la 0.8.0.** Sin maqueta aparte: la propia ventana con el núcleo simulado (`npm run dev`) hizo de maqueta. La sección «Modelos» llegará con D40.
+- **Date:** December 5, 2026. Analysis in [research/14-look-and-feel.md](research/14-look-and-feel.md).
+- **Decision:**
+  - A somewhat wider window (about 760 × 600) with a sidebar: Recording, Meetings, Models, Settings and About. When the window is narrow, the sidebar shrinks to icons.
+  - Settings laid out in rows with ⓘ, grouped into cards with uppercase titles.
+  - Meeting detail with one primary button and the rest of the actions as icons.
+  - Our own accent color and a bottom bar with the active model and the version.
+  - It comes after 0.7.0, and starts with a clickable mockup on the mock core, to fine-tune it before bringing it into the app.
+- **Rejected:** keeping the narrow window with tabs and only polishing the style.
+- **Done in 0.8.0.** No separate mockup: the window itself running on the mock core (`npm run dev`) served as the mockup. The "Models" section will come with D40.
 
-## D47 · Código, documentación y commits en inglés
+## D47 · Code, documentation and commits in English
 
-- **Fecha:** 5 de diciembre de 2026. Para abrir el repositorio (D45).
-- **Decisión:** código y comentarios, documentación, CLAUDE.md, mensajes de commit, CHANGELOG y notas de release, en inglés. `README.md` en inglés, con `README.es.md` (y otros idiomas si se quiere). El historial de git no se reescribe.
-  - Cada uno puede hablar con su asistente en el idioma que quiera; lo que queda en el repositorio va en inglés.
-  - Se hace de una vez, en la fase 0 de la hoja de ruta, para no mezclar idiomas. Hasta entonces, lo nuevo sigue en castellano.
-- **Sustituye** a la regla de idioma de CLAUDE.md («todo en español») cuando termine la fase 0.
+- **Date:** December 5, 2026. To prepare for opening the repository (D45).
+- **Decision:** code and comments, documentation, CLAUDE.md, commit messages, CHANGELOG and release notes in English. `README.md` in English, with `README.es.md` (and other languages if wanted). Git history is not rewritten.
+  - Everyone can talk to their assistant in whatever language they like; what stays in the repository is in English.
+  - It is done in one go, in phase 0 of the roadmap, so languages do not get mixed. Until then, new work stays in Spanish.
+- **Replaces** the language rule in CLAUDE.md ("everything in Spanish") once phase 0 is finished.
+- **Done in phase 0.1** (branch `english`):
+  - Docs, file names (`decisions.md`, `roadmap.md`, `research/`…), comments, logs, test names, developer CLI flags (`--dry-run`, `--threshold`…), scripts, workflows, CHANGELOG and the landing page are in English. Commits follow Conventional Commits in English.
+  - Still Spanish until phase 0.3 (D48): what the user sees in the app (UI text, errors the core returns to the window, tray menu), AI prompts and mock data. On-disk names (`preguntas.json`, `diarizacion/`…) stay until the rename (D49).
+  - Translated in parallel by one agent per group of files, each checked by a second agent against the Spanish original.
 
-## D48 · Interfaz en inglés y castellano
+## D48 · UI in English and Spanish
 
-- **Fecha:** 5 de diciembre de 2026.
-- **Decisión:** los textos de la interfaz pasan a ficheros de traducción. Inglés y castellano; usa el idioma del sistema y se cambia en Ajustes, como en Handy. Añadir un idioma es añadir un fichero.
-  - Al traducir se generalizan los textos de «Reuniones», porque habrá notas rápidas y vídeos (por ejemplo, «Transcripciones»). El código y la carpeta de datos no cambian hasta el nombre nuevo (D49).
+- **Date:** December 5, 2026.
+- **Decision:** UI texts move to translation files. English and Spanish; the app uses the system language and it can be changed in Settings, like Handy. Adding a language means adding a file.
+  - While translating, the "Meetings" texts are made more general, because there will be quick notes and videos (for example, "Transcripts"). The code and the data folder do not change until the new name (D49).
 
-## D49 · El nombre nuevo, cuando la app esté madura
+## D49 · The new name, once the app is mature
 
-- **Fecha:** 5 de diciembre de 2026.
-- **Decisión:** se sigue con meeting-notes, que se queda corto. El nombre se piensa cuando se vea para qué se usa la app, y se cambia antes de hacer público el repositorio. Renombrar cambia el identificador y la carpeta de datos: habrá que migrarla.
+- **Date:** December 5, 2026.
+- **Decision:** we keep meeting-notes, which falls short. The name will be worked out once it is clear what the app gets used for, and changed before the repository goes public. Renaming changes the identifier and the data folder: it will have to be migrated.
 
-## D50 · Notas rápidas
+## D50 · Quick notes
 
-- **Fecha:** 5 de diciembre de 2026. Para capturar un momento concreto (una lluvia de ideas, un feedback, una explicación) sin grabar toda la reunión.
-- **Decisión:** un botón y un atajo graban micro y sistema hasta que se paran, y lo convierten en una nota: transcripción y, si se quiere, viñetas con IA. Las notas van en una lista propia, como Notas de Apple, para copiarlas o consultarlas.
-  - Si ya hay una grabación en marcha, la nota toma ese fragmento de su transcripción.
+- **Date:** December 5, 2026. To capture a specific moment (a brainstorm, some feedback, an explanation) without recording the whole meeting.
+- **Decision:** a button and a shortcut record the mic and the system until stopped, and turn the recording into a note: the transcript and, optionally, AI bullet points. Notes go in their own list, like Apple Notes, to copy or look them up.
+  - If a recording is already running, the note takes that fragment from its transcript.
 
-## D51 · Conectores de IA
+## D51 · AI connectors
 
-- **Fecha:** 5 de diciembre de 2026. La interfaz de proveedores no es la mejor, y se quieren más.
-- **Decisión:** los proveedores de notas pasan a ser conectores declarativos. Cada uno dice de qué tipo es (línea de comandos o API), qué necesita (clave, URL, modelo, nivel de razonamiento) y qué modelos ofrece, y la interfaz se monta a partir de eso. Añadir uno no toca los demás.
-  - Primeros conectores nuevos: **Codex CLI** y **Antigravity (agy)**, junto a los que ya hay.
-  - Cada conector deja elegir modelo y razonamiento, con un valor por defecto que vaya bien. Para Claude Code: **Sonnet con razonamiento bajo**, más rápido; para una reunión importante se regenera con otro modelo.
+- **Date:** December 5, 2026. The providers UI is not the best, and we want more providers.
+- **Decision:** notes providers become declarative connectors. Each one states its type (command line or API), what it needs (key, URL, model, reasoning level) and which models it offers, and the UI is built from that. Adding one does not touch the others.
+  - First new connectors: **Codex CLI** and **Antigravity (agy)**, alongside the existing ones.
+  - Each connector lets you choose the model and the reasoning level, with a default that works well. For Claude Code: **Sonnet with low reasoning**, which is faster; for an important meeting, you regenerate with another model.
 
-## D52 · Transcribir desde una URL (YouTube y otras webs)
+## D52 · Transcribe from a URL (YouTube and other sites)
 
-- **Fecha:** 5 de diciembre de 2026. Para usar la herramienta también con vídeos: transcribir, resumir, tomar notas y preguntar.
-- **Decisión:** «Importar» acepta también una URL. La app baja el audio con **yt-dlp**, que descarga la primera vez como los modelos (el ejecutable oficial, sin Python) y mantiene al día. Sirve para YouTube, Vimeo, podcasts y cientos de webs. Después sigue como «Importar audio» (D39).
-  - Bajar contenido es responsabilidad de quien lo usa, según las condiciones de cada web.
+- **Date:** December 5, 2026. To use the tool with videos too: transcribe, summarize, take notes and ask questions.
+- **Decision:** "Import" also accepts a URL. The app fetches the audio with **yt-dlp**, which is downloaded the first time, like the models (the official executable, no Python), and kept up to date. It works for YouTube, Vimeo, podcasts and hundreds of sites. From there it continues like "Import audio" (D39).
+  - Downloading content is the user's responsibility, under each site's terms.
 
-## D53 · Flujos de trabajo como skills de Claude Code
+## D53 · Workflows as Claude Code skills
 
-- **Fecha:** 5 de diciembre de 2026. Para que versión, changelog, compilación, tests, release y documentación se hagan siempre igual, desde cualquier ordenador y sin contexto previo.
-- **Decisión:** una skill por flujo en `.claude/skills/`, que explica los pasos y llama a los scripts que ya hay (`version.mjs`, `release.mjs`, `screenshots.mjs`…).
+- **Date:** December 5, 2026. So that versioning, changelog, building, tests, releases and documentation are always done the same way, from any computer and without prior context.
+- **Decision:** one skill per workflow in `.claude/skills/`, which explains the steps and calls the existing scripts (`version.mjs`, `release.mjs`, `screenshots.mjs`…).
 
-## D54 · Compilar: un índice y una guía por sistema
+## D54 · Building: an index and one guide per system
 
-- **Fecha:** 5 de diciembre de 2026.
-- **Decisión:** `building.md` pasa a ser un índice que enlaza a una guía por sistema (Mac, Windows y, más adelante, Linux) y a la de publicar.
+- **Date:** December 5, 2026.
+- **Decision:** `building.md` becomes an index that links to one guide per system (Mac, Windows and, later, Linux) and to the releasing guide.
 
-## D55 · Linux, más adelante
+## D55 · Linux, later
 
-- **Fecha:** 5 de diciembre de 2026.
-- **Decisión:** de momento, Mac y Windows. Tauri compila en Linux, pero no está comprobado que `cpal` capture el audio del sistema (PipeWire o PulseAudio).
+- **Date:** December 5, 2026.
+- **Decision:** Mac and Windows for now. Tauri builds on Linux, but it has not been verified that `cpal` captures the system audio there (PipeWire or PulseAudio).
 
-## D56 · Trabajo en paralelo: rama y PR por función
+## D56 · Parallel work: one branch and PR per feature
 
-- **Fecha:** 5 de diciembre de 2026. Para ir más rápido con las funciones que no dependen unas de otras.
-- **Decisión:** cada función va en su rama y su worktree (una sesión de Claude por pista), con su PR en GitHub. La versión se sube al fusionar, así `main` siempre compila y se ve qué entra en cada versión. Las dependencias entre funciones están en la hoja de ruta.
+- **Date:** December 5, 2026. To move faster on features that do not depend on each other.
+- **Decision:** each feature goes in its own branch and worktree (one Claude session per track), with its own PR on GitHub. The version is bumped on merge, so `main` always builds and it is clear what goes into each version. Dependencies between features are listed in the roadmap.

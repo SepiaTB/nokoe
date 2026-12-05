@@ -1,66 +1,66 @@
-# 3. Soluciones existentes
+# 3. Existing solutions
 
-> Investigación del 4 de diciembre de 2026. Meetily y ownscribe se revisaron leyendo su código, no solo los README.
+> Research from December 4, 2026. Meetily and ownscribe were reviewed by reading their code, not just their READMEs.
 
-## Panorama
+## Overview
 
-| Proyecto | Tipo | Resumen |
+| Project | Type | Summary |
 |---|---|---|
-| [Meetily](https://github.com/Zackriya-Solutions/meetily) | App de escritorio (Tauri: Rust + Next.js) | La más parecida a nuestra idea. Open core |
-| [ownscribe](https://github.com/paberr/ownscribe) | CLI en Python + ayudante en Swift | Graba, transcribe al final y resume. 100 % gratis |
-| [Hyprnote](https://www.ycombinator.com/launches/OEu-hyprnote-open-source-ai-notetaker-for-enterprises) | App de escritorio, GPL-3 | Local-first. Parece que se ha renombrado; estado incierto |
-| [Handy](https://github.com/cjpais/Handy) | App de dictado (Tauri), MIT | Push to talk con el micro. **No** captura el audio del sistema ni toma notas |
+| [Meetily](https://github.com/Zackriya-Solutions/meetily) | Desktop app (Tauri: Rust + Next.js) | The closest to our idea. Open core |
+| [ownscribe](https://github.com/paberr/ownscribe) | Python CLI + Swift helper | Records, transcribes at the end and summarizes. 100% free |
+| [Hyprnote](https://www.ycombinator.com/launches/OEu-hyprnote-open-source-ai-notetaker-for-enterprises) | Desktop app, GPL-3 | Local-first. It seems to have been renamed; status unclear |
+| [Handy](https://github.com/cjpais/Handy) | Dictation app (Tauri), MIT | Push to talk with the mic. It does **not** capture system audio or take notes |
 | [call-copilot](https://pypi.org/project/call-copilot/) (`rec`) | CLI | Core Audio taps + faster-whisper |
-| [minutes](https://github.com/silverstein/minutes) | CLI en Rust | Parakeet/Whisper, pero desde la CLI necesita BlackHole para el audio del sistema |
-| [MacParakeet](https://github.com/moona3k/macparakeet) | App (GPL-3) con CLI | Parakeet, sistema + micro, solo Apple Silicon |
+| [minutes](https://github.com/silverstein/minutes) | Rust CLI | Parakeet/Whisper, but from the CLI it needs BlackHole for system audio |
+| [MacParakeet](https://github.com/moona3k/macparakeet) | App (GPL-3) with CLI | Parakeet, system + mic, Apple Silicon only |
 | [Recap](https://github.com/RecapAI/Recap) | App | WhisperKit + Ollama/OpenRouter |
-| [meetcap](https://pypi.org/project/meetcap/) | CLI | Depende de BlackHole |
-| [AudioCap](https://github.com/insidegui/AudioCap) | Código de ejemplo | Para aprender la API de taps |
-| [audiotee](https://github.com/makeusabrew/audiotee) | Pieza suelta | Saca el audio del sistema por la salida estándar |
+| [meetcap](https://pypi.org/project/meetcap/) | CLI | Depends on BlackHole |
+| [AudioCap](https://github.com/insidegui/AudioCap) | Sample code | For learning the taps API |
+| [audiotee](https://github.com/makeusabrew/audiotee) | Standalone piece | Writes system audio to standard output |
 
-## Comparativa detallada: Meetily vs. ownscribe
+## Detailed comparison: Meetily vs. ownscribe
 
 | | **Meetily** | **ownscribe** |
 |---|---|---|
-| **Qué es** | App de escritorio (Tauri: Rust + Next.js) | CLI en Python (~4.000 líneas) + ayudante en Swift (~1.000) |
-| **Instalación** | Instalador .dmg | `uvx ownscribe`; descarga varios GB (PyTorch, WhisperX, modelos) |
-| **Plataformas** | macOS, Windows, Linux | Solo macOS con Apple Silicon para capturar el audio del sistema |
-| **Captura en macOS** | Core Audio taps por defecto (crate `cidre`); ScreenCaptureKit como alternativa | ScreenCaptureKit (el README dice Core Audio taps, pero el código no). La terminal necesita permiso de grabación de pantalla |
-| **¿Yo vs. otros?** | Mezcla micro y sistema en un solo flujo antes de transcribir (`pipeline.rs`). Saber quién habla es de Pro | Graba micro y sistema por separado, pero los fusiona antes de transcribir |
-| **Transcripción en vivo** | ✅ Por frases, con Silero VAD | ❌ Transcribe el WAV completo al parar |
-| **Motor de voz** | Parakeet (ONNX con `ort`) o Whisper (`whisper-rs`) | Solo Whisper (WhisperX, modelo `base` por defecto) |
-| **Diarización** | De pago | Gratis (pyannote, requiere token de HuggingFace) |
-| **LLM para resumen** | Ollama, Claude directo, Groq, OpenRouter, endpoint compatible con OpenAI | Modelo local Phi-4-mini, Ollama, endpoint compatible con OpenAI. Claude no viene integrado |
-| **Plantillas** | JSON en `~/Library/Application Support/Meetily/templates/` + campo de prompt libre (gratis). El editor de plantillas es de Pro | En `config.toml` (`system_prompt` + `prompt` con `{transcript}`), gratis |
-| **Datos** | SQLite interna (`meeting_minutes.db`) | Carpetas `~/ownscribe/fecha_titulo/` con Markdown o JSON |
-| **Exportar** | Copiar al portapapeles. PDF, DOCX y Markdown son de Pro | Los ficheros ya están en disco |
-| **Extras** | Importar audio y re-transcribir | `ask`, `resume`, `transcribe`, corte automático por silencio |
-| **Telemetría** | PostHog, desactivado por defecto | Ninguna |
+| **What it is** | Desktop app (Tauri: Rust + Next.js) | Python CLI (~4,000 lines) + Swift helper (~1,000) |
+| **Installation** | .dmg installer | `uvx ownscribe`; downloads several GB (PyTorch, WhisperX, models) |
+| **Platforms** | macOS, Windows, Linux | macOS on Apple Silicon only, for capturing system audio |
+| **Capture on macOS** | Core Audio taps by default (`cidre` crate); ScreenCaptureKit as a fallback | ScreenCaptureKit (the README says Core Audio taps, but the code does not). The terminal needs screen recording permission |
+| **Me vs. others?** | Mixes mic and system into a single stream before transcribing (`pipeline.rs`). Knowing who is speaking is a Pro feature | Records mic and system separately, but merges them before transcribing |
+| **Live transcription** | ✅ Per phrase, with Silero VAD | ❌ Transcribes the full WAV on stop |
+| **Speech engine** | Parakeet (ONNX with `ort`) or Whisper (`whisper-rs`) | Whisper only (WhisperX, `base` model by default) |
+| **Diarization** | Paid | Free (pyannote, requires a HuggingFace token) |
+| **LLM for summaries** | Ollama, Claude directly, Groq, OpenRouter, OpenAI-compatible endpoint | Local Phi-4-mini model, Ollama, OpenAI-compatible endpoint. Claude is not built in |
+| **Templates** | JSON in `~/Library/Application Support/Meetily/templates/` + free-form prompt field (free). The template editor is Pro | In `config.toml` (`system_prompt` + `prompt` with `{transcript}`), free |
+| **Data** | Internal SQLite (`meeting_minutes.db`) | `~/ownscribe/date_title/` folders with Markdown or JSON |
+| **Export** | Copy to clipboard. PDF, DOCX and Markdown are Pro | The files are already on disk |
+| **Extras** | Import audio and re-transcribe | `ask`, `resume`, `transcribe`, automatic stop on silence |
+| **Telemetry** | PostHog, off by default | None |
 
-### Modelo de negocio y mantenimiento (a 4 de diciembre de 2026)
+### Business model and maintenance (as of December 4, 2026)
 
-**Meetily** es *open core*:
+**Meetily** is *open core*:
 
-- La edición Community es MIT y gratis.
-- **Meetily Pro** cuesta 10 $/usuario/mes en pago anual (14 días de prueba) e incluye identificación de quién habla, editor de plantillas, exportación PDF/DOCX/Markdown, detección automática de reuniones e integraciones por MCP, CLI, webhooks y API. Calendario y "chatear con reuniones" están anunciados como próximamente.
-- No hay bloqueos de licencia dentro del código gratuito: Pro es un producto aparte.
-- Lo mantiene sobre todo la empresa Zackriya: sus dos cuentas principales suman unos 540 commits.
-- Cifras: 33.200 estrellas, 3.700 forks, 431 issues abiertos, v0.5.0 del 14 de noviembre de 2026.
-- El repositorio arrastra código antiguo: un backend en Python sin soporte y ficheros `_old` y `.backup`.
+- The Community edition is MIT and free.
+- **Meetily Pro** costs $10/user/month billed annually (14-day trial) and includes speaker identification, template editor, PDF/DOCX/Markdown export, automatic meeting detection, and integrations via MCP, CLI, webhooks and API. Calendar and "chat with meetings" are announced as coming soon.
+- There are no license locks inside the free code: Pro is a separate product.
+- It is maintained mostly by the company Zackriya: its two main accounts add up to about 540 commits.
+- Numbers: 33,200 stars, 3,700 forks, 431 open issues, v0.5.0 from November 14, 2026.
+- The repository carries old code: an unsupported Python backend and `_old` and `.backup` files.
 
-**ownscribe** es 100 % gratis (MIT):
+**ownscribe** is 100% free (MIT):
 
-- Lo mantiene prácticamente una persona (74 de unos 97 commits).
-- Cifras: 110 estrellas, v0.15.0 del 14 de agosto de 2026.
-- Interfaces limpias: un `Transcriber` con `transcribe(audio_path)` y un `Summarizer` con `_complete`, `chat`, `generate_title` e `is_available`.
+- It is maintained by practically one person (74 of about 97 commits).
+- Numbers: 110 stars, v0.15.0 from August 14, 2026.
+- Clean interfaces: a `Transcriber` with `transcribe(audio_path)` and a `Summarizer` with `_complete`, `chat`, `generate_title` and `is_available`.
 
-### Capacidad de extenderlos
+### How extensible they are
 
-- **Meetily:** la personalización ligera es gratis (plantillas, prompt, elegir proveedor). Para construir encima, las vías oficiales (API, CLI, MCP, webhooks) son de Pro. En la versión gratuita solo queda leer su SQLite, con un esquema que puede cambiar, o hacer un fork de una app grande en Rust + Next.js.
-- **ownscribe:** fácil de modificar (añadir Parakeet o Claude es un fichero cada uno), pero está pensado para "grabar y luego procesar".
+- **Meetily:** light customization is free (templates, prompt, choosing a provider). To build on top of it, the official routes (API, CLI, MCP, webhooks) are Pro. In the free version all that is left is reading its SQLite, whose schema may change, or forking a large Rust + Next.js app.
+- **ownscribe:** easy to modify (adding Parakeet or Claude is one file each), but it is designed for "record, then process".
 
-## Conclusión
+## Conclusion
 
-- **ownscribe queda descartado como núcleo.** Toda su arquitectura es por lotes: `recorder.start()` → espera → `recorder.stop()` → `transcriber.transcribe(fichero_completo)`. Convertirlo a transcripción por bloques supondría reescribir la grabación, la transcripción y el pipeline. Sigue siendo útil como inspiración para las plantillas, el resumen de reuniones largas por trozos y el comando `ask`.
-- **Meetily es nuestra referencia de código** para la captura (`core_audio.rs`), la segmentación (`vad.rs`, `pipeline.rs`) y la transcripción (`audio/transcription/`). Su licencia MIT permite copiar código manteniendo la atribución.
-- Ver las decisiones en [../decisions.md](../decisions.md).
+- **ownscribe is ruled out as the core.** Its whole architecture is batch-based: `recorder.start()` → wait → `recorder.stop()` → `transcriber.transcribe(whole_file)`. Turning it into chunked transcription would mean rewriting the recording, the transcription and the pipeline. It is still useful as inspiration for templates, summarizing long meetings in chunks, and the `ask` command.
+- **Meetily is our code reference** for capture (`core_audio.rs`), segmentation (`vad.rs`, `pipeline.rs`) and transcription (`audio/transcription/`). Its MIT license allows copying code as long as the attribution is kept.
+- See the decisions in [../decisions.md](../decisions.md).

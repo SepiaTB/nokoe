@@ -45,21 +45,21 @@ function setup(overrides: Partial<Settings> = {}, models: SpeechModelInfo[] | ((
   return { saved: () => saved, user: userEvent.setup() };
 }
 
-describe("Modelos", () => {
-  it("separa los modelos descargados de los que valen para tus idiomas y de los que no", async () => {
+describe("Models", () => {
+  it("separates downloaded models from those that fit your languages and those that don't", async () => {
     setup({ languages: ["es", "ca"] });
 
     const mine = await screen.findByRole("region", { name: "En este Mac" });
     expect(within(mine).getByText("Parakeet v3")).toBeInTheDocument();
     expect(within(mine).getByText("En uso")).toBeInTheDocument();
-    // Parakeet no sabe catalán, pero ya está descargado; Turbo sí lo sabe.
+    // Parakeet doesn't know Catalan, but it is already downloaded; Turbo does know it.
     const forYou = screen.getByRole("region", { name: "Para tus idiomas" });
     expect(within(forYou).getByText("Whisper Large v3 Turbo")).toBeInTheDocument();
     expect(within(forYou).getByText("Recomendado")).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Les falta algún idioma" })).not.toBeInTheDocument();
   });
 
-  it("descarga un modelo enseñando el progreso y después deja usarlo", async () => {
+  it("downloads a model showing progress and then lets you use it", async () => {
     let downloaded = false;
     const { user, saved } = setup({}, () => [PARAKEET, { ...TURBO, downloaded }]);
     let finish: () => void = () => undefined;
@@ -76,7 +76,7 @@ describe("Modelos", () => {
     expect(core.callsTo("download_speech_model")).toEqual([{ id: "whisper-large-v3-turbo" }]);
   });
 
-  it("con Whisper en uso se puede fijar el idioma de la transcripción", async () => {
+  it("with Whisper in use, the transcription language can be set", async () => {
     const { user, saved } = setup({ speechModel: "whisper-large-v3-turbo" }, [PARAKEET, { ...TURBO, downloaded: true }]);
 
     await user.selectOptions(await screen.findByRole("combobox", { name: "Idioma de la transcripción" }), "ca");
@@ -84,7 +84,7 @@ describe("Modelos", () => {
     await waitFor(() => expect(saved().transcriptionLanguage).toBe("ca"));
   });
 
-  it("borrar un Whisper descargado pide confirmación", async () => {
+  it("deleting a downloaded Whisper model asks for confirmation", async () => {
     const { user } = setup({}, [PARAKEET, { ...TURBO, downloaded: true }]);
     core.on("delete_speech_model", null);
 
@@ -94,7 +94,7 @@ describe("Modelos", () => {
     expect(core.callsTo("delete_speech_model")).toEqual([{ id: "whisper-large-v3-turbo" }]);
   });
 
-  it("añadir un idioma lo guarda en los ajustes", async () => {
+  it("adding a language saves it to the settings", async () => {
     const { user, saved } = setup();
 
     await user.type(await screen.findByLabelText("Idiomas que usas"), "Català{Enter}");

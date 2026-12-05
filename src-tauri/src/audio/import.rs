@@ -1,6 +1,6 @@
-//! Lectura de ficheros de audio para «Importar audio» (D39): m4a (AAC o ALAC), mp3,
-//! wav, aiff, caf, flac y ogg (Vorbis), con `symphonia`, que es Rust puro. Se mezcla a mono y
-//! se remuestrea a 16 kHz, como la captura en vivo.
+//! Reads audio files for Import audio ("Importar audio", D39): m4a (AAC or ALAC), mp3,
+//! wav, aiff, caf, flac and ogg (Vorbis), with `symphonia`, which is pure Rust. The audio
+//! is mixed down to mono and resampled to 16 kHz, like live capture.
 
 use std::path::Path;
 
@@ -16,10 +16,10 @@ use symphonia::core::probe::Hint;
 use super::resample::Resampler;
 use super::TARGET_SAMPLE_RATE;
 
-/// Extensiones que se ofrecen al elegir el fichero.
+/// Extensions offered when picking the file.
 pub const EXTENSIONS: &[&str] = &["m4a", "mp3", "wav", "aac", "flac", "ogg", "mp4", "aiff", "aif", "caf"];
 
-/// Decodifica el fichero y lo devuelve en mono, con su frecuencia de muestreo.
+/// Decodes the file and returns it as mono, along with its sample rate.
 pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
     let file = std::fs::File::open(path).with_context(|| format!("No se pudo abrir {}", path.display()))?;
     let stream = MediaSourceStream::new(Box::new(file), Default::default());
@@ -59,7 +59,7 @@ pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
         }
         let decoded = match decoder.decode(&packet) {
             Ok(decoded) => decoded,
-            // Un paquete dañado no impide leer el resto.
+            // A damaged packet does not stop the rest from being read.
             Err(DecodeError::DecodeError(_)) => continue,
             Err(e) => return Err(anyhow!("Error al decodificar el audio: {e}")),
         };
@@ -69,7 +69,7 @@ pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
         if buffer.as_ref().is_none_or(|b| (b.capacity() as u64) < frames * channels as u64) {
             buffer = Some(SampleBuffer::new(frames, spec));
         }
-        let buffer = buffer.as_mut().expect("recién creado");
+        let buffer = buffer.as_mut().expect("just created");
         buffer.copy_interleaved_ref(decoded);
         mono.extend(
             buffer
@@ -84,7 +84,7 @@ pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
     Ok((mono, rate))
 }
 
-/// Decodifica el fichero en mono a 16 kHz, listo para el VAD y el motor.
+/// Decodes the file as mono at 16 kHz, ready for the VAD and the engine.
 pub fn decode_16k(path: &Path) -> Result<Vec<f32>> {
     let (mono, rate) = decode_mono(path)?;
     if rate == TARGET_SAMPLE_RATE {
@@ -104,7 +104,7 @@ mod tests {
 
     #[test]
     fn wav_stereo_44k_becomes_mono_16k() {
-        let path = temp("estereo.wav");
+        let path = temp("stereo.wav");
         let spec = hound::WavSpec {
             channels: 2,
             sample_rate: 44_100,
@@ -121,7 +121,7 @@ mod tests {
 
         let (mono, rate) = decode_mono(&path).unwrap();
         assert_eq!((mono.len(), rate), (44_100, 44_100));
-        // Un canal con tono y otro en silencio: la mezcla queda a la mitad.
+        // One channel with a tone and the other silent: the mix ends up at half level.
         let peak = mono.iter().fold(0f32, |m, s| m.max(s.abs()));
         assert!((0.13..0.17).contains(&peak), "{peak}");
 
@@ -132,18 +132,18 @@ mod tests {
 
     #[test]
     fn not_audio_is_a_clear_error() {
-        let path = temp("texto.m4a");
-        std::fs::write(&path, b"esto no es audio").unwrap();
+        let path = temp("text.m4a");
+        std::fs::write(&path, b"this is not audio").unwrap();
         let err = decode_mono(&path).unwrap_err().to_string();
         assert!(err.contains("no reconocido"), "{err}");
         std::fs::remove_file(path).ok();
     }
 
-    /// AIFF, el formato que genera `say` en macOS.
+    /// AIFF, the format produced by `say` on macOS.
     #[cfg(target_os = "macos")]
     #[test]
     fn aiff_from_macos_is_decoded() {
-        let aiff = temp("voz2.aiff");
+        let aiff = temp("voice2.aiff");
         let ok = std::process::Command::new("say").args(["-o"]).arg(&aiff).arg("Hola").status();
         if !ok.map(|s| s.success()).unwrap_or(false) {
             return;
@@ -153,13 +153,12 @@ mod tests {
         std::fs::remove_file(aiff).ok();
     }
 
-    /// Una nota de voz como las del iPhone (AAC en m4a), creada con las herramientas
-    /// de macOS.
+    /// A voice memo like the iPhone ones (AAC in m4a), created with the macOS tools.
     #[cfg(target_os = "macos")]
     #[test]
     fn m4a_from_macos_is_decoded() {
-        let aiff = temp("voz.aiff");
-        let m4a = temp("voz.m4a");
+        let aiff = temp("voice.aiff");
+        let m4a = temp("voice.m4a");
         let say = std::process::Command::new("say").args(["-o"]).arg(&aiff).arg("Hola a todos").status();
         if !say.map(|s| s.success()).unwrap_or(false) {
             return;

@@ -1,44 +1,44 @@
-# Catalán y selector de modelos de transcripción
+# Catalan and a transcription model picker
 
-Análisis para decidir (4 de diciembre de 2026). Pregunta: ¿podemos elegir otro modelo según el idioma o la potencia? En concreto, ¿hay algo para catalán?
+Analysis for a decision (December 4, 2026). Question: can we pick another model depending on the language or the hardware? Specifically, is there anything for Catalan?
 
-## Parakeet no sabe catalán
+## Parakeet does not know Catalan
 
-Parakeet v3 cubre 25 idiomas europeos y el catalán no está entre ellos. Lo he comprobado con la voz catalana de macOS:
+Parakeet v3 covers 25 European languages and Catalan is not one of them. I checked it with the macOS Catalan voice:
 
-- **Dicho (Montse):** «Bon dia a tothom. Avui revisarem el pressupost del segon trimestre…»
-- **Transcrito por Parakeet:** «Bon dia to Tom, a voi ravvisarem al prasu postal secondo trimestre…»
+- **Spoken (Montse):** "Bon dia a tothom. Avui revisarem el pressupost del segon trimestre…"
+- **Transcribed by Parakeet:** "Bon dia to Tom, a voi ravvisarem al prasu postal secondo trimestre…"
 
-Para castellano e inglés va muy bien, que es lo que hemos probado.
+For Spanish and English, which is what we have tested, it works very well.
 
-## Qué modelos sí saben catalán
+## Which models do know Catalan
 
-| Opción | Calidad en catalán | Local | Cómo encaja |
+| Option | Catalan quality | Local | How it fits |
 |---|---|---|---|
-| **Whisper** (large-v3 o turbo), de OpenAI | Buena: el catalán está bien representado en sus datos | ✅ | `transcribe-rs` lo trae de dos formas, y las dos tienen pega (abajo) |
-| Whisper ajustado para catalán ([projecte-aina](https://huggingface.co/projecte-aina), BSC) | Mejor | ✅ | Mismo motor que Whisper, con otro modelo |
-| Canary 1B v2 (NVIDIA) | No incluye catalán | — | Descartado |
-| Whisper en la nube (OpenAI, Groq) | Buena | ❌ | Fácil, pero el audio sale del Mac |
+| **Whisper** (large-v3 or turbo), by OpenAI | Good: Catalan is well represented in its data | ✅ | `transcribe-rs` offers it in two ways, and both have a catch (below) |
+| Whisper fine-tuned for Catalan ([projecte-aina](https://huggingface.co/projecte-aina), BSC) | Better | ✅ | Same engine as Whisper, with a different model |
+| Canary 1B v2 (NVIDIA) | Does not include Catalan | — | Ruled out |
+| Whisper in the cloud (OpenAI, Groq) | Good | ❌ | Easy, but the audio leaves the Mac |
 
-Las dos formas de usar Whisper en local con `transcribe-rs`:
+The two ways to use Whisper locally with `transcribe-rs`:
 
-1. **`whisper-cpp`** compila whisper.cpp, que **necesita `cmake`**. Choca con la regla de compilar sin herramientas extra; es la misma decisión que con la separación de voces, donde elegimos Rust puro.
-2. **`whisperfile`**: ejecuta un binario de whisper ya compilado (un solo ejecutable, de llamafile) como proceso aparte. No hay que compilar nada, pero hay que descargar el ejecutable y el modelo: turbo, unos 800 MB; large-v3, unos 1,6 GB.
+1. **`whisper-cpp`** compiles whisper.cpp, which **needs `cmake`**. That clashes with the rule of building without extra tools; it is the same decision as with voice separation, where we chose pure Rust.
+2. **`whisperfile`**: runs a prebuilt whisper binary (a single executable, from llamafile) as a separate process. Nothing to compile, but the executable and the model have to be downloaded: turbo, about 800 MB; large-v3, about 1.6 GB.
 
-Whisper es más lento que Parakeet y, sin GPU, el borrador en vivo iría más justo. Para catalán podría bastar con transcribir por frases, sin borrador, o al terminar la reunión.
+Whisper is slower than Parakeet and, without a GPU, the live draft would be tighter. For Catalan, transcribing per phrase without a draft, or at the end of the meeting, might be enough.
 
-## Cómo quedaría un selector
+## What a picker would look like
 
-El motor ya está detrás del trait `SpeechEngine`, así que añadir uno es localizado:
+The engine is already behind the `SpeechEngine` trait, so adding one is a contained change:
 
-- **Ajustes → Transcripción → Modelo:** «Parakeet (rápido; castellano, inglés y 23 más)» o «Whisper (catalán y casi 100 idiomas; más lento)».
-- Con Whisper aparece un **idioma**, que Whisper sí acepta. Así vuelve a tener sentido la pregunta del idioma, que con Parakeet no lo tenía.
-- Cada modelo se descarga desde la app la primera vez, como ahora.
+- **Settings → Transcription → Model:** "Parakeet (fast; Spanish, English and 23 more)" or "Whisper (Catalan and almost 100 languages; slower)".
+- With Whisper, a **language** option appears, which Whisper does accept. That brings back the language question, which made no sense with Parakeet.
+- Each model is downloaded from the app the first time, as now.
 
-**Para decidir:**
-- ¿Necesitamos catalán de verdad (reuniones en catalán)?
-- Si sí, ¿`whisperfile` (sin compilar, más descargas) o `cmake` para whisper.cpp?
+**To decide:**
+- Do we really need Catalan (meetings in Catalan)?
+- If so, `whisperfile` (nothing to compile, more downloads) or `cmake` for whisper.cpp?
 
-**Decidido (5 de diciembre, D40):** sí hace falta, para alguna reunión suelta. Se hará una sección de modelos como la de Handy (eliges tus idiomas y te propone modelos), con Whisper vía whisper.cpp y Metal, que necesita `cmake`. Funcionará en vivo, y una reunión ya grabada se podrá volver a transcribir con otro modelo.
+**Decided (December 5, D40):** yes, it is needed, for the occasional meeting. There will be a models section like Handy's (you choose your languages and it suggests models), with Whisper via whisper.cpp and Metal, which needs `cmake`. It will work live, and an already recorded meeting can be transcribed again with another model.
 
-**Comprobado (5 de diciembre, 0.10.0):** con Whisper Large v3 Turbo (q5_0) y el idioma en catalán, la frase de Montse de arriba sale exacta, «Bon dia a tothom. Avui revisarem el pressupost del segon trimestre.», en 1,2 s (`cargo test --test real_model -- --ignored`).
+**Verified (December 5, 0.10.0):** with Whisper Large v3 Turbo (q5_0) and the language set to Catalan, Montse's sentence above comes out exactly, "Bon dia a tothom. Avui revisarem el pressupost del segon trimestre.", in 1.2 s (`cargo test --test real_model -- --ignored`).

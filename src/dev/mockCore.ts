@@ -1,9 +1,9 @@
 /**
- * Simulador del núcleo para desarrollar la interfaz en un navegador normal
- * (`npm run dev` y abrir http://localhost:1420), sin Tauri ni micrófono.
+ * Simulated core for developing the UI in a regular browser
+ * (`npm run dev` and open http://localhost:1420), without Tauri or a microphone.
  *
- * Solo se carga en desarrollo y fuera de Tauri (ver `main.tsx`). Imita los commands
- * de `src-tauri/src/commands.rs` y emite eventos de una grabación de ejemplo.
+ * Only loaded in development and outside Tauri (see `main.tsx`). It mimics the commands
+ * in `src-tauri/src/commands.rs` and emits the events of a sample recording.
  */
 import pkg from "../../package.json";
 import type {
@@ -148,7 +148,7 @@ const SPEECH_MODELS = [
 const secrets = { anthropicApiKey: false, openaiApiKey: false };
 let autostart = false;
 
-/** Imita `check_notes_provider`: Claude Code instalado, Ollama abierto en 11434. */
+/** Mimics `check_notes_provider`: Claude Code installed, Ollama running on 11434. */
 function mockCheck(s: Settings): ProviderCheck {
   const withModels = (models: string[], model: string): ProviderCheck => ({
     status: model && models.includes(model) ? "ok" : "warning",
@@ -390,10 +390,10 @@ const handlers: Record<string, Handler> = {
     await new Promise((r) => setTimeout(r, 1_500));
     const m = meetings.get(id as string)!;
     m.notes = NOTES;
-    // Con «Automática», la IA elige la plantilla (D36); la de ejemplo es una de reunión.
+    // With "Automática" (automatic), the AI picks the template (D36); the sample notes use the meeting one.
     const template = m.meta.template ?? settings.defaultTemplate;
     m.meta.templateUsed = template === "automatica" ? "reunion" : template;
-    // Como la IA real: sugiere nombres para las voces que no tienen (D35).
+    // Like the real AI: suggests names for the voices that don't have one (D35).
     const names = ["Laura", "Iker", "Carla", "Dani"];
     const voices = [...new Set(m.segments.map((s) => s.speaker).filter((s): s is number => s != null))];
     m.meta.speakerSuggestions = Object.fromEntries(
@@ -483,7 +483,7 @@ Object.assign(window, {
     unregisterCallback: (id: number) => callbacks.delete(id),
     invoke: async (cmd: string, args: Record<string, unknown> = {}) => {
       const handler = handlers[cmd];
-      if (!handler) throw `Command simulado no implementado: ${cmd}`;
+      if (!handler) throw `Mock command not implemented: ${cmd}`;
       return handler(args);
     },
   },
@@ -492,4 +492,4 @@ Object.assign(window, {
   },
 });
 
-console.info("meeting-notes: usando el núcleo simulado (src/dev/mockCore.ts)");
+console.info("meeting-notes: using the simulated core (src/dev/mockCore.ts)");

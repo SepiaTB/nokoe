@@ -38,7 +38,7 @@
 </p>
 
 > [!NOTE]
-> Proyecto en desarrollo y nombre provisional. Ya hay una primera versión de prueba en [Releases](../../releases), pero el repositorio es privado: solo la puede descargar quien tiene acceso. Si no, se [compila en tu Mac](#instalación).
+> Proyecto en desarrollo y nombre provisional. Ya hay una primera versión de prueba en [Releases](../../releases), pero el repositorio es privado: solo la puede descargar quien tiene acceso. Si no, se [compila en tu Mac](#instalación). El resto de la documentación está en inglés.
 
 ## Qué hace
 
@@ -84,7 +84,7 @@ npm run tauri build -- --bundles app,dmg
 open src-tauri/target/release/bundle/dmg/*.dmg
 ```
 
-Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos, en [Compilar y publicar](docs/building.md).
+Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos, en [Compilar en macOS](docs/building-macos.md).
 
 ## Primeros pasos
 

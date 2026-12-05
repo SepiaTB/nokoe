@@ -1,8 +1,8 @@
-# Compila la app para macOS (Apple Silicon): .dmg y .app comprimida.
-# Se lanza a mano (Actions → Compilar → Run workflow) y no publica nada: los ficheros
-# quedan como artefacto de la ejecución durante 14 días. El workflow de release lo
-# reutiliza. Ver docs/building.md.
-name: Compilar
+# Builds the app for macOS (Apple Silicon): .dmg and zipped .app.
+# Run by hand (Actions → Build → Run workflow); it publishes nothing: the files
+# stay as an artifact of the run for 14 days. The release workflow reuses it.
+# See docs/releasing.md.
+name: Build
 
 on:
   workflow_dispatch:
@@ -16,7 +16,7 @@ jobs:
     uses: ./.github/workflows/tests.yml
 
   macos:
-    name: App para macOS
+    name: macOS app
     needs: tests
     runs-on: macos-latest
     steps:
@@ -30,19 +30,19 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
-      - name: Compilar (.app y .dmg, firma ad hoc)
+      - name: Build (.app and .dmg, ad hoc signing)
         run: npm run tauri build -- --bundles app,dmg
-      - name: Reunir los ficheros
+      - name: Gather the files
         run: |
           version=$(node -p 'require("./package.json").version')
-          mkdir salida
-          cp src-tauri/target/release/bundle/dmg/*.dmg salida/
+          mkdir out
+          cp src-tauri/target/release/bundle/dmg/*.dmg out/
           ditto -c -k --keepParent src-tauri/target/release/bundle/macos/meeting-notes.app \
-            "salida/meeting-notes_${version}_aarch64.app.zip"
-          ls -lh salida
+            "out/meeting-notes_${version}_aarch64.app.zip"
+          ls -lh out
       - uses: actions/upload-artifact@v7
         with:
           name: meeting-notes-macos
-          path: salida/*
+          path: out/*
           retention-days: 14
           if-no-files-found: error

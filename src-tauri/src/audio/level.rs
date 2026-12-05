@@ -1,8 +1,8 @@
-//! Niveles de audio para los medidores de la interfaz.
+//! Audio levels for the UI meters.
 
 use std::sync::atomic::{AtomicU32, Ordering};
 
-/// Valor RMS de un bloque de muestras.
+/// RMS value of a block of samples.
 pub fn rms(samples: &[f32]) -> f32 {
     if samples.is_empty() {
         return 0.0;
@@ -10,7 +10,7 @@ pub fn rms(samples: &[f32]) -> f32 {
     (samples.iter().map(|s| s * s).sum::<f32>() / samples.len() as f32).sqrt()
 }
 
-/// Nivel normalizado 0..1 para el medidor: escala logarítmica de -60 dBFS a 0 dBFS.
+/// Normalized 0..1 level for the meter: logarithmic scale from -60 dBFS to 0 dBFS.
 pub fn meter_level(rms: f32) -> f32 {
     if rms <= 1e-6 {
         return 0.0;
@@ -19,15 +19,15 @@ pub fn meter_level(rms: f32) -> f32 {
     ((db + 60.0) / 60.0).clamp(0.0, 1.0)
 }
 
-/// Nivel compartido entre el hilo de audio y el que lo envía a la interfaz.
-/// Guarda el máximo desde la última lectura, para no perder picos cortos.
+/// Level shared between the audio thread and the one that sends it to the UI.
+/// Keeps the maximum since the last read, so short peaks are not lost.
 #[derive(Default)]
 pub struct SharedLevel(AtomicU32);
 
 impl SharedLevel {
     pub fn update(&self, level: f32) {
         let bits = level.to_bits();
-        // Para valores positivos, el orden de los bits coincide con el de los f32.
+        // For positive values, the bit order matches the f32 order.
         self.0.fetch_max(bits, Ordering::Relaxed);
     }
 

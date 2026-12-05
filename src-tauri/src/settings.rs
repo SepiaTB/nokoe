@@ -1,5 +1,5 @@
-//! Ajustes de la app (JSON en la carpeta de configuración) y claves de API
-//! (Llavero de macOS, nunca en ficheros).
+//! App settings (JSON in the config folder) and API keys (macOS Keychain, never
+//! in files).
 
 use std::path::{Path, PathBuf};
 
@@ -11,26 +11,26 @@ use crate::notes::templates::{self, CustomTemplate};
 
 const KEYCHAIN_SERVICE: &str = "com.meetingnotes.desktop";
 
-/// Proveedor de IA para generar las notas (decisiones D7 y D21).
+/// AI provider used to generate the notes (decisions D7 and D21).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "kebab-case")]
 pub enum NotesProvider {
-    /// Claude Code en modo no interactivo (`claude -p`), con la sesión del usuario.
+    /// Claude Code in non-interactive mode (`claude -p`), with the user's session.
     #[default]
     ClaudeCli,
-    /// API de Anthropic (Claude) con API key.
+    /// Anthropic API (Claude) with an API key.
     Anthropic,
-    /// Servidor local compatible con la API de OpenAI (Ollama, LM Studio…), sin clave.
+    /// Local server compatible with the OpenAI API (Ollama, LM Studio…), no key.
     Local,
-    /// Servicio en la nube compatible con la API de OpenAI (Gemini, OpenRouter, Groq…),
-    /// con API key.
+    /// Cloud service compatible with the OpenAI API (Gemini, OpenRouter, Groq…),
+    /// with an API key.
     OpenaiCompatible,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
-    /// Generar notas con IA. Si está apagado, solo se transcribe.
+    /// Generate notes with AI. When off, the app only transcribes.
     pub notes_enabled: bool,
     pub notes_provider: NotesProvider,
     pub anthropic_model: String,
@@ -38,39 +38,39 @@ pub struct Settings {
     pub local_model: String,
     pub openai_base_url: String,
     pub openai_model: String,
-    /// Generar las notas automáticamente al parar la grabación.
+    /// Generate the notes automatically when the recording stops.
     pub auto_notes: bool,
-    /// Actualizar unas notas parciales mientras dura la reunión.
+    /// Keep partial notes updated while the meeting goes on.
     pub live_notes: bool,
     pub live_notes_interval_min: u32,
-    /// Instrucciones extra para las notas (formato, idioma, enfoque…).
+    /// Extra instructions for the notes (format, language, focus…).
     pub notes_instructions: String,
-    /// Nombres propios y términos que suelen aparecer, para que la IA corrija la
-    /// transcripción (separados por comas o saltos de línea).
+    /// Proper names and terms that come up often, so the AI can fix the transcript
+    /// (separated by commas or line breaks).
     pub vocabulary: String,
-    /// Nombre de quien usa la app, para que las notas lo usen en lugar de «Yo».
+    /// Name of the person using the app, so the notes use it instead of "Yo" (me).
     pub user_name: String,
-    /// Separar las voces de «Otros» al terminar cada reunión (D31).
+    /// Separate the voices in "Otros" (others) when each meeting ends (D31).
     pub diarization_enabled: bool,
-    /// Plantilla de notas por defecto (D32).
+    /// Default notes template (D32).
     pub default_template: String,
-    /// Plantillas de notas escritas por el usuario (D37).
+    /// Notes templates written by the user (D37).
     pub custom_templates: Vec<CustomTemplate>,
-    /// Carpeta a la que se exporta cada reunión al generar sus notas (D38). Vacía:
-    /// no se exporta.
+    /// Folder each meeting is exported to when its notes are generated (D38). Empty:
+    /// no export.
     pub export_folder: String,
-    /// Modelo de transcripción (D40), del catálogo de `models.rs`.
+    /// Transcription model (D40), from the catalog in `models.rs`.
     pub speech_model: String,
-    /// Idioma de la transcripción para Whisper («ca», «es»…); vacío: automático.
-    /// Parakeet lo detecta siempre solo.
+    /// Transcription language for Whisper ("ca", "es"…); empty: automatic.
+    /// Parakeet always detects it on its own.
     pub transcription_language: String,
-    /// Idiomas que usa el usuario, para recomendar modelos (D40).
+    /// Languages the user speaks, to recommend models (D40).
     pub languages: Vec<String>,
-    /// Versión del formato de los ajustes, para migrar los antiguos (ver `migrate`).
+    /// Settings format version, to migrate old settings (see `migrate`).
     pub version: u32,
 }
 
-/// Versión actual del formato de los ajustes.
+/// Current settings format version.
 const SETTINGS_VERSION: u32 = 1;
 
 impl Default for Settings {
@@ -110,7 +110,7 @@ impl Settings {
             .map(migrate)
             .and_then(serde_json::from_value)
             .unwrap_or_else(|e| {
-                log::warn!("Ajustes ilegibles, se usan los de por defecto: {e}");
+                log::warn!("Unreadable settings, using the defaults: {e}");
                 Settings::default()
             })
     }
@@ -146,10 +146,11 @@ impl Settings {
     }
 }
 
-/// Ajustes de versiones anteriores:
-/// - «none» era un proveedor más y ahora es `notesEnabled: false` (D21).
-/// - Versión 1 (0.7.0): la plantilla por defecto pasa de «Reunión» a «Automática» (D36).
-///   Hasta entonces nadie la había elegido a propósito: era la única por defecto.
+/// Settings from earlier versions:
+/// - "none" used to be one more provider and is now `notesEnabled: false` (D21).
+/// - Version 1 (0.7.0): the default template changes from "Reunión" (meeting) to
+///   "Automática" (automatic) (D36). Until then nobody had chosen it on purpose: it
+///   was the only default.
 fn migrate(mut value: Value) -> Value {
     if let Some(obj) = value.as_object_mut() {
         let version = obj.get("version").and_then(Value::as_u64).unwrap_or(0);
@@ -173,7 +174,7 @@ pub fn settings_path(config_dir: &Path) -> PathBuf {
     config_dir.join("settings.json")
 }
 
-/// Claves guardadas en el Llavero.
+/// Keys stored in the Keychain.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum SecretKind {

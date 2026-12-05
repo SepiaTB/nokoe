@@ -1,33 +1,33 @@
-# Preguntas frecuentes
+# FAQ
 
-## ¿Grabar con meeting-notes deja a Teams (o Meet, Zoom…) sin micrófono?
+## Does recording with meeting-notes leave Teams (or Meet, Zoom…) without a microphone?
 
-No. En macOS varias apps pueden usar el mismo micrófono a la vez: Core Audio lo comparte, y meeting-notes no lo pide en exclusiva. Teams sigue oyéndote mientras grabas. En Windows pasa lo mismo: `cpal` abre el micro en modo compartido de WASAPI.
+No. On macOS several apps can use the same microphone at once: Core Audio shares it, and meeting-notes doesn't ask for exclusive access. Teams can still hear you while you record. Windows works the same way: `cpal` opens the mic in WASAPI shared mode.
 
-Ojo con los **auriculares Bluetooth** (AirPods y similares): cuando cualquier app usa su micrófono, macOS los pasa a un modo de llamada con peor calidad de sonido. Si escuchas por Bluetooth pero hablas por otro micro (el del Mac o uno USB), elige ese otro como micrófono de entrada en Ajustes del Sistema → Sonido. Así meeting-notes no despierta el micro de los auriculares.
+Watch out for **Bluetooth headphones** (AirPods and similar): when any app uses their microphone, macOS switches them to a call mode with worse sound quality. If you listen over Bluetooth but speak into another mic (the Mac's or a USB one), choose that one as the input in System Settings → Sound. That way meeting-notes doesn't wake up the headphones' mic.
 
-## ¿Necesito auriculares?
+## Do I need headphones?
 
-No. Sin auriculares, el micro capta lo que suena por los altavoces, pero la app lo cancela como una videollamada (D25). En las pruebas con un podcast por altavoces, no se coló nada como «Yo» y la voz propia se transcribió bien, también hablando por encima.
+No. Without headphones, the mic picks up what plays through the speakers, but the app cancels it the way a video call does (D25). In tests with a podcast playing through the speakers, nothing slipped through as Me ("Yo"), and your own voice was transcribed correctly, even when talking over the podcast.
 
-## ¿Sale el audio de mi Mac?
+## Does my audio leave my Mac?
 
-No. La transcripción se hace en local con Parakeet. A la IA de las notas solo se envía el texto, y solo si activas las notas. Con un modelo local (Ollama, LM Studio), no sale nada.
+No. Transcription runs locally with Parakeet. Only the text is sent to the notes AI, and only if you turn notes on. With a local model (Ollama, LM Studio), nothing leaves your Mac.
 
-## ¿Cuánto ocupa?
+## How much disk space does it use?
 
-Unos 220 MB por hora de reunión, casi todo el audio de los dos WAV. Ver [research/10-disk-space.md](research/10-disk-space.md).
+About 220 MB per hour of meeting, almost all of it the audio in the two WAV files. See [research/10-disk-space.md](research/10-disk-space.md).
 
-## ¿Qué idiomas entiende?
+## Which languages does it understand?
 
-Con Parakeet v3, el modelo por defecto, los 25 idiomas europeos, entre ellos castellano, inglés, francés, alemán, italiano y portugués. El catalán no.
+With Parakeet v3, the default model, the 25 European languages, including Spanish, English, French, German, Italian and Portuguese. Not Catalan.
 
-Para catalán, euskera, gallego y casi 100 idiomas más, en la sección **Modelos** descarga un Whisper (el recomendado es Large v3 Turbo, 574 MB) y úsalo, o elige «Volver a transcribir» en una reunión ya grabada. Si la reunión es entera en un idioma, fíjalo en «Idioma de la transcripción»: en frases cortas, Whisper puede confundir el catalán con el castellano. De momento, Whisper solo está en la versión de Mac.
+For Catalan, Basque, Galician and almost 100 other languages, download a Whisper model in the **Models ("Modelos")** section (the recommended one is Large v3 Turbo, 574 MB) and use it, or choose Transcribe again ("Volver a transcribir") on a meeting you already recorded. If the whole meeting is in one language, set it in Transcription language ("Idioma de la transcripción"): on short sentences, Whisper can mistake Catalan for Spanish. For now, Whisper is only available in the Mac version.
 
-## ¿Y las reuniones en persona?
+## What about in-person meetings?
 
-Graba con la app de notas de voz del móvil y pasa el fichero al Mac (AirDrop, iCloud…). En Reuniones, «Importar audio» lo transcribe como una reunión más: separa las voces, genera las notas y puedes preguntarle. Lee m4a (las notas de voz del iPhone), mp3, wav, aiff, caf, flac y ogg. El formato Opus, que usan algunas grabadoras de Android, todavía no.
+Record with your phone's voice memo app and move the file to the Mac (AirDrop, iCloud…). In Meetings ("Reuniones"), Import audio ("Importar audio") transcribes it like any other meeting: it separates the voices, generates the notes and lets you ask questions about it. It reads m4a (iPhone voice memos), mp3, wav, aiff, caf, flac and ogg. Opus, the format some Android recorders use, isn't supported yet.
 
-## ¿Por qué la versión de la app cambia tan a menudo?
+## Why does the app version change so often?
 
-Cada tanda de cambios sube la versión, aunque no se publique (D27). Así, la versión que sale abajo en la ventana dice si tienes abierta la última compilación.
+Every batch of changes bumps the version, even if it isn't released (D27). That way, the version shown at the bottom of the window tells you whether you have the latest build open.

@@ -29,7 +29,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/recording-dark.png">
-    <img src="docs/images/recording-light.png" width="356" alt="Recording: phrases from “Yo” (me) and “Otros” (others) appearing as people speak">
+    <img src="docs/images/recording-light.png" width="356" alt="Recording: phrases from Me ('Yo') and Others ('Otros') appearing as people speak">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
@@ -38,17 +38,17 @@
 </p>
 
 > [!NOTE]
-> Work in progress with a provisional name. A first test version is available in [Releases](../../releases), but the repository is private: only people with access can download it. Otherwise, [build it on your Mac](#installation). The app interface and the rest of the documentation are in Spanish.
+> Work in progress with a provisional name. A first test version is available in [Releases](../../releases), but the repository is private: only people with access can download it. Otherwise, [build it on your Mac](#installation). For now the app interface is in Spanish; an English interface is planned.
 
 ## What it does
 
-- 🎙️ **Knows who is speaking, with zero setup.** It records your microphone (“Yo”, me) and your computer’s audio (“Otros”, others) separately, so it works with any video call app: no bots, no per-app integrations.
+- 🎙️ **Knows who is speaking, with zero setup.** It records your microphone as Me ("Yo") and your computer's audio as Others ("Otros"), separately, so it works with any video call app: no bots, no per-app integrations.
 - ⚡ **Transcribes as people speak.** Each phrase shows up as a draft and is finalized at the next pause.
 - 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages. For Catalan and other languages, download a Whisper model from the app itself.
 - 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
-- 👥 **Who said what.** When the meeting ends, it tells the other voices apart (“Persona 1”, “Persona 2”…) and the AI suggests their names from context.
-- 💬 **Ask the meeting.** “Which tasks are mine?”, “what did we decide about…?”: the AI answers from the transcript and notes, citing the minute.
+- 👥 **Who said what.** When the meeting ends, it tells the other voices apart as Speaker 1, Speaker 2… ("Persona 1", "Persona 2"…) and the AI suggests their names from context.
+- 💬 **Ask the meeting.** "Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and notes, citing the minute.
 - 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
 - 🗂️ **All your meetings at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per meeting with the transcript and the audio.
 
@@ -56,8 +56,8 @@
 
 ```mermaid
 flowchart LR
-  mic["🎙️ Microphone<br>“Yo” (me)"] --> vad["Silero VAD<br>splits into phrases"]
-  sys["🔊 System audio<br>“Otros” (others)"] --> vad
+  mic["🎙️ Microphone<br>Me ('Yo')"] --> vad["Silero VAD<br>splits into phrases"]
+  sys["🔊 System audio<br>Others ('Otros')"] --> vad
   vad --> asr["Parakeet v3<br>on your Mac"]
   asr --> tr["Live<br>transcript"]
   tr --> ai["The AI you choose<br>gets text only"]
@@ -84,21 +84,21 @@ npm run tauri build -- --bundles app,dmg
 open src-tauri/target/release/bundle/dmg/*.dmg
 ```
 
-Drag the app to Applications. Signing and permissions are covered in [Compilar y publicar](docs/building.md) (in Spanish).
+Drag the app to Applications. More details, including signing and permissions, in [Building on macOS](docs/building-macos.md).
 
 ## Getting started
 
 1. **Open meeting-notes** from Applications or Spotlight. It shows up in the menu bar, not in the Dock.
 2. **Download the transcription model** from the app itself (about 670 MB, only the first time).
-3. **Click “Empezar a grabar”** (start recording) or press Ctrl+⌥+R. macOS will ask for microphone and system audio permission.
-4. **To get notes**, turn on “Notas con IA” in Ajustes (settings) and pick a provider. “Probar conexión” (test connection) tells you whether it is ready.
+3. **Click Start recording ("Empezar a grabar")** or press Ctrl+⌥+R. macOS will ask for microphone and system audio permission.
+4. **To get notes**, turn on AI notes ("Notas con IA") in Settings ("Ajustes") and pick a provider. Test connection ("Probar conexión") tells you whether it is ready.
 
 ## Roadmap
 
 - [x] Microphone and system capture, live transcription and echo cancellation
 - [x] AI notes, swappable providers and custom vocabulary
 - [x] Searchable history, note templates, asking a meeting and Markdown export
-- [x] Telling apart the voices in “Otros” (others)
+- [x] Telling apart the voices in Others ("Otros")
 - [ ] Thorough testing in real calls (under way)
 - [x] AI-suggested names for the voices, automatic template, your own templates and export to a folder
 - [x] New look, with a sidebar
@@ -107,9 +107,11 @@ Drag the app to Applications. Signing and permissions are covered in [Compilar y
 - [ ] Windows, and Apple signing and notarization
 - [ ] Public repository, with in-app updates and a download page
 
+See the [roadmap](docs/roadmap.md) for the full status and the [CHANGELOG](CHANGELOG.md) for what changed in each version.
+
 ## Development
 
-Commands, code structure, tests and documentation (in Spanish): [docs/development.md](docs/development.md). Design decisions and their reasons: [docs/decisions.md](docs/decisions.md).
+Commands, code structure, tests and documentation: [docs/development.md](docs/development.md). Usage questions (sharing the microphone with Teams, headphones, languages): [docs/faq.md](docs/faq.md). Design decisions and their reasons: [docs/decisions.md](docs/decisions.md).
 
 Built with [Tauri](https://tauri.app) (Rust core, React + TypeScript window), [`cpal`](https://github.com/RustAudio/cpal) for audio and [`transcribe-rs`](https://docs.rs/crate/transcribe-rs) for Silero VAD and Parakeet.
 

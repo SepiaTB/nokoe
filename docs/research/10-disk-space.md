@@ -1,32 +1,32 @@
-# Espacio en disco
+# Disk space
 
-Análisis para decidir (4 de diciembre de 2026). Pregunta: ¿ocupan mucho los audios y textos? ¿Hay que plantear una limpieza?
+Analysis for a decision (December 4, 2026). Question: do the audio and text files take up a lot of space? Do we need some kind of cleanup?
 
-## Cuánto ocupa
+## How much it takes
 
-Medido con las grabaciones reales:
+Measured with real recordings:
 
-| Qué | Tamaño |
+| What | Size |
 |---|---|
-| Audio: dos WAV a 16 kHz y 16 bits (micro + sistema) | **~220 MB por hora de reunión** (70 MB en 19 min) |
-| Transcripción, notas y metadatos | unos 50 KB por hora: despreciable |
-| Modelos (una vez) | 670 MB |
+| Audio: two WAV files at 16 kHz and 16 bits (microphone + system) | **~220 MB per hour of meeting** (70 MB in 19 min) |
+| Transcript, notes and metadata | about 50 KB per hour: negligible |
+| Models (once) | 670 MB |
 
-Con una hora de reuniones al día salen unos **4–5 GB al mes**, casi todo audio. No es urgente, pero en un año son 50 GB: conviene ofrecer limpieza.
+With one hour of meetings a day, that is about **4–5 GB a month**, almost all of it audio. It is not urgent, but in a year it adds up to 50 GB: it is worth offering cleanup.
 
-El audio solo hace falta para volver a procesar una reunión (otra transcripción, la separación de voces) o para escucharla. Las notas y la transcripción, que es lo que se usa, ocupan muy poco.
+The audio is only needed to reprocess a meeting (another transcription, voice separation) or to listen to it. The notes and the transcript, which are what gets used, take very little space.
 
-## Opciones
+## Options
 
-| Opción | Ahorro | Riesgo | Decisión |
+| Option | Savings | Risk | Decision |
 |---|---|---|---|
-| **Ver cuánto ocupa** y **borrar el audio a mano** (de una reunión o de las de más de N días), mandándolo a la Papelera | Lo que se borre | Ninguno: es manual y se puede recuperar de la Papelera | No hace falta decidir: va a pendientes |
-| Borrar el audio automáticamente pasados N días | Todo el audio antiguo | Perder audio que luego quieras reprocesar | Para decidir: ¿activado por defecto? ¿cuántos días? |
-| Comprimir a FLAC al terminar (sin pérdida) | ~50 % | Ninguno en calidad | Para decidir. Hay codificador en Rust puro (`flacenc`) |
-| Comprimir a Opus (con pérdida, muy pequeño) | ~90 % | Algo de calidad; necesita `libopus` (C) | Para decidir |
+| **See how much space it takes** and **delete audio by hand** (from one meeting or from those older than N days), sending it to the Trash | Whatever is deleted | None: it is manual and can be recovered from the Trash | No decision needed: goes to the backlog |
+| Delete audio automatically after N days | All old audio | Losing audio you later want to reprocess | To decide: on by default? How many days? |
+| Compress to FLAC when the meeting ends (lossless) | ~50% | None in quality | To decide. There is a pure Rust encoder (`flacenc`) |
+| Compress to Opus (lossy, very small) | ~90% | Some quality; needs `libopus` (C) | To decide |
 
-**Hecho (D34):** ver el espacio y borrar el audio a mano.
+**Done (D34):** see the space used and delete audio by hand.
 
-**Recomendación:** de momento, ver el espacio y borrar el audio a mano. Cuando haya meses de uso, decidir entre borrar automáticamente y comprimir.
+**Recommendation:** for now, see the space used and delete audio by hand. After a few months of use, decide between automatic deletion and compression.
 
-**Decidido (5 de diciembre):** se queda a mano (D34). Se revisará cuando haya un par de meses de uso.
+**Decided (December 5):** it stays manual (D34). To be reviewed after a couple of months of use.

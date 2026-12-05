@@ -1,97 +1,98 @@
-# Desarrollo
+# Development
 
-Todo lo necesario para trabajar en el código. Para compilar la app y publicar versiones, ver [building.md](building.md); en Windows, [building-windows.md](building-windows.md).
+Everything you need to work on the code. To build the app, see [building.md](building.md) ([building-macos.md](building-macos.md) on macOS, [building-windows.md](building-windows.md) on Windows); to publish releases, [releasing.md](releasing.md).
 
-## Requisitos
+## Requirements
 
-- macOS 14.6 o posterior con Apple Silicon.
-- Rust (stable), Node.js 22, las Xcode Command Line Tools y `cmake` (`brew install cmake`), que compila whisper.cpp para los modelos Whisper (D40). No hace falta Xcode completo.
-- Para los ejemplos y el test con el modelo real: los modelos descargados desde la app (en `~/Library/Application Support/com.meetingnotes.desktop/models/`).
+- macOS 14.6 or later on Apple Silicon.
+- Rust (stable), Node.js 22, the Xcode Command Line Tools and `cmake` (`brew install cmake`), which builds whisper.cpp for the Whisper models (D40). Full Xcode is not needed.
+- For the examples and the real-model test: the models downloaded from the app (in `~/Library/Application Support/com.meetingnotes.desktop/models/`).
 
-## Comandos
+## Commands
 
-| Comando | Para qué |
+| Command | What it does |
 |---|---|
-| `npm install` | Dependencias de la interfaz y de Tauri |
-| `npm run tauri dev` | La app completa en modo desarrollo. Los permisos de macOS se piden para la terminal desde la que se lanza, no para la app |
-| `npm run dev` y abrir http://localhost:1420 | Solo la interfaz, con un **núcleo simulado** que imita una grabación: sin micro, sin permisos y sin compilar Rust (D17) |
-| `npm test` | Tests de componentes de la interfaz (Vitest) |
-| `npx tsc --noEmit` | Comprobación de tipos |
-| `cd src-tauri && cargo test` | Tests del núcleo, incluida la prueba de integración del pipeline de grabación. Tiene que pasar sin avisos |
-| `cd src-tauri && cargo test --test real_model -- --ignored` | Voz generada con `say` → Silero → Parakeet, con los modelos reales |
-| `cd src-tauri && cargo test --test voice_separation -- --ignored` | Separación de voces de punta a punta con dos voces de `say` (necesita los modelos de voces) |
-| `cd src-tauri && cargo run --release --example diarize_wav -- <carpeta de reunión>` | Separa las voces de una reunión y muestra quién dice cada frase (`--umbral`, `--personas`, `--turnos` para diagnóstico) |
-| `cd src-tauri && cargo run --release --example transcribe_wav -- audio.wav [--notes claude-cli]` | Pipeline real sobre un WAV y, opcionalmente, las notas. Sirve para reproducir problemas con los WAV de una reunión |
-| `node scripts/screenshots.mjs` | Regenera las capturas del README (con `npm run dev` en marcha y Chrome instalado) |
-| `swift scripts/icon.swift src-tauri/icons/app-icon.png` y `npx tauri icon src-tauri/icons/app-icon.png` | Regenera el icono de la app |
-| `node scripts/version.mjs` | Versión de la app en cada fichero |
-| `npm run release -- X.Y.Z [--ensayo]` | Release desde tu Mac: comprueba, pasa los tests, compila y sube un borrador a GitHub (ver [building.md](building.md)) |
-| `npm run landing` y abrir http://localhost:4321 | La página de descarga (`landing/`), con las capturas del README. `npm run landing:build` la deja en `landing/dist` para GitHub Pages, cuando el repositorio sea público (D45) |
-| `node scripts/build-windows.mjs [--comprobar] [--con-tests]` | En un PC con Windows: comprueba los requisitos y compila el instalador `.exe` (ver [building-windows.md](building-windows.md)) |
+| `npm install` | UI and Tauri dependencies |
+| `npm run tauri dev` | The full app in development mode. macOS asks for permissions for the terminal it is launched from, not for the app |
+| `npm run dev` and open http://localhost:1420 | The UI only, with a **mock core** that simulates a recording: no mic, no permissions and no Rust build (D17) |
+| `npm test` | UI component tests (Vitest) |
+| `npx tsc --noEmit` | Type checking |
+| `cd src-tauri && cargo test` | Core tests, including the recording pipeline integration test. It must pass with no warnings |
+| `cd src-tauri && cargo test --test real_model -- --ignored` | Voice generated with `say` → Silero → Parakeet, with the real models |
+| `cd src-tauri && cargo test --test voice_separation -- --ignored` | End-to-end voice separation with two `say` voices (needs the voice models) |
+| `cd src-tauri && cargo run --release --example diarize_wav -- <meeting folder>` | Separates the voices of a meeting and shows who says each sentence (`--threshold`, `--speakers`, `--turns` for diagnostics) |
+| `cd src-tauri && cargo run --release --example transcribe_wav -- audio.wav [--notes claude-cli]` | The real pipeline on a WAV and, optionally, the notes. Useful to reproduce problems with a meeting's WAV files |
+| `node scripts/screenshots.mjs` | Regenerates the README screenshots (with `npm run dev` running and Chrome installed) |
+| `swift scripts/icon.swift src-tauri/icons/app-icon.png` and `npx tauri icon src-tauri/icons/app-icon.png` | Regenerates the app icon |
+| `node scripts/version.mjs` | The app version in each file |
+| `npm run release -- X.Y.Z [--dry-run]` | Release from your Mac: runs the checks and the tests, builds and uploads a draft to GitHub (see [releasing.md](releasing.md#release-from-your-mac)) |
+| `npm run landing` and open http://localhost:4321 | The download page (`landing/`), with the README screenshots. `npm run landing:build` writes it to `landing/dist` for GitHub Pages, once the repository is public (D45) |
+| `node scripts/build-windows.mjs [--check] [--with-tests]` | On a Windows PC: checks the requirements and builds the `.exe` installer (see [building-windows.md](building-windows.md)) |
 
-Para generar audio de prueba en español:
+To generate Spanish test audio:
 
 ```bash
-say -v "Eddy (Español (España))" -o prueba.aiff "Mañana revisamos el presupuesto."
-afconvert -f WAVE -d LEI16@16000 -c 1 prueba.aiff prueba.wav
+say -v "Eddy (Español (España))" -o test.aiff "Mañana revisamos el presupuesto."
+afconvert -f WAVE -d LEI16@16000 -c 1 test.aiff test.wav
 ```
 
-## Estructura
+## Structure
 
 ```
-src-tauri/            núcleo en Rust (detalle en architecture.md)
-  src/audio/          captura, remuestreo, WAV y niveles
-  src/transcription/  segmentador (VAD), motor Parakeet, cola de transcripción y eco
-  src/notes/          prompts y proveedores de IA
-  src/session.rs      orquestación de una grabación
-  src/commands.rs     commands que llama la interfaz
-  tests/              test con el modelo real
+src-tauri/            Rust core (details in architecture.md)
+  src/audio/          capture, resampling, WAV and levels
+  src/transcription/  segmenter (VAD), Parakeet engine, transcription queue and echo
+  src/notes/          prompts and AI providers
+  src/session.rs      orchestration of a recording
+  src/commands.rs     commands the UI calls
+  tests/              real-model tests
   examples/           transcribe_wav
-src/                  ventana en React + TypeScript
-  components/         vistas (grabación, reuniones, ajustes)
-  api.ts, types.ts    contrato con el núcleo (tipos duplicados de Rust, en camelCase)
-  dev/mockCore.ts     núcleo simulado para npm run dev
-  test/               núcleo falso y datos para los tests de componentes
-scripts/              versión, capturas del README e icono
-docs/                 documentación (en español)
+src/                  React + TypeScript window
+  components/         views (recording, meetings, settings)
+  api.ts, types.ts    contract with the core (types duplicated from Rust, in camelCase)
+  dev/mockCore.ts     mock core for npm run dev
+  test/               fake core and data for the component tests
+scripts/              version, README screenshots and icon
+docs/                 documentation (in English)
 ```
 
 ## Tests
 
-La estrategia está en D22 de [decisions.md](decisions.md). En resumen:
+The strategy is in D22 in [decisions.md](decisions.md). In short:
 
-- **Núcleo:** tests unitarios en cada módulo y una prueba de integración del pipeline de grabación con audio sintético (`session.rs`).
-- **Interfaz:** tests de componentes con Vitest y Testing Library. `src/test/core.ts` sustituye a `invoke` y `listen` de Tauri: cada test declara los commands que necesita con `core.on(...)` y lanza eventos con `core.emit(...)`.
-- **Modelo real:** `tests/real_model.rs`, ignorado por defecto porque necesita los modelos.
-- **Manual:** permisos y audio real, con [manual-testing.md](manual-testing.md).
+- **Core:** unit tests in each module and an integration test of the recording pipeline with synthetic audio (`session.rs`).
+- **UI:** component tests with Vitest and Testing Library. `src/test/core.ts` replaces Tauri's `invoke` and `listen`: each test declares the commands it needs with `core.on(...)` and fires events with `core.emit(...)`.
+- **Real model:** `tests/real_model.rs`, ignored by default because it needs the models.
+- **Manual:** permissions and real audio, with [manual-testing.md](manual-testing.md).
 
-## Convenciones
+## Conventions
 
-- Todo en español: código, comentarios, interfaz, documentación y commits. El README tiene además una versión en inglés.
-- Commits atómicos con prefijo (`feat`, `fix`, `docs`, `test`, `ci`…) y el ámbito entre paréntesis: `fix(eco): …`.
-- Si se añade un command o un evento, hay que añadirlo también en `src/api.ts`, `src/types.ts` y el núcleo simulado.
-- Cada tanda de cambios sube la versión y tiene su sección en `CHANGELOG.md`, aunque no se publique (D27). Ver [building.md](building.md#1-versiones-durante-el-desarrollo).
-- Las decisiones nuevas van a [decisions.md](decisions.md); si una cambia, se marca como sustituida y se añade la nueva.
-- `CLAUDE.md` tiene el contexto para trabajar con Claude Code.
+- Code, comments, documentation and commits in English (D47). The app UI is still in Spanish until its texts move to translation files (D48). `README.md` is in English, with a Spanish version in `README.es.md`.
+- Atomic commits with a prefix (`feat`, `fix`, `docs`, `test`, `ci`…) and the scope in parentheses: `fix(echo): …`.
+- If you add a command or an event, add it to `src/api.ts`, `src/types.ts` and the mock core as well.
+- Every batch of changes bumps the version and gets its own section in `CHANGELOG.md`, even if it is not released (D27). See [releasing.md](releasing.md#versions-during-development).
+- New decisions go to [decisions.md](decisions.md); if one changes, it is marked as superseded and the new one is added.
+- `CLAUDE.md` has the context for working with Claude Code.
 
-## Documentación
+## Documentation
 
-| Documento | Contenido |
+| Document | Contents |
 |---|---|
-| [decisions.md](decisions.md) | Qué se ha decidido, por qué y qué se descartó |
-| [roadmap.md](roadmap.md) | Estado de cada requisito y fase, y pendientes |
-| [architecture.md](architecture.md) | Módulos, hilos, contrato interfaz ↔ núcleo y datos en disco |
-| [building.md](building.md) | Compilar, workflows de GitHub y publicar versiones |
-| [manual-testing.md](manual-testing.md) | Lista de comprobación para probar con audio real |
-| [research/01-how-it-works.md](research/01-how-it-works.md) | Cómo funcionan los tomadores de notas, el flujo y los costes |
-| [research/02-audio-capture.md](research/02-audio-capture.md) | Captura del sistema y del micro en macOS, Windows y Linux |
-| [research/03-existing-solutions.md](research/03-existing-solutions.md) | Meetily, ownscribe y compañía: comparativa |
-| [research/04-live-transcription.md](research/04-live-transcription.md) | Niveles de «en vivo» y motores de transcripción |
-| [research/05-desktop-app.md](research/05-desktop-app.md) | Tauri, dónde vive el núcleo y el contrato |
-| [research/06-podcast-test.md](research/06-podcast-test.md) | Prueba con un podcast: cortes, eco, idioma, separación de voces y notas |
-| [research/07-mobile.md](research/07-mobile.md) | App en el móvil: qué haría falta y la alternativa de importar audio |
-| [research/08-windows.md](research/08-windows.md) | Qué falta para la versión de Windows |
-| [research/09-catalan-and-other-models.md](research/09-catalan-and-other-models.md) | Catalán y selector de modelos de transcripción |
-| [research/10-disk-space.md](research/10-disk-space.md) | Cuánto ocupan las reuniones y opciones de limpieza |
-| [faq.md](faq.md) | Micro compartido con Teams, auriculares, privacidad, idiomas |
-| [references.md](references.md) | Todos los enlaces |
+| [decisions.md](decisions.md) | What was decided, why, and what was ruled out |
+| [roadmap.md](roadmap.md) | Status of each requirement and phase, and what is pending |
+| [architecture.md](architecture.md) | Modules, threads, the UI ↔ core contract and data on disk |
+| [building.md](building.md) | Building on each system, with the [macOS](building-macos.md) and [Windows](building-windows.md) guides |
+| [releasing.md](releasing.md) | Versions during development, GitHub workflows and publishing releases |
+| [manual-testing.md](manual-testing.md) | Checklist for testing with real audio |
+| [research/01-how-it-works.md](research/01-how-it-works.md) | How note takers work, the flow and the costs |
+| [research/02-audio-capture.md](research/02-audio-capture.md) | System and mic capture on macOS, Windows and Linux |
+| [research/03-existing-solutions.md](research/03-existing-solutions.md) | Meetily, ownscribe and friends: a comparison |
+| [research/04-live-transcription.md](research/04-live-transcription.md) | Levels of "live" and transcription engines |
+| [research/05-desktop-app.md](research/05-desktop-app.md) | Tauri, where the core lives and the contract |
+| [research/06-podcast-test.md](research/06-podcast-test.md) | A podcast test: cuts, echo, language, voice separation and notes |
+| [research/07-mobile.md](research/07-mobile.md) | A mobile app: what it would take, and the alternative of importing audio |
+| [research/08-windows.md](research/08-windows.md) | What is missing for the Windows version |
+| [research/09-catalan-and-other-models.md](research/09-catalan-and-other-models.md) | Catalan and the transcription model picker |
+| [research/10-disk-space.md](research/10-disk-space.md) | How much space meetings take and cleanup options |
+| [faq.md](faq.md) | Mic shared with Teams, headphones, privacy, languages |
+| [references.md](references.md) | All the links |

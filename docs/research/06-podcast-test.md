@@ -1,116 +1,116 @@
-# Prueba con un podcast (4 de diciembre de 2026)
+# Podcast test (December 4, 2026)
 
-Segunda prueba real: unos 12 minutos de un podcast en español con dos personas, por altavoces y sin auriculares. Un micro USB y salida por un DAC USB. Notas generadas al parar, con Claude Code.
+Second real test: about 12 minutes of a Spanish podcast with two people, played through speakers, no headphones. a USB microphone and output through a USB DAC. Notes generated on stop, with Claude Code.
 
-Los datos salen de la carpeta de la reunión (`transcript.jsonl`, los dos WAV y `notes.md`), del log y de volver a pasar los WAV por el pipeline sin la app (`examples/transcribe_wav`).
+The data comes from the meeting folder (`transcript.jsonl`, the two WAV files and `notes.md`), from the log, and from running the WAV files through the pipeline again without the app (`examples/transcribe_wav`).
 
-## Resumen
+## Summary
 
-| Aspecto | Resultado | Qué hacer |
+| Aspect | Result | What to do |
 |---|---|---|
-| Pipeline en vivo | No pierde audio: sin la app salen 2.156 palabras y en vivo 2.140 | — |
-| Velocidad | 37 veces más rápido que el tiempo real (sin la app) | Medirlo también en vivo |
-| Transcripción | Buena; los errores son sobre todo nombres propios | Vocabulario (ya existe) |
-| Cortes a 20 s | El 53 % de las frases del sistema se cortan a la fuerza y parten palabras | ✅ Corte inteligente (D26): de 30 cortes forzados a 2 |
-| Eco | Detectado en 28 de 36 segmentos del micro (78 %) | ✅ Cancelación de eco AEC3 (D25): 0 segmentos de eco |
-| Frases fantasma en inglés | «Yeah.», «Okay.» en fragmentos de menos de 1 s | ✅ Desaparecen: eran eco del micro |
-| Separación de voces | Todas las del podcast van a «Otros» | Diarización, empezando por nombrar participantes |
-| Notas | Muy buenas: corrige nombres y distingue presentador e invitado por el contexto | Pequeños ajustes del prompt |
-| Logs | Hora en UTC y sin resumen de la grabación | Hora local y resumen |
+| Live pipeline | No audio lost: 2,156 words without the app and 2,140 live | — |
+| Speed | 37 times faster than real time (without the app) | Measure it live too |
+| Transcription | Good; errors are mostly proper names | Vocabulary (already exists) |
+| 20 s cuts | 53% of the system phrases are force-cut and split words | ✅ Smart cutting (D26): from 30 forced cuts to 2 |
+| Echo | Detected in 28 of 36 microphone segments (78%) | ✅ AEC3 echo cancellation (D25): 0 echo segments |
+| Phantom phrases in English | "Yeah.", "Okay." in fragments shorter than 1 s | ✅ Gone: they were microphone echo |
+| Voice separation | All podcast voices go to "Others" | Diarization, starting with naming participants |
+| Notes | Very good: they fix names and tell host and guest apart from context | Small prompt tweaks |
+| Logs | Time in UTC and no recording summary | Local time and a summary |
 
-## 1. Cortes a 20 segundos
+## 1. 20-second cuts
 
-Un podcast casi no tiene pausas de 600 ms, que es lo que necesita el segmentador para cerrar una frase. Por eso 29 de las 55 frases del sistema llegaron al máximo de 20 s y se cortaron sin más.
+A podcast has almost no 600 ms pauses, which is what the segmenter needs to close a phrase. That is why 29 of the 55 system phrases hit the 20 s maximum and were simply cut.
 
-Consecuencias:
+Consequences:
 
-- **Palabras partidas** entre dos frases, que se transcriben mal en ambas: «en cualquier libre» (librería), «Tendréis a | Pantalla».
-- **Texto perdido.** Entre 07:07 y 07:37, la transcripción en vivo no tiene la frase en la que el invitado dice en qué empresa trabajaba. Al volver a pasar el WAV sin la app, con el mismo segmentador, sí aparece. La diferencia está en dónde caen los cortes: Parakeet es sensible a dónde empieza y acaba cada trozo. El mismo tramo, recortado 50 ms antes o después, a veces pierde una cláusula entera (3 de 12 variantes de un tramo del vídeo de la primera prueba), y añadir silencio delante no lo arregla. Es una variabilidad del modelo; cortar en pausas reduce los cortes arbitrarios, pero no la elimina.
-- **Varias personas en un mismo segmento**, porque el corte no coincide con el cambio de turno.
+- **Words split** between two phrases, transcribed badly in both: "en cualquier libre" (for "librería"), "Tendréis a | Pantalla".
+- **Lost text.** Between 07:07 and 07:37, the live transcript is missing the phrase where the guest says which company they worked for. Running the WAV again without the app, with the same segmenter, it does appear. The difference is where the cuts fall: Parakeet is sensitive to where each chunk starts and ends. The same stretch, trimmed 50 ms earlier or later, sometimes loses a whole clause (3 of 12 variants of a stretch from the first test's video), and adding silence in front does not fix it. This is model variability; cutting at pauses reduces arbitrary cuts but does not remove it.
+- **Several people in the same segment**, because the cut does not match the change of speaker.
 
-**Hecho: corte inteligente (D26).** A partir de 10 s, una pausa de 210 ms marca un posible corte, que se hace si después se sigue hablando 2 s. Al llegar a 20 s se corta en esa pausa o en la trama más silenciosa de los últimos 3 s. Con esta grabación, los cortes forzados pasan de 30 a 2, sin palabras partidas, y salen 40 palabras más.
+**Done: smart cutting (D26).** From 10 s on, a 210 ms pause marks a possible cut, which is made if speech continues for 2 s afterwards. At 20 s the cut is made at that pause or at the quietest frame of the last 3 s. With this recording, forced cuts go from 30 to 2, with no split words, and 40 more words come out.
 
-## 2. Eco
+## 2. Echo
 
-El micro captó el podcast durante toda la grabación. Los 36 segmentos del micro son eco: no hubo voz propia.
+The microphone picked up the podcast for the whole recording. All 36 microphone segments are echo: there was no speech from the user.
 
-La detección por texto (D20) marcó 28. Se le escaparon 8:
+Text-based detection (D20) flagged 28. It missed 8:
 
-- **Uno de 19,6 s que el micro transcribió en inglés.** Con el audio bajo y lejano, Parakeet se equivocó de idioma, y un texto en otro idioma no se parece al del sistema.
-- **Siete fragmentos de 0,5 a 1,1 s** («Yeah.», «Okay.», «This gap.»…). Con menos de 4 palabras se exige casi el mismo texto.
+- **A 19.6 s one that the microphone transcribed in English.** With quiet, distant audio, Parakeet got the language wrong, and text in another language does not look like the system's.
+- **Seven fragments of 0.5 to 1.1 s** ("Yeah.", "Okay.", "This gap."…). With fewer than 4 words, almost identical text is required.
 
-En cambio, el audio los separa todos sin dudas. Se ha medido, para cada segmento del micro, el nivel frente al del sistema en el mismo momento y la correlación de las envolventes de energía (tramas de 20 ms, retardo de 0 a 300 ms):
+The audio, on the other hand, separates all of them with no doubt. For each microphone segment we measured its level against the system's at the same moment, and the correlation of the energy envelopes (20 ms frames, 0 to 300 ms delay):
 
-| | Diferencia de nivel micro − sistema | Correlación de envolventes |
+| | Level difference mic − system | Envelope correlation |
 |---|---|---|
-| Eco (esta prueba, 36 segmentos) | −20 a −26 dB | 0,42 a 0,90 |
-| Eco (primera prueba, vídeo) | unos −27 dB | — |
-| Voz propia (primera prueba) | por encima del sistema (−28 frente a −32 dB) | — |
+| Echo (this test, 36 segments) | −20 to −26 dB | 0.42 to 0.90 |
+| Echo (first test, video) | about −27 dB | — |
+| Own voice (first test) | above the system (−28 vs −32 dB) | — |
 
-La correlación de la forma de onda, sin envolvente, no sirve: da 0,03–0,15 por la reverberación de la sala.
+Waveform correlation, without the envelope, does not work: it gives 0.03–0.15 because of room reverb.
 
-**Hecho: cancelación de eco (D25).** En lugar de detectar el eco, se elimina: el micro pasa por el AEC3 de WebRTC (el de Google Meet y Discord, crate `sonora`) con el audio del sistema como referencia. Es la técnica que usan las apps de videollamada, y nosotros ya tenemos la referencia exacta.
+**Done: echo cancellation (D25).** Instead of detecting the echo, we remove it: the microphone goes through WebRTC's AEC3 (the one in Google Meet and Discord, crate `sonora`) with the system audio as reference. It is the technique video call apps use, and we already have the exact reference.
 
-| | Antes | Con AEC3 |
+| | Before | With AEC3 |
 |---|---|---|
-| Este podcast | 36 segmentos de eco en el micro | 0 |
-| Vídeo de la primera prueba | eco a −45 dB | −88/−93 dB; la frase propia se conserva intacta |
+| This podcast | 36 echo segments on the microphone | 0 |
+| First test's video | echo at −45 dB | −88/−93 dB; the user's own phrase is kept intact |
 
-Además, el motor deja de gastar tiempo transcribiendo eco: en esta prueba eran unos 5,5 minutos. La detección por texto queda como red de seguridad. Falta probar un rato hablando por encima del audio.
+On top of that, the engine stops wasting time transcribing echo: in this test it was about 5.5 minutes. Text-based detection stays as a safety net. Still to test: talking over the audio for a while.
 
-## 3. Frases fantasma en inglés
+## 3. Phantom phrases in English
 
-En fragmentos de menos de 1 s con poco contenido (ruido, risas, eco muy bajo), Parakeet devuelve muletillas en inglés: «Yeah.», «Okay.». También pasa en el canal del sistema, tras una risa.
+In fragments shorter than 1 s with little content (noise, laughter, very quiet echo), Parakeet returns English filler words: "Yeah.", "Okay.". It also happens on the system channel, after laughter.
 
-**Resuelto sin filtro:** seis de las siete eran eco del micro y desaparecen con la cancelación de eco. Con el corte aplazado, los trozos cortos que quedan en el canal del sistema son todos legítimos («Hoy en día.», «Si no.», «Sin exagerar.»). Un filtro de muletillas en inglés borraría respuestas reales en reuniones en inglés, así que no se añade.
+**Solved without a filter:** six of the seven were microphone echo and disappear with echo cancellation. With deferred cutting, the short chunks left on the system channel are all legitimate ("Hoy en día.", "Si no.", "Sin exagerar."). A filter for English filler words would delete real answers in English meetings, so we do not add one.
 
-## 4. ¿Sirve indicar el idioma de la reunión?
+## 4. Does it help to set the meeting language?
 
-**Para la transcripción, no.** Parakeet v3 detecta el idioma solo y no admite que se lo indiquen: `transcribe-rs` ignora la pista de idioma en Parakeet. En los 12 minutos, el canal del sistema salió siempre en español. Solo se equivocaba con eco muy bajo y fragmentos de menos de 1 s, que la cancelación de eco ya elimina.
+**For transcription, no.** Parakeet v3 detects the language on its own and does not accept being told: `transcribe-rs` ignores the language hint for Parakeet. Over the 12 minutes, the system channel always came out in Spanish. It only got it wrong with very quiet echo and fragments shorter than 1 s, which echo cancellation already removes.
 
-Hay un motor que sí lo admite: **Canary 1B v2** (27 idiomas, también en `transcribe-rs`). Es unas tres veces más grande y más lento, así que no compensa de momento. Se podría añadir detrás del trait `SpeechEngine` si algún día hace falta.
+There is an engine that does accept it: **Canary 1B v2** (27 languages, also in `transcribe-rs`). It is about three times larger and slower, so it is not worth it for now. It could be added behind the `SpeechEngine` trait if it is ever needed.
 
-Un ajuste de idioma solo serviría para filtrar las frases fantasma en otro idioma y para indicárselo a la IA de las notas, que ya lo detecta. **Recomendación: no añadirlo por ahora.**
+A language setting would only help to filter phantom phrases in another language and to tell the notes AI, which already detects it. **Recommendation: do not add it for now.**
 
-## 5. Separación de voces
+## 5. Voice separation
 
-Todo el podcast (presentador e invitado) va a «Otros»: separamos micro y sistema, pero no a las personas dentro del sistema. La IA de las notas distinguió al presentador y al invitado por el contexto, pero en una reunión de trabajo no se puede contar con ello.
+The whole podcast (host and guest) goes to "Others": we separate microphone and system, but not the people within the system audio. The notes AI told the host and guest apart from context, but in a work meeting we cannot count on that.
 
-**Propuesta, en dos pasos:**
+**Proposal, in two steps:**
 
-1. **Participantes por reunión:** un campo con los nombres de quienes participan, que se pasa al prompt de las notas. Es sencillo y ayuda a atribuir por contexto.
-2. **Diarización al terminar la reunión** sobre `system.wav`, con [`pyannote-rs`](https://crates.io/crates/pyannote-rs): segmentación de pyannote más embeddings de voz, en ONNX y compatible con nuestro `ort` (pide `^2.0.0-rc.10`). Asignaría «Persona 1», «Persona 2»… a cada frase. Después, en la reunión, se podría poner nombre a cada persona y las notas lo usarían.
-   - Antes hace falta una prueba: calidad en español, tiempo de proceso y licencias de los modelos.
-   - Diarizar en vivo sería un paso posterior.
+1. **Participants per meeting:** a field with the names of the people taking part, passed to the notes prompt. It is simple and helps attribute by context.
+2. **Diarization at the end of the meeting** on `system.wav`, with [`pyannote-rs`](https://crates.io/crates/pyannote-rs): pyannote segmentation plus voice embeddings, in ONNX and compatible with our `ort` (it asks for `^2.0.0-rc.10`). It would assign "Speaker 1", "Speaker 2"… to each phrase. Then, in the meeting, each person could be given a name and the notes would use it.
+   - A test is needed first: quality in Spanish, processing time and model licenses.
+   - Live diarization would be a later step.
 
-## 6. Notas
+## 6. Notes
 
-Muy buenas:
+Very good:
 
-- Corrigieron los nombres que la transcripción escribió mal: el invitado y el nombre del podcast.
-- Distinguieron presentador e invitado.
-- Se dieron cuenta de que las líneas de «Yo» en inglés eran eco y no participación.
-- El título automático describe bien el contenido.
+- They fixed the names the transcription got wrong: the guest and the podcast's name.
+- They told host and guest apart.
+- They noticed that the English "Me" lines were echo, not participation.
+- The automatic title describes the content well.
 
-Ajustes posibles:
+Possible tweaks:
 
-- Que corrijan los errores evidentes de transcripción sin comentarlos («la transcripción lo escribe…»), salvo cuando la duda afecte al contenido.
-- Para podcasts o charlas, la estructura de reunión (decisiones, tareas) sobra: encaja con las plantillas por tipo de reunión, que ya están en pendientes.
+- Have them fix obvious transcription errors without commenting on them ("the transcript writes it as…"), unless the doubt affects the content.
+- For podcasts or talks, the meeting structure (decisions, tasks) is unnecessary: this fits the per-meeting-type templates, already in the backlog.
 
 ## 7. Logs
 
-- **La hora sale en UTC** (20:18 para una grabación de las 21:18). `tauri-plugin-log` tiene la opción de hora local.
-- **Falta un resumen al parar:** frases, borradores descartados, tiempo de motor, segmentos marcados como eco y duración de las notas con el proveedor usado. Sin eso no se puede saber si el motor va saturado en vivo, con borradores cada 700 ms de frases de hasta 20 s en los dos canales.
-- La captura del sistema tarda unos 2 s en arrancar después de la del micro (creación del tap). No afecta, porque la grabación empieza cuando las dos están listas.
+- **Time is shown in UTC** (20:18 for a recording at 21:18). `tauri-plugin-log` has a local time option.
+- **No summary on stop:** phrases, discarded drafts, engine time, segments flagged as echo, and notes duration with the provider used. Without it we cannot tell whether the engine is saturated live, with drafts every 700 ms of phrases up to 20 s on both channels.
+- System capture takes about 2 s to start after the microphone's (creating the tap). It does not matter, because recording starts when both are ready.
 
-## Segunda prueba en vivo, con la 0.2.0
+## Second live test, with 0.2.0
 
-Otro tramo del mismo tipo de podcast (10 min, por altavoces) con la cancelación de eco y el corte inteligente ya en la app:
+Another stretch of the same kind of podcast (10 min, through speakers) with echo cancellation and smart cutting already in the app:
 
-| | Primera prueba (0.1.0) | Con la 0.2.0 |
+| | First test (0.1.0) | With 0.2.0 |
 |---|---|---|
-| Frases del micro | 36, todas eco | 2, las dos del usuario |
-| Eco que se coló como «Yo» | 8 | 0 |
-| Frases del sistema cortadas a la fuerza a 20 s | 29 de 55 | 0 de 61 |
+| Microphone phrases | 36, all echo | 2, both from the user |
+| Echo that slipped in as "Me" | 8 | 0 |
+| System phrases force-cut at 20 s | 29 of 55 | 0 of 61 |
 
-Una de las frases propias (7 s) se dijo por encima del podcast y se transcribió bien.
+One of the user's own phrases (7 s) was spoken over the podcast and was transcribed correctly.

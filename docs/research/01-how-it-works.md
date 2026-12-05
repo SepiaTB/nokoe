@@ -1,54 +1,54 @@
-# 1. Cómo funcionan los tomadores de notas de reuniones
+# 1. How meeting note-takers work
 
-> Investigación del 4 de diciembre de 2026.
+> Research from December 4, 2026.
 
-## Dos familias
+## Two families
 
-| Familia | Cómo funciona | Ejemplos | Problema para nosotros |
+| Family | How it works | Examples | Problem for us |
 |---|---|---|---|
-| **Bots que se unen a la llamada** | Entran en la reunión como un participante más y reciben el audio de la plataforma | Otter, Fireflies, Fathom, API de Recall.ai | Necesitan un conector por plataforma (Teams, Meet, Zoom…): acoplamiento |
-| **Captura local, sin bot** | Graban en tu ordenador el micrófono y lo que sale por los altavoces | Granola, Meetily, Hyprnote, copilotos de entrevistas | Ninguno: funciona con cualquier app que suene en el ordenador |
+| **Bots that join the call** | They join the meeting as one more participant and receive the platform's audio | Otter, Fireflies, Fathom, Recall.ai API | They need a connector per platform (Teams, Meet, Zoom…): coupling |
+| **Local capture, no bot** | They record the microphone and whatever comes out of the speakers on your computer | Granola, Meetily, Hyprnote, interview copilots | None: it works with any app that plays sound on the computer |
 
-Este proyecto es de la segunda familia: **nos enganchamos al sistema operativo, no a Teams**. Así sirve igual para Teams, Google Meet, Slack, YouTube, Twitch o cualquier otra cosa.
+This project belongs to the second family: **we hook into the operating system, not into Teams**. That way it works the same for Teams, Google Meet, Slack, YouTube, Twitch or anything else.
 
-## El flujo típico
+## The typical flow
 
 ```
-Micrófono ──► "Yo"    ─┐
-                       ├─► 16 kHz mono ─► VAD ──────► Parakeet ─► segmentos
-Audio del ──► "Otros" ─┘   (remuestreo)   (corta       (local)    {canal, t0, t1, texto}
-sistema                                    en frases)                │
-                                                                     ▼
-                  Notas en vivo  ◄── LLM cada 2–5 min ◄── transcripción
-                  Notas finales  ◄── LLM al terminar  ◄── (JSONL / SQLite)
+Microphone ──► "Me"     ─┐
+                         ├─► 16 kHz mono ─► VAD ──────► Parakeet ─► segments
+System    ──► "Others" ──┘   (resampling)   (splits     (local)    {channel, t0, t1, text}
+audio                                       into                      │
+                                            phrases)                  ▼
+                        Live notes   ◄── LLM every 2–5 min ◄── transcript
+                        Final notes  ◄── LLM at the end    ◄── (JSONL / SQLite)
 ```
 
-1. **Dos canales separados.** Si se capturan micro y sistema por separado, sabemos quién habla sin coste: "Yo" frente a "Otros". No hay que mezclarlos.
-2. **VAD (detección de voz)**, por ejemplo Silero VAD: corta el audio en frases aprovechando los silencios. Parakeet TDT transcribe por bloques, así que lo normal es pasarle cada frase en cuanto termina. Ver [04-live-transcription.md](04-live-transcription.md).
-3. **Diarización (opcional).** El canal "Otros" mezcla a todos los demás participantes. Para distinguir a una persona de otra hace falta diarización (pyannote, Sortformer, LS-EEND). Para empezar no es necesaria: el LLM se apaña bastante con el contexto.
-4. **El LLM interviene en dos momentos:**
-   - **En vivo:** cada pocos minutos recibe las notas que lleva más los segmentos nuevos, y devuelve las notas actualizadas (resumen incremental). Así no hace falta reenviar toda la transcripción cada vez.
-   - **Al final:** recibe la transcripción completa y genera resumen, decisiones, tareas con responsable y fecha, y preguntas abiertas.
+1. **Two separate channels.** If the mic and the system are captured separately, we know who is speaking for free: "Me" versus "Others". There is no need to mix them.
+2. **VAD (voice activity detection)**, for example Silero VAD: splits the audio into phrases using the silences. Parakeet TDT transcribes in chunks, so the usual approach is to hand it each phrase as soon as it ends. See [04-live-transcription.md](04-live-transcription.md).
+3. **Diarization (optional).** The "Others" channel mixes all the other participants. Telling one person from another requires diarization (pyannote, Sortformer, LS-EEND). It is not needed to start with: the LLM gets by fairly well with the context.
+4. **The LLM steps in at two points:**
+   - **Live:** every few minutes it receives the notes so far plus the new segments, and returns the updated notes (incremental summary). That way the whole transcript does not have to be resent each time.
+   - **At the end:** it receives the full transcript and generates a summary, decisions, action items with owner and date, and open questions.
 
-### Trucos que mejoran mucho las notas
+### Tricks that greatly improve the notes
 
-- Pasar al LLM el **título y los asistentes** de la reunión (del calendario) para que corrija nombres mal transcritos.
-- Dejar que el usuario escriba **notas rápidas** durante la reunión y que el LLM las complete con la transcripción. Es lo que hace Granola.
+- Give the LLM the meeting's **title and attendees** (from the calendar) so it can fix mistranscribed names.
+- Let the user write **quick notes** during the meeting and have the LLM fill them in with the transcript. This is what Granola does.
 
-## Coste del LLM
+## LLM cost
 
-Una reunión de 1 h son unas 9.000 palabras habladas, unos 15.000 tokens de entrada. Cabe entera en el contexto de cualquier modelo actual, sin trocear. Con ~2.000 tokens de salida para las notas:
+A 1-hour meeting is about 9,000 spoken words, roughly 15,000 input tokens. It fits whole in the context of any current model, with no chunking. With ~2,000 output tokens for the notes:
 
-| Modelo (precios a diciembre de 2026) | Entrada / salida por millón de tokens | Coste aprox. por reunión de 1 h |
+| Model (prices as of December 2026) | Input / output per million tokens | Approx. cost per 1-hour meeting |
 |---|---|---|
-| Claude Opus 5.5 | 4 $ / 20 $ | ~0,10 $ |
-| Claude Sonnet 5.5 | 2 $ / 10 $ | ~0,05 $ |
-| Claude Haiku 5.5 | 0,10 $ / 0,50 $ | < 0,01 $ |
-| Modelo local (Ollama) | — | 0 $ |
+| Claude Opus 5.5 | $4 / $20 | ~$0.10 |
+| Claude Sonnet 5.5 | $2 / $10 | ~$0.05 |
+| Claude Haiku 5.5 | $0.10 / $0.50 | < $0.01 |
+| Local model (Ollama) | — | $0 |
 
-Las notas incrementales añaden poco si solo se envían las notas actuales y los segmentos nuevos.
+Incremental notes add little if only the current notes and the new segments are sent.
 
-## Privacidad y uso en el trabajo
+## Privacy and use at work
 
-- Avisar a los asistentes de que se está transcribiendo (consentimiento, RGPD).
-- El audio y la transcripción se quedan siempre en local. Como mucho sale el texto, y solo si se elige un proveedor en la nube.
+- Tell the attendees that the meeting is being transcribed (consent, GDPR).
+- The audio and the transcript always stay local. At most the text leaves the machine, and only if a cloud provider is chosen.

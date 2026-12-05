@@ -8,7 +8,7 @@ import { SettingsView } from "./SettingsView";
 
 const CLAUDE_OK: ProviderCheck = { status: "ok", message: "Claude Code 2.1 instalado.", models: [] };
 
-/** Monta la vista con un núcleo que guarda en memoria. Devuelve lo último guardado. */
+/** Mounts the view with a core that saves in memory. Returns the last saved settings. */
 function setup(
   overrides: Partial<Settings> = {},
   check: ProviderCheck | ((s: Settings) => ProviderCheck) = CLAUDE_OK,
@@ -27,11 +27,11 @@ function setup(
   return { ...view, saved: () => saved, user: userEvent.setup() };
 }
 
-// La comprobación espera 600 ms desde el último cambio.
+// The check waits 600 ms after the last change.
 const AFTER_CHECK = { timeout: 2_000 };
 
-describe("Ajustes de notas", () => {
-  it("con las notas apagadas no enseña proveedores; al activarlas aparecen y se guardan solas", async () => {
+describe("Notes settings", () => {
+  it("with notes off it shows no providers; turning them on shows them and saves automatically", async () => {
     const { user, saved } = setup();
     const toggle = await screen.findByRole("switch", { name: "Generar notas con IA" });
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
@@ -44,7 +44,7 @@ describe("Ajustes de notas", () => {
     expect(await screen.findByText("Claude Code 2.1 instalado.", {}, AFTER_CHECK)).toBeInTheDocument();
   });
 
-  it("«Otro servicio» propone Gemini y avisa si falta la API key", async () => {
+  it("choosing another service suggests Gemini and warns when the API key is missing", async () => {
     const { user } = setup({ notesEnabled: true }, (s) =>
       s.notesProvider === "openai-compatible"
         ? { status: "error", message: "Falta la API key del servicio.", models: [] }
@@ -60,7 +60,7 @@ describe("Ajustes de notas", () => {
     expect(await screen.findByText("Falta la API key del servicio.", {}, AFTER_CHECK)).toBeInTheDocument();
   });
 
-  it("ofrece los modelos que devuelve la comprobación y guarda el elegido", async () => {
+  it("offers the models returned by the check and saves the chosen one", async () => {
     const { user, saved } = setup(
       { notesEnabled: true, notesProvider: "local" },
       { status: "warning", message: "Conectado. Elige un modelo.", models: ["llama3.1:8b", "qwen3:14b"] },
@@ -72,7 +72,7 @@ describe("Ajustes de notas", () => {
     await waitFor(() => expect(saved().localModel).toBe("qwen3:14b"));
   });
 
-  it("cambiar de servidor local vacía el modelo, que es de otro servidor", async () => {
+  it("switching local server clears the model, which belongs to the other server", async () => {
     const { user, saved } = setup({ notesEnabled: true, notesProvider: "local", localModel: "llama3.1:8b" });
 
     await user.click(await screen.findByRole("button", { name: "LM Studio" }));
@@ -81,7 +81,7 @@ describe("Ajustes de notas", () => {
     expect(saved().localModel).toBe("");
   });
 
-  it("el vocabulario se edita como etiquetas", async () => {
+  it("edits the vocabulary as tags", async () => {
     const { user, saved } = setup({ notesEnabled: true, vocabulary: "Parakeet" });
     const input = await screen.findByLabelText("Vocabulario");
 
@@ -92,7 +92,7 @@ describe("Ajustes de notas", () => {
     await waitFor(() => expect(saved().vocabulary).toBe("Tauri, Ana López"));
   });
 
-  it("guarda la plantilla por defecto", async () => {
+  it("saves the default template", async () => {
     const { user, saved } = setup({ notesEnabled: true });
 
     await user.selectOptions(await screen.findByRole("combobox", { name: /Plantilla por defecto/ }), "daily");
@@ -100,7 +100,7 @@ describe("Ajustes de notas", () => {
     await waitFor(() => expect(saved().defaultTemplate).toBe("daily"));
   });
 
-  it("crea una plantilla propia a partir de una de serie, la edita y la borra", async () => {
+  it("creates a custom template from a built-in one, edits it and deletes it", async () => {
     const { user, saved } = setup({ notesEnabled: true });
 
     await user.selectOptions(await screen.findByRole("combobox", { name: "Plantilla de partida" }), "daily");
@@ -115,17 +115,17 @@ describe("Ajustes de notas", () => {
     const [retro] = saved().customTemplates;
     expect(retro).toMatchObject({ name: "Retro", description: "Por persona", structure: "# <Daily>\n\n## Por persona" });
     expect(retro.id).toMatch(/^propia-/);
-    // Ya se puede elegir como plantilla por defecto.
+    // It can now be chosen as the default template.
     await user.selectOptions(screen.getByRole("combobox", { name: /Plantilla por defecto/ }), retro.id);
     await waitFor(() => expect(saved().defaultTemplate).toBe(retro.id));
 
-    // Al borrarla, la plantilla por defecto vuelve a «Automática».
+    // Deleting it resets the default template to "Automática" (Automatic).
     await user.click(screen.getByRole("button", { name: "Borrar «Retro»" }));
     await waitFor(() => expect(saved().customTemplates).toEqual([]));
     expect(saved().defaultTemplate).toBe("automatica");
   });
 
-  it("no deja guardar una plantilla propia sin nombre", async () => {
+  it("does not allow saving a custom template without a name", async () => {
     const { user } = setup({ notesEnabled: true });
 
     await user.click(await screen.findByRole("button", { name: "Crear" }));
@@ -136,7 +136,7 @@ describe("Ajustes de notas", () => {
     expect(screen.queryByLabelText("Nombre de la plantilla")).not.toBeInTheDocument();
   });
 
-  it("elige y quita la carpeta a la que se exportan las reuniones", async () => {
+  it("chooses and removes the folder meetings are exported to", async () => {
     const { user, saved } = setup({ notesEnabled: true });
     core.on("plugin:dialog|open", "/Users/ana/Obsidian/Reuniones");
 
@@ -150,7 +150,7 @@ describe("Ajustes de notas", () => {
     expect(screen.getByText("Sin carpeta: solo se exporta a mano")).toBeInTheDocument();
   });
 
-  it("«Abrir al iniciar sesión» activa y desactiva el inicio automático", async () => {
+  it("the open-at-login switch turns autostart on and off", async () => {
     const { user } = setup();
     let enabled = false;
     core
@@ -170,7 +170,7 @@ describe("Ajustes de notas", () => {
     await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
   });
 
-  it("guarda tu nombre para las notas", async () => {
+  it("saves your name for the notes", async () => {
     const { user, saved } = setup({ notesEnabled: true });
 
     await user.type(await screen.findByRole("textbox", { name: /Tu nombre/ }), "Laura");
@@ -178,7 +178,7 @@ describe("Ajustes de notas", () => {
     await waitFor(() => expect(saved().userName).toBe("Laura"));
   });
 
-  it("las sugerencias se añaden a las instrucciones y desaparecen de la lista", async () => {
+  it("appends suggestions to the instructions and removes them from the list", async () => {
     const { user, saved } = setup({ notesEnabled: true, notesInstructions: "Sé conciso." });
 
     await user.click(await screen.findByRole("button", { name: /Destaca los riesgos/ }));
@@ -189,7 +189,7 @@ describe("Ajustes de notas", () => {
     expect(screen.queryByRole("button", { name: /Destaca los riesgos/ })).not.toBeInTheDocument();
   });
 
-  it("ofrece descargar los modelos de voces si faltan y guarda el interruptor", async () => {
+  it("offers to download the voice models when missing and saves the switch", async () => {
     const { user, saved } = setup();
     core.on("get_model_status", { ready: true, diarizationReady: false, totalBytes: 1, missingBytes: 35_276_520, dir: "/m" });
     core.on("download_models", null);
@@ -203,7 +203,7 @@ describe("Ajustes de notas", () => {
     await waitFor(() => expect(saved().diarizationEnabled).toBe(false));
   });
 
-  it("muestra el espacio y libera el audio antiguo tras confirmar", async () => {
+  it("shows disk usage and frees old audio after confirming", async () => {
     core.on("get_storage", {
       meetings: 4,
       totalBytes: 160_000_000,
@@ -228,7 +228,7 @@ describe("Ajustes de notas", () => {
     expect(await view.findByText(/Liberados 47 MB/)).toBeInTheDocument();
   });
 
-  it("guarda lo pendiente al salir de la pestaña", async () => {
+  it("saves pending changes when leaving the tab", async () => {
     const { user, unmount } = setup();
     await user.click(await screen.findByRole("switch", { name: "Generar notas con IA" }));
 
@@ -237,7 +237,7 @@ describe("Ajustes de notas", () => {
     expect(core.callsTo("save_settings")).toEqual([{ settings: { ...defaults, notesEnabled: true } }]);
   });
 
-  it("enseña el error si el núcleo rechaza los ajustes", async () => {
+  it("shows the error when the core rejects the settings", async () => {
     const { user } = setup();
     core.on("save_settings", () => {
       throw "El intervalo de notas en vivo debe estar entre 1 y 60 minutos";

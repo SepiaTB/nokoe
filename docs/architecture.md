@@ -1,156 +1,157 @@
-# Arquitectura del código
+# Code architecture
 
-> Estado a 4 de diciembre de 2026 (fases 0–4 implementadas, más los ajustes de D21). Para el porqué de cada elección, ver [decisions.md](decisions.md).
+> Status as of December 4, 2026 (phases 0–4 implemented, plus the D21 adjustments). For the reasoning behind each choice, see [decisions.md](decisions.md).
 
-## Visión general
+## Overview
 
 ```
-┌──────────────────────── App Tauri (un solo binario) ────────────────────────┐
+┌───────────────────────── Tauri app (single binary) ──────────────────────────┐
 │                                                                              │
-│  Ventana (React + TS, src/)              Núcleo (Rust, src-tauri/src/)       │
-│  · Grabación / Reuniones / Ajustes  ──invoke──►  commands.rs                 │
+│  Window (React + TS, src/)               Core (Rust, src-tauri/src/)         │
+│  · Recording / Meetings / Settings  ──invoke──►  commands.rs                 │
 │  · api.ts (commands), hooks.ts      ◄──emit────  events.rs                   │
 │                                                                              │
-│  Icono de la barra de menús y atajos globales: shell.rs                      │
+│  Menu bar icon and global shortcuts: shell.rs                                │
 └──────────────────────────────────────────────────────────────────────────────┘
 ```
 
-## Módulos del núcleo (`src-tauri/src/`)
+## Core modules (`src-tauri/src/`)
 
-| Módulo | Qué hace |
+| Module | What it does |
 |---|---|
-| `audio/capture.rs` | Abre el micro y el audio del sistema con `cpal`. En macOS, abrir un stream de entrada sobre el dispositivo de **salida** crea un Core Audio process tap (macOS 14.6+). Convierte a mono `f32` |
-| `audio/resample.rs` | Remuestreo en streaming a 16 kHz: FIR paso bajo (sinc con ventana Blackman, 127 coeficientes) + interpolación lineal |
-| `audio/wav.rs` | WAV de seguridad (16 kHz, 16 bits); actualiza la cabecera cada 5 s |
-| `audio/import.rs` | Lee ficheros de audio para «Importar audio» (m4a, mp3, wav, flac, ogg) con `symphonia`, en mono y a 16 kHz (D39) |
-| `audio/level.rs` | RMS → nivel 0..1 (−60..0 dBFS) para los medidores |
-| `audio/aec.rs` | Cancelación de eco (AEC3 de WebRTC vía `sonora`): limpia el micro con el audio del sistema como referencia (D25) |
-| `transcription/mod.rs` | Trait `SpeechEngine` y su implementación `ParakeetEngine` (Parakeet TDT v3 int8 vía `transcribe-rs`) |
-| `transcription/segmenter.rs` | VAD Silero suavizado y troceo por frases: emite `Draft` cada 700 ms y `Final` al cerrar la frase |
-| `transcription/offline.rs` | Transcribe un audio ya grabado: VAD y segmentador como en vivo, pero solo frases finales, con progreso. Lo usa «Importar audio» (D39) y lo usará «Volver a transcribir» (D40) |
-| `transcription/mod.rs` | Trait `SpeechEngine` con Parakeet y, en macOS, Whisper (whisper.cpp con Metal, D40), que además limpia las alucinaciones típicas |
-| `transcription/worker.rs` | Hilo único dueño del modelo. Descarta borradores obsoletos y procesa primero los finales. Si falla una frase final, lo comunica y la sesión avisa en la ventana (como mucho una vez por minuto) |
-| `transcription/echo.rs` | Detección de eco: un segmento del micro cuyas palabras aparecen en el audio del sistema de ese momento (D20) |
-| `session.rs` | Una grabación: hilos de captura, procesamiento por canal, colector, niveles y notas en vivo |
-| `diarization/` | Separación de voces de «Otros» al terminar (D31): segmentación de pyannote, huellas CAM++ a partir de un fbank de Kaldi en Rust (`fbank.rs`), agrupamiento y asignación de una persona a cada frase |
-| `meetings.rs` | Almacenamiento: una carpeta por reunión |
-| `models.rs` | Descarga de Parakeet v3 y Silero VAD |
-| `notes/prompts.rs` | Prompts de notas finales y en vivo, vocabulario, extracción del título |
-| `notes/templates.rs` | Plantillas de notas por tipo de reunión (D32) y la «Automática», en la que la IA elige (D36) |
-| `notes/providers.rs` | API de Claude (HTTP), modelo local y otros servicios compatibles con OpenAI, y Claude Code (`claude -p`). `check` comprueba el proveedor sin generar nada (D21) |
-| `settings.rs` | Ajustes en JSON; API keys en el Llavero (`keyring`) |
-| `state.rs` | Estado global y acciones: cargar el motor, empezar y parar, generar notas |
-| `commands.rs` / `events.rs` | El contrato con la interfaz |
-| `lib.rs` | Arranque: plugins (log, opener, portapapeles, diálogos e inicio automático con `--oculta`, que abre la app sin mostrar la ventana), estado y commands |
-| `shell.rs` | Icono de la barra (con «● REC»), su menú y los atajos globales. El menú muestra la versión, el estado (con el tiempo de grabación), grabar o parar, las reuniones recientes, copiar las últimas notas, la carpeta, abrir la ventana, ajustes y salir; se rehace cuando cambian la grabación, el motor o las reuniones |
+| `audio/capture.rs` | Opens the mic and the system audio with `cpal`. On macOS, opening an input stream on the **output** device creates a Core Audio process tap (macOS 14.6+). Converts to mono `f32` |
+| `audio/resample.rs` | Streaming resampling to 16 kHz: low-pass FIR (Blackman-windowed sinc, 127 taps) + linear interpolation |
+| `audio/wav.rs` | Safety WAV (16 kHz, 16-bit); rewrites the header every 5 s |
+| `audio/import.rs` | Reads audio files for "Import audio" (m4a, mp3, wav, flac, ogg) with `symphonia`, as mono at 16 kHz (D39) |
+| `audio/level.rs` | RMS → level 0..1 (−60..0 dBFS) for the meters |
+| `audio/aec.rs` | Echo cancellation (WebRTC AEC3 via `sonora`): cleans the mic using the system audio as the reference (D25) |
+| `transcription/segmenter.rs` | Smoothed Silero VAD and sentence splitting: emits a `Draft` every 700 ms and a `Final` when the sentence closes |
+| `transcription/offline.rs` | Transcribes audio that is already recorded: VAD and segmenter as in live mode, but only final sentences, with progress. Used by "Import audio" (D39) and, later, by "Re-transcribe" (D40) |
+| `transcription/mod.rs` | `SpeechEngine` trait with Parakeet (Parakeet TDT v3 int8 via `transcribe-rs`) and, on macOS, Whisper (whisper.cpp with Metal, D40), which also cleans up its typical hallucinations |
+| `transcription/worker.rs` | Single thread that owns the model. Drops stale drafts and processes finals first. If a final sentence fails, it reports it and the session shows a warning in the window (at most once a minute) |
+| `transcription/echo.rs` | Echo detection: a mic segment whose words appear in the system audio at that same moment (D20) |
+| `session.rs` | One recording: capture threads, per-channel processing, collector, levels and live notes |
+| `diarization/` | Separates the voices in "Others" once the recording ends (D31): pyannote segmentation, CAM++ embeddings from a Kaldi fbank in Rust (`fbank.rs`), clustering, and assigning a person to each sentence |
+| `meetings.rs` | Storage: one folder per meeting |
+| `models.rs` | Downloads Parakeet v3 and Silero VAD |
+| `notes/prompts.rs` | Prompts for final and live notes, vocabulary, title extraction |
+| `notes/templates.rs` | Note templates by meeting type (D32) and the "Automatic" one, where the AI picks (D36) |
+| `notes/providers.rs` | Claude API (HTTP), local model and other OpenAI-compatible services, and Claude Code (`claude -p`). `check` tests the provider without generating anything (D21) |
+| `settings.rs` | Settings in JSON; API keys in the Keychain (`keyring`) |
+| `state.rs` | Global state and actions: load the engine, start and stop, generate notes |
+| `commands.rs` / `events.rs` | The contract with the UI |
+| `lib.rs` | Startup: plugins (log, opener, clipboard, dialogs, and autostart with `--oculta`, which opens the app without showing the window), state and commands |
+| `shell.rs` | Menu bar icon (with "● REC"), its menu and the global shortcuts. The menu shows the version, the status (with the recording time), record or stop, recent meetings, copy the latest notes, the folder, open the window, settings and quit; it is rebuilt when the recording, the engine or the meetings change |
 
-## Hilos durante una grabación
+## Threads during a recording
 
 ```
- hilo «captura» (cpal)          hilo «audio-mic» / «audio-system»       hilo «transcripcion»
+ "captura" thread (cpal)        "audio-mic" / "audio-system" threads    "transcripcion" thread
  ┌──────────────────┐  RawChunk  ┌──────────────────────────────┐  Job   ┌──────────────────┐
- │ stream micro     │──────────► │ remuestreo 16 kHz            │──────► │ Parakeet (único, │
- │ stream sistema   │──────────► │ relleno de huecos (reloj)    │        │ compartido entre │
- └──────────────────┘            │ WAV de seguridad             │        │ grabaciones)     │
-                                 │ micro: cancelación de eco    │        └────────┬─────────┘
-                                 │   (referencia: el sistema)   │                 │ Transcribed
-                                 │ niveles · VAD + segmentador  │                 ▼
-                                 └──────────────────────────────┘        hilo «colector»
- hilo «niveles» ──► evento audio-level (10 Hz)                          · eco micro/sistema (texto)
- tarea «notas en vivo» (opcional, cada N min)                           · transcript.jsonl (cada 2 s)
-                                                                        · eventos transcript-segment
+ │ mic stream       │──────────► │ resampling to 16 kHz         │──────► │ Parakeet (single,│
+ │ system stream    │──────────► │ gap filling (clock)          │        │ shared across    │
+ └──────────────────┘            │ safety WAV                   │        │ recordings)      │
+                                 │ mic: echo cancellation       │        └────────┬─────────┘
+                                 │   (reference: system audio)  │                 │ Transcribed
+                                 │ levels · VAD + segmenter     │                 ▼
+                                 └──────────────────────────────┘        "colector" thread
+ "niveles" thread ──► audio-level event (10 Hz)                         · mic/system echo (text)
+ live notes task (optional, every N min)                                · transcript.jsonl (every 2 s)
+                                                                        · transcript-segment events
 ```
 
-**Parar** une todos los hilos en orden: suelta los streams, los canales vacían el segmentador (la última frase se cierra como final), el colector espera a que se transcriba lo pendiente y se guarda `meeting.json` con la duración. Después, si está activado, se generan las notas en segundo plano.
+The quoted names are the thread names set in the code.
 
-**Alineación de canales.** Cada canal cuenta sus muestras. Si un dispositivo deja de enviar audio más de 1 s, se rellena con silencio para que las marcas de tiempo de micro y sistema sigan alineadas con el reloj. Así funciona la detección de eco y los WAV tienen la misma duración.
+**Stopping** joins every thread in order: the streams are released, the channels flush the segmenter (the last sentence closes as final), the collector waits for pending transcriptions, and `meeting.json` is saved with the duration. Then, if enabled, the notes are generated in the background.
 
-## Ventana (`src/`)
+**Channel alignment.** Each channel counts its samples. If a device stops sending audio for more than 1 s, the gap is filled with silence so that the mic and system timestamps stay aligned with the clock. That is what makes echo detection work and keeps both WAVs the same length.
 
-- `App.tsx`: barra lateral con las secciones (Grabación, Reuniones, Modelos, Ajustes, Acerca de), el contenido y una barra inferior con el modelo y la versión (D46). Con la ventana estrecha, la barra lateral se queda en iconos.
-- `components/settings/SettingRow.tsx`: `SettingsSection` (título en mayúsculas y tarjeta) y `SettingRow` (nombre, explicación en un ⓘ y control a la derecha), con los que se montan Ajustes y «Acerca de».
-- «Abrir al iniciar sesión» usa el plugin `autostart` de Tauri desde la propia ventana (`GeneralSettings.tsx`); no se guarda en `settings.json`, sino en el sistema.
+## Window (`src/`)
 
-## Contrato interfaz ↔ núcleo
+- `App.tsx`: sidebar with the sections (Recording, Meetings, Models, Settings, About), the content, and a bottom bar with the model and the version (D46). When the window is narrow, the sidebar shrinks to icons.
+- `components/settings/SettingRow.tsx`: `SettingsSection` (uppercase title and card) and `SettingRow` (name, explanation behind an ⓘ, and the control on the right), the building blocks of Settings and About.
+- "Open at login" uses Tauri's `autostart` plugin from the window itself (`GeneralSettings.tsx`); it is stored in the system, not in `settings.json`.
+
+## UI ↔ core contract
 
 ### Commands (`commands.rs` ↔ `src/api.ts`)
 
-| Command | Devuelve |
+| Command | Returns |
 |---|---|
-| `get_app_info` | Nombre, versión, atajos, carpeta de reuniones |
-| `get_model_status` / `download_models` | Estado de los modelos / descarga lo que falte |
-| `get_engine_status` | `not-loaded`, `loading`, `ready` o `error` |
-| `get_recording_status` | `idle`, `recording` o `stopping` + datos de la sesión |
+| `get_app_info` | Name, version, shortcuts, meetings folder |
+| `get_model_status` / `download_models` | Model status / downloads whatever is missing |
+| `get_engine_status` | `not-loaded`, `loading`, `ready` or `error` |
+| `get_recording_status` | `idle`, `recording` or `stopping` + session data |
 | `start_recording` / `stop_recording` | `SessionInfo` / `MeetingMeta` |
-| `list_meetings(query?)` / `get_meeting(id)` | Resúmenes (filtrados por título, notas y transcripción, sin tildes) / detalle con segmentos y notas |
+| `list_meetings(query?)` / `get_meeting(id)` | Summaries (filtered by title, notes and transcript, ignoring accents) / detail with segments and notes |
 | `rename_meeting(id, title)` | `MeetingMeta` |
-| `set_participants(id, participants)` | `MeetingMeta` con los participantes, sin vacíos ni repetidos (D28) |
-| `diarize_meeting(id)` | Separa las voces de una reunión guardada; número de personas o `null` si faltan los modelos (D31) |
-| `set_speaker_name(id, speaker, name)` | `MeetingMeta` con el nombre de una persona detectada (vacío para quitarlo) |
-| `accept_speaker_suggestions(id)` | `MeetingMeta` con los nombres que sugirió la IA ya aceptados (D35) |
-| `dismiss_speaker_suggestion(id, speaker)` | `MeetingMeta` sin la sugerencia de nombre de esa persona |
-| `get_questions` / `ask_meeting(id, question)` / `clear_questions(id)` | Conversación con la IA sobre una reunión (D33) |
-| `export_meeting(id, path)` | Guarda la reunión en Markdown: cabecera YAML, notas y transcripción. Con `exportFolder` en los ajustes, el núcleo además la exporta solo al generar las notas, al renombrarla, al separar las voces y al cambiar sus nombres o los participantes (`state::auto_export`, D38) |
-| `get_storage(days)` / `delete_meeting_audio(id)` / `delete_old_audio(days)` | Espacio de reuniones y modelos / audio a la Papelera, de una reunión o de las de más de N días (D34) |
-| `list_templates` / `set_meeting_template(id, template)` | Plantillas de notas, de serie y propias (`customTemplates` de los ajustes, D37), con su estructura / elegir la de una reunión (`null`: la de por defecto) (D32) |
-| `delete_meeting(id)` | Mueve la carpeta de la reunión a la Papelera (no deja borrar la que se está grabando) |
-| `generate_notes(id)` | Markdown de las notas |
-| `open_meeting_folder(id)` / `open_meetings_folder` | Abre la carpeta de una reunión / la de todas en el Finder |
-| `import_audio(path)` / `import_extensions` | Importa un fichero de audio como reunión nueva y devuelve su id: se guarda como `system.wav`, se transcribe y sigue como al parar una grabación (voces y notas) / extensiones para el diálogo (D39) |
-| `list_speech_models` / `download_speech_model(id)` / `delete_speech_model(id)` | Catálogo de modelos de transcripción con lo descargado / descargar uno (progreso en `model-download`) / borrar un Whisper que no esté en uso (D40). Cambiar `speechModel` o `transcriptionLanguage` en `save_settings` recarga el motor |
-| `retranscribe_meeting(id, model, language)` | Vuelve a transcribir una reunión desde sus WAV con otro modelo o idioma; guarda `transcript.anterior.jsonl` y sigue con voces y notas (D40) |
-| `open_logs_folder` | Abre la carpeta de los logs («Acerca de»). La ruta llega en `get_app_info` (`logsDir`) |
+| `set_participants(id, participants)` | `MeetingMeta` with the participants, without empty or duplicate entries (D28) |
+| `diarize_meeting(id)` | Separates the voices of a saved meeting; number of people, or `null` if the models are missing (D31) |
+| `set_speaker_name(id, speaker, name)` | `MeetingMeta` with the name of a detected person (empty to remove it) |
+| `accept_speaker_suggestions(id)` | `MeetingMeta` with the names suggested by the AI already accepted (D35) |
+| `dismiss_speaker_suggestion(id, speaker)` | `MeetingMeta` without that person's name suggestion |
+| `get_questions` / `ask_meeting(id, question)` / `clear_questions(id)` | Conversation with the AI about a meeting (D33) |
+| `export_meeting(id, path)` | Saves the meeting as Markdown: YAML header, notes and transcript. With `exportFolder` set in the settings, the core also exports it on its own when the notes are generated, when it is renamed, when the voices are separated, and when their names or the participants change (`state::auto_export`, D38) |
+| `get_storage(days)` / `delete_meeting_audio(id)` / `delete_old_audio(days)` | Space used by meetings and models / moves audio to the Trash, for one meeting or for those older than N days (D34) |
+| `list_templates` / `set_meeting_template(id, template)` | Note templates, built-in and custom (`customTemplates` in the settings, D37), with their structure / picks the one for a meeting (`null`: the default one) (D32) |
+| `delete_meeting(id)` | Moves the meeting folder to the Trash (refuses to delete the one being recorded) |
+| `generate_notes(id)` | Notes in Markdown |
+| `open_meeting_folder(id)` / `open_meetings_folder` | Opens a meeting's folder / the folder with all of them in Finder |
+| `import_audio(path)` / `import_extensions` | Imports an audio file as a new meeting and returns its id: it is saved as `system.wav`, transcribed, and then goes on as when a recording stops (voices and notes) / extensions for the file dialog (D39) |
+| `list_speech_models` / `download_speech_model(id)` / `delete_speech_model(id)` | Catalog of transcription models with what is downloaded / downloads one (progress in `model-download`) / deletes a Whisper model that is not in use (D40). Changing `speechModel` or `transcriptionLanguage` in `save_settings` reloads the engine |
+| `retranscribe_meeting(id, model, language)` | Transcribes a meeting again from its WAVs with another model or language; saves `transcript.anterior.jsonl` and goes on with voices and notes (D40) |
+| `open_logs_folder` | Opens the logs folder (About). The path comes in `get_app_info` (`logsDir`) |
 | `get_settings` / `save_settings(settings)` | `Settings` |
-| `get_secrets_status` / `set_secret({kind, value})` | Qué claves hay en el Llavero (nunca su valor) |
-| `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` o `error`, un mensaje y los modelos disponibles. No genera nada (D21) |
+| `get_secrets_status` / `set_secret({kind, value})` | Which keys are in the Keychain (never their value) |
+| `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` or `error`, a message and the available models. Generates nothing (D21) |
 
-### Eventos (`events.rs` ↔ `EVENTS` en `src/api.ts`)
+### Events (`events.rs` ↔ `EVENTS` in `src/api.ts`)
 
-| Evento | Carga |
+| Event | Payload |
 |---|---|
 | `recording-state` | `RecordingStatus` |
 | `audio-level` | `{ mic, system }` (0..1), ~10 Hz |
-| `transcript-segment` | `{ meetingId, segment, isFinal }`: borradores y frases finales; también reenvía una frase cuando pasa a ser eco |
-| `transcript-segment-removed` | `{ meetingId, id }`: borrador cuya frase final quedó vacía |
+| `transcript-segment` | `{ meetingId, segment, isFinal }`: drafts and final sentences; also re-sends a sentence when it turns out to be echo |
+| `transcript-segment-removed` | `{ meetingId, id }`: draft whose final sentence came out empty |
 | `live-notes` | `{ meetingId, markdown }` |
 | `notes-status` | `{ meetingId, status: generating/ready/error, error }` |
 | `model-download` | `{ file, downloadedBytes, totalBytes }` |
 | `engine-status` | `EngineStatus` |
-| `app-warning` | Texto para mostrar como aviso |
-| `meetings-changed` | — (recargar listas) |
-| `navigate` | `{ view: settings/meetings/meeting, meetingId }`: el menú del icono pide mostrar una vista |
-| `retranscribe-progress` | Igual que `import-progress`, con el nombre del modelo en `file`: progreso de «Volver a transcribir» |
-| `import-progress` | `{ file, stage: decoding/transcribing/done/error, progress, meetingId, error }`: progreso de «Importar audio» |
+| `app-warning` | Text to show as a warning |
+| `meetings-changed` | — (reload the lists) |
+| `navigate` | `{ view: settings/meetings/meeting, meetingId }`: the menu bar icon's menu asks to show a view |
+| `retranscribe-progress` | Same as `import-progress`, with the model name in `file`: progress of "Re-transcribe" |
+| `import-progress` | `{ file, stage: decoding/transcribing/done/error, progress, meetingId, error }`: progress of "Import audio" |
 
-## Datos en disco
+## Data on disk
 
 ```
 ~/Library/Application Support/com.meetingnotes.desktop/
   models/
-    parakeet-tdt-0.6b-v3-int8/   encoder/decoder int8, nemo128.onnx, vocab.txt (~670 MB)
-    silero_vad_v4.onnx           (~1,8 MB)
-    diarizacion/                 segmentation-3.0.onnx y wespeaker_en_voxceleb_CAM++.onnx (~35 MB, opcionales)
+    parakeet-tdt-0.6b-v3-int8/   int8 encoder/decoder, nemo128.onnx, vocab.txt (~670 MB)
+    silero_vad_v4.onnx           (~1.8 MB)
+    diarizacion/                 segmentation-3.0.onnx and wespeaker_en_voxceleb_CAM++.onnx (~35 MB, optional)
   meetings/
     2026-12-04_173000/
-      meeting.json      título, inicio, fin, duración, participantes y nombres de las voces
-      transcript.jsonl  una frase final por línea (con canal, tiempos, marca de eco y persona)
-      notes.md          notas finales
-      live-notes.md     últimas notas en vivo
-      preguntas.json    conversación con la IA sobre la reunión (si la hay)
-      mic.wav           micrófono (16 kHz)
-      system.wav        audio del sistema (16 kHz)
-~/Library/Application Support/com.meetingnotes.desktop/settings.json   (carpeta de configuración)
-Llavero: servicio «com.meetingnotes.desktop», cuentas anthropic-api-key / openai-api-key
+      meeting.json      title, start, end, duration, participants and voice names
+      transcript.jsonl  one final sentence per line (with channel, times, echo flag and person)
+      notes.md          final notes
+      live-notes.md     latest live notes
+      preguntas.json    conversation with the AI about the meeting (if any)
+      mic.wav           microphone (16 kHz)
+      system.wav        system audio (16 kHz)
+~/Library/Application Support/com.meetingnotes.desktop/settings.json   (config folder)
+Keychain: service "com.meetingnotes.desktop", accounts anthropic-api-key / openai-api-key
 ~/Library/Logs/com.meetingnotes.desktop/                               logs
 ```
 
-## Pruebas
+## Tests
 
-La estrategia está en D22 y los comandos, en [development.md](development.md#tests). En resumen:
+The strategy is in D22 and the commands in [development.md](development.md#tests). In short:
 
-- `cd src-tauri && cargo test`: tests unitarios del núcleo y la prueba de integración del pipeline de grabación (audio sintético, motor falso, sin micro).
-- `npm test`: tests de componentes de la interfaz con Vitest y un núcleo falso (`src/test/core.ts`).
-- `cd src-tauri && cargo test --test real_model -- --ignored`: voz generada con `say` → Silero → Parakeet, con los modelos reales.
-- `cargo run --release --example transcribe_wav -- fichero.wav [--notes claude-cli] [--vocabulary "…"]`: pipeline real sobre un WAV, sin interfaz.
-- `npm run dev` y abrir http://localhost:1420: la interfaz con un **núcleo simulado** (`src/dev/mockCore.ts`) que imita una grabación. No se incluye en las builds.
-- Pruebas manuales con audio real: [manual-testing.md](manual-testing.md).
+- `cd src-tauri && cargo test`: core unit tests and the integration test of the recording pipeline (synthetic audio, fake engine, no mic).
+- `npm test`: UI component tests with Vitest and a fake core (`src/test/core.ts`).
+- `cd src-tauri && cargo test --test real_model -- --ignored`: speech generated with `say` → Silero → Parakeet, with the real models.
+- `cargo run --release --example transcribe_wav -- file.wav [--notes claude-cli] [--vocabulary "…"]`: the real pipeline on a WAV, without the UI.
+- `npm run dev` and open http://localhost:1420: the UI with a **mock core** (`src/dev/mockCore.ts`) that simulates a recording. It is not included in builds.
+- Manual testing with real audio: [manual-testing.md](manual-testing.md).

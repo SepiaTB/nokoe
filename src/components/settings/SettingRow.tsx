@@ -1,7 +1,7 @@
 import { Info } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** Grupo de ajustes: título pequeño en mayúsculas y una tarjeta con filas (D46). */
+/** Settings group: a small uppercase title and a card with rows (D46). */
 export function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="settings-section" aria-label={title}>
@@ -12,8 +12,8 @@ export function SettingsSection({ title, children }: { title: string; children: 
 }
 
 /**
- * Una fila de ajuste: nombre, explicación en un ⓘ y el control a la derecha. Con
- * `stacked`, el control va debajo, a todo el ancho (listas, textos largos).
+ * A settings row: name, explanation in an ⓘ and the control on the right. With
+ * `stacked`, the control goes below at full width (lists, long texts).
  */
 export function SettingRow({
   label,
@@ -39,7 +39,7 @@ export function SettingRow({
   );
 }
 
-/** Icono ⓘ con la explicación al pasar el ratón o al enfocarlo con el teclado. */
+/** ⓘ icon that shows the explanation on hover or keyboard focus. */
 export function InfoTip({ text }: { text: string }) {
   return (
     <span className="info-tip" tabIndex={0} role="img" aria-label={text} data-tip={text}>

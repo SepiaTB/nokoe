@@ -1,7 +1,7 @@
-# Exportaciones de conversaciones y material personal
+# Conversation exports and personal material
 archivo/
 
-# Grabaciones y modelos
+# Recordings and models
 *.wav
 *.onnx
 models/
@@ -17,14 +17,14 @@ dist/
 vite.config.ts.timestamp-*
 *.log
 
-# Sistema y editores
+# System and editors
 .DS_Store
 .vscode/
 .idea/
 
-# Secretos
+# Secrets
 .env
 .env.*
 
-# Ajustes locales de Claude Code (permisos de cada uno)
+# Local Claude Code settings (each person's permissions)
 .claude/settings.local.json

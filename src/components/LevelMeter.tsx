@@ -1,6 +1,6 @@
 type Props = {
   label: string;
-  /** Nivel normalizado 0..1. */
+  /** Normalized level, 0..1. */
   level: number;
   active: boolean;
   hint?: string;

@@ -9,7 +9,7 @@ type Props = {
   onDownloaded: () => void;
 };
 
-/** Tarjeta para descargar el modelo de transcripción la primera vez. */
+/** Card to download the transcription model the first time. */
 export function ModelSetup({ status, onDownloaded }: Props) {
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);

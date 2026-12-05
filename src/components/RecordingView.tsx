@@ -57,7 +57,7 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
     setModel(m);
     setEngine(e);
     setRecording(r);
-    // Si la ventana se abre con una grabación en marcha, se siguen sus frases desde ahora.
+    // If the window opens while a recording is running, follow its segments from now on.
     if (r.session && shownMeeting.current === null) shownMeeting.current = r.session.meetingId;
   }
 
@@ -65,7 +65,7 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
     refresh().catch((e) => setError(String(e)));
   }, []);
 
-  // Reunión cuya transcripción se está mostrando.
+  // Meeting whose transcript is being shown.
   const shownMeeting = useRef<string | null>(null);
 
   function resetView(meetingId: string | null) {
@@ -88,10 +88,10 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
 
   useTauriEvent<EngineStatus>(EVENTS.engineStatus, setEngine);
   useTauriEvent<RecordingStatus>(EVENTS.recordingState, (status) => {
-    // Grabación nueva (por ejemplo desde el atajo o el icono): se limpia la vista.
+    // New recording (for example from the shortcut or the tray icon): clear the view.
     const id = status.session?.meetingId ?? null;
     if (status.state === "recording" && id !== shownMeeting.current) resetView(id);
-    // Al terminar, un borrador sin frase final no se llegó a confirmar: se quita.
+    // When it ends, a draft without a final segment was never confirmed: drop it.
     if (status.state === "idle") setSegments((list) => list.filter((s) => !s.draft));
     setRecording(status);
   });

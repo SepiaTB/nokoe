@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-/** Se suscribe a un evento del núcleo mientras el componente está montado. */
+/** Subscribes to a core event while the component is mounted. */
 export function useTauriEvent<T>(name: string, handler: (payload: T) => void) {
   const handlerRef = useRef(handler);
   handlerRef.current = handler;
@@ -20,7 +20,7 @@ export function useTauriEvent<T>(name: string, handler: (payload: T) => void) {
   }, [name]);
 }
 
-/** Devuelve `Date.now()` actualizado cada `intervalMs` mientras `active` sea true. */
+/** Returns `Date.now()`, updated every `intervalMs` while `active` is true. */
 export function useNow(active: boolean, intervalMs = 1000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {

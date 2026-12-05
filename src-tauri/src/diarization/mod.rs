@@ -1,16 +1,17 @@
-//! Separación de voces («diarización») del canal del sistema, en Rust puro (D31).
+//! Voice separation ("diarization") of the system channel, in pure Rust (D31).
 //!
-//! 1. **Segmentación** (pyannote segmentation-3.0, ONNX) en ventanas de 10 s: para
-//!    cada trama de ~17 ms dice si hay voz y de cuál de hasta tres personas locales
-//!    de la ventana. Se cortan turnos donde cambia la persona o hay silencio.
-//! 2. **Huella de voz** (wespeaker CAM++, ONNX) de cada turno suficientemente largo,
-//!    a partir del fbank de Kaldi (`fbank.rs`).
-//! 3. **Agrupamiento** jerárquico de las huellas por similitud coseno (enlace medio):
-//!    cada grupo es una persona. Los turnos cortos toman la persona del turno largo
-//!    más cercano en el tiempo.
+//! 1. **Segmentation** (pyannote segmentation-3.0, ONNX) in 10 s windows: for each
+//!    ~17 ms frame it says whether there is speech and which of up to three local
+//!    speakers in the window it belongs to. Turns are cut where the speaker changes or
+//!    there is silence.
+//! 2. **Voice embedding** (wespeaker CAM++, ONNX) of each long enough turn, computed
+//!    from the Kaldi fbank (`fbank.rs`).
+//! 3. Hierarchical **clustering** of the embeddings by cosine similarity (average
+//!    linkage): each cluster is one speaker. Short turns take the speaker of the
+//!    nearest long turn in time.
 //!
-//! Se hace al terminar la reunión, sobre `system.wav`: es más preciso que en vivo y
-//! no compite con la transcripción.
+//! It runs when the meeting ends, on `system.wav`: this is more accurate than doing it
+//! live and does not compete with transcription.
 
 pub mod fbank;
 
@@ -25,28 +26,28 @@ use crate::meetings::{MeetingStore, Segment};
 use fbank::{Fbank, NUM_BINS};
 
 const SAMPLE_RATE: usize = 16_000;
-/// La segmentación trabaja en ventanas de 10 s.
+/// Segmentation works on 10 s windows.
 const WINDOW: usize = SAMPLE_RATE * 10;
-/// Trama de salida de la segmentación y posición de la primera, en muestras (como
-/// en `pyannote-rs`).
+/// Segmentation output frame and position of the first one, in samples (as in
+/// `pyannote-rs`).
 const SEG_FRAME: usize = 270;
 const SEG_FIRST: usize = 721;
-/// El modelo de voz solo da huellas fiables con ciertas longitudes exactas de
-/// entrada (por cómo se exportó su agrupamiento interno en bloques de 100 tramas):
-/// con 2 s (198 tramas) sí; con 2,5 o 3 s, no. Así que cada turno se trocea en
-/// ventanas de exactamente 2 s y se promedian sus huellas (D31).
+/// The voice model only gives reliable embeddings with certain exact input lengths
+/// (because of how its internal pooling in blocks of 100 frames was exported): 2 s
+/// (198 frames) works; 2.5 or 3 s does not. So each turn is split into windows of
+/// exactly 2 s and their embeddings are averaged (D31).
 const EMBED_WINDOW: usize = SAMPLE_RATE * 2;
 const EMBED_HOP: usize = SAMPLE_RATE;
-/// Turnos más cortos que una ventana toman la persona de su vecino.
+/// Turns shorter than one window take the speaker of their neighbor.
 const MIN_EMBED_MS: u64 = 2_000;
-/// De turnos muy largos basta con unas cuantas ventanas.
+/// For very long turns, a few windows are enough.
 const MAX_EMBED_SAMPLES: usize = SAMPLE_RATE * 20;
 
 pub const SEGMENTATION_MODEL: &str = "segmentation-3.0.onnx";
 pub const EMBEDDING_MODEL: &str = "wespeaker_en_voxceleb_CAM++.onnx";
 
-/// Un turno de palabra: un tramo en el que habla una persona (numeradas desde 0 en
-/// orden de aparición).
+/// A speaking turn: a stretch in which one speaker talks (numbered from 0 in order of
+/// appearance).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Turn {
     pub start_ms: u64,
@@ -56,11 +57,11 @@ pub struct Turn {
 
 #[derive(Debug, Clone, Copy)]
 pub struct DiarizeOptions {
-    /// Similitud mínima (coseno) para unir dos grupos de huellas en una persona. Con
-    /// las pruebas: la misma voz da ~0,85 y dos personas distintas, ~0,1–0,3.
+    /// Minimum (cosine) similarity to merge two clusters of embeddings into one speaker.
+    /// In testing, the same voice gives ~0.85 and two different people ~0.1–0.3.
     pub threshold: f32,
-    /// Máximo de personas, si se sabe (por ejemplo, por los participantes). Es un
-    /// tope, no un número exacto: alguien de la lista puede no hablar.
+    /// Maximum number of speakers, if known (for example, from the participants). It is a
+    /// cap, not an exact number: someone on the list may not speak.
     pub max_speakers: Option<usize>,
 }
 
@@ -73,8 +74,8 @@ impl Default for DiarizeOptions {
     }
 }
 
-/// Una persona con menos voz que esto en toda la reunión suele ser ruido, risas o
-/// un error del agrupamiento: se une a la más parecida.
+/// A speaker with less speech than this in the whole meeting is usually noise,
+/// laughter or a clustering error: it is merged into the most similar one.
 const MIN_SPEAKER_MS: u64 = 4_000;
 
 pub fn models_dir(models_root: &Path) -> PathBuf {
@@ -111,8 +112,8 @@ impl Diarizer {
         })
     }
 
-    /// Turnos sin identificar y la huella de los que son suficientemente largos (para
-    /// diagnóstico; `diarize` hace todo el proceso).
+    /// Unidentified turns and the embedding of those that are long enough (for
+    /// diagnostics; `diarize` runs the whole process).
     pub fn turns_with_embeddings(&mut self, samples: &[f32]) -> Result<(Vec<Turn>, Vec<(usize, Vec<f32>)>)> {
         let raw = self.segment(samples)?;
         let mut embeddings: Vec<(usize, Vec<f32>)> = Vec::new();
@@ -129,15 +130,15 @@ impl Diarizer {
         Ok((raw, embeddings))
     }
 
-    /// Turnos de palabra de un audio a 16 kHz.
+    /// Speaking turns of 16 kHz audio.
     pub fn diarize(&mut self, samples: &[f32], options: DiarizeOptions) -> Result<Vec<Turn>> {
         let (raw, embeddings) = self.turns_with_embeddings(samples)?;
         let vectors: Vec<Vec<f32>> = embeddings.iter().map(|(_, e)| e.clone()).collect();
         let durations: Vec<u64> = embeddings.iter().map(|(i, _)| raw[*i].end_ms - raw[*i].start_ms).collect();
         let labels = absorb_small(&vectors, cluster(&vectors, options), &durations);
 
-        // Persona de cada turno: la de su grupo o, si es corto, la del turno con huella
-        // más cercano en el tiempo.
+        // Speaker of each turn: the one from its cluster or, if it is short, the one from
+        // the nearest turn in time that has an embedding.
         let mut speaker: Vec<Option<usize>> = vec![None; raw.len()];
         for ((i, _), label) in embeddings.iter().zip(&labels) {
             speaker[*i] = Some(*label);
@@ -155,8 +156,8 @@ impl Diarizer {
                     let nearest = anchored
                         .iter()
                         .min_by_key(|&&j| ((raw[j].start_ms + raw[j].end_ms) / 2).abs_diff(mid))
-                        .expect("hay turnos con huella");
-                    speaker[*nearest].expect("turno con huella")
+                        .expect("there are turns with an embedding");
+                    speaker[*nearest].expect("turn with an embedding")
                 });
                 Turn {
                     speaker: s,
@@ -168,7 +169,7 @@ impl Diarizer {
         Ok(merge_adjacent(turns))
     }
 
-    /// Segmentación: turnos con la persona local de cada ventana (sin identificar aún).
+    /// Segmentation: turns with the local speaker of each window (not identified yet).
     fn segment(&mut self, samples: &[f32]) -> Result<Vec<Turn>> {
         let mut turns = Vec::new();
         for (w, start) in (0..samples.len()).step_by(WINDOW).enumerate() {
@@ -182,9 +183,9 @@ impl Diarizer {
                 .try_extract_tensor::<f32>()?;
             let (frames, classes) = (shape[1] as usize, shape[2] as usize);
 
-            // Persona local de cada trama: 0 sin voz, 1..3 una persona; las clases de
-            // solapamiento (4..6) continúan el turno en curso.
-            let mut current: Option<(usize, usize)> = None; // (persona local, trama inicial)
+            // Local speaker of each frame: 0 no speech, 1..3 one speaker; the overlap
+            // classes (4..6) continue the current turn.
+            let mut current: Option<(usize, usize)> = None; // (local speaker, first frame)
             let frame_ms = |f: usize| ((start + SEG_FIRST + f * SEG_FRAME) * 1000 / SAMPLE_RATE) as u64;
             let window_end_ms = ((start + WINDOW).min(samples.len()) * 1000 / SAMPLE_RATE) as u64;
             for f in 0..frames {
@@ -224,8 +225,8 @@ impl Diarizer {
         Ok(turns)
     }
 
-    /// Huella de voz de un tramo de audio (normalizada): media de las huellas de sus
-    /// ventanas de 2 s. `None` si dura menos de una ventana.
+    /// Voice embedding of a stretch of audio (normalized): the average of the embeddings
+    /// of its 2 s windows. `None` if it is shorter than one window.
     pub fn embed(&mut self, samples: &[f32]) -> Result<Option<Vec<f32>>> {
         if samples.len() < EMBED_WINDOW {
             return Ok(None);
@@ -247,7 +248,7 @@ impl Diarizer {
         Ok(Some(normalize(&sum)))
     }
 
-    /// Huella de una ventana de exactamente 2 s.
+    /// Embedding of a window of exactly 2 s.
     fn embed_window(&mut self, samples: &[f32]) -> Result<Vec<f32>> {
         let feats = self.fbank.compute(samples);
         let flat: Vec<f32> = feats.iter().flatten().copied().collect();
@@ -270,9 +271,10 @@ fn cosine(a: &[f32], b: &[f32]) -> f32 {
     a.iter().zip(b).map(|(x, y)| x * y).sum()
 }
 
-/// Agrupamiento jerárquico con enlace medio sobre huellas normalizadas. Une los dos
-/// grupos más parecidos mientras su similitud media supere el umbral (o hasta quedar
-/// en `speakers` grupos, si se conoce). Devuelve el grupo de cada huella.
+/// Hierarchical clustering with average linkage over normalized embeddings. Merges the
+/// two most similar clusters while their average similarity is above the threshold (or
+/// until there are `speakers` clusters, if known). Returns the cluster of each
+/// embedding.
 pub fn cluster(embeddings: &[Vec<f32>], options: DiarizeOptions) -> Vec<usize> {
     let n = embeddings.len();
     let mut groups: Vec<Vec<usize>> = (0..n).map(|i| vec![i]).collect();
@@ -312,8 +314,8 @@ pub fn cluster(embeddings: &[Vec<f32>], options: DiarizeOptions) -> Vec<usize> {
     labels
 }
 
-/// Une las personas con muy poca voz (menos de `MIN_SPEAKER_MS` en total) a la más
-/// parecida de las demás. `durations` es la duración de cada huella.
+/// Merges speakers with very little speech (less than `MIN_SPEAKER_MS` in total) into
+/// the most similar of the others. `durations` is the duration of each embedding.
 pub fn absorb_small(embeddings: &[Vec<f32>], mut labels: Vec<usize>, durations: &[u64]) -> Vec<usize> {
     loop {
         let groups: Vec<usize> = {
@@ -342,12 +344,12 @@ pub fn absorb_small(embeddings: &[Vec<f32>], mut labels: Vec<usize>, durations: 
             .filter(|&&g| g != small)
             .max_by(|&&a, &&b| cosine(&me, &centroid(a)).total_cmp(&cosine(&me, &centroid(b))))
             .copied()
-            .expect("hay otro grupo");
+            .expect("there is another cluster");
         labels.iter_mut().filter(|l| **l == small).for_each(|l| *l = target);
     }
 }
 
-/// Numera a las personas por orden de aparición (la primera que habla es la 0).
+/// Numbers speakers by order of appearance (the first one to speak is 0).
 fn renumber_by_appearance(turns: &mut [Turn]) {
     let mut order: Vec<usize> = Vec::new();
     for t in turns.iter() {
@@ -356,11 +358,11 @@ fn renumber_by_appearance(turns: &mut [Turn]) {
         }
     }
     for t in turns.iter_mut() {
-        t.speaker = order.iter().position(|&s| s == t.speaker).expect("persona vista");
+        t.speaker = order.iter().position(|&s| s == t.speaker).expect("speaker already seen");
     }
 }
 
-/// Une turnos seguidos de la misma persona separados por menos de 1 s.
+/// Merges consecutive turns of the same speaker that are less than 1 s apart.
 fn merge_adjacent(turns: Vec<Turn>) -> Vec<Turn> {
     let mut out: Vec<Turn> = Vec::new();
     for t in turns {
@@ -374,9 +376,9 @@ fn merge_adjacent(turns: Vec<Turn>) -> Vec<Turn> {
     out
 }
 
-/// Separa las voces de una reunión guardada (su `system.wav`) y guarda la persona de
-/// cada frase del sistema en `transcript.jsonl`. Los participantes, sin contar a
-/// quien usa la app (`user_name`), son el tope de personas. Devuelve cuántas hay.
+/// Separates the voices of a saved meeting (its `system.wav`) and stores the speaker of
+/// each system phrase in `transcript.jsonl`. The participants, not counting the app's
+/// user (`user_name`), set the maximum number of speakers. Returns how many there are.
 pub fn diarize_saved(store: &MeetingStore, models_root: &Path, id: &str, user_name: &str) -> Result<usize> {
     let started = std::time::Instant::now();
     let meta = store.load_meta(id)?;
@@ -409,14 +411,14 @@ pub fn diarize_saved(store: &MeetingStore, models_root: &Path, id: &str, user_na
     store.save_speakers(id, &speakers)?;
     let count = turns.iter().map(|t| t.speaker).max().map(|m| m + 1).unwrap_or(0);
     log::info!(
-        "Separación de voces de {id}: {count} personas en {:.1} s",
+        "Voice separation for {id}: {count} speakers in {:.1} s",
         started.elapsed().as_secs_f64()
     );
     Ok(count)
 }
 
-/// Persona de cada frase: la que más tiempo habla durante la frase. `None` si ningún
-/// turno se solapa con ella.
+/// Speaker of each phrase: the one who talks the longest during it. `None` if no turn
+/// overlaps with it.
 pub fn assign(segments: &[Segment], turns: &[Turn]) -> Vec<Option<usize>> {
     segments
         .iter()
@@ -466,7 +468,7 @@ mod tests {
         let e = vec![unit(&[1.0, 0.0]), unit(&[0.95, 0.3]), unit(&[0.9, 0.45])];
         let labels = cluster(&e, DiarizeOptions { threshold: 0.99, max_speakers: Some(1) });
         assert!(labels.iter().all(|&l| l == labels[0]));
-        // Es un tope: con dos voces claras y un máximo de 4, siguen siendo dos.
+        // It is a cap: with two clear voices and a maximum of 4, there are still two.
         let two = vec![unit(&[1.0, 0.0]), unit(&[0.0, 1.0]), unit(&[0.98, 0.1])];
         let labels = cluster(&two, DiarizeOptions { threshold: 0.5, max_speakers: Some(4) });
         assert_eq!(labels[0], labels[2]);
@@ -476,7 +478,7 @@ mod tests {
     #[test]
     fn speakers_with_almost_no_voice_join_the_closest() {
         let e = vec![unit(&[1.0, 0.0, 0.0]), unit(&[0.0, 1.0, 0.0]), unit(&[0.2, 0.9, 0.4])];
-        // La tercera huella es su propio grupo pero solo dura 1,5 s.
+        // The third embedding is its own cluster but only lasts 1.5 s.
         let labels = absorb_small(&e, vec![0, 1, 2], &[10_000, 10_000, 1_500]);
         assert_eq!(labels, vec![0, 1, 1]);
     }

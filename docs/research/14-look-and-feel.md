@@ -1,49 +1,49 @@
-# Estética: tomar como referencia Handy
+# Look and feel: Handy as a reference
 
-Análisis para decidir (5 de diciembre de 2026). El usuario quiere una app más bonita, y pone como referencia Handy, que es sencilla, funcional y bonita. Comparación con las capturas que pasó de Handy 0.10.2 y con las del README.
+Analysis for a decision (December 5, 2026). The user wants a better-looking app, and points to Handy as a reference: simple, functional and good-looking. The comparison uses the screenshots of Handy 0.10.2 the user shared and the ones in the README.
 
-## Qué hace bien Handy
+## What Handy does well
 
-- **Barra lateral** con icono y nombre de cada sección (General, Historial, Modelos, Avanzado, Acerca de), y la activa resaltada con el color de la marca.
-- **Ajustes en filas.** Cada ajuste es una fila con su nombre, un icono ⓘ con la explicación al pasar el ratón y el control a la derecha. Las filas se agrupan en tarjetas bajo un título pequeño en mayúsculas (GENERAL, IDIOMAS, SONIDO).
-- **Poco texto a la vista.** Las explicaciones largas van en el ⓘ, no debajo de cada campo.
-- **Acciones con iconos** en cada elemento del historial (copiar, favorito, repetir, borrar), en lugar de una fila de botones.
-- **Un solo color de acento** para la sección activa, los interruptores y el botón principal.
-- **Barra inferior fija** con el modelo activo, que se puede cambiar desde ahí, y la versión con «Buscar actualizaciones».
-- **Modelos** en una tabla con una nota por idioma, la velocidad en barras, el tamaño y etiquetas («Recomendado», «Más preciso»). Es justo lo que decidimos copiar en D40.
-- **«Transcribir archivo»** encima del historial, que es nuestro «Importar audio» (D39).
+- **Sidebar** with an icon and a name for each section (General, History, Models, Advanced, About), and the active one highlighted in the brand color.
+- **Settings in rows.** Each setting is a row with its name, an ⓘ icon that shows the explanation on hover, and the control on the right. Rows are grouped in cards under a small uppercase title (GENERAL, LANGUAGES, SOUND).
+- **Little text on screen.** Long explanations go in the ⓘ, not under each field.
+- **Icon actions** on each history item (copy, favorite, retry, delete), instead of a row of buttons.
+- **A single accent color** for the active section, the toggles and the main button.
+- **Fixed bottom bar** with the active model, which can be changed from there, and the version with "Check for updates".
+- **Models** in a table with a score per language, speed as bars, the size and tags ("Recommended", "Most accurate"). That's exactly what we decided to copy in D40.
+- **"Transcribe file"** above the history, which is our "Import audio" (D39).
 
-## Cómo está ahora meeting-notes
+## Where meeting-notes stands now
 
-- Ventana estrecha (520 × 720) con tres pestañas arriba: Grabación, Reuniones y Ajustes.
-- **Detalle de una reunión:** seis botones en dos filas (plantilla, Regenerar notas, Copiar notas, Exportar, Abrir carpeta, Borrar) y debajo otras tres pestañas (Notas, Transcripción, Preguntar). Se ve recargado.
-- **Ajustes:** una sola página larga, con explicaciones debajo de cada campo.
-- Azul del sistema como acento, sin identidad propia.
-- Pie con la versión y los atajos.
+- Narrow window (520 × 720) with three tabs at the top: Recording, Meetings and Settings.
+- **Meeting detail:** six buttons in two rows (template, Regenerate notes, Copy notes, Export, Open folder, Delete) and, below them, three more tabs (Notes, Transcript, Ask). It looks cluttered.
+- **Settings:** a single long page, with explanations under each field.
+- System blue as the accent color, with no identity of its own.
+- Footer with the version and the shortcuts.
 
-## Propuesta
+## Proposal
 
-1. **Ventana con barra lateral**, algo más ancha (unos 760 × 600), con estas secciones:
-   - **Grabación:** botón grande, niveles y la transcripción en vivo.
-   - **Reuniones:** historial con búsqueda e «Importar audio».
-   - **Modelos:** como en Handy (D40).
-   - **Ajustes:** General, Notas con IA y Datos.
-   - **Acerca de:** versión, carpetas de datos y de logs, y créditos.
+1. **Window with a sidebar**, somewhat wider (about 760 × 600), with these sections:
+   - **Recording:** big button, levels and the live transcript.
+   - **Meetings:** history with search and "Import audio".
+   - **Models:** like in Handy (D40).
+   - **Settings:** General, AI notes and Data.
+   - **About:** version, data and logs folders, and credits.
 
-   Con la ventana estrecha, la barra se queda solo en iconos.
-2. **Ajustes en filas** con ⓘ, agrupados en tarjetas con títulos en mayúsculas, como Handy.
-3. **Detalle de la reunión más limpio:**
-   - un botón principal, «Regenerar notas»;
-   - el resto como iconos en la cabecera (copiar, exportar, carpeta, borrar);
-   - la plantilla, como un selector pequeño junto al título.
-4. **Un color de acento propio**, sacado del icono, y modo oscuro cuidado.
-5. **Barra inferior** con el modelo activo y la versión, y ahí el aviso de actualización (ver [13-updates-and-downloads.md](13-updates-and-downloads.md)).
-6. De paso, como en Handy: **«Abrir al iniciar sesión»** en Ajustes → General.
+   When the window is narrow, the sidebar shows icons only.
+2. **Settings in rows** with ⓘ, grouped in cards with uppercase titles, like Handy.
+3. **A cleaner meeting detail:**
+   - one main button, "Regenerate notes";
+   - the rest as icons in the header (copy, export, folder, delete);
+   - the template, as a small selector next to the title.
+4. **Our own accent color**, taken from the icon, and a polished dark mode.
+5. **Bottom bar** with the active model and the version, and the update notice there (see [13-updates-and-downloads.md](13-updates-and-downloads.md)).
+6. While we're at it, like in Handy: **"Open at login"** in Settings → General.
 
-**Cómo hacerlo:** primero una maqueta navegable con el núcleo simulado (`npm run dev`) para verla y ajustarla. Después se pasa a la app, pantalla por pantalla, con los tests de componentes y las capturas del README al día.
+**How to do it:** first a clickable mockup with the simulated core (`npm run dev`) to look at it and fine-tune it. Then it moves into the app, screen by screen, keeping the component tests and the README screenshots up to date.
 
-**Para decidir:**
-- ¿Ventana con barra lateral o seguimos con la estrecha y solo pulimos el estilo?
-- ¿Cuándo, respecto a la hoja de ruta?
+**To decide:**
+- A window with a sidebar, or keep the narrow one and just polish the style?
+- When, relative to the roadmap?
 
-**Decidido (5 de diciembre, D46):** ventana con barra lateral, después de la 0.7.0, empezando por una maqueta.
+**Decided (December 5, D46):** a window with a sidebar, after 0.7.0, starting with a mockup.

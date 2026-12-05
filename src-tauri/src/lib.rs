@@ -1,17 +1,17 @@
-//! Núcleo de meeting-notes.
+//! meeting-notes core.
 //!
-//! App de barra de menús que captura el micro y el audio del sistema, los
-//! transcribe en local con Parakeet frase a frase y genera notas con IA.
+//! Menu bar app that captures the microphone and system audio, transcribes them
+//! locally with Parakeet sentence by sentence, and generates notes with AI.
 //!
-//! - `audio`: captura, remuestreo a 16 kHz, WAV y niveles.
-//! - `transcription`: motor (Parakeet), segmentador con VAD, hilo de transcripción, eco.
-//! - `session`: una grabación en curso, que une todo lo anterior.
-//! - `meetings`: almacenamiento de reuniones en carpetas.
-//! - `notes`: prompts y proveedores de IA para las notas.
-//! - `models`: descarga de modelos locales.
-//! - `settings`: ajustes y claves en el Llavero.
-//! - `state`: estado global y acciones; `commands`: la API para la interfaz;
-//!   `events`: los eventos hacia la interfaz; `shell`: barra de menús y atajos.
+//! - `audio`: capture, resampling to 16 kHz, WAV and levels.
+//! - `transcription`: engine (Parakeet), VAD segmenter, transcription thread, echo.
+//! - `session`: a recording in progress, which ties all of the above together.
+//! - `meetings`: meeting storage in folders.
+//! - `notes`: prompts and AI providers for the notes.
+//! - `models`: local model downloads.
+//! - `settings`: settings and keys in the Keychain.
+//! - `state`: global state and actions; `commands`: the API for the UI;
+//!   `events`: events sent to the UI; `shell`: menu bar and shortcuts.
 
 pub mod audio;
 pub mod commands;
@@ -35,7 +35,7 @@ pub fn run() {
             tauri_plugin_log::Builder::new()
                 .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)
                 .level(log::LevelFilter::Info)
-                // Las librerías de inferencia son muy verbosas en INFO.
+                // The inference libraries are very verbose at INFO.
                 .level_for("transcribe_rs", log::LevelFilter::Warn)
                 .level_for("ort", log::LevelFilter::Warn)
                 .build(),
@@ -43,13 +43,13 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
-        // «Abrir al iniciar sesión» (D46): arranca con la ventana oculta.
+        // "Open at login" (D46): starts with the window hidden.
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![shell::START_HIDDEN_ARG]),
         ))
         .setup(|app| {
-            // App de barra de menús: sin icono en el Dock.
+            // Menu bar app: no Dock icon.
             #[cfg(target_os = "macos")]
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
@@ -67,12 +67,12 @@ pub fn run() {
             #[cfg(desktop)]
             shell::setup_global_shortcuts(handle)?;
 
-            // Si los modelos ya están descargados, se carga Parakeet en segundo plano.
+            // If the models are already downloaded, Parakeet loads in the background.
             state::ensure_engine(handle);
             Ok(())
         })
         .on_window_event(|window, event| {
-            // Cerrar la ventana solo la oculta: la app sigue en la barra de menús.
+            // Closing the window only hides it: the app stays in the menu bar.
             if let WindowEvent::CloseRequested { api, .. } = event {
                 if window.label() == shell::MAIN_WINDOW {
                     let _ = window.hide();
@@ -123,9 +123,9 @@ pub fn run() {
             commands::retranscribe_meeting,
         ])
         .build(tauri::generate_context!())
-        .expect("error al arrancar meeting-notes")
+        .expect("failed to start meeting-notes")
         .run(|app, event| {
-            // Cmd+Q u otra salida: guarda la grabación en curso antes de terminar.
+            // Cmd+Q or any other exit: save the recording in progress before quitting.
             if let tauri::RunEvent::ExitRequested { .. } = event {
                 state::stop_recording_blocking(app);
             }

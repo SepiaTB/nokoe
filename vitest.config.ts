@@ -1,7 +1,7 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
-// Tests de componentes de la interfaz (ver docs/development.md → Tests).
+// UI component tests (see docs/development.md → Tests).
 export default defineConfig({
   plugins: [react()],
   test: {

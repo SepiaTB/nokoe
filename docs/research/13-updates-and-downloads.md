@@ -1,43 +1,43 @@
-# Actualizaciones desde la app y página de descarga
+# In-app updates and download page
 
-Análisis para decidir (5 de diciembre de 2026). Dos apuntes del usuario que van juntos:
+Analysis for a decision (December 5, 2026). Two of the user's notes that go together:
 
-- un aviso de «actualización disponible» con botón para actualizar, como en Handy;
-- una página sencilla para descargar los instaladores.
+- an "update available" notice with a button to update, like in Handy;
+- a simple page to download the installers.
 
-## Respuesta corta
+## Short answer
 
-Las dos cosas son sencillas con Tauri y GitHub. Tienen un requisito común: **los ficheros de cada versión tienen que poder descargarse sin iniciar sesión**. Hoy el repositorio es privado, y las releases de un repositorio privado solo las descarga quien tiene acceso. Así que lo primero es decidir dónde se publican las descargas.
+Both are easy with Tauri and GitHub. They share one requirement: **each version's files must be downloadable without signing in**. Right now the repository is private, and the releases of a private repository can only be downloaded by people with access. So the first step is to decide where the downloads are published.
 
-## Actualizaciones: el plugin `updater` de Tauri
+## Updates: Tauri's `updater` plugin
 
-Es lo que usa Handy.
+It's what Handy uses.
 
-1. **Una clave propia para firmar las actualizaciones** (minisign, gratis). No tiene nada que ver con la firma de Apple: sirve para que la app solo instale actualizaciones nuestras.
-   - La clave privada se guarda en el Llavero del Mac que publica. Si se pierde, las versiones instaladas ya no podrán actualizarse solas y habrá que reinstalar a mano.
-2. **Al compilar** (`createUpdaterArtifacts`), Tauri genera además un `.app.tar.gz` firmado.
-3. **Un `latest.json`** con la versión, las notas y el enlace de cada plataforma. El script de release lo genera y lo sube con el resto.
-4. **En la app**, al abrirla y cada pocas horas, mira `latest.json`. Si hay una versión nueva, aparece un aviso («Versión 0.8.0 disponible · Actualizar»): descarga, instala y reinicia.
-   - Sin firma de Apple también funciona. Lo que descarga la propia app no lleva la marca de cuarentena de macOS, así que Gatekeeper solo avisa en la primera instalación.
-   - En Windows funciona igual, con el instalador.
+1. **Our own key to sign updates** (minisign, free). It has nothing to do with Apple's signing: it makes sure the app only installs updates from us.
+   - The private key is stored in the Keychain of the Mac that publishes. If it's lost, installed versions can no longer update themselves and will have to be reinstalled by hand.
+2. **When building** (`createUpdaterArtifacts`), Tauri also generates a signed `.app.tar.gz`.
+3. **A `latest.json`** with the version, the notes and the link for each platform. The release script generates it and uploads it with everything else.
+4. **In the app**, on launch and every few hours, it checks `latest.json`. If there's a new version, a notice appears ("Version 0.8.0 available · Update"): it downloads, installs and restarts.
+   - It also works without Apple's signing. What the app downloads by itself doesn't get the macOS quarantine flag, so Gatekeeper only warns on the first install.
+   - On Windows it works the same way, with the installer.
 
-## Página de descarga
+## Download page
 
-Una página estática, sin servidor: nombre, una frase, capturas y un botón por plataforma («Descargar para Mac», «Descargar para Windows»). Los botones apuntan a la última versión. Puede salir del propio README y publicarse con GitHub Pages, gratis en repositorios públicos.
+A static page, with no server: name, one sentence, screenshots and one button per platform ("Download for Mac", "Download for Windows"). The buttons point to the latest version. It can be built from the README itself and published with GitHub Pages, which is free for public repositories.
 
-## Dónde se publican las descargas
+## Where the downloads are published
 
-| Opción | Actualizaciones | Página | Código |
+| Option | Updates | Page | Code |
 |---|---|---|---|
-| **Repositorio público** (licencia MIT, ya decidida) | ✅ Releases de GitHub | ✅ GitHub Pages | Público |
-| **Repositorio público solo de descargas** (por ejemplo, `meeting-notes-descargas`): releases, `latest.json` y la página; el código se queda en el privado | ✅ | ✅ | Privado |
-| **Privado, como ahora** | ❌ Haría falta meter un token de GitHub en la app | ❌ Pages en privado necesita un plan de pago, y las descargas seguirían cerradas | Privado |
-| Otro alojamiento (Cloudflare, S3, un servidor de la empresa) | ✅ | ✅ | Privado |
+| **Public repository** (MIT license, already decided) | ✅ GitHub Releases | ✅ GitHub Pages | Public |
+| **Public downloads-only repository** (for example, `meeting-notes-downloads`): releases, `latest.json` and the page; the code stays in the private one | ✅ | ✅ | Private |
+| **Private, as now** | ❌ A GitHub token would have to be embedded in the app | ❌ Pages on a private repository needs a paid plan, and the downloads would still be closed | Private |
+| Other hosting (Cloudflare, S3, a company server) | ✅ | ✅ | Private |
 
-La segunda opción da actualizaciones y página sin abrir el código, y más adelante se puede pasar a la primera sin cambiar nada en la app. El script de release solo cambia el repositorio al que sube.
+The second option gives updates and a page without opening the code, and later on it can move to the first one without changing anything in the app. The release script only changes the repository it uploads to.
 
-**Esfuerzo:** pequeño o medio. Son el plugin, la clave, el `latest.json` en el script de release, el aviso en la ventana y la página.
+**Effort:** small to medium. The plugin, the key, the `latest.json` in the release script, the notice in the window and the page.
 
-**Para decidir:** quién tiene que poder descargarla y, por tanto, dónde se publica.
+**To decide:** who needs to be able to download it and, therefore, where it's published.
 
-**Decidido (5 de diciembre, D45):** este repositorio se hará público, con actualizaciones desde la app y la página en GitHub Pages, cuando la app esté más avanzada y revisada en seguridad. Mientras tanto se sigue en privado y la página se desarrolla en local.
+**Decided (December 5, D45):** this repository will be made public, with in-app updates and the page on GitHub Pages, once the app is more advanced and has had a security review. Until then it stays private and the page is developed locally.

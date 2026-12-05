@@ -1,132 +1,132 @@
-# Requisitos y hoja de ruta
+# Requirements and roadmap
 
-## Requisitos funcionales
+## Functional requirements
 
-| # | Requisito | Estado |
+| # | Requirement | Status |
 |---|---|---|
-| 1 | **Captura:** micro y audio del sistema por separado (Yo / Otros). La app pide sus propios permisos a macOS | ✅ Implementado · ⏳ falta probar con permisos reales |
-| 2 | **Grabación de seguridad:** los dos WAV a disco durante toda la reunión | ✅ |
-| 3 | **Troceo por frases:** Silero VAD, con corte inteligente en frases largas (D26) | ✅ Probado con un podcast de 12 min |
-| 4 | **Transcripción local:** Parakeet v3, con borrador en vivo y texto final | ✅ Probado con un WAV (≈30× tiempo real) |
-| 5 | **Eco:** quitar duplicados cuando no se usan auriculares | ✅ Cancelación de eco AEC3 (D25), probada en vivo con un podcast, también hablando por encima · ⏳ falta una llamada real |
-| 6 | **Notas con IA:** finales y en vivo, con interruptor y cuatro proveedores (Claude Code, API de Claude, modelo local, otros compatibles con OpenAI) y «Probar conexión» (D21) | ✅ Probado con `claude -p` · ⏳ API key, Ollama y Gemini sin probar |
-| 7 | **Guardado:** una carpeta por reunión con `transcript.jsonl`, `notes.md` y el audio | ✅ |
-| 8 | **Separación de voces** dentro de «Otros» al terminar cada reunión (D31) | ✅ Probado con voces sintéticas y tres podcasts · ⏳ falta una reunión real |
-| 9 | **Más adelante:** detección automática de reuniones, calendario, preguntar a reuniones pasadas, Windows | ⬜ |
+| 1 | **Capture:** microphone and system audio separately (Me / Others). The app asks macOS for its own permissions | ✅ Implemented · ⏳ still to test with real permissions |
+| 2 | **Safety recording:** both WAVs written to disk for the whole meeting | ✅ |
+| 3 | **Sentence splitting:** Silero VAD, with smart splitting of long sentences (D26) | ✅ Tested with a 12-min podcast |
+| 4 | **Local transcription:** Parakeet v3, with a live draft and final text | ✅ Tested with a WAV (≈30× real time) |
+| 5 | **Echo:** remove duplicates when no headphones are used | ✅ AEC3 echo cancellation (D25), tested live with a podcast, also talking over it · ⏳ still needs a real call |
+| 6 | **AI notes:** final and live, with a toggle, four providers (Claude Code, Claude API, local model, other OpenAI-compatible ones) and "Test connection" (D21) | ✅ Tested with `claude -p` · ⏳ API key, Ollama and Gemini untested |
+| 7 | **Saving:** one folder per meeting with `transcript.jsonl`, `notes.md` and the audio | ✅ |
+| 8 | **Voice separation** within "Others" at the end of each meeting (D31) | ✅ Tested with synthetic voices and three podcasts · ⏳ still needs a real meeting |
+| 9 | **Later:** automatic meeting detection, calendar, asking past meetings, Windows | ⬜ |
 
-## Hoja de ruta
+## Roadmap
 
-| Fase | Objetivo | Estado |
+| Phase | Goal | Status |
 |---|---|---|
-| **0. Esqueleto** | App Tauri en la barra de menús, ventana, atajo global | ✅ |
-| **1. Captura** | Micro + sistema a dos WAV, Iniciar/Parar, medidores | ✅ · ⏳ prueba real |
-| **2. Transcripción por frases** | VAD + Parakeet, frases en la ventana y en `transcript.jsonl` | ✅ |
-| **3. Borrador en vivo y eco** | Borradores cada 700 ms; detección de eco | ✅ · ⏳ prueba real del eco |
-| **4. Notas con IA** | Notas finales y en vivo, proveedores, API key en el Llavero, vocabulario | ✅ |
-| **5. Historial** | Lista, detalle, renombrar, abrir carpeta, buscar y borrar ✅ · exportar y preguntar a las reuniones ⬜ | 🟡 Parcial |
-| **Calidad y publicación** | Tests de componentes (D22), workflows de tests, compilar y release (D23), README tipo landing, icono propio | ✅ · tests en cada push apagados de momento |
-| **Después** | Ver lista de pendientes | ⬜ |
+| **0. Skeleton** | Tauri app in the menu bar, window, global shortcut | ✅ |
+| **1. Capture** | Microphone + system to two WAVs, Start/Stop, meters | ✅ · ⏳ real test |
+| **2. Sentence transcription** | VAD + Parakeet, sentences in the window and in `transcript.jsonl` | ✅ |
+| **3. Live draft and echo** | Drafts every 700 ms; echo detection | ✅ · ⏳ real echo test |
+| **4. AI notes** | Final and live notes, providers, API key in the Keychain, vocabulary | ✅ |
+| **5. History** | List, detail, rename, open folder, search and delete ✅ · export and ask meetings ⬜ | 🟡 Partial |
+| **Quality and release** | Component tests (D22), test workflows, build and release (D23), landing-style README, custom icon | ✅ · tests on every push turned off for now |
+| **Later** | See the backlog | ⬜ |
 
-## Mejoras de las pruebas reales
+## Improvements from real-world tests
 
-De la prueba con un podcast ([research/06-podcast-test.md](research/06-podcast-test.md)) y de los comentarios del usuario, sin priorizar todavía:
+From the podcast test ([research/06-podcast-test.md](research/06-podcast-test.md)) and the user's feedback, not yet prioritized:
 
-- ✅ **Cancelación de eco** con AEC3 de WebRTC (D25), en lugar de detectarlo por nivel.
-- ✅ **Corte inteligente de frases** (D26).
-- ✅ **Frases fantasma:** las del micro desaparecen con la cancelación de eco; las cortas en inglés del sistema se descartan en reuniones en español (D30).
-- ✅ **Carga del motor:** borradores más espaciados en frases largas, un 42 % menos de trabajo (D29).
-- ✅ **Logs:** hora local y resumen de cada grabación (motor, borradores, eco, notas).
-- ✅ **Scroll de la transcripción en vivo:** no salta al final si has subido; botón «Ver lo último», como en Slack.
-- ✅ **Ajustes:** sin la tarjeta de atajos, vocabulario como etiquetas e instrucciones con sugerencias.
-- ✅ **Menú del icono de la barra:** versión, estado con el tiempo de grabación, reuniones recientes, copiar notas, carpeta y ajustes, tomando como referencia el de Handy.
-- ✅ **Participantes por reunión** y **tu nombre** para las notas (D28). Después: **diarización** de «Otros» con `pyannote-rs`.
-- ✅ **Prompt de notas:** corrige los errores de transcripción sin comentarlos.
-- **Idioma de la reunión:** descartado por ahora, porque Parakeet no lo admite (ver la investigación).
+- ✅ **Echo cancellation** with WebRTC's AEC3 (D25), instead of detecting it by level.
+- ✅ **Smart sentence splitting** (D26).
+- ✅ **Phantom sentences:** the microphone ones disappear with echo cancellation; short English ones from the system are discarded in Spanish meetings (D30).
+- ✅ **Engine load:** drafts spaced further apart in long sentences, 42% less work (D29).
+- ✅ **Logs:** local time and a summary of each recording (engine, drafts, echo, notes).
+- ✅ **Live transcript scrolling:** it doesn't jump to the bottom if you've scrolled up; a "Jump to latest" button, like in Slack.
+- ✅ **Settings:** no shortcuts card, vocabulary as tags and instructions with suggestions.
+- ✅ **Menu bar icon menu:** version, status with the recording time, recent meetings, copy notes, folder and settings, using Handy's as a reference.
+- ✅ **Participants per meeting** and **your name** for the notes (D28). Next: **diarization** of "Others" with `pyannote-rs`.
+- ✅ **Notes prompt:** fixes transcription errors without commenting on them.
+- **Meeting language:** dropped for now, because Parakeet doesn't support it (see the research).
 
-De una prueba más larga, sin decisiones grandes:
+From a longer test, with no big decisions:
 
-- ✅ **Canal de las frases fantasma en el log**, para saber si vienen del micro o del sistema.
-- ✅ **Respuestas más breves en «Preguntar»**, salvo que la pregunta pida detalle.
+- ✅ **Phantom sentences' channel in the log**, to know whether they come from the microphone or the system.
+- ✅ **Shorter answers in "Ask"**, unless the question asks for detail.
 
 ## Backlog
 
-De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendiente. Primero, lo que no necesita decisiones grandes, en el orden en que se aborda:
+From the user's notes of December 4 (evening) and what was still pending. First, what doesn't need big decisions, in the order it's tackled:
 
-1. ✅ **Separación de voces dentro de «Otros»** en Rust puro, sin `cmake` (D31): al terminar cada reunión, «Persona 1, 2…» con nombre editable.
-2. ✅ **Plantillas de notas** por tipo de reunión (D32), por defecto en Ajustes y por reunión.
-3. ✅ **Preguntar a una reunión** (D33): pestaña «Preguntar» con la IA configurada; la conversación se guarda.
-4. ✅ **Espacio en disco** (D34): ver cuánto ocupa y mandar el audio a la Papelera, de una reunión o de las de más de N días.
-5. ✅ **Portabilidad a Windows en el código:** Claude Code con `cmd /C`, portapapeles de Tauri e icono de la bandeja en color (ver [08-windows.md](research/08-windows.md)).
-6. ✅ **Avisar si el motor de transcripción falla** a mitad de una grabación: aviso en la ventana, como mucho una vez por minuto.
-7. ✅ **Exportar** una reunión a Markdown (cabecera YAML, notas y transcripción) con el diálogo de guardar. Exportar automáticamente a una carpeta: decidido (D38).
-8. **Probar con llamadas reales**, siguiendo [manual-testing.md](manual-testing.md). Incluye comprobar que Teams sigue usando el micro mientras se graba.
+1. ✅ **Voice separation within "Others"** in pure Rust, without `cmake` (D31): at the end of each meeting, "Speaker 1, 2…" with an editable name.
+2. ✅ **Note templates** per meeting type (D32), as a default in Settings and per meeting.
+3. ✅ **Ask a meeting** (D33): an "Ask" tab with the configured AI; the conversation is saved.
+4. ✅ **Disk space** (D34): see how much space it takes and send the audio to the Trash, for one meeting or for those older than N days.
+5. ✅ **Windows portability in the code:** Claude Code with `cmd /C`, Tauri's clipboard and a color tray icon (see [08-windows.md](research/08-windows.md)).
+6. ✅ **Warn if the transcription engine fails** mid-recording: a warning in the window, at most once a minute.
+7. ✅ **Export** a meeting to Markdown (YAML header, notes and transcript) with the save dialog. Automatic export to a folder: decided (D38).
+8. **Test with real calls**, following [manual-testing.md](manual-testing.md). Includes checking that Teams keeps using the microphone while recording.
 
-## Decidido el 5 de diciembre
+## Decided on December 5
 
-Los temas que estaban para decidir, hablados en una entrevista con el usuario (D35–D46), con sus apuntes del mismo día. Orden propuesto, de lo que mejora cada reunión desde ya a lo más grande:
+The open topics, discussed in an interview with the user (D35–D46), together with their notes from the same day. Proposed order, from what improves every meeting right away to the biggest items:
 
-| # | Qué | Decisión | Versión |
+| # | What | Decision | Version |
 |---|---|---|---|
-| 1 | ✅ **Primera release** | La 0.6.2 en borrador; el usuario prueba el `.dmg` y se publica como prerelease (D42). La 0.10.0, igual | 0.6.2 |
-| 2 | ✅ **Licencia** | MIT a nombre de SepiaTB; el repositorio sigue privado (D43) | — |
-| 3 | ✅ **Nombres de las voces** | La IA los sugiere en «Personas» y se confirman con un clic (D35) | 0.7.0 |
-| 4 | ✅ **Plantilla según la reunión** | Plantilla «Automática» por defecto: la IA elige la estructura (D36) | 0.7.0 |
-| 5 | ✅ **Plantillas propias** | Duplicar y editar en Ajustes (D37) | 0.7.0 |
-| 6 | ✅ **Exportar a una carpeta** | Automático al generar las notas, si hay carpeta en Ajustes (D38) | 0.7.0 |
-| 7 | ✅ **Windows** | Guía y script para compilar en un PC ([building-windows.md](building-windows.md)); falta que lo pruebe alguien con Windows (D41) | — |
-| 8 | ✅ **Rediseño** | Barra lateral, ajustes en filas y acento propio, como Handy; primero una maqueta (D46) | 0.8.0 |
-| 9 | ✅ **Página de descarga en local** | En `landing/` (`npm run landing`); se publicará en GitHub Pages cuando el repositorio sea público (D45) | — |
-| 10 | ✅ **Móvil** | «Importar audio» en el Mac (D39) | 0.9.0 |
-| 11 | ✅ **Catalán y modelos** | Sección de modelos como en Handy, Whisper con whisper.cpp y Metal, en vivo, y «Volver a transcribir con…» (D40). Necesita `cmake` | 0.10.0 |
-| — | **Audio antiguo** | Se queda a mano; revisarlo tras un par de meses de uso (D34) | — |
+| 1 | ✅ **First release** | 0.6.2 as a draft; the user tests the `.dmg` and it's published as a prerelease (D42). Same for 0.10.0 | 0.6.2 |
+| 2 | ✅ **License** | MIT in SepiaTB's name; the repository stays private (D43) | — |
+| 3 | ✅ **Voice names** | The AI suggests them in "People" and they're confirmed with one click (D35) | 0.7.0 |
+| 4 | ✅ **Template based on the meeting** | "Automatic" template by default: the AI picks the structure (D36) | 0.7.0 |
+| 5 | ✅ **Custom templates** | Duplicate and edit in Settings (D37) | 0.7.0 |
+| 6 | ✅ **Export to a folder** | Automatic when the notes are generated, if a folder is set in Settings (D38) | 0.7.0 |
+| 7 | ✅ **Windows** | Guide and script to build on a PC ([building-windows.md](building-windows.md)); someone with Windows still has to test it (D41) | — |
+| 8 | ✅ **Redesign** | Sidebar, settings in rows and its own accent color, like Handy; a mockup first (D46) | 0.8.0 |
+| 9 | ✅ **Local download page** | In `landing/` (`npm run landing`); it will be published on GitHub Pages when the repository is public (D45) | — |
+| 10 | ✅ **Mobile** | "Import audio" on the Mac (D39) | 0.9.0 |
+| 11 | ✅ **Catalan and models** | A models section like Handy's, Whisper with whisper.cpp and Metal, live, and "Re-transcribe with…" (D40). Needs `cmake` | 0.10.0 |
+| — | **Old audio** | Stays manual; review it after a couple of months of use (D34) | — |
 
-## Siguiente etapa: desde la 0.10.0
+## Next stage: from 0.10.0
 
-De los apuntes del usuario del 5 de diciembre (tarde), hablados en otra entrevista (D47–D56). Cada pista va en su rama y su worktree, con su PR, y la versión se pone al fusionar (D56). Mientras tanto, el usuario prueba la app, y lo que salga se arregla en ramas cortas.
+From the user's notes of December 5 (afternoon), discussed in another interview (D47–D56). Each track goes in its own branch and worktree, with its own PR, and the version is set on merge (D56). Meanwhile, the user tries the app, and whatever comes up is fixed in short branches.
 
 ```mermaid
 flowchart LR
-  E["0.1 Todo a inglés<br>D47 · D54"] --> S["0.2 Skills de los flujos<br>D53"]
-  E --> I["0.3 Interfaz en inglés y castellano<br>D48"]
-  E --> SEC["Revisión de seguridad"]
-  I --> A["A · Conectores de IA<br>D51"]
-  I --> B["B · Notas rápidas<br>D50"]
-  I --> C["C · Importar desde una URL<br>D52"]
-  A --> N["Nombre nuevo<br>D49"]
+  E["0.1 Everything in English<br>D47 · D54"] --> S["0.2 Workflow skills<br>D53"]
+  E --> I["0.3 UI in English and Spanish<br>D48"]
+  E --> SEC["Security review"]
+  I --> A["A · AI connectors<br>D51"]
+  I --> B["B · Quick notes<br>D50"]
+  I --> C["C · Import from a URL<br>D52"]
+  A --> N["New name<br>D49"]
   B --> N
   C --> N
-  N --> P["Repositorio público<br>D45"]
+  N --> P["Public repository<br>D45"]
   SEC --> P
 ```
 
-| Paso | Qué | Depende de | En paralelo con | Rama |
+| Step | What | Depends on | In parallel with | Branch |
 |---|---|---|---|---|
-| **0.1** | **Todo a inglés** (D47): documentación (con nombres de fichero en inglés), comentarios del código, CLAUDE.md y convención de commits. `README.md` en inglés y `README.es.md`. `building.md` pasa a índice con una guía por sistema (D54) | — | Nada: toca casi todos los ficheros, así que va sola y primero | `english` |
-| **0.2** | **Skills de los flujos** (D53): versión nueva y CHANGELOG, compilar, tests, release, documentación y capturas | 0.1 (se escriben en inglés y con las convenciones nuevas) | 0.3 y la revisión de seguridad: solo toca `.claude/skills/` | `skills` |
-| **0.3** | **Interfaz en inglés y castellano** (D48), con selector en Ajustes y los textos de «Reuniones» generalizados | 0.1 | 0.2 y la revisión de seguridad | `i18n` |
-| **A** | **Conectores de IA** (D51): conectores declarativos, Codex CLI y Antigravity (agy), modelo y razonamiento por conector, por defecto Sonnet con razonamiento bajo en Claude Code | 0.3, para que sus textos nazcan traducidos. La parte del núcleo puede empezar antes | B y C | `connectors` |
-| **B** | **Notas rápidas** (D50): botón y atajo, lista de notas, viñetas con IA y fragmento de la grabación en curso | 0.3 | A y C | `quick-notes` |
-| **C** | **Importar desde una URL** (D52): yt-dlp descargado por la app, y después el flujo de «Importar audio» | 0.3 | A y B | `url-import` |
-| — | **Revisión de seguridad**: CSP, permisos, `cargo audit` y `npm audit`, secretos en el historial, ningún dato de reuniones (ver «Más adelante») | 0.1 | 0.2, 0.3, A, B y C | `security` |
-| — | **Nombre nuevo** (D49) y migración de la carpeta de datos | A, B y C (cuando se vea para qué se usa la app) | — | `rename` |
+| **0.1** | ✅ **Everything in English** (D47): documentation (with English file names), code comments, CLAUDE.md and commit convention. `README.md` in English and `README.es.md`. `building.md` becomes an index with one guide per OS (D54) | — | Nothing: it touches almost every file, so it goes alone and first | `english` |
+| **0.2** | **Workflow skills** (D53): new version and CHANGELOG, build, tests, release, documentation and screenshots | 0.1 (they're written in English and with the new conventions) | 0.3 and the security review: it only touches `.claude/skills/` | `skills` |
+| **0.3** | **UI in English and Spanish** (D48), with a selector in Settings and the "Meetings" texts generalized | 0.1 | 0.2 and the security review | `i18n` |
+| **A** | **AI connectors** (D51): declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
+| **B** | **Quick notes** (D50): button and shortcut, list of notes, AI bullet points and a snippet of the ongoing recording | 0.3 | A and C | `quick-notes` |
+| **C** | **Import from a URL** (D52): yt-dlp downloaded by the app, then the "Import audio" flow | 0.3 | A and B | `url-import` |
+| — | **Security review**: CSP, permissions, `cargo audit` and `npm audit`, secrets in the history, no meeting data (see "Later") | 0.1 | 0.2, 0.3, A, B and C | `security` |
+| — | **New name** (D49) and migration of the data folder | A, B and C (once it's clear what the app is used for) | — | `rename` |
 
-**Ficheros que comparten las pistas A, B y C:** `src/types.ts`, `src/api.ts`, `src/dev/mockCore.ts`, `src/App.tsx`, `src/App.css`, las traducciones y el CHANGELOG. Son cambios que se suman, así que los conflictos al fusionar son pequeños; la versión y el CHANGELOG se ponen al fusionar.
+**Files shared by tracks A, B and C:** `src/types.ts`, `src/api.ts`, `src/dev/mockCore.ts`, `src/App.tsx`, `src/App.css`, the translations and the CHANGELOG. The changes are additive, so merge conflicts are small; the version and the CHANGELOG are set on merge.
 
-## Más adelante
+## Later
 
-**Hacer público el repositorio** (D45), cuando la app esté más avanzada y probada, con el código en inglés (D47) y el nombre nuevo (D49):
+**Make the repository public** (D45), once the app is more advanced and tested, with the code in English (D47) and the new name (D49):
 
-- **Revisión de seguridad** antes de abrirlo. Incluye:
-  - definir una CSP, que ahora es `null` en `tauri.conf.json`;
-  - repasar los permisos de `capabilities`;
-  - `cargo audit` y `npm audit`;
-  - buscar secretos en todo el historial de git;
-  - comprobar que no hay datos de reuniones en el repositorio.
-- **Actualizaciones desde la app** con el plugin `updater` de Tauri: clave de firma propia, `latest.json` en el script de release y aviso «Actualización disponible» en la barra inferior.
-- **Página de descarga** en GitHub Pages: la de `landing/` (punto 9), con un workflow que haga `npm run landing:build` y publique `landing/dist`.
-- **Audio por aplicación** (D44): grabar solo algunas apps o todas menos algunas. Ver [12-per-app-audio.md](research/12-per-app-audio.md).
-- **Whisper en Windows**: compilar whisper.cpp allí necesita además LLVM (D40). Cuando la versión de Windows esté probada.
+- **Security review** before opening it. It includes:
+  - defining a CSP, which is currently `null` in `tauri.conf.json`;
+  - going over the `capabilities` permissions;
+  - `cargo audit` and `npm audit`;
+  - searching the whole git history for secrets;
+  - checking that there's no meeting data in the repository.
+- **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` in the release script and an "Update available" notice in the bottom bar.
+- **Download page** on GitHub Pages: the one in `landing/` (item 9), with a workflow that runs `npm run landing:build` and publishes `landing/dist`.
+- **Per-app audio** (D44): record only some apps, or all but some. See [12-per-app-audio.md](research/12-per-app-audio.md).
+- **Whisper on Windows**: building whisper.cpp there also needs LLVM (D40). Once the Windows version has been tested.
 
-- **Linux** (D55): guía de compilación y comprobar que `cpal` captura el audio del sistema (PipeWire o PulseAudio).
-- **Detección automática** de reuniones (micro en uso por otra app) y calendario.
-- **Firma y notarización** para distribuir la app sin avisos.
+- **Linux** (D55): build guide and checking that `cpal` captures system audio (PipeWire or PulseAudio).
+- **Automatic detection** of meetings (microphone in use by another app) and calendar.
+- **Signing and notarization** to distribute the app without warnings.

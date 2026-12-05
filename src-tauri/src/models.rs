@@ -1,14 +1,14 @@
-//! Modelos locales: Parakeet TDT v3 (int8, ONNX) y Silero VAD v4, imprescindibles
-//! para grabar, y los de separación de voces (D31), opcionales: si faltan, se graba
-//! igual y simplemente no se separan las voces.
+//! Local models: Parakeet TDT v3 (int8, ONNX) and Silero VAD v4, required for
+//! recording, and the voice separation models (D31), which are optional: if they
+//! are missing, recording still works and voices are simply not separated.
 //!
-//! Además, el catálogo de modelos de transcripción (D40): Parakeet, que viene por
-//! defecto, y varios Whisper para catalán y otros idiomas, que se descargan desde la
-//! sección Modelos.
+//! Also the catalog of transcription models (D40): Parakeet, the default, and
+//! several Whisper models for Catalan and other languages, downloaded from the
+//! Models section.
 //!
-//! Se descargan la primera vez en `<datos de la app>/models/`. La descarga escribe
-//! cada fichero como `.part` y lo renombra al terminar, así que una descarga
-//! interrumpida no deja un modelo corrupto.
+//! They are downloaded the first time into `<app data>/models/`. Each file is
+//! written as `.part` and renamed when it finishes, so an interrupted download
+//! never leaves a corrupt model behind.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -26,11 +26,11 @@ const PARAKEET_BASE: &str =
 const SILERO_URL: &str = "https://github.com/snakers4/silero-vad/raw/v4.0/files/silero_vad.onnx";
 
 struct ModelFile {
-    /// Ruta relativa dentro de la carpeta de modelos.
+    /// Relative path inside the models folder.
     path: String,
     url: String,
     size: u64,
-    /// Imprescindible para grabar (transcripción).
+    /// Required for recording (transcription).
     required: bool,
 }
 
@@ -86,9 +86,9 @@ fn is_present(models_dir: &Path, file: &ModelFile) -> bool {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ModelStatus {
-    /// Están los modelos imprescindibles para grabar.
+    /// The models required for recording are present.
     pub ready: bool,
-    /// Están los de separación de voces.
+    /// The voice separation models are present.
     pub diarization_ready: bool,
     pub total_bytes: u64,
     pub missing_bytes: u64,
@@ -129,12 +129,12 @@ pub struct DownloadProgress {
     pub total_bytes: u64,
 }
 
-/// Descarga los ficheros básicos que falten (Parakeet, Silero y voces).
+/// Downloads the missing base files (Parakeet, Silero and voice separation).
 pub async fn download_missing(models_dir: &Path, on_progress: impl FnMut(DownloadProgress)) -> Result<()> {
     download_files(models_dir, files(), on_progress).await
 }
 
-/// Descarga un modelo de transcripción del catálogo, con el detector de voz si falta.
+/// Downloads a transcription model from the catalog, plus the voice detector if missing.
 pub async fn download_speech_model(
     models_dir: &Path,
     id: &str,
@@ -146,7 +146,7 @@ pub async fn download_speech_model(
     download_files(models_dir, files, on_progress).await
 }
 
-/// Descarga los ficheros que falten. `on_progress` se llama como mucho cada 250 ms.
+/// Downloads the missing files. `on_progress` is called at most every 250 ms.
 async fn download_files(
     models_dir: &Path,
     files: Vec<ModelFile>,
@@ -170,7 +170,7 @@ async fn download_files(
             tokio::fs::create_dir_all(parent).await?;
         }
         let part = dest.with_extension("part");
-        log::info!("Descargando {} ({} bytes)", file.url, file.size);
+        log::info!("Downloading {} ({} bytes)", file.url, file.size);
 
         let response = client
             .get(&file.url)
@@ -232,7 +232,7 @@ mod tests {
     #[test]
     fn missing_diarization_models_do_not_block_recording() {
         let dir = std::env::temp_dir().join(format!("mn-models-{}", std::process::id()));
-        // Ficheros dispersos del tamaño exacto: no ocupan disco.
+        // Sparse files of the exact size: they take no disk space.
         for f in files().iter().filter(|f| f.required) {
             let path = dir.join(&f.path);
             std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -255,9 +255,9 @@ mod tests {
     }
 }
 
-// ── Catálogo de modelos de transcripción (D40) ──────────────────────────────
+// ── Transcription model catalog (D40) ───────────────────────────────────────
 
-/// Modelo por defecto: rápido y preciso en castellano e inglés.
+/// Default model: fast and accurate in Spanish and English.
 pub const DEFAULT_SPEECH_MODEL: &str = "parakeet-v3";
 
 const WHISPER_BASE: &str = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main";
@@ -269,7 +269,7 @@ pub enum EngineKind {
     Whisper,
 }
 
-/// Idiomas que se ofrecen como preferidos, con su nombre.
+/// Languages offered as preferred languages, with their names.
 pub const LANGUAGES: &[(&str, &str)] = &[
     ("es", "Español"),
     ("en", "English"),
@@ -282,7 +282,7 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("pt", "Português"),
 ];
 
-/// Idiomas de Parakeet v3 (25 europeos) entre los que se ofrecen.
+/// Parakeet v3 languages (25 European ones) among those offered.
 const PARAKEET_LANGUAGES: &[&str] = &["es", "en", "fr", "de", "it", "pt"];
 
 struct SpeechModelSpec {
@@ -290,11 +290,11 @@ struct SpeechModelSpec {
     name: &'static str,
     description: &'static str,
     engine: EngineKind,
-    /// Nota orientativa en castellano, inglés y catalán, como las de Handy.
+    /// Rough grade for Spanish, English and Catalan, like Handy's.
     grades: &'static [(&'static str, &'static str)],
-    /// De 1 (lento) a 4 (muy rápido) en un Mac con Apple Silicon.
+    /// From 1 (slow) to 4 (very fast) on an Apple Silicon Mac.
     speed: u8,
-    /// Fichero `ggml` de Whisper (los de Parakeet son varios y fijos).
+    /// Whisper `ggml` file (Parakeet has several fixed files).
     whisper_file: Option<(&'static str, u64)>,
     tag: Option<&'static str>,
 }
@@ -342,7 +342,7 @@ const SPEECH_MODELS: &[SpeechModelSpec] = &[
     },
 ];
 
-/// Un modelo de transcripción para la sección Modelos.
+/// A transcription model for the Models section.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SpeechModelInfo {
@@ -351,12 +351,12 @@ pub struct SpeechModelInfo {
     pub description: &'static str,
     pub engine: EngineKind,
     pub grades: Vec<LanguageGrade>,
-    /// Idiomas que sabe entre los que se ofrecen como preferidos.
+    /// Languages it supports among those offered as preferred.
     pub languages: Vec<&'static str>,
     pub speed: u8,
     pub size_bytes: u64,
     pub downloaded: bool,
-    /// Se puede usar en este sistema (Whisper, de momento, solo en macOS).
+    /// Usable on this system (Whisper is macOS-only for now).
     pub available: bool,
     pub tag: Option<&'static str>,
 }
@@ -372,12 +372,12 @@ fn speech_model(id: &str) -> Option<&'static SpeechModelSpec> {
     SPEECH_MODELS.iter().find(|m| m.id == id)
 }
 
-/// Motor de un modelo del catálogo.
+/// Engine of a catalog model.
 pub fn speech_model_engine(id: &str) -> Option<EngineKind> {
     speech_model(id).map(|m| m.engine)
 }
 
-/// Fichero de un modelo Whisper del catálogo.
+/// File of a Whisper model from the catalog.
 pub fn whisper_model_path(models_dir: &Path, id: &str) -> Option<PathBuf> {
     let (file, _) = speech_model(id)?.whisper_file?;
     Some(models_dir.join("whisper").join(file))
@@ -395,12 +395,12 @@ fn spec_files(spec: &SpeechModelSpec) -> Vec<ModelFile> {
     }
 }
 
-/// Si están todos los ficheros del modelo.
+/// Whether all the model's files are present.
 pub fn speech_model_downloaded(models_dir: &Path, id: &str) -> bool {
     speech_model(id).is_some_and(|spec| spec_files(spec).iter().all(|f| is_present(models_dir, f)))
 }
 
-/// Catálogo con lo que hay descargado.
+/// Catalog, with what has been downloaded.
 pub fn speech_models(models_dir: &Path) -> Vec<SpeechModelInfo> {
     SPEECH_MODELS
         .iter()
@@ -423,8 +423,8 @@ pub fn speech_models(models_dir: &Path) -> Vec<SpeechModelInfo> {
         .collect()
 }
 
-/// Borra los ficheros de un modelo Whisper (Parakeet no se borra: es el de por
-/// defecto).
+/// Deletes the files of a Whisper model (Parakeet cannot be deleted: it is the
+/// default).
 pub fn delete_speech_model(models_dir: &Path, id: &str) -> Result<()> {
     let spec = speech_model(id).ok_or_else(|| anyhow!("Modelo desconocido: {id}"))?;
     if spec.engine == EngineKind::Parakeet {
@@ -445,7 +445,7 @@ mod catalog_tests {
 
     #[test]
     fn catalog_has_parakeet_first_and_whisper_for_catalan() {
-        let dir = std::env::temp_dir().join(format!("mn-modelos-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("mn-catalog-{}", std::process::id()));
         let models = speech_models(&dir);
         assert_eq!(models[0].id, DEFAULT_SPEECH_MODEL);
         assert!(!models[0].languages.contains(&"ca"));
@@ -459,10 +459,10 @@ mod catalog_tests {
 
     #[test]
     fn whisper_files_live_in_their_folder_and_parakeet_cannot_be_deleted() {
-        let dir = Path::new("/modelos");
+        let dir = Path::new("/models");
         assert_eq!(
             whisper_model_path(dir, "whisper-small"),
-            Some(PathBuf::from("/modelos/whisper/ggml-small-q8_0.bin"))
+            Some(PathBuf::from("/models/whisper/ggml-small-q8_0.bin"))
         );
         assert_eq!(whisper_model_path(dir, DEFAULT_SPEECH_MODEL), None);
         assert!(delete_speech_model(dir, DEFAULT_SPEECH_MODEL).is_err());

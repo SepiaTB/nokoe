@@ -1,24 +1,24 @@
-# Compilar y probar en Windows
+# Building and testing on Windows
 
-Guía para compilar meeting-notes en un PC con Windows y probarlo (D41). El código ya está preparado ([research/08-windows.md](research/08-windows.md)); falta comprobarlo en un Windows de verdad. De momento no hay compilación de Windows en GitHub Actions, ni instalador firmado.
+A guide to building meeting-notes on a Windows PC and testing it (D41). The code is already prepared ([research/08-windows.md](research/08-windows.md)); it still has to be checked on a real Windows machine. For now there is no Windows build in GitHub Actions and no signed installer. For the Mac, see [building-macos.md](building-macos.md).
 
-## Qué hace falta
+## What you need
 
-Windows 10 (versión 1809 o posterior) u 11, de 64 bits, y:
+Windows 10 (version 1809 or later) or 11, 64-bit, and:
 
-| Qué | Cómo |
+| What | How |
 |---|---|
-| **Herramientas de C++ de Visual Studio** | Instala [Build Tools for Visual Studio](https://visualstudio.microsoft.com/es/visual-cpp-build-tools/) y marca la carga de trabajo **«Desarrollo para el escritorio con C++»**. No hace falta Visual Studio completo |
-| **Rust** | Con [rustup](https://rustup.rs) (`rustup-init.exe`), con las opciones por defecto. Usa el compilador de Microsoft (`x86_64-pc-windows-msvc`) |
-| **Node.js 22** o posterior | Desde [nodejs.org](https://nodejs.org) |
-| **Git** | Desde [git-scm.com](https://git-scm.com), para clonar el repositorio (es privado: necesitas acceso) |
-| WebView2 | Viene con Windows 11 y con Windows 10 actualizado. Si falta, el instalador de la app lo descarga |
+| **Visual Studio C++ build tools** | Install [Build Tools for Visual Studio](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and select the **"Desktop development with C++"** workload. Full Visual Studio is not needed |
+| **Rust** | With [rustup](https://rustup.rs) (`rustup-init.exe`), using the default options. It uses the Microsoft compiler (`x86_64-pc-windows-msvc`) |
+| **Node.js 22** or later | From [nodejs.org](https://nodejs.org) |
+| **Git** | From [git-scm.com](https://git-scm.com), to clone the repository (it is private: you need access) |
+| WebView2 | Comes with Windows 11 and with an up-to-date Windows 10. If it is missing, the app installer downloads it |
 
-Después de instalar Rust o Node, **abre una terminal nueva** para que se encuentren.
+After installing Rust or Node, **open a new terminal** so they are found.
 
-## Compilar
+## Build
 
-En PowerShell:
+In PowerShell:
 
 ```powershell
 git clone https://github.com/SepiaTB/meeting-notes.git
@@ -26,52 +26,52 @@ cd meeting-notes
 node scripts/build-windows.mjs
 ```
 
-El script:
+The script:
 
-1. comprueba los requisitos y dice cómo instalar lo que falte;
-2. instala las dependencias de la interfaz (`npm ci`);
-3. compila el instalador con `npm run tauri build -- --bundles nsis`.
+1. checks the requirements and says how to install anything that is missing;
+2. installs the UI dependencies (`npm ci`);
+3. builds the installer with `npm run tauri build -- --bundles nsis`.
 
-La primera compilación tarda bastante (descarga y compila todas las dependencias de Rust, y ONNX Runtime). Al terminar dice dónde está el instalador: `src-tauri\target\release\bundle\nsis\meeting-notes_<versión>_x64-setup.exe`.
+The first build takes a while (it downloads and compiles all the Rust dependencies, and ONNX Runtime). When it finishes, it says where the installer is: `src-tauri\target\release\bundle\nsis\meeting-notes_<version>_x64-setup.exe`.
 
-Opciones:
+Options:
 
-- `--comprobar`: solo comprueba los requisitos.
-- `--con-tests`: pasa también los tests de la interfaz y del núcleo antes de compilar.
+- `--check`: only check the requirements.
+- `--with-tests`: also run the UI and core tests before building.
 
-Para desarrollar con la ventana abierta y recarga en caliente, como en el Mac: `npm run tauri dev`.
+To develop with the window open and hot reload, as on the Mac: `npm run tauri dev`.
 
-## Instalar
+## Install
 
-Doble clic en el `-setup.exe`. Como el instalador no está firmado, **Windows SmartScreen** avisa la primera vez: «Más información» → «Ejecutar de todos modos».
+Double-click the `-setup.exe`. Since the installer is not signed, **Windows SmartScreen** warns you the first time: "More info" → "Run anyway".
 
-La app aparece en la **bandeja del sistema** (junto al reloj; puede estar en la flecha de iconos ocultos), con el icono de la app en color.
+The app shows up in the **system tray** (next to the clock; it may be hidden behind the arrow for hidden icons), with the app icon in color.
 
-## Probar
+## Test
 
-Sigue [manual-testing.md](manual-testing.md), con estas diferencias:
+Follow [manual-testing.md](manual-testing.md), with these differences:
 
-- **Permisos.** No hay permiso de grabación del sistema como en macOS. El micro sí: Configuración → Privacidad y seguridad → Micrófono → «Permitir que las aplicaciones de escritorio accedan al micrófono» tiene que estar activado.
-- **Audio del sistema.** Se graba con el *loopback* de WASAPI sobre la salida por defecto. Comprueba que «Otros» se transcribe con Teams, con un vídeo y con auriculares Bluetooth.
-- **Eco sin auriculares.** Con altavoces, lo que dicen los demás no debe aparecer como «Yo».
-- **Teams sigue oyéndote** mientras se graba (Windows comparte el micro).
-- **Notas con Claude Code.** Se lanza con `cmd /C claude`. Si Claude Code está instalado y con sesión iniciada en esa terminal, «Probar conexión» debe decir que está instalado.
-- **API keys.** Se guardan en el Administrador de credenciales de Windows (Credenciales de Windows → «com.meetingnotes.desktop»).
-- **Copiar notas** desde el menú del icono de la bandeja.
+- **Permissions.** There is no system recording permission like on macOS. The microphone does have one: Settings → Privacy & security → Microphone → "Let desktop apps access your microphone" must be on.
+- **System audio.** It is recorded with WASAPI *loopback* on the default output. Check that "Others" ("Otros") is transcribed with Teams, with a video and with Bluetooth headphones.
+- **Echo without headphones.** With speakers, what the others say must not show up as "Me" ("Yo").
+- **Teams still hears you** while recording (Windows shares the microphone).
+- **Notes with Claude Code.** It is launched with `cmd /C claude`. If Claude Code is installed and logged in in that terminal, Test connection ("Probar conexión") should say it is installed.
+- **API keys.** They are stored in the Windows Credential Manager (Windows Credentials → "com.meetingnotes.desktop").
+- **Copying the notes** from the tray icon menu ("Copiar las notas de la última reunión").
 
-### Dónde están los datos
+### Where the data is
 
-| Qué | Carpeta |
+| What | Folder |
 |---|---|
-| Reuniones (audio, transcripción, notas) | `%APPDATA%\com.meetingnotes.desktop\meetings` |
-| Modelos | `%APPDATA%\com.meetingnotes.desktop\models` |
-| Ajustes | `%APPDATA%\com.meetingnotes.desktop\settings.json` |
+| Meetings (audio, transcript, notes) | `%APPDATA%\com.meetingnotes.desktop\meetings` |
+| Models | `%APPDATA%\com.meetingnotes.desktop\models` |
+| Settings | `%APPDATA%\com.meetingnotes.desktop\settings.json` |
 | Logs | `%LOCALAPPDATA%\com.meetingnotes.desktop\logs` |
 
-Si algo falla, el log es lo más útil: anota la versión (aparece en el menú del icono), qué hacías y adjunta el log.
+If something fails, the log is the most useful thing: note the version (it shows in the icon menu) and what you were doing, and attach the log.
 
-## Problemas conocidos
+## Known issues
 
-- **Whisper (catalán) todavía no está en Windows.** La sección Modelos lo enseña como «Solo en Mac por ahora». En Windows compilarlo necesitaría además LLVM; se añadirá cuando la versión de Windows esté probada.
+- **Whisper (Catalan) is not on Windows yet.** The Models section ("Modelos") shows it as "Mac only for now" ("Solo en Mac por ahora"). Building it on Windows would also need LLVM; it will be added once the Windows version has been tested.
 
-- **Compilar para Windows desde el Mac** (`cargo check --target x86_64-pc-windows-msvc`) se para al compilar los recursos de Windows: necesita `llvm-rc` o `rc.exe`. Hay que compilar en Windows.
+- **Building for Windows from the Mac** (`cargo check --target x86_64-pc-windows-msvc`) stops when compiling the Windows resources: it needs `llvm-rc` or `rc.exe`. You have to build on Windows.

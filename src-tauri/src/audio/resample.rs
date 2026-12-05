@@ -1,23 +1,23 @@
-//! Remuestreo en streaming a 16 kHz.
+//! Streaming resampling to 16 kHz.
 //!
-//! Filtro paso bajo FIR (sinc con ventana Blackman) a la frecuencia de entrada para
-//! evitar aliasing, seguido de interpolación lineal en las posiciones de salida.
-//! Es sencillo, sin dependencias y de sobra para voz.
+//! FIR low-pass filter (Blackman-windowed sinc) at the input rate to avoid aliasing,
+//! followed by linear interpolation at the output positions. It is simple, has no
+//! dependencies and is more than enough for speech.
 
-/// Número de coeficientes del filtro (impar para que sea simétrico).
+/// Number of filter coefficients (odd so it is symmetric).
 const TAPS: usize = 127;
 
 pub struct Resampler {
-    /// Muestras de entrada por cada muestra de salida.
+    /// Input samples per output sample.
     step: f64,
-    /// `true` si la entrada ya está a la frecuencia de salida.
+    /// `true` if the input is already at the output rate.
     passthrough: bool,
     taps: Vec<f32>,
-    /// Últimas `TAPS - 1` muestras de entrada del bloque anterior.
+    /// Last `TAPS - 1` input samples from the previous block.
     history: Vec<f32>,
-    /// Muestras ya filtradas pendientes de interpolar.
+    /// Already filtered samples waiting to be interpolated.
     filtered: Vec<f32>,
-    /// Posición fraccionaria de la siguiente muestra de salida dentro de `filtered`.
+    /// Fractional position of the next output sample within `filtered`.
     pos: f64,
 }
 
@@ -25,7 +25,7 @@ impl Resampler {
     pub fn new(input_rate: u32, output_rate: u32) -> Self {
         let passthrough = input_rate == output_rate;
         let step = input_rate as f64 / output_rate as f64;
-        // Corte al 90 % del Nyquist de salida (7,2 kHz para 16 kHz).
+        // Cutoff at 90% of the output Nyquist frequency (7.2 kHz for 16 kHz).
         let cutoff = 0.45 * output_rate.min(input_rate) as f64 / input_rate as f64;
         Self {
             step,
@@ -37,7 +37,7 @@ impl Resampler {
         }
     }
 
-    /// Procesa un bloque de entrada y devuelve las muestras de salida disponibles.
+    /// Processes an input block and returns the available output samples.
     pub fn process(&mut self, input: &[f32]) -> Vec<f32> {
         if self.passthrough {
             return input.to_vec();
@@ -46,7 +46,7 @@ impl Resampler {
             return Vec::new();
         }
 
-        // 1. Filtro paso bajo sobre historial + entrada.
+        // 1. Low-pass filter over history + input.
         let mut x = Vec::with_capacity(self.history.len() + input.len());
         x.extend_from_slice(&self.history);
         x.extend_from_slice(input);
@@ -58,7 +58,7 @@ impl Resampler {
         }
         self.history.copy_from_slice(&x[x.len() - (TAPS - 1)..]);
 
-        // 2. Interpolación lineal en las posiciones de salida.
+        // 2. Linear interpolation at the output positions.
         let mut out = Vec::with_capacity((input.len() as f64 / self.step) as usize + 1);
         while self.pos + 1.0 < self.filtered.len() as f64 {
             let idx = self.pos.floor() as usize;
@@ -67,7 +67,7 @@ impl Resampler {
             self.pos += self.step;
         }
 
-        // 3. Descarta lo ya consumido.
+        // 3. Drops what has already been consumed.
         let consumed = (self.pos.floor() as usize).min(self.filtered.len());
         self.filtered.drain(..consumed);
         self.pos -= consumed as f64;
@@ -75,8 +75,8 @@ impl Resampler {
     }
 }
 
-/// Coeficientes de un filtro paso bajo sinc con ventana Blackman, normalizados a ganancia 1.
-/// `cutoff` es la frecuencia de corte relativa a la frecuencia de muestreo (0..0,5).
+/// Coefficients of a Blackman-windowed sinc low-pass filter, normalized to unity gain.
+/// `cutoff` is the cutoff frequency relative to the sample rate (0..0.5).
 fn lowpass_taps(n: usize, cutoff: f64) -> Vec<f32> {
     let m = (n - 1) as f64;
     let mut taps: Vec<f64> = (0..n)
@@ -141,7 +141,7 @@ mod tests {
     fn passband_is_preserved() {
         let input = sine(1_000.0, 48_000, 1.0);
         let out = resample_in_blocks(&input, 48_000, 16_000, 480);
-        // Ignora el arranque del filtro.
+        // Skips the filter warm-up.
         let level = rms(&out[1_000..]);
         assert!((level - std::f32::consts::FRAC_1_SQRT_2).abs() < 0.03, "{level}");
     }

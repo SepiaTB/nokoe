@@ -1,4 +1,4 @@
-/** Utilidades de formato para la interfaz (en español). */
+/** Formatting helpers for the UI (in Spanish). */
 
 export function formatDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
@@ -27,8 +27,8 @@ export function formatBytes(bytes: number): string {
   return `${bytes} B`;
 }
 
-/** Nombre de quien dice una frase: «Yo», «Otros», el nombre asignado a una persona
- * detectada o «Persona N». Igual que `speaker_name` en el núcleo. */
+/** Name of whoever says a line: "Yo" (me), "Otros" (others), the name given to a
+ * detected person, or "Persona N". Same as `speaker_name` in the core. */
 export function speakerName(
   segment: { channel: "mic" | "system"; speaker?: number | null },
   names: Record<string, string> = {},
@@ -44,7 +44,7 @@ export const SPEAKER_LABEL: Record<"mic" | "system", string> = {
   system: "Otros",
 };
 
-/** Idiomas que se ofrecen como preferidos (los mismos que `models::LANGUAGES`). */
+/** Languages offered as preferred (the same as `models::LANGUAGES`). */
 export const LANGUAGES: { code: string; name: string }[] = [
   { code: "es", name: "Español" },
   { code: "en", name: "English" },

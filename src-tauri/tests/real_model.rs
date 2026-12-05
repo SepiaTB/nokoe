@@ -1,8 +1,8 @@
-//! Pipeline real con los modelos descargados: VAD Silero + Parakeet sobre voz en
-//! español generada con `say`.
+//! Real pipeline with the downloaded models: Silero VAD + Parakeet on Spanish speech
+//! generated with `say`.
 //!
-//! No corre con `cargo test` normal porque necesita los modelos (~670 MB, los descarga
-//! la app) y macOS. Para lanzarlo:
+//! It does not run with a plain `cargo test` because it needs the models (~670 MB,
+//! downloaded by the app) and macOS. To run it:
 //!
 //! ```sh
 //! cargo test --test real_model -- --ignored
@@ -26,10 +26,11 @@ fn models_dir() -> PathBuf {
         .join("Library/Application Support/com.meetingnotes.desktop/models")
 }
 
-/// Genera un WAV con `say` y `afconvert`. Devuelve `None` si no están o falta la voz.
+/// Generates a WAV with `say` and `afconvert`. Returns `None` if they are missing or the
+/// voice is not installed.
 fn speak(text: &str, dir: &Path) -> Option<PathBuf> {
-    let aiff = dir.join("voz.aiff");
-    let wav = dir.join("voz.wav");
+    let aiff = dir.join("voice.aiff");
+    let wav = dir.join("voice.wav");
     let said = Command::new("say").args(["-v", VOICE, "-o"]).arg(&aiff).arg(text).status().ok()?;
     let converted = Command::new("afconvert")
         .args(["-f", "WAVE", "-d", "LEI16@16000", "-c", "1"])
@@ -41,22 +42,22 @@ fn speak(text: &str, dir: &Path) -> Option<PathBuf> {
 }
 
 #[test]
-#[ignore = "necesita los modelos descargados y macOS"]
+#[ignore = "needs the downloaded models and macOS"]
 fn two_spanish_phrases_are_segmented_and_transcribed() {
     let models = models_dir();
     assert!(
         models::status(&models).ready,
-        "Faltan los modelos en {}: ábrelos con la app primero",
+        "Models missing in {}: download them with the app first",
         models.display()
     );
-    let dir = std::env::temp_dir().join(format!("mn-modelo-real-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mn-real-model-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let wav_path = speak(
         "Mañana revisamos el presupuesto con el equipo de diseño. [[slnc 1500]] \
          Después preparamos la demo para el cliente.",
         &dir,
     )
-    .expect("no se pudo generar el audio con say (¿falta la voz Eddy en español?)");
+    .expect("could not generate the audio with say (is the Spanish Eddy voice missing?)");
 
     let (audio, rate) = wav::read_mono(&wav_path).unwrap();
     let audio = Resampler::new(rate, TARGET_SAMPLE_RATE).process(&audio);
@@ -79,31 +80,31 @@ fn two_spanish_phrases_are_segmented_and_transcribed() {
         .collect();
     std::fs::remove_dir_all(&dir).ok();
 
-    assert_eq!(texts.len(), 2, "se esperaban dos frases: {texts:?}");
+    assert_eq!(texts.len(), 2, "expected two phrases: {texts:?}");
     let first = words(&texts[0]);
     let second = words(&texts[1]);
     for w in ["presupuesto", "equipo", "diseño"] {
-        assert!(first.iter().any(|x| x == w), "falta «{w}» en {:?}", texts[0]);
+        assert!(first.iter().any(|x| x == w), "missing \"{w}\" in {:?}", texts[0]);
     }
     for w in ["demo", "cliente"] {
-        assert!(second.iter().any(|x| x == w), "falta «{w}» en {:?}", texts[1]);
+        assert!(second.iter().any(|x| x == w), "missing \"{w}\" in {:?}", texts[1]);
     }
 }
 
-/// «Importar audio» (D39) con el motor real: una nota de voz en m4a, como las del
-/// iPhone, pasa por el decodificador, el VAD y Parakeet con el mismo camino que la app.
+/// "Import audio" (D39) with the real engine: an m4a voice memo, like the iPhone's,
+/// goes through the decoder, the VAD and Parakeet along the same path as the app.
 #[test]
-#[ignore = "necesita los modelos descargados y macOS"]
+#[ignore = "needs the downloaded models and macOS"]
 fn imported_m4a_voice_note_is_transcribed() {
-    let dir = std::env::temp_dir().join(format!("mn-importar-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mn-import-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let aiff = dir.join("nota.aiff");
-    let m4a = dir.join("nota.m4a");
+    let aiff = dir.join("note.aiff");
+    let m4a = dir.join("note.m4a");
     let text = "Buenos días. Hoy repasamos el presupuesto del proyecto. \
                 El jueves enviamos la propuesta al cliente.";
     let said = Command::new("say").args(["-v", VOICE, "-o"]).arg(&aiff).arg(text).status();
     if !said.map(|s| s.success()).unwrap_or(false) {
-        eprintln!("Sin la voz {VOICE}: se omite");
+        eprintln!("Voice {VOICE} not available: skipping");
         return;
     }
     assert!(Command::new("afconvert")
@@ -115,7 +116,7 @@ fn imported_m4a_voice_note_is_transcribed() {
         .success());
 
     let audio = meeting_notes_lib::audio::import::decode_16k(&m4a).unwrap();
-    let engine = ParakeetEngine::load(&models::parakeet_dir(&models_dir())).expect("modelo");
+    let engine = ParakeetEngine::load(&models::parakeet_dir(&models_dir())).expect("model");
     let (handle, _thread) = meeting_notes_lib::transcription::worker::spawn(Box::new(engine));
     let vad = meeting_notes_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
     let segments = meeting_notes_lib::transcription::offline::transcribe(
@@ -130,29 +131,29 @@ fn imported_m4a_voice_note_is_transcribed() {
 
     let all: Vec<String> = segments.iter().flat_map(|s| words(&s.text)).collect();
     for w in ["presupuesto", "jueves", "cliente"] {
-        assert!(all.iter().any(|x| x == w), "falta «{w}» en {segments:?}");
+        assert!(all.iter().any(|x| x == w), "missing \"{w}\" in {segments:?}");
     }
     std::fs::remove_dir_all(dir).ok();
 }
 
-/// Whisper (D40) en catalán con la voz catalana de macOS, que Parakeet no entiende.
-/// Necesita además el modelo Whisper Large v3 Turbo descargado (sección Modelos).
+/// Whisper (D40) in Catalan with the macOS Catalan voice, which Parakeet does not understand.
+/// Also needs the Whisper Large v3 Turbo model downloaded (Models section).
 #[cfg(target_os = "macos")]
 #[test]
-#[ignore = "necesita los modelos descargados, Whisper Turbo incluido, y macOS"]
+#[ignore = "needs the downloaded models, Whisper Turbo included, and macOS"]
 fn whisper_transcribes_catalan() {
     let model = models::whisper_model_path(&models_dir(), "whisper-large-v3-turbo").unwrap();
     if !model.exists() {
-        eprintln!("Falta {}: se omite", model.display());
+        eprintln!("{} is missing: skipping", model.display());
         return;
     }
-    let dir = std::env::temp_dir().join(format!("mn-catala-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mn-catalan-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let aiff = dir.join("catala.aiff");
+    let aiff = dir.join("catalan.aiff");
     let text = "Bon dia a tothom. Avui revisarem el pressupost del segon trimestre.";
     let said = Command::new("say").args(["-v", "Montse", "-o"]).arg(&aiff).arg(text).status();
     if !said.map(|s| s.success()).unwrap_or(false) {
-        eprintln!("Sin la voz Montse: se omite");
+        eprintln!("Voice Montse not available: skipping");
         return;
     }
     let audio = meeting_notes_lib::audio::import::decode_16k(&aiff).unwrap();
@@ -169,11 +170,11 @@ fn whisper_transcribes_catalan() {
     )
     .unwrap();
     handle.shutdown();
-    eprintln!("{:?} en {} ms", segments.iter().map(|s| &s.text).collect::<Vec<_>>(), started.elapsed().as_millis());
+    eprintln!("{:?} in {} ms", segments.iter().map(|s| &s.text).collect::<Vec<_>>(), started.elapsed().as_millis());
 
     let all: Vec<String> = segments.iter().flat_map(|s| words(&s.text)).collect();
     for w in ["bon", "dia", "pressupost", "trimestre"] {
-        assert!(all.iter().any(|x| x == w), "falta «{w}» en {segments:?}");
+        assert!(all.iter().any(|x| x == w), "missing \"{w}\" in {segments:?}");
     }
     std::fs::remove_dir_all(dir).ok();
 }

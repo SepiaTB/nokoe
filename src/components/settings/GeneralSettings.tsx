@@ -5,7 +5,7 @@ import { Switch } from "../Switch";
 import { UserNameField } from "./PersonalizeFields";
 import { SettingRow, SettingsSection } from "./SettingRow";
 
-/** Ajustes generales: tu nombre y abrir la app al iniciar sesión (D46). */
+/** General settings: your name and opening the app at login (D46). */
 export function GeneralSettings({
   settings,
   onUpdate,
@@ -13,7 +13,7 @@ export function GeneralSettings({
   settings: Settings;
   onUpdate: (patch: Partial<Settings>) => void;
 }) {
-  // Lo guarda el sistema (un agente de inicio de sesión), no los ajustes de la app.
+  // Stored by the system (a login agent), not in the app settings.
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 

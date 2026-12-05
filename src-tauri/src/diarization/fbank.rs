@@ -1,10 +1,10 @@
-//! Banco de filtros mel al estilo de Kaldi («fbank»), en Rust puro.
+//! Kaldi-style mel filter bank ("fbank"), in pure Rust.
 //!
-//! Es la entrada del modelo de voz (wespeaker CAM++). Reproduce las opciones por
-//! defecto de Kaldi que usa `kaldi-native-fbank` en `pyannote-rs`, sin compilar C++:
-//! tramas de 25 ms cada 10 ms, sin dither, quitando la media, preénfasis 0,97,
-//! ventana de Povey, FFT de 512, 80 bandas mel entre 20 Hz y 8 kHz, logaritmo de la
-//! potencia. Al final se resta la media de cada banda (normalización CMN).
+//! It is the input of the voice model (wespeaker CAM++). It reproduces the Kaldi
+//! defaults that `kaldi-native-fbank` uses in `pyannote-rs`, without compiling C++:
+//! 25 ms frames every 10 ms, no dither, mean removal, 0.97 pre-emphasis, Povey window,
+//! 512-point FFT, 80 mel bands between 20 Hz and 8 kHz, log power. Finally, the mean of
+//! each band is subtracted (CMN normalization).
 
 use std::f32::consts::PI;
 use std::sync::Arc;
@@ -22,7 +22,7 @@ const PREEMPH: f32 = 0.97;
 
 pub struct Fbank {
     window: Vec<f32>,
-    /// Para cada banda mel: primer índice de FFT y pesos.
+    /// For each mel band: first FFT index and weights.
     filters: Vec<(usize, Vec<f32>)>,
     fft: Arc<dyn Fft<f32>>,
 }
@@ -39,13 +39,13 @@ impl Default for Fbank {
 
 impl Fbank {
     pub fn new() -> Self {
-        // Ventana de Povey: una Hann elevada a 0,85.
+        // Povey window: a Hann window raised to the power of 0.85.
         let window = (0..FRAME_LENGTH)
             .map(|i| (0.5 - 0.5 * (2.0 * PI * i as f32 / (FRAME_LENGTH - 1) as f32).cos()).powf(0.85))
             .collect();
 
-        // Filtros triangulares equiespaciados en la escala mel, como en Kaldi
-        // (`MelBanks`): se evalúan en las primeras FFT_SIZE / 2 frecuencias.
+        // Triangular filters evenly spaced on the mel scale, as in Kaldi (`MelBanks`):
+        // they are evaluated at the first FFT_SIZE / 2 frequencies.
         let num_fft_bins = FFT_SIZE / 2;
         let fft_bin_width = SAMPLE_RATE / FFT_SIZE as f32;
         let mel_low = mel(LOW_FREQ);
@@ -78,8 +78,8 @@ impl Fbank {
         Self { window, filters, fft }
     }
 
-    /// Características `[tramas][80]` de audio a 16 kHz en [-1, 1], ya normalizadas
-    /// (media de cada banda restada). Vacío si el audio dura menos de una trama.
+    /// `[frames][80]` features of 16 kHz audio in [-1, 1], already normalized (mean of
+    /// each band subtracted). Empty if the audio is shorter than one frame.
     pub fn compute(&self, samples: &[f32]) -> Vec<[f32; NUM_BINS]> {
         if samples.len() < FRAME_LENGTH {
             return Vec::new();
@@ -121,8 +121,8 @@ impl Fbank {
             out.push(bins);
         }
 
-        // Normalización: se resta la media de cada banda. Así la escala del audio no
-        // importa (en el logaritmo es una constante).
+        // Normalization: the mean of each band is subtracted. This way the audio's scale
+        // does not matter (in the log domain it is a constant).
         let mut means = [0.0f32; NUM_BINS];
         for row in &out {
             for (m, v) in means.iter_mut().zip(row) {
@@ -152,7 +152,7 @@ mod tests {
     #[test]
     fn frame_count_matches_kaldi_snip_edges() {
         let fb = Fbank::new();
-        // 1 s: 1 + (16000 - 400) / 160 = 98 tramas.
+        // 1 s: 1 + (16000 - 400) / 160 = 98 frames.
         assert_eq!(fb.compute(&tone(440.0, 1.0)).len(), 98);
         assert!(fb.compute(&[0.0; 300]).is_empty());
     }
@@ -162,11 +162,11 @@ mod tests {
         let fb = Fbank::new();
         let low = fb.compute(&tone(300.0, 0.5));
         let high = fb.compute(&tone(3_000.0, 0.5));
-        // Tras la normalización, cada banda tiene media cero.
+        // After normalization, each band has zero mean.
         let mean0: f32 = low.iter().map(|r| r[0]).sum::<f32>() / low.len() as f32;
         assert!(mean0.abs() < 1e-3, "{mean0}");
-        // La energía (antes de normalizar) se concentra en bandas distintas: se ve
-        // comparando una mezcla con silencio delante, donde la banda del tono sube.
+        // The energy (before normalization) concentrates in different bands: this shows
+        // when comparing a mix with silence in front, where the tone's band goes up.
         let mut mixed = vec![0.0; 8_000];
         mixed.extend(tone(300.0, 0.5));
         let feats = fb.compute(&mixed);
@@ -174,7 +174,7 @@ mod tests {
             row.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).map(|(i, _)| i).unwrap()
         };
         let last = feats.last().unwrap();
-        assert!(peak(last) < 20, "un tono de 300 Hz cae en las bandas bajas: {}", peak(last));
+        assert!(peak(last) < 20, "a 300 Hz tone falls in the low bands: {}", peak(last));
         assert_eq!(high.len(), low.len());
     }
 
@@ -183,7 +183,7 @@ mod tests {
         let fb = Fbank::new();
         assert_eq!(fb.filters.len(), NUM_BINS);
         assert!(fb.filters.iter().all(|(_, w)| !w.is_empty()));
-        // Los filtros avanzan en frecuencia.
+        // The filters move up in frequency.
         assert!(fb.filters.windows(2).all(|p| p[1].0 >= p[0].0));
     }
 }

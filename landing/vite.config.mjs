@@ -1,8 +1,8 @@
-// Página de descarga (D45): se desarrolla en local y se publicará en GitHub Pages
-// cuando el repositorio sea público. Usa las capturas del README como recursos.
+// Download page (D45): developed locally, to be published on GitHub Pages once the
+// repository is public. It uses the README screenshots as assets.
 //
 //   npm run landing          → http://localhost:4321
-//   npm run landing:build    → landing/dist (estático, listo para GitHub Pages)
+//   npm run landing:build    → landing/dist (static, ready for GitHub Pages)
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 

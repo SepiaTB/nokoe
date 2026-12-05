@@ -1,38 +1,38 @@
-# App en el móvil para reuniones en persona
+# Mobile app for in-person meetings
 
-Análisis para decidir (4 de diciembre de 2026). Pregunta: ¿podemos tener la app en el móvil para grabar reuniones y conversaciones en persona y sacar notas?
+Analysis for a decision (December 4, 2026). Question: can we have the app on the phone to record in-person meetings and conversations and get notes?
 
-## Respuesta corta
+## Short answer
 
-No es «un comando más». Tauri 2 sí compila para iOS y Android, pero hay que montar un entorno de compilación distinto por plataforma, comprobar que el motor de transcripción funciona en el móvil y resolver la distribución. Es un proyecto aparte de varios días, no una opción del de escritorio.
+It is not "one more command". Tauri 2 does build for iOS and Android, but each platform needs its own build environment, we have to check that the transcription engine works on the phone, and distribution has to be solved. It is a separate project of several days, not an option of the desktop one.
 
-Hay un camino mucho más barato que cubre la necesidad: **grabar con la app de notas de voz del móvil e importar el audio en la app del Mac**.
+There is a much cheaper path that covers the need: **record with the phone's voice memos app and import the audio into the Mac app**.
 
-## Qué haría falta para una app móvil de verdad
+## What a real mobile app would take
 
-| Pieza | Escritorio (ahora) | Móvil |
+| Piece | Desktop (now) | Mobile |
 |---|---|---|
-| Interfaz (React) | ✅ | ✅ Tauri 2 la reutiliza, con ajustes de diseño para pantalla pequeña |
-| Entorno de compilación | Rust + Command Line Tools | **iOS:** Xcode completo (no lo tenemos) y cuenta de Apple Developer para instalar en el iPhone más de 7 días. **Android:** Android Studio, SDK, NDK y Java |
-| Captura | Micro + audio del sistema | Solo micro, que es justo lo necesario en persona. `cpal` funciona en iOS y Android |
-| Cancelación de eco | Necesaria sin auriculares | No hace falta: no hay audio del sistema |
-| Motor (Parakeet + ONNX Runtime) | ✅ | **Por comprobar.** `ort` necesita una compilación de ONNX Runtime para iOS y Android; no está claro que `transcribe-rs` funcione allí sin cambios |
-| Modelo | 670 MB descargados | Los mismos 670 MB en el teléfono. Cabe, pero la memoria y la batería en reuniones largas son un riesgo |
-| Grabar en segundo plano | — | iOS exige el modo de audio en segundo plano; si no, se para al bloquear el teléfono |
-| Distribución | `.dmg` | App Store y Google Play, o instalación de desarrollo |
+| Interface (React) | ✅ | ✅ Tauri 2 reuses it, with layout tweaks for a small screen |
+| Build environment | Rust + Command Line Tools | **iOS:** full Xcode (we do not have it) and an Apple Developer account to install on the iPhone for more than 7 days. **Android:** Android Studio, SDK, NDK and Java |
+| Capture | Microphone + system audio | Microphone only, which is exactly what in-person meetings need. `cpal` works on iOS and Android |
+| Echo cancellation | Needed without headphones | Not needed: there is no system audio |
+| Engine (Parakeet + ONNX Runtime) | ✅ | **To be checked.** `ort` needs an ONNX Runtime build for iOS and Android; it is not clear that `transcribe-rs` works there unchanged |
+| Model | 670 MB downloaded | The same 670 MB on the phone. It fits, but memory and battery in long meetings are a risk |
+| Background recording | — | iOS requires the background audio mode; otherwise it stops when the phone locks |
+| Distribution | `.dmg` | App Store and Google Play, or a development install |
 
-Alternativa intermedia: grabar en el móvil y transcribir en la nube (sin Parakeet en el teléfono). Es más simple, pero rompe la idea de transcribir en local.
+Middle-ground alternative: record on the phone and transcribe in the cloud (no Parakeet on the phone). It is simpler, but it breaks the idea of transcribing locally.
 
-## Propuesta: importar audio en la app del Mac
+## Proposal: import audio in the Mac app
 
-1. **Grabar** con la app de notas de voz del iPhone o la grabadora de Android, que ya están optimizadas para grabar horas en segundo plano.
-2. **Pasar el fichero** al Mac (AirDrop, iCloud, Drive…).
-3. **En la app, «Importar audio»:** decodifica el fichero (m4a, mp3, wav…), lo transcribe con el mismo pipeline (VAD + Parakeet) y crea una reunión normal, con notas, participantes y separación de voces.
+1. **Record** with the iPhone's Voice Memos app or the Android recorder, which are already optimized to record for hours in the background.
+2. **Move the file** to the Mac (AirDrop, iCloud, Drive…).
+3. **In the app, "Import audio":** decode the file (m4a, mp3, wav…), transcribe it with the same pipeline (VAD + Parakeet) and create a normal meeting, with notes, participants and voice separation.
 
-Para decodificar basta con [`symphonia`](https://crates.io/crates/symphonia), que es Rust puro (AAC/m4a, MP3, FLAC, WAV), sin herramientas nuevas. Además, sirve para reprocesar cualquier grabación. En una reunión en persona todo llega por un solo canal, así que la separación de voces es justo lo que la hace útil.
+[`symphonia`](https://crates.io/crates/symphonia), which is pure Rust (AAC/m4a, MP3, FLAC, WAV), is enough for decoding, with no new tools. It also lets us reprocess any recording. In an in-person meeting everything arrives on a single channel, so voice separation is exactly what makes it useful.
 
-**Para decidir:**
-- ¿Hacemos la importación de audio (pequeño, encaja ya)?
-- ¿Dejamos la app móvil nativa para cuando la importación se quede corta?
+**To decide:**
+- Do we build audio import (small, fits now)?
+- Do we leave the native mobile app for when import falls short?
 
-**Decidido (5 de diciembre, D39):** se hace la importación de audio. La app móvil nativa queda para cuando se quede corta.
+**Decided (December 5, D39):** we build audio import. The native mobile app waits until import falls short.

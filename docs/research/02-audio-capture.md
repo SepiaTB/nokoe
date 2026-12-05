@@ -1,47 +1,47 @@
-# 2. Capturar el audio del sistema y el micrófono
+# 2. Capturing system audio and the microphone
 
-> Investigación del 4 de diciembre de 2026.
+> Research from December 4, 2026.
 
-La clave para que la app sea genérica es capturar el audio **a nivel del sistema operativo**, no de cada aplicación.
+The key to making the app generic is capturing audio **at the operating system level**, not per application.
 
 ## macOS
 
-| Opción | Qué captura | Permiso | Veredicto |
+| Option | What it captures | Permission | Verdict |
 |---|---|---|---|
-| **Core Audio process taps** (`AudioHardwareCreateProcessTap` + `CATapDescription`, macOS 14.2+) | Todo el sistema o solo ciertas apps (por ejemplo, solo Teams y Chrome), excluyendo la propia app | "Grabación de audio del sistema" (`NSAudioCaptureUsageDescription`), más ligero que el de grabación de pantalla | **Elegida.** Es lo que usa Meetily por defecto |
-| **ScreenCaptureKit** (macOS 13+) | Audio del sistema o de una app (y vídeo) | Grabación de pantalla completa | Funciona, pero el permiso es más intrusivo. Es lo que usa ownscribe |
-| **Drivers virtuales** (BlackHole, Loopback) | Lo que se enrute al dispositivo virtual | Ninguno especial | El método antiguo: frágil y hay que configurar salidas a mano |
+| **Core Audio process taps** (`AudioHardwareCreateProcessTap` + `CATapDescription`, macOS 14.2+) | The whole system or only certain apps (for example, only Teams and Chrome), excluding the app itself | "System audio recording" (`NSAudioCaptureUsageDescription`), lighter than the screen recording one | **Chosen.** It is what Meetily uses by default |
+| **ScreenCaptureKit** (macOS 13+) | System audio or one app's audio (and video) | Full screen recording | Works, but the permission is more intrusive. It is what ownscribe uses |
+| **Virtual drivers** (BlackHole, Loopback) | Whatever is routed to the virtual device | Nothing special | The old method: fragile, and outputs have to be configured by hand |
 
-**Micrófono:** va aparte, con AVAudioEngine o, desde Rust, con `cpal`.
+**Microphone:** handled separately, with AVAudioEngine or, from Rust, with `cpal`.
 
-### Cosas a tener en cuenta con los process taps
+### Things to keep in mind with process taps
 
-- **Si el usuario deniega el permiso no hay error:** simplemente llegan buffers de silencio (todo ceros). Tampoco existe una API pública para consultar si la app tiene el permiso, así que conviene detectar el silencio total y avisar.
-- Parece que el aviso de permiso salta al empezar a grabar desde el dispositivo agregado que contiene el tap, no al crear el tap. Hay que comprobarlo en nuestra versión de macOS.
-- Si el proceso que captura se lanza desde una terminal, macOS atribuye el permiso a la terminal. Si lo lanza nuestra app, se lo atribuye a nuestra app. Por eso la app tiene que declarar en su `Info.plist` los textos de uso del micrófono (`NSMicrophoneUsageDescription`) y del audio del sistema (`NSAudioCaptureUsageDescription`).
-- Durante el desarrollo, macOS puede volver a pedir los permisos tras cada recompilación, porque cambia la firma del binario.
-- Desde Rust, Meetily usa la crate [`cidre`](https://github.com/yury/cidre) para los taps (ver su `core_audio.rs`). Este proyecto usa `cpal` 0.18, que crea el tap al abrir un stream de entrada sobre el dispositivo de salida: `cidre` necesita Xcode completo (D12).
+- **If the user denies the permission there is no error:** silent buffers (all zeros) simply arrive. There is also no public API to check whether the app has the permission, so it is worth detecting total silence and warning the user.
+- The permission prompt seems to appear when recording starts from the aggregate device that contains the tap, not when the tap is created. This needs checking on our macOS version.
+- If the capturing process is launched from a terminal, macOS attributes the permission to the terminal. If our app launches it, it attributes it to our app. That is why the app has to declare in its `Info.plist` the usage texts for the microphone (`NSMicrophoneUsageDescription`) and for system audio (`NSAudioCaptureUsageDescription`).
+- During development, macOS may ask for the permissions again after each rebuild, because the binary's signature changes.
+- From Rust, Meetily uses the [`cidre`](https://github.com/yury/cidre) crate for the taps (see its `core_audio.rs`). This project uses `cpal` 0.18, which creates the tap when opening an input stream on the output device: `cidre` requires full Xcode (D12).
 
-## Windows y Linux (para más adelante)
+## Windows and Linux (for later)
 
-- **Windows:** WASAPI loopback para todo el sistema, y "process loopback" (Windows 10 2004+) para una app concreta. `cpal` soporta loopback.
-- **Linux:** las fuentes "monitor" de PipeWire/PulseAudio. Meetily lo hace con el protocolo de PulseAudio, que también funciona sobre PipeWire.
+- **Windows:** WASAPI loopback for the whole system, and "process loopback" (Windows 10 2004+) for a specific app. `cpal` supports loopback.
+- **Linux:** PipeWire/PulseAudio "monitor" sources. Meetily does it with the PulseAudio protocol, which also works on top of PipeWire.
 
-## ¿Y una extensión de navegador?
+## What about a browser extension?
 
-Descartada como base. Una extensión de Chrome solo puede capturar el audio de una pestaña (`chrome.tabCapture`). Serviría para Meet, Teams web, YouTube o Twitch en el navegador, pero **no para las apps de escritorio** de Teams o Slack.
+Ruled out as a foundation. A Chrome extension can only capture a tab's audio (`chrome.tabCapture`). It would work for Meet, Teams web, YouTube or Twitch in the browser, but **not for the desktop apps** of Teams or Slack.
 
-## Problemas reales a resolver
+## Real problems to solve
 
-- **Eco sin auriculares.** El micro recoge lo que sale por los altavoces, y la frase de otra persona aparece dos veces: en "Otros" y en "Yo". Hay tres soluciones:
-  1. Usar auriculares (lo más simple).
-  2. Cancelación de eco (por ejemplo WebRTC AEC) usando el canal del sistema como referencia.
-  3. Descartar los segmentos del micro casi idénticos a uno del sistema en la misma ventana de tiempo.
-- **Arranque automático de la grabación.** Lo habitual es detectar cuándo otra app empieza a usar el micrófono (Core Audio expone si un dispositivo está en uso, `kAudioDevicePropertyDeviceIsRunningSomewhere`) o mirar el calendario.
+- **Echo without headphones.** The mic picks up what comes out of the speakers, and another person's sentence appears twice: in "Others" and in "Me". There are three solutions:
+  1. Use headphones (the simplest).
+  2. Echo cancellation (for example WebRTC AEC) using the system channel as the reference.
+  3. Discard mic segments that are almost identical to a system segment in the same time window.
+- **Starting the recording automatically.** The usual approach is to detect when another app starts using the microphone (Core Audio exposes whether a device is in use, `kAudioDevicePropertyDeviceIsRunningSomewhere`) or to check the calendar.
 
-## Herramientas útiles para experimentar
+## Useful tools for experimenting
 
-- [AudioCap](https://github.com/insidegui/AudioCap): ejemplo mínimo de process taps en Swift.
-- [audiotee](https://github.com/makeusabrew/audiotee): CLI que usa los taps y saca el audio del sistema como PCM por la salida estándar.
-- [catap](https://pypi.org/project/catap/): bindings de Python para los taps.
-- [Artículo de Recall.ai sobre Core Audio taps](https://www.recall.ai/blog/core-audio-taps).
+- [AudioCap](https://github.com/insidegui/AudioCap): minimal process taps example in Swift.
+- [audiotee](https://github.com/makeusabrew/audiotee): CLI that uses the taps and writes system audio as PCM to standard output.
+- [catap](https://pypi.org/project/catap/): Python bindings for the taps.
+- [Recall.ai article on Core Audio taps](https://www.recall.ai/blog/core-audio-taps).

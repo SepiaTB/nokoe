@@ -1,15 +1,15 @@
-//! Una grabación en curso: une captura, remuestreo, WAV, segmentación,
-//! transcripción, detección de eco y notas en vivo.
+//! A recording in progress: ties together capture, resampling, WAV, segmentation,
+//! transcription, echo detection and live notes.
 //!
 //! ```text
-//!  hilo «captura» ── RawChunk ──► hilo «audio-mic» ──┐ Job        ┌──► hilo «transcripcion»
-//!  (cpal, micro + sistema)   └──► hilo «audio-system» ┘ (borrador/ │    (Parakeet, compartido)
-//!                                 · remuestreo 16 kHz    final)    │
-//!                                 · WAV de seguridad               ▼ Transcribed
-//!                                 · niveles                 hilo «colector»
-//!                                 · VAD + segmentador       · eco micro/sistema
-//!                                                           · transcript.jsonl
-//!                                                           · eventos a la interfaz
+//!  thread "captura" ── RawChunk ──► thread "audio-mic" ──┐ Job      ┌──► thread "transcripcion"
+//!  (cpal, mic + system)        └──► thread "audio-system" ┘ (draft/  │    (Parakeet, shared)
+//!                                   · resample to 16 kHz    final)   │
+//!                                   · backup WAV                     ▼ Transcribed
+//!                                   · levels                  thread "colector"
+//!                                   · VAD + segmenter         · mic/system echo
+//!                                                             · transcript.jsonl
+//!                                                             · events to the UI
 //! ```
 
 use std::collections::HashSet;
@@ -44,23 +44,23 @@ use crate::transcription::phantom::{is_phantom, phantom_ids};
 use crate::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
 use crate::transcription::worker::{EngineHandle, EngineStats, Job, JobKind, Transcribed};
 
-/// Probabilidad mínima de voz para Silero.
+/// Minimum speech probability for Silero.
 pub(crate) const VAD_THRESHOLD: f32 = 0.5;
-/// Los avisos de fallo del motor se repiten como mucho con esta frecuencia.
+/// Engine failure warnings are repeated at most this often.
 const ENGINE_WARNING_INTERVAL: Duration = Duration::from_secs(60);
-/// Cada cuánto se guarda la transcripción en disco como mucho.
+/// The transcript is saved to disk at most this often.
 const SAVE_INTERVAL: Duration = Duration::from_secs(2);
-/// Si un canal se retrasa más que esto respecto al reloj, se rellena con silencio.
+/// If a channel falls behind the clock by more than this, it is padded with silence.
 const MAX_GAP_SAMPLES: u64 = TARGET_SAMPLE_RATE as u64;
-/// Al empezar, un canal que arranca más tarde que esto se alinea con el reloj. Más
-/// fino que `MAX_GAP_SAMPLES`: la cancelación de eco necesita los dos canales
-/// alineados al principio (20 ms).
+/// At the start, a channel that begins later than this is aligned with the clock.
+/// Finer than `MAX_GAP_SAMPLES`: echo cancellation needs both channels aligned
+/// from the beginning (20 ms).
 const START_TOLERANCE_SAMPLES: u64 = TARGET_SAMPLE_RATE as u64 / 50;
-/// Segmentos recientes que se comparan para detectar eco.
+/// Recent segments compared to detect echo.
 const ECHO_LOOKBACK: usize = 40;
 
-/// Destino de los eventos hacia la interfaz. En la app es el `AppHandle` de Tauri;
-/// en los tests, un recolector en memoria.
+/// Destination of events sent to the UI. In the app it is Tauri's `AppHandle`;
+/// in tests, an in-memory collector.
 pub trait EventSink: Clone + Send + 'static {
     fn emit_json(&self, event: &str, payload: serde_json::Value);
 }
@@ -74,7 +74,7 @@ impl EventSink for AppHandle {
 fn emit<E: EventSink, T: Serialize>(sink: &E, event: &str, payload: T) {
     match serde_json::to_value(payload) {
         Ok(value) => sink.emit_json(event, value),
-        Err(e) => log::error!("No se pudo serializar el evento {event}: {e}"),
+        Err(e) => log::error!("Could not serialize event {event}: {e}"),
     }
 }
 
@@ -137,7 +137,7 @@ impl RecordingSession {
         let running = Arc::new(AtomicBool::new(true));
         let (stop_tx, stop_rx) = bounded::<()>(1);
 
-        // 1. Captura: abre las dos fuentes y las mantiene vivas hasta la orden de parar.
+        // 1. Capture: opens both sources and keeps them alive until told to stop.
         let (capture, sources, warnings) = match start_capture(app, stop_rx) {
             Ok(v) => v,
             Err(e) => {
@@ -146,15 +146,15 @@ impl RecordingSession {
             }
         };
 
-        // 2. Un hilo de procesamiento por fuente.
+        // 2. One processing thread per source.
         let transcript = Arc::new(Mutex::new(Transcript::default()));
         let (results_tx, results_rx) = unbounded::<Transcribed>();
         let mic_level = Arc::new(SharedLevel::default());
         let system_level = Arc::new(SharedLevel::default());
         let infos: Vec<SourceInfo> = sources.iter().map(|(i, _)| i.clone()).collect();
 
-        // Se preparan todos los canales antes de arrancar ningún hilo, para poder
-        // deshacer limpiamente si algo falla.
+        // All channels are prepared before starting any thread, so everything can
+        // be undone cleanly if something fails.
         let prepared: Result<Vec<_>> = sources
             .into_iter()
             .map(|(info, rx)| prepare_channel(&dir, &silero, &info).map(|(vad, wav)| (info, rx, vad, wav)))
@@ -169,12 +169,12 @@ impl RecordingSession {
             }
         };
 
-        // Cancelación de eco: con las dos fuentes, el hilo del sistema pasa su audio al
-        // del micro como referencia de lo que sonaba por los altavoces (D25).
+        // Echo cancellation: with both sources, the system thread passes its audio to
+        // the mic thread as a reference of what was playing on the speakers (D25).
         let has = |c: Channel| prepared.iter().any(|(i, ..)| i.channel == c);
         let (mut reference_tx, mut reference_rx) = if has(Channel::Mic) && has(Channel::System) {
             let (tx, rx) = unbounded::<Vec<f32>>();
-            log::info!("Cancelación de eco activada");
+            log::info!("Echo cancellation enabled");
             (Some(tx), Some(rx))
         } else {
             (None, None)
@@ -196,7 +196,7 @@ impl RecordingSession {
         }
         drop(results_tx);
 
-        // 3. Colector de resultados.
+        // 3. Results collector.
         let collector = {
             let app = app.clone();
             let store = store.clone();
@@ -207,7 +207,7 @@ impl RecordingSession {
                 .spawn(move || collect(app, store, id, results_rx, transcript))?
         };
 
-        // 4. Niveles para los medidores.
+        // 4. Levels for the meters.
         let levels = {
             let app = app.clone();
             let running = running.clone();
@@ -225,7 +225,7 @@ impl RecordingSession {
             })?
         };
 
-        // 5. Notas en vivo (opcional).
+        // 5. Live notes (optional).
         if settings.live_notes && settings.notes_enabled {
             let app = app.clone();
             let running = running.clone();
@@ -245,7 +245,7 @@ impl RecordingSession {
             sources: infos,
             warnings,
         };
-        log::info!("Grabación {} iniciada", meta.id);
+        log::info!("Recording {} started", meta.id);
 
         Ok(Self {
             info,
@@ -264,8 +264,8 @@ impl RecordingSession {
         })
     }
 
-    /// Para la grabación y espera a que se transcriba lo pendiente. Bloquea unos
-    /// segundos como mucho: llamarla fuera del hilo principal.
+    /// Stops the recording and waits for pending audio to be transcribed. Blocks for a
+    /// few seconds at most: call it off the main thread.
     pub fn stop(mut self) -> Result<MeetingMeta> {
         self.running.store(false, Ordering::SeqCst);
         let _ = self.stop_tx.send(());
@@ -300,22 +300,22 @@ impl RecordingSession {
 
 impl Drop for RecordingSession {
     fn drop(&mut self) {
-        // Si se suelta sin llamar a `stop`, al menos se detiene la captura.
+        // If dropped without calling `stop`, at least the capture is stopped.
         self.running.store(false, Ordering::SeqCst);
         let _ = self.stop_tx.try_send(());
     }
 }
 
-/// Resumen de una grabación para el log: frases y trabajo del motor.
+/// Summary of a recording for the log: phrases and engine work.
 fn summary(meta: &MeetingMeta, segments: &[Segment], engine: &EngineStats) -> String {
     let count = |c: Channel| segments.iter().filter(|s| s.channel == c).count();
     let echo = segments.iter().filter(|s| s.echo).count();
     let secs = |ms: u64| ms as f64 / 1000.0;
     let load = 100.0 * engine.busy_ms as f64 / meta.duration_ms.max(1) as f64;
     format!(
-        "Grabación {} guardada ({:.0} s): {} frases (micro {}, sistema {}, {} marcadas como eco). \
-         Motor: {} finales y {} borradores ({} descartados), {:.0} s de cálculo para {:.0} s de audio \
-         ({load:.0} % del tiempo de grabación)",
+        "Recording {} saved ({:.0} s): {} phrases (mic {}, system {}, {} marked as echo). \
+         Engine: {} finals and {} drafts ({} dropped), {:.0} s of compute for {:.0} s of audio \
+         ({load:.0} % of recording time)",
         meta.id,
         secs(meta.duration_ms),
         segments.len(),
@@ -345,7 +345,7 @@ fn start_capture(
             let (tx, rx) = unbounded();
             let app = app.clone();
             let on_error = move |e: String| {
-                log::error!("Error de audio ({}): {e}", channel.as_str());
+                log::error!("Audio error ({}): {e}", channel.as_str());
                 let _ = app.emit(
                     events::APP_WARNING,
                     format!("Problema con «{}»: {e}", source_label(channel)),
@@ -357,17 +357,17 @@ fn start_capture(
                     opened.push(src);
                 }
                 Err(e) => {
-                    log::error!("No se pudo abrir {}: {e:#}", channel.as_str());
+                    log::error!("Could not open {}: {e:#}", channel.as_str());
                     results.push(Err(format!("{}: {e:#}", source_label(channel))));
                 }
             }
         }
         let _ = ready_tx.send(results);
         if opened.is_empty() {
-            // Nada que mantener vivo: no hay que esperar la orden de parar.
+            // Nothing to keep alive: no need to wait for the stop signal.
             return;
         }
-        // Mantiene vivos los streams hasta la orden de parar (o hasta que se suelte el emisor).
+        // Keeps the streams alive until the stop signal (or until the sender is dropped).
         let _ = stop_rx.recv();
         drop(opened);
     })?;
@@ -409,12 +409,12 @@ fn prepare_channel(
     Ok((vad, wav))
 }
 
-/// Conexiones de un canal con el otro para la cancelación de eco.
+/// Links between one channel and the other for echo cancellation.
 #[derive(Default)]
 struct ChannelIo {
-    /// Micro: quita el eco usando la referencia del sistema.
+    /// Mic: removes the echo using the system reference.
     echo: Option<EchoStage>,
-    /// Sistema: envía su audio al micro como referencia.
+    /// System: sends its audio to the mic as a reference.
     reference: Option<Sender<Vec<f32>>>,
 }
 
@@ -441,11 +441,11 @@ fn process_channel(
             engine.submit(to_job(channel, event, &reply));
         }
     };
-    // El WAV guarda el audio tal cual; el VAD, el motor y el medidor reciben el del
-    // micro ya sin eco.
+    // The WAV stores the audio as is; the VAD, the engine and the meter get the mic
+    // audio with the echo already removed.
     let mut feed = |samples: &[f32], segmenter: &mut Segmenter, wav: &mut WavRecorder| {
         if let Err(e) = wav.write(samples) {
-            log::error!("No se pudo escribir el WAV de {}: {e:#}", channel.as_str());
+            log::error!("Could not write the {} WAV: {e:#}", channel.as_str());
         }
         if let Some(tx) = &io.reference {
             let _ = tx.send(samples.to_vec());
@@ -465,12 +465,12 @@ fn process_channel(
         if samples.is_empty() {
             continue;
         }
-        // Si el dispositivo dejó de enviar audio un rato, se rellena con silencio para
-        // que las marcas de tiempo de los dos canales sigan alineadas con el reloj.
-        // Solo si no hay audio esperando en la cola: si lo hay, no es un hueco sino que
-        // el procesamiento va con retraso. Al principio la tolerancia es menor, para que
-        // un canal que arranca tarde (el del sistema tarda en crear el tap) quede
-        // alineado con el otro.
+        // If the device stopped sending audio for a while, pad with silence so the
+        // timestamps of both channels stay aligned with the clock. Only when no audio
+        // is waiting in the queue: if there is, it is not a gap, processing is just
+        // lagging behind. At the start the tolerance is smaller, so that a channel that
+        // starts late (the system one takes a while to create the tap) ends up aligned
+        // with the other.
         let expected = (started.elapsed().as_secs_f64() * TARGET_SAMPLE_RATE as f64) as u64;
         let after = produced + samples.len() as u64;
         if rx.is_empty() {
@@ -494,9 +494,9 @@ fn process_channel(
     }
     submit(segmenter.flush());
     if let Err(e) = wav.finalize() {
-        log::error!("No se pudo cerrar el WAV de {}: {e:#}", channel.as_str());
+        log::error!("Could not close the {} WAV: {e:#}", channel.as_str());
     }
-    log::info!("Canal {} terminado", channel.as_str());
+    log::info!("Channel {} finished", channel.as_str());
 }
 
 fn to_job(channel: Channel, event: SegmentEvent, reply: &Sender<Transcribed>) -> Job {
@@ -558,8 +558,8 @@ fn collect<E: EventSink>(
     let mut last_engine_warning: Option<Instant> = None;
     for t in rx.iter() {
         let id = format!("{}-{}", t.channel.as_str(), t.seq);
-        // El motor falló: se avisa (como mucho una vez por minuto). El audio se sigue
-        // guardando en los WAV, así que la reunión se puede volver a transcribir.
+        // The engine failed: warn (at most once per minute). The audio is still being
+        // saved to the WAVs, so the meeting can be transcribed again.
         if let Some(error) = &t.error {
             if last_engine_warning.is_none_or(|w| w.elapsed() >= ENGINE_WARNING_INTERVAL) {
                 emit(
@@ -587,7 +587,7 @@ fn collect<E: EventSink>(
                 if segment.text.is_empty() {
                     continue;
                 }
-                // Si la frase final ya llegó, este borrador llega tarde.
+                // If the final phrase already arrived, this draft is late.
                 let already_final = transcript
                     .lock()
                     .unwrap()
@@ -605,7 +605,7 @@ fn collect<E: EventSink>(
                 if segment.text.is_empty() || phantom {
                     if phantom {
                         log::info!(
-                            "Frase fantasma descartada ({}): {:?}",
+                            "Discarded phantom phrase ({}): {:?}",
                             segment.channel.as_str(),
                             segment.text
                         );
@@ -633,14 +633,14 @@ fn collect<E: EventSink>(
         }
     }
 
-    // Repaso final, con el idioma de toda la reunión: una frase fantasma del principio
-    // no se pudo descartar cuando llegó.
+    // Final pass, using the language of the whole meeting: a phantom phrase near the
+    // start could not be discarded when it arrived.
     let mut tr = transcript.lock().unwrap();
     let phantoms = phantom_ids(&tr.segments);
     if !phantoms.is_empty() {
         for s in tr.segments.iter().filter(|s| phantoms.contains(&s.id)) {
             log::info!(
-                "Frase fantasma descartada al terminar ({}): {:?}",
+                "Discarded phantom phrase at the end ({}): {:?}",
                 s.channel.as_str(),
                 s.text
             );
@@ -654,19 +654,19 @@ fn collect<E: EventSink>(
     save_transcript(&store, &meeting_id, &mut tr);
 }
 
-/// Marca ecos: un segmento del micro que repite uno del sistema. Devuelve el segmento
-/// nuevo (quizá marcado) y los segmentos anteriores que hayan pasado a ser eco.
+/// Marks echoes: a mic segment that repeats a system one. Returns the new segment
+/// (possibly marked) and the earlier segments that have become echo.
 fn apply_echo_rules(existing: &mut [Segment], mut segment: Segment) -> (Segment, Vec<Segment>) {
     let mut updated = Vec::new();
-    // `existing` está ordenado por inicio: basta con mirar los últimos.
+    // `existing` is sorted by start: looking at the last ones is enough.
     let recent = existing.len().saturating_sub(ECHO_LOOKBACK);
     match segment.channel {
         Channel::Mic => {
             segment.echo = is_echo(&segment, &existing[recent..]);
         }
         Channel::System => {
-            // Un segmento nuevo del sistema puede completar el texto con el que se
-            // compara un segmento del micro que ya estaba: se vuelven a evaluar.
+            // A new system segment can complete the text that an existing mic segment
+            // is compared against: re-evaluate them.
             let mut system: Vec<Segment> = existing[recent..]
                 .iter()
                 .filter(|s| s.channel == Channel::System)
@@ -690,7 +690,7 @@ fn save_transcript(store: &MeetingStore, id: &str, tr: &mut Transcript) {
     }
     match store.save_transcript(id, &tr.segments) {
         Ok(()) => tr.dirty = false,
-        Err(e) => log::error!("No se pudo guardar la transcripción: {e:#}"),
+        Err(e) => log::error!("Could not save the transcript: {e:#}"),
     }
 }
 
@@ -726,7 +726,7 @@ async fn live_notes_loop(
             continue;
         }
 
-        // Los participantes se pueden añadir durante la grabación: se leen cada vez.
+        // Participants can be added during the recording: read them every time.
         let participants = store.load_meta(&meeting_id).map(|m| m.participants).unwrap_or_default();
         let (system, user) = prompts::live_notes(
             previous.as_deref(),
@@ -739,7 +739,7 @@ async fn live_notes_loop(
             Ok(markdown) => {
                 seen.extend(new.iter().map(|s| s.id.clone()));
                 if let Err(e) = store.save_live_notes(&meeting_id, &markdown) {
-                    log::error!("No se pudieron guardar las notas en vivo: {e:#}");
+                    log::error!("Could not save the live notes: {e:#}");
                 }
                 let _ = app.emit(
                     events::LIVE_NOTES,
@@ -751,7 +751,7 @@ async fn live_notes_loop(
                 previous = Some(markdown);
             }
             Err(e) => {
-                log::warn!("Notas en vivo: {e:#}");
+                log::warn!("Live notes: {e:#}");
                 let _ = app.emit(
                     events::APP_WARNING,
                     format!("No se pudieron actualizar las notas en vivo: {e:#}"),
@@ -769,7 +769,7 @@ mod tests {
     use crate::transcription::{worker, SpeechEngine};
     use transcribe_rs::vad::EnergyVad;
 
-    /// Recolector de eventos en memoria.
+    /// In-memory event collector.
     #[derive(Clone, Default)]
     struct TestSink(Arc<Mutex<Vec<(String, serde_json::Value)>>>);
 
@@ -779,7 +779,7 @@ mod tests {
         }
     }
 
-    /// Motor falso: devuelve la duración del audio que recibe.
+    /// Fake engine: returns the duration of the audio it receives.
     struct FakeEngine;
 
     impl SpeechEngine for FakeEngine {
@@ -801,8 +801,8 @@ mod tests {
         vec![0.0; ms * 48]
     }
 
-    /// Audio crudo a 48 kHz → remuestreo → WAV → VAD → hilo de transcripción →
-    /// colector → transcript.jsonl y eventos. Todo menos cpal y Parakeet.
+    /// Raw 48 kHz audio → resampling → WAV → VAD → transcription thread →
+    /// collector → transcript.jsonl and events. Everything except cpal and Parakeet.
     #[test]
     fn pipeline_from_raw_audio_to_transcript_file() {
         let root = std::env::temp_dir().join(format!(
@@ -819,7 +819,7 @@ mod tests {
         let info = SourceInfo {
             channel: Channel::System,
             sample_rate: 48_000,
-            device_name: "prueba".into(),
+            device_name: "test".into(),
         };
         let vad: Box<dyn Vad> = Box::new(EnergyVad::new(FRAME_SAMPLES, 0.05));
         let wav_rec = WavRecorder::create(&dir.join("system.wav"), TARGET_SAMPLE_RATE).unwrap();
@@ -851,7 +851,7 @@ mod tests {
             thread::spawn(move || collect(sink, store, id, results_rx, transcript))
         };
 
-        // 0,5 s de silencio, 1,5 s de voz, 1 s de silencio y 1 s de voz que cierra `flush`.
+        // 0.5 s of silence, 1.5 s of speech, 1 s of silence and 1 s of speech closed by `flush`.
         let audio = [silence_48k(500), tone_48k(1_500), silence_48k(1_000), tone_48k(1_000)].concat();
         for chunk in audio.chunks(480) {
             raw_tx.send(chunk.to_vec()).unwrap();
@@ -862,7 +862,7 @@ mod tests {
         engine.shutdown();
         worker_thread.join().unwrap();
 
-        // Transcripción guardada en disco.
+        // Transcript saved to disk.
         let segments = store.load_transcript(&meta.id).unwrap();
         assert_eq!(segments.len(), 2, "{segments:?}");
         assert!(segments.iter().all(|s| s.channel == Channel::System));
@@ -870,12 +870,12 @@ mod tests {
         assert!(segments[0].start_ms < 600 && segments[1].start_ms > 2_000, "{segments:?}");
         assert_eq!(segments[0].id, "system-0");
 
-        // WAV de seguridad a 16 kHz con la duración de la entrada.
+        // 16 kHz backup WAV with the duration of the input.
         let (samples, rate) = wav::read_mono(&dir.join("system.wav")).unwrap();
         assert_eq!(rate, 16_000);
         assert!((samples.len() as i64 - 4 * 16_000).abs() < 100, "{}", samples.len());
 
-        // Eventos: frases finales y el nivel se actualizó.
+        // Events: final phrases, and the level was updated.
         let events = sink.0.lock().unwrap();
         let finals = events
             .iter()
@@ -904,7 +904,7 @@ mod tests {
 
     #[test]
     fn engine_failures_warn_once_per_minute() {
-        let root = std::env::temp_dir().join(format!("mn-fallos-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("mn-failures-{}", std::process::id()));
         let store = MeetingStore::new(root.clone());
         let (meta, _) = store.create(Local::now()).unwrap();
         let (tx, rx) = unbounded();
@@ -916,7 +916,7 @@ mod tests {
                 start_ms: seq * 1_000,
                 end_ms: seq * 1_000 + 500,
                 text: String::new(),
-                error: Some("sin memoria".into()),
+                error: Some("out of memory".into()),
             })
             .unwrap();
         }
@@ -956,9 +956,9 @@ mod tests {
             audio_ms: 60_000,
         };
         let text = summary(&meta, &segments, &engine);
-        assert!(text.contains("2 frases (micro 1, sistema 1, 1 marcadas como eco)"), "{text}");
-        assert!(text.contains("10 borradores (4 descartados)"), "{text}");
-        assert!(text.contains("25 % del tiempo"), "{text}");
+        assert!(text.contains("2 phrases (mic 1, system 1, 1 marked as echo)"), "{text}");
+        assert!(text.contains("10 drafts (4 dropped)"), "{text}");
+        assert!(text.contains("25 % of recording time"), "{text}");
     }
 
     #[test]
@@ -984,8 +984,8 @@ mod tests {
         assert!(existing[0].echo);
     }
 
-    /// El micro junta dos frases del sistema y la segunda llega después: con la primera
-    /// sola no basta, al llegar la segunda se marca.
+    /// The mic merges two system phrases and the second one arrives later: the first
+    /// alone is not enough, it gets marked when the second arrives.
     #[test]
     fn later_system_segment_completes_the_echo() {
         let mut existing = vec![seg(Channel::System, 0, "Primero revisamos las cifras del trimestre")];
