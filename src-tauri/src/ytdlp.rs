@@ -158,6 +158,9 @@ pub struct VideoInfo {
     pub timestamp: Option<i64>,
     /// `YYYYMMDD`.
     pub upload_date: Option<String>,
+    /// A link straight to an audio or video file, not to a page about it.
+    #[serde(default)]
+    pub direct: bool,
 }
 
 impl VideoInfo {
@@ -165,8 +168,13 @@ impl VideoInfo {
         Ok(serde_json::from_str(json)?)
     }
 
-    /// Title for the meeting: no control characters and not too long.
+    /// Title for the meeting: no control characters and not too long. None for a
+    /// direct link, whose "title" is only the file name: the notes give a better one,
+    /// as with an imported file.
     pub fn clean_title(&self) -> Option<String> {
+        if self.direct {
+            return None;
+        }
         let title: String = self
             .title
             .as_deref()?
@@ -583,6 +591,16 @@ e8665ed64d6b9172773e812f891fb707a0cb1ee8d9ef4fc1acb00cabee4c5256  yt-dlp
         assert!(nothing.published_at().is_none());
         let long = VideoInfo { title: Some("a".repeat(500)), ..Default::default() };
         assert_eq!(long.clean_title().unwrap().chars().count(), 200);
+    }
+
+    #[test]
+    fn a_direct_link_leaves_the_title_to_the_notes() {
+        // As yt-dlp describes a link straight to an mp3 (real test with archive.org).
+        let info = VideoInfo::parse(
+            r#"{"title": "narraciones_02_various_64kb", "extractor": "generic", "direct": true}"#,
+        )
+        .unwrap();
+        assert_eq!(info.clean_title(), None);
     }
 
     #[test]
