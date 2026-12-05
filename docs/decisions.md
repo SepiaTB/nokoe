@@ -669,3 +669,4 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - Watching every app that uses the microphone: dictation, voice messages and browser tabs would all count.
   - `kAudioDevicePropertyDeviceIsRunningSomewhere`: it only says that someone uses the microphone, which includes this app while it records.
 - **Later:** Windows, with WASAPI audio sessions (D41).
+- **Built in 0.17.0** (`src-tauri/src/detection/`): the microphone is checked every 1.5 s; a call is confirmed after 3 s on it and over 20 s after the app lets go; the offer hides after a minute without an answer, which counts as "Not now"; recording or stopping by hand during a call also answers the offer. The panel is a page of its own (`panel.html`).

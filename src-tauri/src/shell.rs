@@ -336,6 +336,16 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// The menu bar icon's position and size in physical pixels (x, y, width, height),
+/// if the system says where it is. The meeting detection panel opens under it (D64).
+pub fn tray_rect(app: &AppHandle) -> Option<(f64, f64, f64, f64)> {
+    let rect = app.tray_by_id(TRAY_ID)?.rect().ok().flatten()?;
+    let scale = app.primary_monitor().ok().flatten().map(|m| m.scale_factor()).unwrap_or(1.0);
+    let position = rect.position.to_physical::<f64>(scale);
+    let size = rect.size.to_physical::<f64>(scale);
+    Some((position.x, position.y, size.width, size.height))
+}
+
 /// Monochrome icon for the menu bar (macOS tints it to match the theme).
 fn tray_icon() -> Option<tauri::image::Image<'static>> {
     tauri::image::Image::from_bytes(include_bytes!("../icons/tray-template.png")).ok()

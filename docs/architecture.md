@@ -38,6 +38,7 @@
 | `notes/prompts.rs` | Prompts, in English (D62), for final and live notes, Ask and quick notes (a title and a few bullets), vocabulary, the voice-names line and title extraction. They say which language to write in |
 | `notes/templates.rs` | Note templates by meeting type (D32) and the "Automatic" one, where the AI picks (D36). Names, descriptions and structures of the built-in ones come from the locale files in the app language (`templates.<id>.*`, D62); the user's own are sent as written |
 | `notes/providers.rs` | The AI connectors (D60): a registry (`CONNECTORS`) where each one declares its kind (`cli` or `http`), its fields (API key in the Keychain, URL, model, reasoning level, with defaults) and how it runs. HTTP: Claude API and any OpenAI-compatible server (local model, Gemini, OpenRouter, Groq, OpenAI). Command line, one `CliSpec` each (arguments, how the prompt goes in, how the answer is read, how to list models): Claude Code, Codex and Antigravity, run without tools, MCP servers or a saved session, from an empty folder, because the transcript is untrusted input (see [15-security-review.md](research/15-security-review.md)). `check` tests the connector without generating anything (D21) |
+| `detection/` | Meeting detection (D64), macOS only and off by default. `macos.rs` reads which processes use the microphone from Core Audio's process list (`kAudioProcessPropertyIsRunningInput` and the bundle id; no permission needed). `Detector` holds the rules with no Tauri and no clock: a call is confirmed after 3 s on the microphone and over 20 s after the app lets go of it; it decides the panel (offer, or countdown) and when to stop a meeting recording that saw the call. A thread polls every 1.5 s while the setting is on and shows the panel window (`panel.html`) under the menu bar icon |
 | `settings.rs` | Settings in JSON; API keys in the Keychain (`keyring`) |
 | `i18n.rs` | The app language for the core's texts (D57): it builds in the UI's translation files (`src/i18n/locales/*.json`) and translates with `tr!("key", name = value)`. The language is `appLanguage` from the settings or, if empty, the system's (`sys-locale`). Used by the menu, the default titles, the messages that reach the window and the notes language |
 | `state.rs` | Global state and actions: load the engine, start and stop, generate notes. `toggle_quick_note` is the quick note button and shortcut (D59): it starts a note of its own, marks and then saves a fragment of the recording in progress (`quick_mark`), or stops the note being recorded. A note skips the voice separation and only gets its AI cleanup if AI notes are on |
@@ -71,6 +72,7 @@ The quoted names are the thread names set in the code.
 ## Window (`src/`)
 
 - `App.tsx`: sidebar with the sections (Recording, Transcripts, Notes, Models, Settings, About), the content, and a bottom bar with the model and the version (D46). When the window is narrow, the sidebar shrinks to icons. "Transcripts" is `meetings` in the code (`MeetingsView`, `MeetingDetailView`), as in the core and on disk (D49). "Notes" (D59) is the same list and the same detail view, filtered by `kind`: `MeetingsView section="notes"` shows the quick notes and Transcripts shows everything else; in the detail view, a note hides what only a meeting has (participants, voices, templates).
+- `panel.html` and `panel.tsx`: the meeting detection panel (D64), a second page and window (`components/DetectionPanel.tsx`). The core creates the window hidden the first time it is needed: no decorations, always on top, on every Space, excluded from screen capture (`content_protected`), clickable without bringing the app forward (`accept_first_mouse`), and placed under the menu bar icon (`shell::tray_rect`). Its capability (`capabilities/panel.json`) only allows listening to events.
 - `components/QuickNoteControl.tsx`: the "Quick note" button, in the Recording view and in the Notes list. Its label follows `RecordingStatus` (`useRecordingStatus` in `hooks.ts`)
 - `i18n/`: the UI texts (D48, D57). `locales/<code>.json` has every text in one language; `index.ts` sets up i18next, picks the language (`appLanguage` or the system's, from `get_app_info`) and translates built-in template and model names by id. Components use `useTranslation()` and `t("section.key")`; texts with links or bold use `<Trans>`.
 - `components/settings/SettingRow.tsx`: `SettingsSection` (uppercase title and card) and `SettingRow` (name, explanation behind an ⓘ, and the control on the right), the building blocks of Settings and About.
@@ -112,6 +114,8 @@ The quoted names are the thread names set in the code.
 | `list_connectors` | The AI connectors with their fields and defaults (`ConnectorInfo`), from which the window builds the notes settings (D60) |
 | `get_secrets_status` / `set_secret({account, value})` | Which keys are in the Keychain, by account (never their value). Only the accounts the connectors declare can be written |
 | `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` or `error`, a message and the available models. Generates nothing (D21) |
+| `list_meeting_apps` | The apps meeting detection can watch (`{ id, name }`), for Settings; empty outside macOS (D64) |
+| `get_detection_panel` / `detection_action(action)` | What the detection panel shows now (`DetectionPanel`) / its buttons: `record`, `dismiss` ("Not now") or `keep` ("Keep recording") |
 
 ### Events (`events.rs` ↔ `EVENTS` in `src/api.ts`)
 
@@ -127,6 +131,7 @@ The quoted names are the thread names set in the code.
 | `model-download` | `{ file, downloadedBytes, totalBytes }` |
 | `engine-status` | `EngineStatus` |
 | `app-warning` | Text to show as a warning |
+| `detection-panel` | `DetectionPanel`: `{ kind: "hidden" }`, `{ kind: "offer", app }` or `{ kind: "ending", app, stopAt }` (milliseconds since the epoch), D64 |
 | `meetings-changed` | — (reload the lists) |
 | `navigate` | `{ view: settings/meetings/meeting/notes/note, meetingId }`: the menu bar icon's menu asks to show a view |
 | `retranscribe-progress` | Same as `import-progress`, with the model name in `file`: progress of "Re-transcribe" |

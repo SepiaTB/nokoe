@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import type { SecretsStatus, Settings } from "../../types";
+import { DetectionSettings } from "./DetectionSettings";
 import { GeneralSettings } from "./GeneralSettings";
 import { NotesSettings } from "./NotesSettings";
 import { StorageCard } from "./StorageCard";
@@ -85,6 +86,8 @@ export function SettingsView() {
       </p>
 
       <GeneralSettings settings={settings} onUpdate={update} />
+
+      <DetectionSettings settings={settings} onUpdate={update} />
 
       <NotesSettings
         settings={settings}

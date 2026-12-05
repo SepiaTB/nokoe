@@ -454,3 +454,23 @@ pub fn list_connectors() -> Vec<providers::ConnectorInfo> {
 pub async fn check_notes_provider(settings: Settings) -> ProviderCheck {
     providers::check(&settings).await
 }
+
+// ── Meeting detection (D64) ─────────────────────────────────────────────────
+
+/// The meeting apps that can be watched; empty where detection does not exist yet.
+#[tauri::command]
+pub fn list_meeting_apps() -> Vec<crate::detection::MeetingAppInfo> {
+    crate::detection::meeting_apps()
+}
+
+/// What the detection panel shows now, for a panel that has just loaded.
+#[tauri::command]
+pub fn get_detection_panel(app: AppHandle) -> crate::detection::Panel {
+    crate::detection::current_panel(&app)
+}
+
+/// The panel's buttons: `record`, `dismiss` ("Not now") or `keep` ("Keep recording").
+#[tauri::command]
+pub fn detection_action(app: AppHandle, action: String) -> CmdResult<()> {
+    crate::detection::act(&app, &action).map_err(err)
+}

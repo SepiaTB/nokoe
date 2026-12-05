@@ -64,3 +64,6 @@ strip = true
 # only for now: building it needs cmake, and on Windows LLVM as well.
 [target.'cfg(target_os = "macos")'.dependencies]
 transcribe-rs = { version = "0.3.12", features = ["whisper-cpp", "whisper-metal"] }
+# Which apps use the microphone, for meeting detection (D64). Already compiled by cpal.
+objc2-core-audio = { version = "0.3.2", default-features = false, features = ["std", "AudioHardware"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFString"] }

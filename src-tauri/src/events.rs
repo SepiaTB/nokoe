@@ -36,6 +36,8 @@ pub const RETRANSCRIBE_PROGRESS: &str = "retranscribe-progress";
 
 /// A quick note has been saved (`QuickNoteSavedEvent`, D59).
 pub const QUICK_NOTE_SAVED: &str = "quick-note-saved";
+/// What the meeting detection panel shows (`detection::Panel`, D64).
+pub const DETECTION_PANEL: &str = "detection-panel";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

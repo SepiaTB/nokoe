@@ -6,7 +6,9 @@ import { invoke } from "@tauri-apps/api/core";
 import type {
   AppInfo,
   ConnectorInfo,
+  DetectionPanel,
   EngineStatus,
+  MeetingAppInfo,
   MeetingDetail,
   MeetingMeta,
   MeetingSummary,
@@ -76,6 +78,11 @@ export const api = {
   retranscribeMeeting: (id: string, model: string, language: string | null) =>
     invoke<number>("retranscribe_meeting", { id, model, language }),
 
+  /** Meeting detection (D64): the apps it can watch (none outside macOS), the panel and its buttons. */
+  listMeetingApps: () => invoke<MeetingAppInfo[]>("list_meeting_apps"),
+  getDetectionPanel: () => invoke<DetectionPanel>("get_detection_panel"),
+  detectionAction: (action: "record" | "dismiss" | "keep") => invoke<void>("detection_action", { action }),
+
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
   getSecretsStatus: () => invoke<SecretsStatus>("get_secrets_status"),
@@ -102,4 +109,5 @@ export const EVENTS = {
   importProgress: "import-progress",
   retranscribeProgress: "retranscribe-progress",
   quickNoteSaved: "quick-note-saved",
+  detectionPanel: "detection-panel",
 } as const;

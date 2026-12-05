@@ -118,9 +118,9 @@ flowchart LR
 - **Exported Markdown and the transcript sent to the AI:** the YAML keys (`titulo`, `fecha`…), "## Transcripción" and the "Yo", "Otros" and "Persona N" labels. They are a file format, and reading the AI's voice names depends on "Persona N", so it is better decided with the rename (D49).
 - **More languages:** Catalan is the obvious next one; it only needs `ca.json` and a line in `src-tauri/src/i18n.rs`.
 
-## Next: meeting detection (0.17.0)
+## Meeting detection (0.17.0)
 
-Decided with the user on December 5 (D64, [research](research/16-meeting-detection.md)): when Teams (or another ticked app) opens the microphone, a small panel under the menu bar icon offers to record; when the call ends, the recording stops on its own after about 20 seconds. Off by default, macOS only, no calendar. In its own branch and PR (D56), `meeting-detection`.
+🟡 Built, ⏳ pending a real Teams call. Decided with the user on December 5 (D64, [research](research/16-meeting-detection.md)): when Teams (or another ticked app) opens the microphone, a small panel under the menu bar icon offers to record; when the call ends, the recording stops on its own after about 20 seconds. Off by default, macOS only, no calendar. Built in its own branch and PR (D56), `meeting-detection`. To check in the real call (section 11 of [manual-testing.md](manual-testing.md)): which Teams process opens the microphone, whether the pre-join screen already counts, and that the panel neither takes the focus nor shows up in screen sharing.
 
 ## Waiting for the user
 
@@ -132,6 +132,7 @@ Decided with the user on December 5 (D64, [research](research/16-meeting-detecti
 - Notes generated with Codex CLI, and a quick note during a real call.
 - Whisper in Catalan: left aside by the user for now.
 - The whole app on Windows, URL import included: someone with Windows, with [building-windows.md](building-windows.md).
+- Meeting detection in a real Teams call (0.17.0, section 11 of [manual-testing.md](manual-testing.md)).
 
 Decided on December 5 (D63): the command line connectors run without tools; Antigravity stays as it is, with its remaining risk accepted; the quick-note shortcut stays Ctrl+⌥+K; URL imports are dated when imported (0.14.1); the README gets a Notes screenshot.
 

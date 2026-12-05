@@ -1677,3 +1677,84 @@ button.with-icon {
   border-top: 1px solid var(--border);
   background: color-mix(in srgb, var(--accent) 4%, var(--surface));
 }
+
+/* ── Meeting detection (D64): settings and the panel window ─────────────── */
+
+.check-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 6px 16px;
+  width: 100%;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Not the 240 px of the text fields in a settings row. */
+.check-list input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+}
+
+body.detection-page {
+  overflow: hidden;
+  background: var(--surface);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+.detection-panel {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  height: 100vh;
+  padding: 14px 16px;
+}
+
+.detection-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.detection-icon.ending {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.detection-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.detection-title {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.detection-detail {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.detection-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.detection-actions button {
+  padding: 5px 12px;
+}

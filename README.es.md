@@ -54,6 +54,7 @@
 - 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
 - 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
 - 🗒️ **Notas rápidas.** Para capturar solo un momento (una lluvia de ideas, un comentario, alguien explicando cómo escribir un prompt) sin transcribir toda la reunión: pulsa Ctrl+⌥+K, habla y vuelve a pulsarlo. Obtienes una nota con título y unas viñetas, en su propia lista. Durante una grabación, toma solo ese fragmento.
+- 🔔 **Se da cuenta de tus reuniones.** Activa Detección de reuniones en Ajustes: cuando Teams (o Zoom, Slack, Webex, FaceTime o el navegador, los que marques) empieza a usar el micrófono, un panel pequeño ofrece grabar, y cuando la llamada termina la grabación se para sola. Solo mira qué app usa el micrófono, nunca graba sin tu clic y no aparece si compartes pantalla. En Mac.
 - 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
 - 🔗 **También vídeos y podcasts.** Pega una URL (YouTube, Vimeo, podcasts y cientos de sitios más): la app descarga el audio con yt-dlp, que ella misma descarga y mantiene al día, y lo transcribe. Descargar contenido es responsabilidad tuya, según las condiciones de cada sitio.
 - 🗂️ **Todas tus transcripciones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, y una carpeta por transcripción con el audio.
@@ -117,6 +118,7 @@ La app usa el idioma del sistema (español o inglés; si es otro, inglés). Para
 - [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac)
 - [x] Interfaz en español y en inglés
 - [x] Notas rápidas, con su propia lista
+- [x] Detección de reuniones: ofrece grabar cuando Teams abre el micrófono (en Mac)
 - [ ] Windows, y firma y notarización de Apple
 - [ ] Repositorio público, con actualizaciones desde la app y página de descarga
 

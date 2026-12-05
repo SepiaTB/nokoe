@@ -402,6 +402,22 @@
       "freeButton_one": "Borrar el audio de {{count}} transcripción",
       "freeButton_other": "Borrar el audio de {{count}} transcripciones",
       "freed": "Liberados {{size}}. El audio está en la Papelera; las transcripciones y las notas se conservan."
+    },
+    "detection": {
+      "title": "Detección de reuniones",
+      "enabled": "Ofrecer grabar las reuniones",
+      "enabledInfo": "Cuando una de estas apps empieza a usar el micrófono, un panel pequeño bajo el icono de la barra de menús ofrece grabar. Cuando la llamada termina, la grabación se para sola unos 20 segundos después. Nunca graba sin tu clic.",
+      "apps": "Apps que cuentan como reunión",
+      "appsInfo": "La app solo ve qué app usa el micrófono, no lo que oye. En un navegador no distingue la pestaña, así que cuenta cualquier web que use el micrófono.",
+      "noApps": "Marca al menos una app.",
+      "appNames": {
+        "teams": "Microsoft Teams",
+        "zoom": "Zoom",
+        "slack": "Slack (huddles)",
+        "webex": "Webex",
+        "facetime": "FaceTime",
+        "browsers": "Navegadores (cualquier web que use el micrófono)"
+      }
     }
   },
   "tray": {
@@ -425,6 +441,15 @@
     "finishQuickNote": "Terminar nota rápida",
     "quickNoteRecording": "● Nota rápida · {{elapsed}}",
     "recentNotes": "Notas recientes"
+  },
+  "detection": {
+    "offer": "Parece que estás en una reunión de {{app}}",
+    "record": "Grabar",
+    "notNow": "Ahora no",
+    "ended": "La llamada de {{app}} ha terminado",
+    "stoppingIn_one": "La grabación se para en {{count}} segundo",
+    "stoppingIn_other": "La grabación se para en {{count}} segundos",
+    "keepRecording": "Seguir grabando"
   },
   "core": {
     "defaultTitle": "Grabación del {{date}}",
