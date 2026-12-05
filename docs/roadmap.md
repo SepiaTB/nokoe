@@ -4,14 +4,14 @@
 
 | # | Requirement | Status |
 |---|---|---|
-| 1 | **Capture:** microphone and system audio separately (Me / Others). The app asks macOS for its own permissions | ✅ Implemented · ⏳ still to test with real permissions |
+| 1 | **Capture:** microphone and system audio separately (Me / Others). The app asks macOS for its own permissions | ✅ |
 | 2 | **Safety recording:** both WAVs written to disk for the whole meeting | ✅ |
 | 3 | **Sentence splitting:** Silero VAD, with smart splitting of long sentences (D26) | ✅ Tested with a 12-min podcast |
 | 4 | **Local transcription:** Parakeet v3, with a live draft and final text | ✅ Tested with a WAV (≈30× real time) |
 | 5 | **Echo:** remove duplicates when no headphones are used | ✅ AEC3 echo cancellation (D25), tested live with a podcast, also talking over it · ⏳ still needs a real call |
-| 6 | **AI notes:** final and live, with a toggle, four providers (Claude Code, Claude API, local model, other OpenAI-compatible ones) and "Test connection" (D21) | ✅ Tested with `claude -p` · ⏳ API key, Ollama and Gemini untested |
+| 6 | **AI notes:** final and live, with a toggle, connectors (D60: Claude Code, Codex, Antigravity, Claude API, local model, other OpenAI-compatible ones) and "Test connection" (D21) | ✅ Tested with Claude Code; Codex and Antigravity connect (December 5) · ⏳ API key, Ollama and Gemini untested |
 | 7 | **Saving:** one folder per meeting with `transcript.jsonl`, `notes.md` and the audio | ✅ |
-| 8 | **Voice separation** within "Others" at the end of each meeting (D31) | ✅ Tested with synthetic voices and three podcasts · ⏳ still needs a real meeting |
+| 8 | **Voice separation** within "Others" at the end of each meeting (D31) | ✅ Tested with synthetic voices and three podcasts |
 | 9 | **Later:** automatic meeting detection, calendar, asking past meetings, Windows | ⬜ |
 
 ## Roadmap
@@ -19,11 +19,11 @@
 | Phase | Goal | Status |
 |---|---|---|
 | **0. Skeleton** | Tauri app in the menu bar, window, global shortcut | ✅ |
-| **1. Capture** | Microphone + system to two WAVs, Start/Stop, meters | ✅ · ⏳ real test |
+| **1. Capture** | Microphone + system to two WAVs, Start/Stop, meters | ✅ |
 | **2. Sentence transcription** | VAD + Parakeet, sentences in the window and in `transcript.jsonl` | ✅ |
 | **3. Live draft and echo** | Drafts every 700 ms; echo detection | ✅ · ⏳ real echo test |
 | **4. AI notes** | Final and live notes, providers, API key in the Keychain, vocabulary | ✅ |
-| **5. History** | List, detail, rename, open folder, search and delete ✅ · export and ask meetings ⬜ | 🟡 Partial |
+| **5. History** | List, detail, rename, open folder, search, delete, export (item 7 of the backlog) and ask a meeting (D33) | ✅ |
 | **Quality and release** | Component tests (D22), test workflows, build and release (D23), landing-style README, custom icon | ✅ · tests on every push turned off for now |
 | **Later** | See the backlog | ⬜ |
 
@@ -59,7 +59,7 @@ From the user's notes of December 4 (evening) and what was still pending. First,
 5. ✅ **Windows portability in the code:** Claude Code with `cmd /C`, Tauri's clipboard and a color tray icon (see [08-windows.md](research/08-windows.md)).
 6. ✅ **Warn if the transcription engine fails** mid-recording: a warning in the window, at most once a minute.
 7. ✅ **Export** a meeting to Markdown (YAML header, notes and transcript) with the save dialog. Automatic export to a folder: decided (D38).
-8. **Test with real calls**, following [manual-testing.md](manual-testing.md). Includes checking that Teams keeps using the microphone while recording.
+8. 🟡 **Test with real calls**, following [manual-testing.md](manual-testing.md). Includes checking that Teams keeps using the microphone while recording.
 
 ## Decided on December 5
 
@@ -104,9 +104,9 @@ flowchart LR
 | **0.1** | ✅ **Everything in English** (D47): documentation (with English file names), code comments, CLAUDE.md and commit convention. `README.md` in English and `README.es.md`. `building.md` becomes an index with one guide per OS (D54) | — | Nothing: it touches almost every file, so it goes alone and first | `english` |
 | **0.2** | ✅ **Workflow skills** (D53): new version and CHANGELOG, build, tests, release, documentation and screenshots | 0.1 (they're written in English and with the new conventions) | 0.3 and the security review: it only touches `.claude/skills/` | `skills` |
 | **0.3** | ✅ **UI in English and Spanish** (D48, D57): i18next with one JSON file per language, shared with the core (menu bar menu, messages, default titles); "App language" in Settings, the system's by default; "Meetings" becomes "Transcripts"; the AI writes in the app language | 0.1 | 0.2 and the security review | `i18n` |
-| **A** | 🟡 **AI connectors** (D51, D60), 0.14.0: declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
-| **B** | 🟡 **Quick notes** (D50, D59), 0.13.0: button, shortcut and menu entry; own list "Notes"; AI title and bullet points; a fragment of the recording in progress. In PR, pending the real-capture test | 0.3 | A and C | `quick-notes` |
-| **C** | 🟡 **Import from a URL** (D52, D58), 0.12.0: yt-dlp downloaded and verified by the app, then the "Import audio" flow. Done in its PR; pending: a real try on Windows and with sites other than YouTube | 0.3 | A and B | `url-import` |
+| **A** | ✅ **AI connectors** (D51, D60), 0.14.0: declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code. Tried by the user on December 5: Codex and Antigravity connect; Codex lists its models since 0.16.0 | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
+| **B** | ✅ **Quick notes** (D50, D59), 0.13.0: button, shortcut and menu entry; own list "Notes"; AI title and bullet points; a fragment of the recording in progress. Tried by the user on December 5 | 0.3 | A and C | `quick-notes` |
+| **C** | ✅ **Import from a URL** (D52, D58), 0.12.0: yt-dlp downloaded and verified by the app, then the "Import audio" flow. Tried by the user on the Mac on December 5: YouTube and a direct mp3 link work; TED failed and was fixed in 0.15.1. Still to try on Windows | 0.3 | A and B | `url-import` |
 | — | ✅ **Security review**: CSP, permissions, `cargo audit` and `npm audit`, secrets in the history, no meeting data (see "Later"). Findings and what remains in [15-security-review.md](research/15-security-review.md) | 0.1 | 0.2, 0.3, A, B and C | `security` |
 | — | **New name** (D49) and migration of the data folder | A, B and C (once it's clear what the app is used for) | — | `rename` |
 
@@ -120,9 +120,14 @@ flowchart LR
 
 ## Waiting for the user
 
-Tracks A, B and C are merged (0.12.0 to 0.14.0) but still marked 🟡 until they are tried for real:
+**Tried on December 5** with 0.15.0, following [manual-testing.md](manual-testing.md): a recording re-transcribed with Parakeet (the same voices and names suggested by the AI), a quick note, Ask, the native Export dialog, Codex and Antigravity connecting, and importing from YouTube and from a direct mp3 link. What came up was fixed the same day: TED could not be imported (0.15.1), Codex had no model list, and a direct link was titled with its file name (0.16.0).
 
-- **Real tests.** A quick note with the microphone and the system audio, standalone and during a call (section 10 of [manual-testing.md](manual-testing.md)). Notes generated with Codex CLI, which was not installed when it was built. Import from a URL on Windows and with sites other than YouTube. The native Export dialog (0.14.2) and a Whisper download from Models.
+**Still to try:**
+
+- TED again, with 0.15.1 or later.
+- Notes generated with Codex CLI, and a quick note during a real call.
+- Whisper in Catalan: left aside by the user for now.
+- The whole app on Windows, URL import included: someone with Windows, with [building-windows.md](building-windows.md).
 
 Decided on December 5 (D63): the command line connectors run without tools; Antigravity stays as it is, with its remaining risk accepted; the quick-note shortcut stays Ctrl+⌥+K; URL imports are dated when imported (0.14.1); the README gets a Notes screenshot.
 

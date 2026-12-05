@@ -65,6 +65,8 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 
 - [ ] In Settings, turn on the Generate notes with AI switch. Changes save on their own; Saved appears at the top.
 - [ ] **Claude Code:** the check says Claude Code … installed. When you stop, the notes are generated and the default title changes to the one the AI suggests.
+- [ ] **Codex CLI:** installed with `brew install --cask codex` (on Windows, `npm i -g @openai/codex`) and signed in with `codex`. Test connection says Codex CLI … installed and the model becomes a list with Codex's models (0.16.0). Generate notes with one of them.
+- [ ] **Antigravity CLI:** with `agy` installed and signed in, Test connection lists its models. Generate notes.
 - [ ] **Claude via API:** save the API key (it is stored in the Keychain; check it in Keychain Access by searching for "com.meetingnotes.desktop"). The check changes to Connected and the model is picked from the list. Generate notes.
 - [ ] **Local model:** with Ollama open and a model downloaded, choose Local model → Ollama. Your models appear in the list. With Ollama closed, the check warns that it isn't responding.
 - [ ] **Another service:** for example Gemini with a Google AI Studio API key. Without a key, the check says it is missing.
@@ -94,6 +96,8 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] Paste a short video with a free license, for example `https://www.youtube.com/watch?v=aqz-KE-bpKQ` (Big Buck Bunny, CC BY). The first time you see downloading yt-dlp N%, then downloading the audio N%, reading the audio and transcribing N%.
 - [ ] The transcript opens titled with the video's title, dated with the time of the import, with the address as a link under the date (it opens in the browser). Export it: the front matter has `fuente`.
 - [ ] `models/yt-dlp/` has the executable and `checked`; the temporary `meeting-notes-url-*` folder is gone.
+- [ ] A site with no audio-only stream the app can read, such as TED (`https://www.ted.com/talks/matt_cutts_try_something_new_for_30_days`), imports through its small video file (0.15.1).
+- [ ] A direct link to an audio file, such as a LibriVox chapter on archive.org, imports too, and its title is the one in the notes, not the file name (0.16.0).
 - [ ] Import another URL: yt-dlp is not downloaded again (it is checked again after a week: change the date of `checked` to test it).
 - [ ] Offline: with yt-dlp installed, the import still starts; without it, you get a clear error.
 - [ ] `ftp://…`, `file:///…` or plain text give a clear error and download nothing. A private or removed video gives yt-dlp's reason (for example "Video unavailable").
