@@ -4,6 +4,28 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.20.0] - 2026-12-05
+
+### Added
+
+- New note templates for content that is not a meeting: "Class or training" (key concepts, examples, review questions), "Podcast or conversation" (who says what, quotes), "Voice memo" (ideas and things to do) and "Talk or presentation", which replaces "Talk, class or podcast". "Automatic" picks them on its own: a YouTube explainer now gets "Class or training" (D67).
+- Choose the microphone in Settings → Transcription; if it is not connected when you record, the system's default is used and the recording says so.
+- Export a transcript as subtitles (.srt or .vtt), for example for an imported video: short cues of up to two lines, with who speaks when there are several voices.
+- Start, stop or take a quick note from Shortcuts, Raycast or a script: run the app with `--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note` or `--show`.
+- Corrections for words the transcription keeps getting wrong (Settings → Transcription), one `wrong = right` per line: they fix the transcript itself, so the notes, Ask and the exports use the right spelling.
+
+### Changed
+
+- In a transcript, each action is next to what it changes: the template and "Regenerate notes" under the Notes tab, and "Re-transcribe" in the Transcript tab, instead of an icon at the top that looked like "regenerate".
+
+### Fixed
+
+- Claude Code, Codex and Antigravity are found when they were installed with npm under nvm (or Volta, Bun…), not only with Homebrew or their own installers.
+
+### Security
+
+- yt-dlp is installed or updated only if its release checksums carry a valid signature by yt-dlp's own key, so a tampered release is refused (D58, D67).
+
 ## [0.19.0] - 2026-12-05
 
 ### Added
