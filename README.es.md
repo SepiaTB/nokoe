@@ -50,6 +50,7 @@
 - 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
 - 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
 - 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
+- 🔗 **También vídeos y podcasts.** Pega una URL (YouTube, Vimeo, podcasts y cientos de sitios más): la app descarga el audio con yt-dlp, que ella misma descarga y mantiene al día, y lo transcribe. Descargar contenido es responsabilidad tuya, según las condiciones de cada sitio.
 - 🗂️ **Todas tus transcripciones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, y una carpeta por transcripción con el audio.
 - 🌍 **En español o en inglés.** La app usa el idioma del sistema, o el que elijas en Ajustes, y la IA escribe las notas en él.
 
@@ -70,6 +71,7 @@ La app vive en la barra de menús. Ctrl+⌥+R empieza y para la grabación desde
 ## Privacidad
 
 - **El audio nunca sale de tu Mac.** Se transcribe en local y se guarda en `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
+- **Importar desde una URL descarga yt-dlp** de sus versiones en GitHub la primera vez, lo comprueba con las sumas de la versión y solo lo ejecuta con la dirección que escribes. Nada de tu audio se envía a ningún sitio.
 - **A la IA solo le llega el texto** de la transcripción, y solo si activas las notas. Con un modelo local, no sale nada.
 - **Las API keys se guardan en el Llavero** de macOS, nunca en ficheros.
 
@@ -106,6 +108,7 @@ La app usa el idioma del sistema (español o inglés; si es otro, inglés). Para
 - [x] Nombres de las voces sugeridos por la IA, plantilla automática, plantillas propias y exportar a una carpeta
 - [x] Nueva estética, con barra lateral
 - [x] Importar audio grabado con el móvil
+- [x] Importar desde una URL (YouTube, Vimeo, podcasts…) con yt-dlp
 - [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac)
 - [x] Interfaz en español y en inglés
 - [ ] Windows, y firma y notarización de Apple

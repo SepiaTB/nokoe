@@ -1,5 +1,6 @@
 import { Copy, FileDown, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { save } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
@@ -298,6 +299,18 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             t("detail.noAudio")
           )}
         </span>
+        {detail.meta.sourceUrl && (
+          <span className="meeting-meta source-url">
+            {t("detail.source")}:{" "}
+            {/^https?:\/\//.test(detail.meta.sourceUrl) ? (
+              <button className="link inline" onClick={() => openUrl(detail.meta.sourceUrl!).catch((e) => setError(String(e)))}>
+                {detail.meta.sourceUrl}
+              </button>
+            ) : (
+              detail.meta.sourceUrl
+            )}
+          </span>
+        )}
       </div>
 
       {retranscribe && (

@@ -50,6 +50,7 @@
 - 👥 **Who said what.** When the meeting ends, it tells the other voices apart as Person 1, Person 2… and the AI suggests their names from context.
 - 💬 **Ask the meeting.** "Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and notes, citing the minute.
 - 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
+- 🔗 **Videos and podcasts too.** Paste a URL (YouTube, Vimeo, podcasts and hundreds of sites): the app downloads the audio with yt-dlp, which it fetches and updates by itself, and transcribes it. Downloading content is your responsibility, under each site's terms.
 - 🗂️ **All your transcripts at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per transcript with the audio.
 - 🌍 **In English or Spanish.** The app follows your system's language, or the one you pick in Settings, and the AI writes the notes in it.
 
@@ -70,6 +71,7 @@ The app lives in the menu bar. Ctrl+⌥+R starts and stops recording from anywhe
 ## Privacy
 
 - **Audio never leaves your Mac.** It is transcribed locally and stored in `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
+- **Import from a URL downloads yt-dlp** from its GitHub releases the first time, checks it against the release's checksums and runs it only on the address you type. Nothing of your audio is sent anywhere.
 - **The AI only gets the transcript text**, and only if you turn notes on. With a local model, nothing leaves your Mac.
 - **API keys are stored in the macOS Keychain**, never in files.
 
@@ -106,6 +108,7 @@ The app speaks your system's language (English or Spanish, otherwise English). T
 - [x] AI-suggested names for the voices, automatic template, your own templates and export to a folder
 - [x] New look, with a sidebar
 - [x] Import audio recorded on your phone
+- [x] Import from a URL (YouTube, Vimeo, podcasts…) with yt-dlp
 - [x] Choose the transcription model, with Whisper for Catalan (on Mac)
 - [x] Interface in English and Spanish
 - [ ] Windows, and Apple signing and notarization

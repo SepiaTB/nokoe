@@ -66,6 +66,8 @@ The team went over the project status and the second quarter budget.
     meetingTitle: "Team daily",
     recordingTitle: (date: string) => `Recording ${date}`,
     importedTitle: (file: string) => `Imported audio: ${file}`,
+    urlTitle: "Big Buck Bunny - Official Blender Foundation Short Film",
+    invalidUrl: "That is not a valid web address",
     mic: "MacBook Pro Microphone",
     speakers: "MacBook Pro Speakers",
     answer: "According to the transcript, **the audio capture** will be ready on Thursday [00:06]. No dates were given for the rest.",
@@ -108,6 +110,8 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
     meetingTitle: "Daily del equipo",
     recordingTitle: (date: string) => `Grabación del ${date}`,
     importedTitle: (file: string) => `Audio importado: ${file}`,
+    urlTitle: "Big Buck Bunny - Cortometraje oficial de la Fundación Blender",
+    invalidUrl: "No es una dirección web válida",
     mic: "Micrófono del MacBook Pro",
     speakers: "Altavoces del MacBook Pro",
     answer: "Según la transcripción, **la captura de audio** estará lista el jueves [00:06]. No se habló de fechas para lo demás.",
@@ -517,6 +521,33 @@ const handlers: Record<string, Handler> = {
     emit("meetings-changed", null);
     return id;
   },
+  import_url: async ({ url }) => {
+    const address = String(url);
+    if (!/^https?:\/\/\S+$/.test(address)) throw new Error(messages().invalidUrl);
+    const id = `${new Date().toISOString().slice(0, 10)}_url`;
+    emit("import-progress", { file: address, stage: "preparing", progress: 0, meetingId: null, error: null });
+    for (const progress of [0.5, 1]) {
+      await new Promise((r) => setTimeout(r, 400));
+      emit("import-progress", { file: address, stage: "preparing", progress, meetingId: null, error: null });
+    }
+    for (const progress of [0.3, 0.7, 1]) {
+      emit("import-progress", { file: address, stage: "downloading", progress, meetingId: null, error: null });
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    emit("import-progress", { file: messages().urlTitle, stage: "decoding", progress: 0, meetingId: null, error: null });
+    await new Promise((r) => setTimeout(r, 400));
+    for (const progress of [0.2, 0.5, 0.8, 1]) {
+      emit("import-progress", { file: messages().urlTitle, stage: "transcribing", progress, meetingId: id, error: null });
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    meetings.set(id, structuredClone(meetings.values().next().value!));
+    const m = meetings.get(id)!;
+    m.meta = { ...m.meta, id, title: messages().urlTitle, sourceUrl: address, speakerNames: {}, speakerSuggestions: {} };
+    emit("import-progress", { file: messages().urlTitle, stage: "done", progress: 1, meetingId: id, error: null });
+    emit("meetings-changed", null);
+    return id;
+  },
+  "plugin:opener|open_url": () => undefined,
   "plugin:autostart|is_enabled": () => autostart,
   "plugin:autostart|enable": () => {
     autostart = true;

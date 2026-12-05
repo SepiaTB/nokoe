@@ -295,6 +295,13 @@ pub async fn import_audio(app: AppHandle, path: String) -> CmdResult<String> {
     state::import_audio(&app, std::path::Path::new(&path)).await.map_err(err)
 }
 
+/// Imports the audio of a URL (YouTube, Vimeo, podcasts...) as a new meeting (D52).
+/// Returns its id.
+#[tauri::command]
+pub async fn import_url(app: AppHandle, url: String) -> CmdResult<String> {
+    state::import_url(&app, &url).await.map_err(err)
+}
+
 /// Transcribes a meeting again with another model or language (D40). Returns the
 /// number of sentences.
 #[tauri::command]

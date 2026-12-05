@@ -23,6 +23,7 @@
 | `audio/resample.rs` | Streaming resampling to 16 kHz: low-pass FIR (Blackman-windowed sinc, 127 taps) + linear interpolation |
 | `audio/wav.rs` | Safety WAV (16 kHz, 16-bit); rewrites the header every 5 s |
 | `audio/import.rs` | Reads audio files for "Import audio" (m4a, mp3, wav, flac, ogg) with `symphonia`, as mono at 16 kHz (D39) |
+| `ytdlp.rs` | Import from a URL (D52, D58): validates the URL, downloads and verifies yt-dlp (SHA-256 against the release's `SHA2-256SUMS`) into `models/yt-dlp/`, updates it weekly, runs it with fixed arguments in a scratch folder and reads the title and date of the video |
 | `audio/level.rs` | RMS → level 0..1 (−60..0 dBFS) for the meters |
 | `audio/aec.rs` | Echo cancellation (WebRTC AEC3 via `sonora`): cleans the mic using the system audio as the reference (D25) |
 | `transcription/segmenter.rs` | Smoothed Silero VAD and sentence splitting: emits a `Draft` every 700 ms and a `Final` when the sentence closes |
@@ -101,6 +102,7 @@ The quoted names are the thread names set in the code.
 | `generate_notes(id)` | Notes in Markdown |
 | `open_meeting_folder(id)` / `open_meetings_folder` | Opens a meeting's folder / the folder with all of them in Finder |
 | `import_audio(path)` / `import_extensions` | Imports an audio file as a new meeting and returns its id: it is saved as `system.wav`, transcribed, and then goes on as when a recording stops (voices and notes) / extensions for the file dialog (D39) |
+| `import_url(url)` | Imports the audio of a URL (YouTube, Vimeo, podcasts…): fetches or updates yt-dlp, downloads the audio into a temporary folder and goes on as `import_audio`, with the video's title and date and the URL in `meeting.json` (`sourceUrl`). Returns the meeting id (D52, D58) |
 | `list_speech_models` / `download_speech_model(id)` / `delete_speech_model(id)` | Catalog of transcription models with what is downloaded / downloads one (progress in `model-download`) / deletes a Whisper model that is not in use (D40). Changing `speechModel` or `transcriptionLanguage` in `save_settings` reloads the engine |
 | `retranscribe_meeting(id, model, language)` | Transcribes a meeting again from its WAVs with another model or language; saves `transcript.anterior.jsonl` and goes on with voices and notes (D40) |
 | `open_logs_folder` | Opens the logs folder (About). The path comes in `get_app_info` (`logsDir`) |
@@ -124,7 +126,7 @@ The quoted names are the thread names set in the code.
 | `meetings-changed` | — (reload the lists) |
 | `navigate` | `{ view: settings/meetings/meeting, meetingId }`: the menu bar icon's menu asks to show a view |
 | `retranscribe-progress` | Same as `import-progress`, with the model name in `file`: progress of "Re-transcribe" |
-| `import-progress` | `{ file, stage: decoding/transcribing/done/error, progress, meetingId, error }`: progress of "Import audio" |
+| `import-progress` | `{ file, stage: preparing/downloading/decoding/transcribing/done/error, progress, meetingId, error }`: progress of "Import audio" and "Import from URL" (`preparing` is fetching yt-dlp and `downloading` the audio; both only for a URL) |
 
 ## Data on disk
 
@@ -134,9 +136,10 @@ The quoted names are the thread names set in the code.
     parakeet-tdt-0.6b-v3-int8/   int8 encoder/decoder, nemo128.onnx, vocab.txt (~670 MB)
     silero_vad_v4.onnx           (~1.8 MB)
     diarizacion/                 segmentation-3.0.onnx and wespeaker_en_voxceleb_CAM++.onnx (~35 MB, optional)
+    yt-dlp/                      yt-dlp_macos (~37 MB), downloaded the first time a URL is imported (D58)
   meetings/
     2026-12-04_173000/
-      meeting.json      title, start, end, duration, participants and voice names
+      meeting.json      title, start, end, duration, participants, voice names and, if imported from a URL, `sourceUrl`
       transcript.jsonl  one final sentence per line (with channel, times, echo flag and person)
       notes.md          final notes
       live-notes.md     latest live notes

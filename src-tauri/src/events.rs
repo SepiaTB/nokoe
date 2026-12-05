@@ -39,9 +39,10 @@ pub const RETRANSCRIBE_PROGRESS: &str = "retranscribe-progress";
 pub struct ImportProgressEvent {
     /// Name of the file being imported.
     pub file: String,
+    /// `preparing` (fetching yt-dlp), `downloading` (the audio of a URL, D52),
     /// `decoding`, `transcribing`, `done` or `error`.
     pub stage: &'static str,
-    /// From 0 to 1 while transcribing.
+    /// From 0 to 1 while downloading or transcribing.
     pub progress: f32,
     pub meeting_id: Option<String>,
     pub error: Option<String>,

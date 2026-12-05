@@ -65,3 +65,64 @@ describe("Import audio", () => {
     expect(core.callsTo("import_audio")).toHaveLength(0);
   });
 });
+
+describe("Import from URL", () => {
+  const url = "https://www.youtube.com/watch?v=aqz-KE-bpKQ";
+
+  it("asks for the address, shows each stage and opens the new meeting", async () => {
+    const { user, onOpen } = setup();
+    let finish: (id: string) => void = () => undefined;
+    core.on("import_url", () => new Promise<string>((resolve) => (finish = resolve)));
+
+    await user.click(await screen.findByRole("button", { name: /Import from URL/ }));
+    // The user is told about yt-dlp and about the content's terms before importing.
+    expect(screen.getByText(/downloads yt-dlp/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
+    await user.type(screen.getByLabelText("Video or podcast address"), `  ${url} `);
+    await user.click(screen.getByRole("button", { name: "Import" }));
+
+    expect(core.callsTo("import_url")).toEqual([{ url }]);
+    expect(await screen.findByText(/downloading yt-dlp 0%/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Import audio/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /Import from URL/ })).toBeDisabled();
+
+    core.emit(EVENTS.importProgress, { file: url, stage: "preparing", progress: 0.5, meetingId: null, error: null });
+    expect(screen.getByText(/downloading yt-dlp 50%/)).toBeInTheDocument();
+    core.emit(EVENTS.importProgress, { file: url, stage: "downloading", progress: 0.25, meetingId: null, error: null });
+    expect(screen.getByText(/downloading the audio 25%/)).toBeInTheDocument();
+    core.emit(EVENTS.importProgress, {
+      file: "Big Buck Bunny",
+      stage: "transcribing",
+      progress: 0.42,
+      meetingId: "m1",
+      error: null,
+    });
+    expect(screen.getByText(/Importing “Big Buck Bunny”… transcribing 42%/)).toBeInTheDocument();
+
+    finish("2026-12-04_120000");
+    await waitFor(() => expect(onOpen).toHaveBeenCalledWith("2026-12-04_120000"));
+  });
+
+  it("shows the error when the download fails and lets you try again", async () => {
+    const { user, onOpen } = setup();
+    core.on("import_url", () => Promise.reject("yt-dlp could not download the audio: Video unavailable"));
+
+    await user.click(await screen.findByRole("button", { name: /Import from URL/ }));
+    await user.type(screen.getByLabelText("Video or podcast address"), "https://example.com/gone{Enter}");
+
+    expect(await screen.findByText(/Video unavailable/)).toBeInTheDocument();
+    expect(onOpen).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: /Import from URL/ })).toBeEnabled();
+  });
+
+  it("can be cancelled without importing anything", async () => {
+    const { user } = setup();
+    core.on("import_url", "x");
+
+    await user.click(await screen.findByRole("button", { name: /Import from URL/ }));
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByLabelText("Video or podcast address")).not.toBeInTheDocument();
+    expect(core.callsTo("import_url")).toHaveLength(0);
+  });
+});
