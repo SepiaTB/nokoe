@@ -121,7 +121,7 @@ The team went over the project status and the second quarter budget.
     chooseModel: (n: number) => `Connected (${n} models available). Choose a model.`,
     keyMissing: (name: string) => `The API key for ${name} is missing. Add it in Settings.`,
     localNotResponding: (url: string) => `${url} is not responding. Is Ollama or LM Studio open?`,
-    codexNotFound: "Codex CLI can't be found. Install it with `npm i -g @openai/codex` and run `codex` once to sign in.",
+    codexNotFound: "Codex CLI can't be found. Install it with `brew install --cask codex` on a Mac or `npm i -g @openai/codex` on Windows, and run `codex` once to sign in.",
     notFound: "Transcript not found",
   },
   es: {
@@ -205,7 +205,7 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
     chooseModel: (n: number) => `Conectado (${n} modelos disponibles). Elige un modelo.`,
     keyMissing: (name: string) => `Falta la API key de ${name}. Añádela en Ajustes.`,
     localNotResponding: (url: string) => `No responde ${url}. ¿Está abierto Ollama o LM Studio?`,
-    codexNotFound: "No se encuentra Codex CLI. Instálalo con `npm i -g @openai/codex` y ejecuta `codex` una vez para iniciar sesión.",
+    codexNotFound: "No se encuentra Codex CLI. Instálalo con `brew install --cask codex` en el Mac o `npm i -g @openai/codex` en Windows, y ejecuta `codex` una vez para iniciar sesión.",
     notFound: "No se encontró la transcripción",
   },
 };

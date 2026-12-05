@@ -40,7 +40,7 @@ export const CONNECTORS: ConnectorInfo[] = [
     "codex-cli",
     "cli",
     [field("model"), field("reasoning", { default: "low", options: ["low", "medium", "high", "xhigh"] })],
-    false,
+    true,
   ),
   connector("agy-cli", "cli", [field("model"), field("reasoning", { default: "low", options: LEVELS })], true),
   connector(

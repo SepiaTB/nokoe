@@ -595,7 +595,7 @@
     "codex-cli": {
       "name": "Codex CLI",
       "description": "Your ChatGPT or OpenAI sign-in, through the “codex” command.",
-      "install": "Install it with “npm i -g @openai/codex” and run “codex” once to sign in."
+      "install": "Install it with “brew install --cask codex” on a Mac or “npm i -g @openai/codex” on Windows, and run “codex” once to sign in."
     },
     "agy-cli": {
       "name": "Antigravity CLI",

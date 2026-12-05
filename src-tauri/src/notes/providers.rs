@@ -173,7 +173,7 @@ pub static CONNECTORS: &[Connector] = &[
         kind: Kind::Cli,
         runner: Runner::Cli(&CODEX),
         fields: &[
-            // Empty: the model Codex has configured.
+            // Empty: Codex's own default (the user's config.toml is ignored).
             field(FieldKind::Model),
             FieldSpec {
                 default: "low",
@@ -181,7 +181,7 @@ pub static CONNECTORS: &[Connector] = &[
                 ..field(FieldKind::Reasoning)
             },
         ],
-        lists_models: false,
+        lists_models: true,
     },
     Connector {
         id: "agy-cli",
@@ -645,7 +645,8 @@ const CLAUDE: CliSpec = CliSpec {
 // read-only sandbox, no saved session (`--ephemeral`) and no user configuration,
 // which is where MCP servers are declared (`--ignore-user-config`; the sign-in
 // still comes from `CODEX_HOME`). The reasoning level is the `model_reasoning_effort`
-// setting.
+// setting. `codex debug models` prints the model catalog as JSON, without spending
+// tokens.
 const CODEX: CliSpec = CliSpec {
     binary: "codex",
     version_args: &["--version"],
@@ -675,7 +676,10 @@ const CODEX: CliSpec = CliSpec {
     },
     stdin: prompt_as_is,
     output: plain,
-    models: None,
+    models: Some(CliModels {
+        args: &["debug", "models"],
+        parse: codex_models,
+    }),
 };
 
 // Antigravity (`agy`): `-p` wants the prompt as an argument, which a long transcript
@@ -720,6 +724,26 @@ const AGY: CliSpec = CliSpec {
         parse: agy_models,
     }),
 };
+
+/// Models in `codex debug models` (`{"models": [{"slug", "visibility", "priority"}]}`):
+/// the ones Codex shows in its own picker (`visibility: "list"`), in its order.
+fn codex_models(stdout: &str) -> Vec<String> {
+    let Ok(catalog) = serde_json::from_str::<Value>(stdout) else {
+        return Vec::new();
+    };
+    let mut listed: Vec<(i64, String)> = catalog["models"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|m| m["visibility"] == "list")
+        .filter_map(|m| Some((m["priority"].as_i64().unwrap_or(i64::MAX), m["slug"].as_str()?.trim().to_string())))
+        .filter(|(_, slug)| !slug.is_empty())
+        .collect();
+    listed.sort();
+    let mut slugs: Vec<String> = listed.into_iter().map(|(_, slug)| slug).collect();
+    slugs.dedup();
+    slugs
+}
 
 /// The answer in `agy`'s `stream-json` output: its `result` event.
 fn agy_result(stdout: &str) -> Result<String> {
@@ -1194,6 +1218,28 @@ mod tests {
             claude-sonnet-5-5-medium\tClaude Sonnet 5.5 (Medium)\n\
             gemini-pro-orchestrator\tOrchestrator (Carbon)\n";
         assert_eq!(agy_models(out), ["claude-sonnet-5-5", "gemini-4-carbon", "gemini-pro-orchestrator"]);
+    }
+
+    #[test]
+    fn codex_models_keep_the_listed_ones_in_codex_order() {
+        let out = r#"{"models": [
+            {"slug": "gpt-6-sol", "visibility": "list", "priority": 7},
+            {"slug": "gpt-reserve", "visibility": "hide", "priority": 4},
+            {"slug": "gpt-6.2-sol", "visibility": "list", "priority": 1},
+            {"slug": "", "visibility": "list", "priority": 2},
+            {"slug": "gpt-6.1-terra", "visibility": "list", "priority": 3}
+        ]}"#;
+        assert_eq!(codex_models(out), ["gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-sol"]);
+        assert!(codex_models("Error: not logged in").is_empty());
+        assert!(codex_models(r#"{"models": "none"}"#).is_empty());
+    }
+
+    #[test]
+    fn the_cli_connectors_that_list_models_say_so() {
+        for c in CONNECTORS.iter().filter(|c| c.kind == Kind::Cli) {
+            let Runner::Cli(spec) = c.runner else { continue };
+            assert_eq!(c.lists_models, spec.models.is_some(), "{}", c.id);
+        }
     }
 
     #[test]
