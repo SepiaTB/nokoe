@@ -239,12 +239,12 @@ let settings: Settings = {
 
 const TEMPLATES = [
   { id: "automatica", name: "Automática", description: "La IA elige la estructura que encaja con cada reunión" , structure: "", custom: false },
-  { id: "reunion", name: "Reunión", description: "Resumen, decisiones, tareas, preguntas abiertas y temas" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
-  { id: "daily", name: "Daily o seguimiento", description: "Por persona: qué hizo, qué hará y bloqueos" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
-  { id: "uno-a-uno", name: "1:1", description: "Temas, feedback, acuerdos y próximos temas" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
-  { id: "entrevista", name: "Entrevista", description: "Puntos clave y siguientes pasos" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
-  { id: "charla", name: "Charla, clase o podcast", description: "Ideas clave y para profundizar" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
-  { id: "preguntas", name: "Preguntas frecuentes", description: "Las preguntas que surgieron, con su respuesta" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
+  { id: "reunion", name: "Reunión", description: "Resumen, decisiones, tareas, preguntas abiertas y temas" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
+  { id: "daily", name: "Daily o seguimiento", description: "Por persona: qué hizo, qué hará y bloqueos" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
+  { id: "uno-a-uno", name: "1:1", description: "Temas, feedback, acuerdos y próximos temas" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
+  { id: "entrevista", name: "Entrevista", description: "Puntos clave y siguientes pasos" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
+  { id: "charla", name: "Charla, clase o podcast", description: "Ideas clave y para profundizar" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
+  { id: "preguntas", name: "Preguntas frecuentes", description: "Las preguntas que surgieron, con su respuesta" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
 ];
 
 const SPEECH_MODELS = [

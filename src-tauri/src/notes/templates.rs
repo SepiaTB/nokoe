@@ -2,8 +2,14 @@
 //! the AI. They all start with a `# …` title, which becomes the meeting title.
 //! Besides the built-in ones there are "Automatic" (D36) and the user's own
 //! templates, which are stored in the settings (D37).
+//!
+//! The built-in structures, names and descriptions live in the locale files
+//! (`templates.<id>.structure`, D61), one per language, so the section titles come
+//! out already in the language of the notes. The prompts around them are in English.
 
 use serde::{Deserialize, Serialize};
+
+use crate::i18n;
 
 /// "Automatic" template (D36): the AI picks the structure from the others.
 pub const AUTOMATIC: &str = "automatica";
@@ -11,13 +17,14 @@ pub const DEFAULT_TEMPLATE: &str = AUTOMATIC;
 /// The one used for an unknown ID or when the AI cannot decide which to pick.
 pub const FALLBACK_TEMPLATE: &str = "reunion";
 
-const AUTOMATIC_INFO: StaticInfo = StaticInfo {
-    id: AUTOMATIC,
-    name: "Automática",
-    description: "La IA elige la estructura que encaja con cada reunión",
-};
-
 const AUTOMATIC_MARK: &str = "plantilla";
+
+/// The built-in templates with their own structure, in display order.
+const BUILTIN_IDS: &[&str] = &["reunion", "daily", "uno-a-uno", "entrevista", "charla", "preguntas"];
+
+/// Title line added to a custom template that lacks one. It is a placeholder for
+/// the AI, which writes the real title in the language of the notes.
+const DEFAULT_TITLE: &str = "# <Short, descriptive title of the meeting>";
 
 /// Template for the UI, with its structure so it can be duplicated.
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -44,172 +51,23 @@ pub struct CustomTemplate {
     pub structure: String,
 }
 
-struct StaticInfo {
-    id: &'static str,
-    name: &'static str,
-    description: &'static str,
-}
-
-impl StaticInfo {
-    fn to_info(&self, structure: &str) -> TemplateInfo {
-        TemplateInfo {
-            id: self.id.into(),
-            name: self.name.into(),
-            description: self.description.into(),
-            structure: structure.into(),
-            custom: false,
-        }
+/// A built-in template in a language (English if the language lacks its texts).
+fn builtin(id: &str, lang: &str) -> TemplateInfo {
+    let get = |field: &str| i18n::text(lang, &format!("templates.{id}.{field}"), &[]);
+    TemplateInfo {
+        id: id.into(),
+        name: get("name"),
+        description: get("description"),
+        structure: if id == AUTOMATIC { String::new() } else { get("structure") },
+        custom: false,
     }
 }
 
-struct Template {
-    info: StaticInfo,
-    structure: &'static str,
-}
-
-const TEMPLATES: &[Template] = &[
-    Template {
-        info: StaticInfo {
-            id: "reunion",
-            name: "Reunión",
-            description: "Resumen, decisiones, tareas, preguntas abiertas y temas",
-        },
-        structure: "\
-# <Título breve y descriptivo de la reunión>
-
-## Resumen
-Dos a cinco frases con lo esencial.
-
-## Decisiones
-Lista de lo que se decidió. Si no hubo decisiones, escribe «Ninguna».
-
-## Tareas
-Tabla con columnas Tarea | Responsable | Fecha. Usa «—» cuando no se sepa. \
-Si no hubo tareas, escribe «Ninguna».
-
-## Preguntas abiertas
-Lo que quedó pendiente de resolver o de confirmar. Omite la sección si no hay.
-
-## Temas tratados
-Lista de los temas en orden, con los detalles importantes de cada uno.",
-    },
-    Template {
-        info: StaticInfo {
-            id: "daily",
-            name: "Daily o seguimiento",
-            description: "Por persona: qué hizo, qué hará y bloqueos",
-        },
-        structure: "\
-# <Daily: fecha o tema principal>
-
-## Por persona
-Una subsección `### Nombre` por cada persona que habló, con tres listas breves: \
-**Hecho**, **Siguiente** y **Bloqueos** (escribe «Ninguno» si no hay).
-
-## Acuerdos
-Lo que se acordó entre todos. Omite la sección si no hay.
-
-## Tareas
-Tabla con columnas Tarea | Responsable | Fecha. Usa «—» cuando no se sepa.",
-    },
-    Template {
-        info: StaticInfo {
-            id: "uno-a-uno",
-            name: "1:1",
-            description: "Temas, feedback, acuerdos y próximos temas",
-        },
-        structure: "\
-# <1:1: tema principal>
-
-## Resumen
-Dos a cuatro frases con lo esencial.
-
-## Temas
-Lista de los temas hablados, con lo importante de cada uno.
-
-## Feedback
-El feedback que se dio en cada dirección, si lo hubo. Omite la sección si no hay.
-
-## Acuerdos y tareas
-Tabla con columnas Acuerdo o tarea | Responsable | Fecha. Usa «—» cuando no se sepa.
-
-## Para la próxima
-Temas que quedaron para la siguiente conversación. Omite la sección si no hay.",
-    },
-    Template {
-        info: StaticInfo {
-            id: "entrevista",
-            name: "Entrevista",
-            description: "Con un candidato, cliente o usuario: puntos clave y siguientes pasos",
-        },
-        structure: "\
-# <Entrevista con … (quién o sobre qué)>
-
-## Resumen
-Tres a cinco frases: con quién, para qué y conclusión principal.
-
-## Puntos clave
-Lo más relevante que contó la persona entrevistada, en una lista.
-
-## Preguntas y respuestas
-Las preguntas importantes que se hicieron, cada una con un resumen de la respuesta.
-
-## Señales
-Puntos fuertes, dudas o alertas que surgieron. Omite la sección si no hay.
-
-## Siguientes pasos
-Lo que se acordó hacer después, con responsable si se sabe.",
-    },
-    Template {
-        info: StaticInfo {
-            id: "charla",
-            name: "Charla, clase o podcast",
-            description: "Ideas clave, datos destacados y para profundizar",
-        },
-        structure: "\
-# <Título que describa la charla>
-
-## Resumen
-Tres a cinco frases con la idea central y quién habla.
-
-## Ideas clave
-Las ideas principales, una por punto, explicadas en una o dos frases.
-
-## Datos y ejemplos destacados
-Cifras, ejemplos o anécdotas que apoyan las ideas. Omite la sección si no hay.
-
-## Temas en orden
-Lista de los temas tal como se fueron tratando.
-
-## Para profundizar
-Libros, herramientas, personas o conceptos mencionados que valga la pena buscar. Omite la sección si no hay.",
-    },
-    Template {
-        info: StaticInfo {
-            id: "preguntas",
-            name: "Preguntas frecuentes",
-            description: "Las preguntas que surgieron, con su respuesta",
-        },
-        structure: "\
-# <Preguntas sobre … (tema)>
-
-## Resumen
-Dos a tres frases con el contexto.
-
-## Preguntas y respuestas
-Cada pregunta que surgió como `### Pregunta`, seguida de la respuesta que se dio. \
-Agrupa las que se repiten.
-
-## Sin respuesta
-Las preguntas que quedaron sin responder. Omite la sección si no hay.",
-    },
-];
-
-/// Available templates, in display order: "Automatic", the built-in ones and the
-/// user's own.
-pub fn list(custom: &[CustomTemplate]) -> Vec<TemplateInfo> {
-    let mut all = vec![AUTOMATIC_INFO.to_info("")];
-    all.extend(TEMPLATES.iter().map(|t| t.info.to_info(t.structure)));
+/// Available templates, in display order: "Automatic", the built-in ones (in the
+/// language `lang`) and the user's own.
+pub fn list(custom: &[CustomTemplate], lang: &str) -> Vec<TemplateInfo> {
+    let mut all = vec![builtin(AUTOMATIC, lang)];
+    all.extend(BUILTIN_IDS.iter().map(|id| builtin(id, lang)));
     all.extend(custom.iter().map(|c| TemplateInfo {
         id: c.id.clone(),
         name: c.name.clone(),
@@ -222,33 +80,50 @@ pub fn list(custom: &[CustomTemplate]) -> Vec<TemplateInfo> {
 
 /// Whether the ID belongs to a built-in template ("Automatic" included).
 pub fn is_builtin(id: &str) -> bool {
-    id == AUTOMATIC || TEMPLATES.iter().any(|t| t.info.id == id)
+    id == AUTOMATIC || BUILTIN_IDS.contains(&id)
 }
 
 /// Templates with a structure: all except "Automatic".
-fn concrete(custom: &[CustomTemplate]) -> Vec<TemplateInfo> {
-    list(custom).into_iter().filter(|t| t.id != AUTOMATIC).collect()
+fn concrete(custom: &[CustomTemplate], lang: &str) -> Vec<TemplateInfo> {
+    list(custom, lang).into_iter().filter(|t| t.id != AUTOMATIC).collect()
 }
 
 /// Whether it is a template with its own structure (neither "Automatic" nor unknown).
 pub fn is_concrete(id: &str, custom: &[CustomTemplate]) -> bool {
-    concrete(custom).iter().any(|t| t.id == id)
+    BUILTIN_IDS.contains(&id) || custom.iter().any(|c| c.id == id)
+}
+
+/// How a template's headings relate to the language of the notes: the built-in ones
+/// are already in it (unless the language has no texts of its own yet), the user's
+/// own are kept as they wrote them.
+fn headings_note(t: &TemplateInfo, lang: &str) -> &'static str {
+    if t.custom {
+        "Keep its section titles exactly as written."
+    } else if i18n::has(lang, &format!("templates.{}.structure", t.id)) {
+        "Its section titles are already in the language of the notes."
+    } else {
+        "Translate its section titles into the language of the notes."
+    }
 }
 
 /// What is requested from the AI for a template. An unknown ID (for example, a
 /// deleted custom template) falls back to the meeting template; "Automatic"
 /// includes them all so the AI can choose.
-pub fn structure(id: &str, custom: &[CustomTemplate]) -> String {
+pub fn structure(id: &str, custom: &[CustomTemplate], lang: &str) -> String {
     if id == AUTOMATIC {
-        return automatic_structure(custom);
+        return automatic_structure(custom, lang);
     }
-    let all = concrete(custom);
+    let all = concrete(custom, lang);
     let template = all
         .iter()
         .find(|t| t.id == id)
         .or_else(|| all.iter().find(|t| t.id == FALLBACK_TEMPLATE))
         .expect("the meeting template exists");
-    format!("Usa esta estructura:\n\n{}", with_title(&template.structure))
+    format!(
+        "Use this structure. {}\n\n{}",
+        headings_note(template, lang),
+        with_title(&template.structure)
+    )
 }
 
 /// The notes need a `# …` title to name the meeting: if a custom template lacks
@@ -258,28 +133,30 @@ fn with_title(structure: &str) -> String {
     if structure.starts_with("# ") {
         structure.to_string()
     } else {
-        format!("# <Título breve y descriptivo de la reunión>\n\n{structure}")
+        format!("{DEFAULT_TITLE}\n\n{structure}")
     }
 }
 
-fn automatic_structure(custom: &[CustomTemplate]) -> String {
+fn automatic_structure(custom: &[CustomTemplate], lang: &str) -> String {
     let attr = |text: &str| text.replace('"', "'");
     let mut text = String::from(
-        "Elige la plantilla que mejor encaje con esta reunión y sigue su estructura. Si ninguna \
-         encaja claramente, usa la de reunión.\n",
+        "Choose the template that best fits this meeting and follow its structure. If none clearly \
+         fits, use the meeting one.\n",
     );
-    for t in concrete(custom) {
+    for t in concrete(custom, lang) {
         text.push_str(&format!(
-            "\n<plantilla id=\"{}\" nombre=\"{}\" para=\"{}\">\n{}\n</plantilla>\n",
+            "\n<template id=\"{}\" name=\"{}\" for=\"{}\">\n{}\n{}\n</template>\n",
             attr(&t.id),
             attr(&t.name),
             attr(&t.description),
+            headings_note(&t, lang),
             with_title(&t.structure)
         ));
     }
+    // The marker keeps its Spanish name: it is part of the parsed format (D36, D49).
     text.push_str(&format!(
-        "\nDespués de las notas, añade una última línea con el id de la plantilla que has usado, \
-         con este formato exacto: `<!-- {AUTOMATIC_MARK}: daily -->`."
+        "\nAfter the notes, add a last line with the id of the template you used, in this exact \
+         format: `<!-- {AUTOMATIC_MARK}: daily -->`."
     ));
     text
 }
@@ -297,22 +174,48 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_template_starts_with_a_title() {
-        for t in TEMPLATES {
-            assert!(t.structure.starts_with("# "), "{}", t.info.id);
+    fn every_template_starts_with_a_title_in_every_language() {
+        for (lang, _) in i18n::LOCALES {
+            for id in BUILTIN_IDS {
+                assert!(builtin(id, lang).structure.starts_with("# "), "{lang}: {id}");
+            }
         }
     }
 
     #[test]
+    fn built_in_structures_come_in_the_app_language() {
+        let en = list(&[], "en");
+        let es = list(&[], "es");
+        let (en_meeting, es_meeting) = (&en[1], &es[1]);
+        assert_eq!(en_meeting.id, "reunion");
+        assert!(en_meeting.structure.contains("## Decisions") && en_meeting.structure.contains("## Tasks"));
+        assert!(es_meeting.structure.contains("## Decisiones") && es_meeting.structure.contains("## Tareas"));
+        assert_eq!(en_meeting.name, "Meeting");
+        assert_eq!(es_meeting.name, "Reunión");
+        // The ids and the order do not depend on the language.
+        let ids = |all: &[TemplateInfo]| all.iter().map(|t| t.id.clone()).collect::<Vec<_>>();
+        assert_eq!(ids(&en), ids(&es));
+        assert!(structure("daily", &[], "en").contains("**Blockers**"));
+        assert!(structure("daily", &[], "es").contains("**Bloqueos**"));
+        // A language without texts falls back to English and asks to translate the titles.
+        let other = structure("daily", &[], "xx");
+        assert!(other.contains("**Blockers**") && other.contains("Translate its section titles"), "{other}");
+        assert!(structure("daily", &[], "es").contains("already in the language of the notes"));
+    }
+
+    #[test]
     fn automatic_includes_every_template_and_asks_which_one() {
-        assert_eq!(list(&[])[0].id, AUTOMATIC);
+        assert_eq!(list(&[], "en")[0].id, AUTOMATIC);
         assert_eq!(DEFAULT_TEMPLATE, AUTOMATIC);
-        let text = structure(AUTOMATIC, &[]);
-        for t in TEMPLATES {
-            assert!(text.contains(t.structure), "{}", t.info.id);
-            assert!(text.contains(&format!("id=\"{}\"", t.info.id)));
+        for lang in ["en", "es"] {
+            let text = structure(AUTOMATIC, &[], lang);
+            for t in list(&[], lang).iter().skip(1) {
+                assert!(text.contains(&t.structure), "{lang}: {}", t.id);
+                assert!(text.contains(&format!("id=\"{}\" name=\"{}\"", t.id, t.name)), "{lang}: {}", t.id);
+            }
+            // The marker the app reads is the same in every language.
+            assert!(text.contains("<!-- plantilla: daily -->"));
         }
-        assert!(text.contains("<!-- plantilla: daily -->"));
         assert!(!is_concrete(AUTOMATIC, &[]));
     }
 
@@ -329,13 +232,16 @@ mod tests {
 
     #[test]
     fn ids_are_unique_and_default_exists() {
-        let all = list(&[]);
+        let all = list(&[], "en");
         let ids: Vec<&str> = all.iter().map(|t| t.id.as_str()).collect();
         let mut sorted = ids.clone();
         sorted.sort();
         sorted.dedup();
         assert_eq!(sorted.len(), ids.len());
         assert!(ids.contains(&DEFAULT_TEMPLATE));
+        assert!(ids.contains(&FALLBACK_TEMPLATE));
+        // Ids saved by earlier versions keep working.
+        assert_eq!(ids, ["automatica", "reunion", "daily", "uno-a-uno", "entrevista", "charla", "preguntas"]);
     }
 
     fn retro() -> CustomTemplate {
@@ -350,25 +256,28 @@ mod tests {
     #[test]
     fn custom_templates_are_listed_used_and_get_a_title() {
         let custom = [retro()];
-        let all = list(&custom);
+        let all = list(&custom, "en");
         let last = all.last().unwrap();
         assert!(last.custom && last.id == "propia-retro");
         assert!(all.iter().filter(|t| !t.custom).all(|t| is_builtin(&t.id)));
         assert!(!is_builtin("propia-retro"));
 
-        let own = structure("propia-retro", &custom);
-        assert!(own.contains("# <Título breve"), "{own}");
-        assert!(own.contains("## Acciones"));
-        let auto = structure(AUTOMATIC, &custom);
-        assert!(auto.contains("id=\"propia-retro\" nombre=\"Retro 'ágil'\" para=\"Retrospectiva del sprint\""), "{auto}");
+        // Written by the user in Spanish, they are sent as they are in any language.
+        for lang in ["en", "es"] {
+            let own = structure("propia-retro", &custom, lang);
+            assert!(own.contains("# <Short, descriptive title"), "{own}");
+            assert!(own.contains("## Acciones") && own.contains("Keep its section titles exactly as written"));
+            let auto = structure(AUTOMATIC, &custom, lang);
+            assert!(auto.contains("id=\"propia-retro\" name=\"Retro 'ágil'\" for=\"Retrospectiva del sprint\""), "{auto}");
+        }
         assert_eq!(split_used("# R\n<!-- plantilla: propia-retro -->", &custom).1.as_deref(), Some("propia-retro"));
         // Once deleted, it falls back to the meeting template.
-        assert_eq!(structure("propia-retro", &[]), structure(FALLBACK_TEMPLATE, &[]));
+        assert_eq!(structure("propia-retro", &[], "en"), structure(FALLBACK_TEMPLATE, &[], "en"));
     }
 
     #[test]
     fn unknown_template_falls_back_to_meeting() {
-        assert_eq!(structure("no-existe", &[]), structure(FALLBACK_TEMPLATE, &[]));
-        assert!(structure("daily", &[]).contains("Bloqueos"));
+        assert_eq!(structure("no-existe", &[], "es"), structure(FALLBACK_TEMPLATE, &[], "es"));
+        assert!(structure("daily", &[], "es").contains("Bloqueos"));
     }
 }

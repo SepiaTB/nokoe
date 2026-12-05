@@ -114,7 +114,7 @@ flowchart LR
 
 **Left from 0.3** (D57), to do once A and B have added their prompts:
 
-- **Prompts and templates in English** (or one set per language). Today they are in Spanish and ask the AI to write in the app language, translating the section titles; the structure that "New from" copies into a custom template is also in Spanish.
+- ~~**Prompts and templates in English**~~ Done (D61): the prompts are in English and the built-in structures live in the locale files, one per language, so the notes come out with their titles in the app language and "New from" copies the structure in it.
 - **Exported Markdown and the transcript sent to the AI:** the YAML keys (`titulo`, `fecha`…), "## Transcripción" and the "Yo", "Otros" and "Persona N" labels. They are a file format, and reading the AI's voice names depends on "Persona N", so it is better decided with the rename (D49).
 - **More languages:** Catalan is the obvious next one; it only needs `ca.json` and a line in `src-tauri/src/i18n.rs`.
 

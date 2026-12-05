@@ -225,7 +225,9 @@ describe("Notes settings", () => {
 
     await user.selectOptions(await screen.findByRole("combobox", { name: "Starting template" }), "daily");
     await user.click(screen.getByRole("button", { name: "Create" }));
-    expect(screen.getByLabelText("Template structure")).toHaveValue("# <Daily>\n\n## Por persona");
+    // The structure comes in the app language, and that is what "New from" copies.
+    expect(core.callsTo("list_templates")[0]).toEqual({ lang: "en" });
+    expect(screen.getByLabelText("Template structure")).toHaveValue("# <Daily>\n\n## Per person");
     const name = screen.getByLabelText("Template name");
     await user.clear(name);
     await user.type(name, "Retro");
@@ -233,7 +235,7 @@ describe("Notes settings", () => {
 
     await waitFor(() => expect(saved().customTemplates).toHaveLength(1));
     const [retro] = saved().customTemplates;
-    expect(retro).toMatchObject({ name: "Retro", description: "Per person: what they did, what's next and blockers", structure: "# <Daily>\n\n## Por persona" });
+    expect(retro).toMatchObject({ name: "Retro", description: "Per person: what they did, what's next and blockers", structure: "# <Daily>\n\n## Per person" });
     expect(retro.id).toMatch(/^propia-/);
     // It can now be chosen as the default template.
     await user.selectOptions(screen.getByRole("combobox", { name: /Default template/ }), retro.id);

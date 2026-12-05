@@ -51,7 +51,8 @@ export const api = {
   acceptSpeakerSuggestions: (id: string) => invoke<MeetingMeta>("accept_speaker_suggestions", { id }),
   dismissSpeakerSuggestion: (id: string, speaker: number) =>
     invoke<MeetingMeta>("dismiss_speaker_suggestion", { id, speaker }),
-  listTemplates: () => invoke<TemplateInfo[]>("list_templates"),
+  /** `lang`: the language of the built-in structures (the window's, if the core does not have it yet). */
+  listTemplates: (lang?: string) => invoke<TemplateInfo[]>("list_templates", { lang }),
   getStorage: (days: number) => invoke<StorageInfo>("get_storage", { days }),
   exportMeeting: (id: string, path: string) => invoke<void>("export_meeting", { id, path }),
   deleteMeetingAudio: (id: string) => invoke<number>("delete_meeting_audio", { id }),

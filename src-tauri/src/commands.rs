@@ -207,11 +207,13 @@ pub fn export_meeting(state: State<'_, AppState>, id: String, path: String) -> C
     std::fs::write(&path, markdown).map_err(|e| tr!("errors.exportWriteFailed", path = path, error = e))
 }
 
-/// Available notes templates.
+/// Available notes templates. The built-in structures come in `lang` (the window's
+/// language, which may not have reached the core yet) or, without it, the app's.
 #[tauri::command]
-pub fn list_templates(state: State<'_, AppState>) -> Vec<crate::notes::templates::TemplateInfo> {
+pub fn list_templates(state: State<'_, AppState>, lang: Option<String>) -> Vec<crate::notes::templates::TemplateInfo> {
     let custom = state.settings.lock().unwrap().custom_templates.clone();
-    crate::notes::templates::list(&custom)
+    let lang = lang.as_deref().map(|l| crate::i18n::effective(l)).unwrap_or_else(crate::i18n::current);
+    crate::notes::templates::list(&custom, lang)
 }
 
 /// Picks the notes template for a meeting (`null`: the default one).

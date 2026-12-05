@@ -1,80 +1,75 @@
 //! Prompts for generating the notes.
 //!
-//! The prompts are written in Spanish for now; the notes, the live notes and the
-//! answers come out in the app language (D57), which each function receives as a
-//! code ("es", "en"…). English prompts and templates are a follow-up (roadmap).
+//! The prompts are written in English (D61) and tell the AI to write in the app
+//! language, which each function receives as a code ("es", "en"…). The note templates
+//! come already in that language (see `templates.rs`). What the app reads back from the
+//! AI (the `# Title`, the `<!-- voces: … -->` and `<!-- plantilla: … -->` lines) and the
+//! transcript labels ("Yo", "Otros", "Persona N") keep their Spanish names: they are a
+//! file format, and renaming them goes with the export format (D49).
 
 use super::templates;
 use crate::meetings::{format_transcript, format_transcript_with_names, MeetingMeta, Segment};
 
 const FINAL_SYSTEM: &str = "\
-Eres un asistente que redacta las notas de una reunión a partir de su transcripción automática.
+You are an assistant that writes the notes of a meeting from its automatic transcript.
 
-La transcripción tiene una línea por frase con el formato `[mm:ss] Hablante: texto`.
-- «Yo» es la persona que usa la app (su micrófono).
-- «Otros» agrupa a todos los demás participantes (el audio del ordenador). Si por el contexto se \
-deduce quién habla, puedes nombrarlo; si no, no lo inventes.
-- La transcripción es automática: puede haber palabras mal reconocidas, sobre todo nombres propios \
-y términos técnicos. Corrige directamente en las notas los errores evidentes, sin comentar cómo \
-los escribía la transcripción. Menciona una duda solo si cambia el sentido de lo que se dijo.
+The transcript has one line per sentence in the format `[mm:ss] Speaker: text`.
+- \"Yo\" is the person who uses the app (their microphone).
+- \"Otros\" groups all the other participants (the computer's audio). If the context makes it \
+clear who is speaking, you may name them; if not, do not make it up.
+- The transcript is automatic: it may contain misrecognized words, especially proper names and \
+technical terms. Fix the obvious errors directly in the notes, without commenting on how the \
+transcript wrote them. Mention a doubt only if it changes the meaning of what was said.
 
-Escribe las notas en {idioma} y en Markdown. ";
+Write the notes in {language}, in Markdown. ";
 
-const FINAL_CLOSING: &str = "\n\nNo añadas nada que no aparezca en la transcripción. Responde solo con las notas.";
+const FINAL_CLOSING: &str = "\n\nDo not add anything that does not appear in the transcript. Reply with the notes only.";
 
 const QUICK_NOTE_SYSTEM: &str = "\
-Conviertes en una nota breve la transcripción automática de un momento concreto grabado con la \
-app (una lluvia de ideas, un comentario que alguien da, una explicación…).
+You turn the automatic transcript of a specific moment recorded with the app (a brainstorm, a \
+comment someone gives, an explanation…) into a short note.
 
-La transcripción tiene una línea por frase con el formato `[mm:ss] Hablante: texto`: «Yo» es la \
-persona que usa la app (su micrófono) y «Otros» el resto (el audio del ordenador). La transcripción \
-es automática: corrige directamente los errores evidentes, sobre todo en nombres propios y términos \
-técnicos, sin comentarlos.
+The transcript has one line per sentence in the format `[mm:ss] Speaker: text`: \"Yo\" is the \
+person who uses the app (their microphone) and \"Otros\" is everyone else (the computer's audio). \
+The transcript is automatic: fix the obvious errors directly, especially in proper names and \
+technical terms, without commenting on them.
 
-Responde en {idioma} y en Markdown con este formato exacto:
-- Primera línea: un título corto y concreto (máximo 8 palabras) con el formato `# Título`.
-- Después, entre 3 y 8 viñetas (`- `) con lo esencial, cada una de una sola frase. Si lo que se \
-dijo es muy corto, basta con una o dos.
-- Sin secciones, sin introducción y sin conclusión. No añadas nada que no aparezca en la \
-transcripción. Responde solo con la nota.";
+Reply in {language}, in Markdown, with this exact format:
+- First line: a short, specific title (at most 8 words) in the format `# Title`.
+- Then 3 to 8 bullet points (`- `) with the essentials, each one a single sentence. If what was \
+said is very short, one or two are enough.
+- No sections, no introduction and no conclusion. Do not add anything that does not appear in the \
+transcript. Reply with the note only.";
 
 const LIVE_SYSTEM: &str = "\
-Mantienes unas notas en vivo de una reunión que todavía está en curso.
+You maintain live notes of a meeting that is still in progress.
 
-Recibirás las notas actuales y las frases nuevas de la transcripción automática \
-(`[mm:ss] Hablante: texto`, donde «Yo» es la persona que usa la app y «Otros» el resto).
-Devuelve las notas actualizadas en {idioma} y en Markdown, breves y fáciles de leer de un vistazo:
+You will receive the current notes and the new sentences of the automatic transcript \
+(`[mm:ss] Speaker: text`, where \"Yo\" is the person who uses the app and \"Otros\" is everyone else).
+Return the updated notes in {language}, in Markdown, short and easy to read at a glance, with \
+these sections (write their titles in {language}):
 
-## Resumen hasta ahora
-## Decisiones
-## Tareas
-## Pendiente
+## Summary so far
+## Decisions
+## Tasks
+## Pending
 
-Integra la información nueva, no repitas frases literales y no inventes nada. \
-Responde solo con las notas.";
+Integrate the new information, do not repeat sentences verbatim and do not make anything up. \
+Reply with the notes only.";
 
-/// Name in Spanish (the language of the prompts) of the language the AI writes in.
+/// English name of the language the AI writes in (the prompts are in English).
 fn language_in_prompt(lang: &str) -> String {
     match lang {
-        "es" => "español".into(),
-        "en" => "inglés".into(),
-        "ca" => "catalán".into(),
-        "eu" => "euskera".into(),
-        "gl" => "gallego".into(),
-        "fr" => "francés".into(),
-        "de" => "alemán".into(),
-        "it" => "italiano".into(),
-        "pt" => "portugués".into(),
+        "es" => "Spanish".into(),
+        "en" => "English".into(),
+        "ca" => "Catalan".into(),
+        "eu" => "Basque".into(),
+        "gl" => "Galician".into(),
+        "fr" => "French".into(),
+        "de" => "German".into(),
+        "it" => "Italian".into(),
+        "pt" => "Portuguese".into(),
         other => crate::i18n::language_name(other),
-    }
-}
-
-/// The language to write the notes in. The section titles of the templates are in
-/// Spanish, so in another language they are translated too.
-fn notes_language(lang: &str) -> String {
-    match lang {
-        "es" => language_in_prompt(lang),
-        _ => format!("{} (también los títulos de las secciones)", language_in_prompt(lang)),
     }
 }
 
@@ -89,17 +84,17 @@ fn push_speakers(system: &mut String, user_name: &str, participants: &[String]) 
     if user_name.is_empty() && others.is_empty() {
         return;
     }
-    system.push_str("\n\nQuién es quién:");
+    system.push_str("\n\nWho is who:");
     if !user_name.is_empty() {
         system.push_str(&format!(
-            "\n- «Yo» es {user_name}. En las notas, usa su nombre."
+            "\n- \"Yo\" is {user_name}. In the notes, use their name."
         ));
     }
     if !others.is_empty() {
         system.push_str(&format!(
-            "\n- Participan también: {}. «Otros» puede ser cualquiera de ellos: usa sus nombres \
-             cuando el contexto deje claro quién habla (se presentan, alguien les nombra, hablan de \
-             su parte) y, si no, no se lo atribuyas a nadie.",
+            "\n- Also taking part: {}. \"Otros\" can be any of them: use their names when the \
+             context makes it clear who is speaking (they introduce themselves, someone names them, \
+             they speak about their own work) and, if not, do not attribute it to anyone.",
             others.join(", ")
         ));
     }
@@ -120,8 +115,8 @@ fn push_vocabulary(system: &mut String, vocabulary: &str) {
     let terms = vocabulary_terms(vocabulary);
     if !terms.is_empty() {
         system.push_str(
-            "\n\nNombres propios y términos que suelen aparecer en estas reuniones. Si en la \
-             transcripción hay algo que suena parecido, probablemente es uno de ellos:\n",
+            "\n\nProper names and terms that often come up in these meetings. If something in the \
+             transcript sounds similar, it is probably one of them:\n",
         );
         system.push_str(&terms.join(", "));
     }
@@ -129,12 +124,13 @@ fn push_vocabulary(system: &mut String, vocabulary: &str) {
 
 /// Request for the names of unnamed voices (D35). The line goes in an HTML comment,
 /// which stays hidden even if left in the notes, and the app strips it when saving.
-const VOICE_NAMES_REQUEST: &str = "\n\nAdemás de las notas, si por el contexto queda claro cómo se \
-llama alguna «Persona N» (se presenta, alguien le da paso o le responde por su nombre), añade al \
-final una sola línea con este formato exacto: \
-`<!-- voces: {\"Persona 1\": \"Nombre\", \"Persona 3\": \"Nombre\"} -->`. \
-Incluye solo los nombres de los que estés seguro, tal como aparecen en la transcripción. Si no \
-deduces ninguno, no añadas la línea.";
+const VOICE_NAMES_REQUEST: &str = "\n\nBesides the notes, if the context makes it clear what some \
+\"Persona N\" is called (they introduce themselves, someone hands over to them or answers them by \
+name), add a single line at the end in this exact format: \
+`<!-- voces: {\"Persona 1\": \"Name\", \"Persona 3\": \"Name\"} -->`. \
+Keep the keys exactly as \"Persona N\", whatever the language of the notes. Include only the \
+names you are sure about, as they appear in the transcript. If you cannot work out any, do not \
+add the line.";
 
 /// Removes from the notes a `<!-- mark: content -->` control line requested from the
 /// AI (D35, D36) and returns its content, if present.
@@ -184,16 +180,16 @@ pub fn final_notes(
     custom_templates: &[templates::CustomTemplate],
     lang: &str,
 ) -> (String, String) {
-    let mut system = FINAL_SYSTEM.replace("{idioma}", &notes_language(lang));
-    system.push_str(&templates::structure(template, custom_templates));
+    let mut system = FINAL_SYSTEM.replace("{language}", &language_in_prompt(lang));
+    system.push_str(&templates::structure(template, custom_templates, lang));
     system.push_str(FINAL_CLOSING);
     push_speakers(&mut system, user_name, &meta.participants);
     if segments.iter().any(|s| s.speaker.is_some()) {
         system.push_str(
-            "\n\nLas voces de «Otros» se han separado automáticamente: «Persona 1», «Persona 2»… \
-             (o el nombre que les haya puesto el usuario) son personas distintas. Atribuye lo que \
-             dice cada una con esos nombres. La separación puede equivocarse en frases donde \
-             hablan dos personas a la vez.",
+            "\n\nThe voices of \"Otros\" have been separated automatically: \"Persona 1\", \
+             \"Persona 2\"… (or the name the user gave them) are different people. Attribute what \
+             each one says using those names. The separation can be wrong on sentences where two \
+             people speak at once.",
         );
         if segments
             .iter()
@@ -205,12 +201,12 @@ pub fn final_notes(
     }
     push_vocabulary(&mut system, vocabulary);
     if !extra.trim().is_empty() {
-        system.push_str("\n\nInstrucciones adicionales del usuario:\n");
+        system.push_str("\n\nAdditional instructions from the user:\n");
         system.push_str(extra.trim());
     }
     let minutes = meta.duration_ms / 60_000;
     let user = format!(
-        "Reunión: {}\nFecha: {}\nDuración: {} min\n\nTranscripción:\n{}",
+        "Meeting: {}\nDate: {}\nDuration: {} min\n\nTranscript:\n{}",
         meta.title,
         meta.started_at.format("%d/%m/%Y %H:%M"),
         minutes.max(1),
@@ -227,11 +223,11 @@ pub fn quick_note(
     user_name: &str,
     lang: &str,
 ) -> (String, String) {
-    let mut system = QUICK_NOTE_SYSTEM.replace("{idioma}", &language_in_prompt(lang));
+    let mut system = QUICK_NOTE_SYSTEM.replace("{language}", &language_in_prompt(lang));
     push_speakers(&mut system, user_name, &[]);
     push_vocabulary(&mut system, vocabulary);
     let user = format!(
-        "Fecha: {}\n\nTranscripción:\n{}",
+        "Date: {}\n\nTranscript:\n{}",
         meta.started_at.format("%d/%m/%Y %H:%M"),
         format_transcript(segments)
     );
@@ -247,33 +243,33 @@ pub fn live_notes(
     participants: &[String],
     lang: &str,
 ) -> (String, String) {
-    let mut system = LIVE_SYSTEM.replace("{idioma}", &notes_language(lang));
+    let mut system = LIVE_SYSTEM.replace("{language}", &language_in_prompt(lang));
     push_speakers(&mut system, user_name, participants);
     push_vocabulary(&mut system, vocabulary);
     let previous = previous
         .filter(|p| !p.trim().is_empty())
-        .unwrap_or("(todavía no hay notas)");
+        .unwrap_or("(there are no notes yet)");
     let user = format!(
-        "Notas actuales:\n{previous}\n\nFrases nuevas:\n{}",
+        "Current notes:\n{previous}\n\nNew sentences:\n{}",
         format_transcript(new_segments)
     );
     (system, user)
 }
 
 const ASK_SYSTEM: &str = "\
-Respondes preguntas sobre una reunión ya terminada. Tienes su transcripción automática \
-(`[mm:ss] Hablante: texto`) y, si existen, sus notas.
+You answer questions about a meeting that has already ended. You have its automatic transcript \
+(`[mm:ss] Speaker: text`) and, if they exist, its notes.
 
-- Responde solo con lo que aparece en la transcripción o en las notas. Si no está, dilo claramente \
-en lugar de suponer.
-- Cuando ayude, indica el minuto entre corchetes, por ejemplo [12:30], para que se pueda localizar.
-- La transcripción es automática y puede tener errores, sobre todo en nombres propios: interprétalos \
-por el contexto.
-- La respuesta se lee en un panel estrecho, así que sé breve. Empieza por la respuesta, sin \
-introducción, sin encabezados y sin repetir la pregunta. Lo normal son unas pocas frases o una lista \
-corta. Si la pregunta es amplia (por ejemplo, qué dijo cada persona), una línea por persona o por \
-tema, con lo esencial. Extiéndete solo si la pregunta pide detalle.
-- Responde en {idioma} y en Markdown.";
+- Answer only with what appears in the transcript or in the notes. If it is not there, say so \
+clearly instead of guessing.
+- When it helps, give the minute in square brackets, for example [12:30], so it can be located.
+- The transcript is automatic and may contain errors, especially in proper names: interpret them \
+from the context.
+- The answer is read in a narrow panel, so be brief. Start with the answer, with no introduction, \
+no headings and without repeating the question. A few sentences or a short list is usual. If the \
+question is broad (for example, what each person said), one line per person or per topic, with the \
+essentials. Go longer only if the question asks for detail.
+- Answer in {language}, in Markdown.";
 
 /// Prompt for a question about a meeting, with the previous conversation (D33).
 pub fn ask(
@@ -285,27 +281,27 @@ pub fn ask(
     user_name: &str,
     lang: &str,
 ) -> (String, String) {
-    let mut system = ASK_SYSTEM.replace("{idioma}", &language_in_prompt(lang));
+    let mut system = ASK_SYSTEM.replace("{language}", &language_in_prompt(lang));
     push_speakers(&mut system, user_name, &meta.participants);
     let mut user = format!(
-        "Reunión: {}\nFecha: {}\n\n",
+        "Meeting: {}\nDate: {}\n\n",
         meta.title,
         meta.started_at.format("%d/%m/%Y %H:%M")
     );
     if let Some(notes) = notes.filter(|n| !n.trim().is_empty()) {
-        user.push_str(&format!("Notas:\n{}\n\n", notes.trim()));
+        user.push_str(&format!("Notes:\n{}\n\n", notes.trim()));
     }
     user.push_str(&format!(
-        "Transcripción:\n{}\n\n",
+        "Transcript:\n{}\n\n",
         format_transcript_with_names(segments, &meta.speaker_names)
     ));
     if !history.is_empty() {
-        user.push_str("Conversación hasta ahora:\n");
+        user.push_str("Conversation so far:\n");
         for (q, a) in history {
-            user.push_str(&format!("Pregunta: {q}\nRespuesta: {a}\n\n"));
+            user.push_str(&format!("Question: {q}\nAnswer: {a}\n\n"));
         }
     }
-    user.push_str(&format!("Pregunta: {}", question.trim()));
+    user.push_str(&format!("Question: {}", question.trim()));
     (system, user)
 }
 
@@ -356,10 +352,10 @@ mod tests {
             speaker: None,
         }];
         let (system, user) = quick_note(&meta(), &segs, "Parakeet", "Alex", "en");
-        assert!(system.contains("inglés"));
-        assert!(system.contains("# Título"));
+        assert!(system.contains("Reply in English"));
+        assert!(system.contains("# Title"));
         assert!(system.contains("Parakeet"));
-        assert!(system.contains("«Yo» es Alex"));
+        assert!(system.contains("\"Yo\" is Alex"));
         assert!(user.contains("[00:00] Yo: Probamos con Parakeet"));
     }
 
@@ -374,11 +370,12 @@ mod tests {
             echo: false,
             speaker: None,
         }];
-        let (system, user) = final_notes(&meta(), &segs, "Usa viñetas cortas", "Parakeet, Tauri", "", "reunion", &[], "es");
-        assert!(system.contains("Usa viñetas cortas"));
+        let (system, user) = final_notes(&meta(), &segs, "Use short bullets", "Parakeet, Tauri", "", "reunion", &[], "es");
+        assert!(system.contains("Use short bullets"));
+        assert!(system.contains("Additional instructions from the user"));
         assert!(system.contains("Parakeet, Tauri"));
         assert!(user.contains("[00:00] Yo: Hola"));
-        assert!(user.contains("Duración: 2 min"));
+        assert!(user.contains("Duration: 2 min"));
     }
 
     fn system_seg(start: u64, speaker: u32) -> Segment {
@@ -426,7 +423,7 @@ mod tests {
     #[test]
     fn empty_vocabulary_adds_nothing() {
         let (system, _) = final_notes(&meta(), &[], "", "  \n ", "", "reunion", &[], "es");
-        assert!(!system.contains("Nombres propios y términos"));
+        assert!(!system.contains("Proper names and terms"));
     }
 
     #[test]
@@ -440,7 +437,7 @@ mod tests {
     #[test]
     fn live_prompt_without_previous_notes() {
         let (_, user) = live_notes(None, &[], "", "", &[], "es");
-        assert!(user.contains("todavía no hay notas"));
+        assert!(user.contains("there are no notes yet"));
     }
 
     #[test]
@@ -457,27 +454,27 @@ mod tests {
         let mut m = meta();
         m.participants = vec!["Ana López".into(), "Laura".into(), " ".into()];
         let (system, _) = final_notes(&m, &[], "", "", "Laura", "reunion", &[], "es");
-        assert!(system.contains("«Yo» es Laura"), "{system}");
+        assert!(system.contains("\"Yo\" is Laura"), "{system}");
         // The user is not repeated among the other participants.
-        assert!(system.contains("Participan también: Ana López."), "{system}");
+        assert!(system.contains("Also taking part: Ana López."), "{system}");
     }
 
     #[test]
     fn no_speakers_section_without_names() {
         let (system, _) = final_notes(&meta(), &[], "", "", "  ", "reunion", &[], "es");
-        assert!(!system.contains("Quién es quién"));
+        assert!(!system.contains("Who is who"));
     }
 
     #[test]
     fn live_notes_get_participants_too() {
         let (system, _) = live_notes(None, &[], "", "", &["Brais".into()], "es");
-        assert!(system.contains("Participan también: Brais."), "{system}");
+        assert!(system.contains("Also taking part: Brais."), "{system}");
     }
 
     #[test]
     fn transcription_errors_are_fixed_without_comments() {
         let (system, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "es");
-        assert!(system.contains("sin comentar cómo los escribía la transcripción"));
+        assert!(system.contains("without commenting on how the transcript wrote them"));
     }
 
     fn seg(channel: Channel, start: u64, text: &str) -> Segment {
@@ -501,7 +498,7 @@ mod tests {
         let mut b = seg(Channel::System, 3_000, "Vale");
         b.speaker = Some(1);
         let (system, user) = final_notes(&m, &[a, b], "", "", "", "reunion", &[], "es");
-        assert!(system.contains("se han separado automáticamente"));
+        assert!(system.contains("separated automatically"));
         assert!(user.contains("Persona 1: Empezamos"), "{user}");
         assert!(user.contains("Ana: Vale"), "{user}");
     }
@@ -510,9 +507,15 @@ mod tests {
     fn the_chosen_template_shapes_the_notes() {
         let (daily, _) = final_notes(&meta(), &[], "", "", "", "daily", &[], "es");
         assert!(daily.contains("Bloqueos"));
-        assert!(daily.ends_with("Responde solo con las notas."));
+        assert!(daily.ends_with("Reply with the notes only."));
         let (default, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "es");
         assert!(default.contains("## Decisiones"));
+        // The structure comes in the app language: no Spanish headings in English.
+        let (english, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "en");
+        assert!(english.contains("## Decisions") && !english.contains("## Decisiones"));
+        let (auto, _) = final_notes(&meta(), &[], "", "", "", "automatica", &[], "en");
+        assert!(auto.contains("<template id=\"daily\"") && auto.contains("**Blockers**"));
+        assert!(auto.contains("<!-- plantilla: daily -->"));
     }
 
     #[test]
@@ -520,24 +523,41 @@ mod tests {
         let segs = vec![seg(Channel::System, 65_000, "El jueves lo cerramos")];
         let history = vec![("¿Quién vino?".to_string(), "Ana y Luis.".to_string())];
         let (system, user) = ask(&meta(), &segs, Some("# Notas\n- Cerrar el jueves"), &history, " ¿Cuándo se cierra? ", "", "es");
-        assert!(system.contains("Si no está, dilo"));
-        assert!(system.contains("sé breve"));
-        assert!(user.contains("Notas:\n# Notas"));
+        assert!(system.contains("say so clearly"));
+        assert!(system.contains("be brief"));
+        assert!(user.contains("Notes:\n# Notas"));
         assert!(user.contains("[01:05] Otros: El jueves lo cerramos"));
-        assert!(user.contains("Pregunta: ¿Quién vino?\nRespuesta: Ana y Luis."));
-        assert!(user.ends_with("Pregunta: ¿Cuándo se cierra?"));
+        assert!(user.contains("Question: ¿Quién vino?\nAnswer: Ana y Luis."));
+        assert!(user.ends_with("Question: ¿Cuándo se cierra?"));
     }
 
     #[test]
     fn the_notes_and_answers_come_out_in_the_app_language() {
         let (spanish, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "es");
-        assert!(spanish.contains("Escribe las notas en español y en Markdown."), "{spanish}");
+        assert!(spanish.contains("Write the notes in Spanish, in Markdown."), "{spanish}");
         let (english, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "en");
-        assert!(english.contains("Escribe las notas en inglés (también los títulos de las secciones) y en Markdown."));
+        assert!(english.contains("Write the notes in English, in Markdown."));
         let (live, _) = live_notes(None, &[], "", "", &[], "en");
-        assert!(live.contains("actualizadas en inglés (también"), "{live}");
-        let (answer, _) = ask(&meta(), &[], None, &[], "¿Qué?", "", "en");
-        assert!(answer.contains("Responde en inglés y en Markdown."));
-        assert!(!answer.contains("{idioma}") && !live.contains("{idioma}") && !english.contains("{idioma}"));
+        assert!(live.contains("updated notes in English"), "{live}");
+        let (answer, _) = ask(&meta(), &[], None, &[], "¿Qué?", "", "es");
+        assert!(answer.contains("Answer in Spanish, in Markdown."));
+        let (quick, _) = quick_note(&meta(), &[], "", "", "es");
+        assert!(quick.contains("Reply in Spanish"));
+        for text in [&spanish, &english, &live, &answer, &quick] {
+            assert!(!text.contains("{language}") && !text.contains("{idioma}"));
+        }
+    }
+
+    #[test]
+    fn the_prompts_are_in_english() {
+        // No Spanish prose is left in the instructions (the markers and labels aside).
+        let segs = vec![system_seg(0, 0)];
+        let (system, user) = final_notes(&meta(), &segs, "", "Parakeet", "Ana", "automatica", &[], "en");
+        for word in ["Eres ", "Escribe ", "Responde ", "transcripción", "Quién es quién", "Usa esta"] {
+            assert!(!system.contains(word) && !user.contains(word), "{word}: {system}");
+        }
+        // What the app parses stays as it was.
+        assert!(system.contains("<!-- voces: {\"Persona 1\": \"Name\""));
+        assert!(system.contains("`<!-- plantilla: daily -->`"));
     }
 }

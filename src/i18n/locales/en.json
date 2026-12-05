@@ -233,27 +233,33 @@
     },
     "reunion": {
       "name": "Meeting",
-      "description": "Summary, decisions, tasks, open questions and topics"
+      "description": "Summary, decisions, tasks, open questions and topics",
+      "structure": "# <Short, descriptive title of the meeting>\n\n## Summary\nTwo to five sentences with the essentials.\n\n## Decisions\nList of what was decided. If there were no decisions, write \"None\".\n\n## Tasks\nTable with the columns Task | Owner | Date. Use \"—\" when unknown. If there were no tasks, write \"None\".\n\n## Open questions\nWhat is still pending to resolve or confirm. Omit the section if there are none.\n\n## Topics discussed\nList of the topics in order, with the important details of each."
     },
     "daily": {
       "name": "Daily or check-in",
-      "description": "Per person: what they did, what's next and blockers"
+      "description": "Per person: what they did, what's next and blockers",
+      "structure": "# <Daily: date or main topic>\n\n## Per person\nOne `### Name` subsection for each person who spoke, with three short lists: **Done**, **Next** and **Blockers** (write \"None\" if there are none).\n\n## Agreements\nWhat everyone agreed on. Omit the section if there are none.\n\n## Tasks\nTable with the columns Task | Owner | Date. Use \"—\" when unknown."
     },
     "uno-a-uno": {
       "name": "1:1",
-      "description": "Topics, feedback, agreements and topics for next time"
+      "description": "Topics, feedback, agreements and topics for next time",
+      "structure": "# <1:1: main topic>\n\n## Summary\nTwo to four sentences with the essentials.\n\n## Topics\nList of the topics discussed, with what matters of each.\n\n## Feedback\nThe feedback given in each direction, if any. Omit the section if there is none.\n\n## Agreements and tasks\nTable with the columns Agreement or task | Owner | Date. Use \"—\" when unknown.\n\n## For next time\nTopics left for the next conversation. Omit the section if there are none."
     },
     "entrevista": {
       "name": "Interview",
-      "description": "With a candidate, client or user: key points and next steps"
+      "description": "With a candidate, client or user: key points and next steps",
+      "structure": "# <Interview with … (who or about what)>\n\n## Summary\nThree to five sentences: with whom, what for and the main conclusion.\n\n## Key points\nThe most relevant things the interviewee said, as a list.\n\n## Questions and answers\nThe important questions that were asked, each with a summary of the answer.\n\n## Signals\nStrengths, doubts or red flags that came up. Omit the section if there are none.\n\n## Next steps\nWhat was agreed to do next, with an owner if known."
     },
     "charla": {
       "name": "Talk, class or podcast",
-      "description": "Key ideas, highlights and further reading"
+      "description": "Key ideas, highlights and further reading",
+      "structure": "# <Title that describes the talk>\n\n## Summary\nThree to five sentences with the central idea and who speaks.\n\n## Key ideas\nThe main ideas, one per point, explained in one or two sentences.\n\n## Highlighted data and examples\nFigures, examples or anecdotes that support the ideas. Omit the section if there are none.\n\n## Topics in order\nList of the topics as they were covered.\n\n## To go deeper\nBooks, tools, people or concepts mentioned that are worth looking up. Omit the section if there are none."
     },
     "preguntas": {
       "name": "FAQ",
-      "description": "The questions that came up, with their answers"
+      "description": "The questions that came up, with their answers",
+      "structure": "# <Questions about … (topic)>\n\n## Summary\nTwo to three sentences with the context.\n\n## Questions and answers\nEach question that came up as `### Question`, followed by the answer that was given. Group the ones that repeat.\n\n## Unanswered\nThe questions that were left unanswered. Omit the section if there are none."
     }
   },
   "about": {

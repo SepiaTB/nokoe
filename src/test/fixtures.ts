@@ -34,14 +34,14 @@ export const templates = [
     id: "reunion",
     name: "Reunión",
     description: "Resumen, decisiones y tareas",
-    structure: "# <Título>\n\n## Resumen",
+    structure: "# <Title>\n\n## Summary",
     custom: false,
   },
   {
     id: "daily",
     name: "Daily o seguimiento",
     description: "Por persona",
-    structure: "# <Daily>\n\n## Por persona",
+    structure: "# <Daily>\n\n## Per person",
     custom: false,
   },
 ];
