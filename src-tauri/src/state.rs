@@ -627,6 +627,7 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
     let models_dir = state.models_dir.clone();
     let (model, language, meeting) = (model.to_string(), language.to_string(), id.to_string());
     let progress_emit = emit.clone();
+    let corrections = app.state::<AppState>().settings.lock().unwrap().corrections.clone();
     let result = tauri::async_runtime::spawn_blocking(move || -> Result<usize> {
         let started = std::time::Instant::now();
         let (engine, temporary) = match shared {
@@ -643,7 +644,8 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
         if temporary {
             engine.shutdown();
         }
-        let segments = result?;
+        let mut segments = result?;
+        crate::transcription::corrections::Corrections::parse(&corrections).apply_all(&mut segments);
         let previous = dir.join("transcript.jsonl");
         if previous.exists() {
             std::fs::copy(&previous, dir.join("transcript.anterior.jsonl"))?;
@@ -781,6 +783,7 @@ async fn run_import(
     let models_dir = state.models_dir.clone();
     let path = path.to_path_buf();
     let progress_emit = emit.clone();
+    let corrections = app.state::<AppState>().settings.lock().unwrap().corrections.clone();
     let result = tauri::async_runtime::spawn_blocking(move || -> Result<String> {
         let started = std::time::Instant::now();
         let audio = crate::audio::import::decode_16k(&path)?;
@@ -812,9 +815,10 @@ async fn run_import(
 
         progress_emit("transcribing", 0.0, Some(meta.id.clone()), None);
         let vad = crate::transcription::offline::silero_vad(&models_dir)?;
-        let segments = crate::transcription::offline::transcribe(&engine, vad, &audio, Channel::System, |p| {
+        let mut segments = crate::transcription::offline::transcribe(&engine, vad, &audio, Channel::System, |p| {
             progress_emit("transcribing", p, Some(meta.id.clone()), None)
         })?;
+        crate::transcription::corrections::Corrections::parse(&corrections).apply_all(&mut segments);
         store.save_transcript(&meta.id, &segments)?;
         log::info!(
             "Audio imported ({}): {:.0} s in {:.0} s, {} sentences → {}",

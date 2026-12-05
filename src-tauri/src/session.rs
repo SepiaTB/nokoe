@@ -205,9 +205,10 @@ impl RecordingSession {
             let store = store.clone();
             let transcript = transcript.clone();
             let id = meta.id.clone();
+            let corrections = crate::transcription::corrections::Corrections::parse(&settings.corrections);
             thread::Builder::new()
                 .name("colector".into())
-                .spawn(move || collect(app, store, id, results_rx, transcript))?
+                .spawn(move || collect(app, store, id, results_rx, transcript, corrections))?
         };
 
         // 4. Levels for the meters.
@@ -542,6 +543,7 @@ fn collect<E: EventSink>(
     meeting_id: String,
     rx: Receiver<Transcribed>,
     transcript: Arc<Mutex<Transcript>>,
+    corrections: crate::transcription::corrections::Corrections,
 ) {
     let mut last_save = Instant::now();
     let emit_removed = |id: String| {
@@ -586,7 +588,7 @@ fn collect<E: EventSink>(
             channel: t.channel,
             start_ms: t.start_ms,
             end_ms: t.end_ms,
-            text: t.text,
+            text: corrections.apply(&t.text),
             echo: false,
             speaker: None,
         };
@@ -858,7 +860,9 @@ mod tests {
             let store = store.clone();
             let id = meta.id.clone();
             let transcript = transcript.clone();
-            thread::spawn(move || collect(sink, store, id, results_rx, transcript))
+            // The user's corrections apply to the sentences as they are saved.
+            let corrections = crate::transcription::corrections::Corrections::parse("frase = sentence");
+            thread::spawn(move || collect(sink, store, id, results_rx, transcript, corrections))
         };
 
         // 0.5 s of silence, 1.5 s of speech, 1 s of silence and 1 s of speech closed by `flush`.
@@ -876,7 +880,7 @@ mod tests {
         let segments = store.load_transcript(&meta.id).unwrap();
         assert_eq!(segments.len(), 2, "{segments:?}");
         assert!(segments.iter().all(|s| s.channel == Channel::System));
-        assert!(segments.iter().all(|s| s.text.starts_with("frase de")));
+        assert!(segments.iter().all(|s| s.text.starts_with("sentence de")), "{segments:?}");
         assert!(segments[0].start_ms < 600 && segments[1].start_ms > 2_000, "{segments:?}");
         assert_eq!(segments[0].id, "system-0");
 
@@ -944,7 +948,7 @@ mod tests {
         }
         drop(tx);
         let sink = TestSink::default();
-        collect(sink.clone(), store, meta.id, rx, Arc::new(Mutex::new(Transcript::default())));
+        collect(sink.clone(), store, meta.id, rx, Arc::new(Mutex::new(Transcript::default())), Default::default());
         let events = sink.0.lock().unwrap();
         let warnings: Vec<_> = events.iter().filter(|(e, _)| e == events::APP_WARNING).collect();
         assert_eq!(warnings.len(), 1, "{warnings:?}");

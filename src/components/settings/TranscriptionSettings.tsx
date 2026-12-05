@@ -59,6 +59,17 @@ export function TranscriptionSettings({ settings, onUpdate }: Props) {
         />
       </SettingRow>
 
+      <SettingRow label={t("settings.transcription.corrections")} htmlFor="correcciones" info={t("settings.transcription.correctionsInfo")} stacked>
+        <textarea
+          id="correcciones"
+          className="mono"
+          rows={3}
+          value={settings.corrections}
+          placeholder={t("settings.transcription.correctionsPlaceholder")}
+          onChange={(e) => onUpdate({ corrections: e.target.value })}
+        />
+      </SettingRow>
+
       {settings.diarizationEnabled && models && !models.diarizationReady && (
         <SettingRow label={t("settings.transcription.voiceModels")} info={t("settings.transcription.voiceModelsInfo")}>
           {progress ? (

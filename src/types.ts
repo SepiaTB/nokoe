@@ -206,6 +206,8 @@ export type Settings = {
   languages: string[];
   /** App language ("en", "es"…); empty: the system's (D48). The AI notes use it too. */
   appLanguage: string;
+  /** Fixes for words the transcription gets wrong, one `wrong = right` per line, applied to the transcript itself. */
+  corrections: string;
   /** Offer to record when a watched app opens the microphone, and stop when the call ends (D64). */
   meetingDetection: boolean;
   /** The apps that count as a meeting (ids from `list_meeting_apps`). */

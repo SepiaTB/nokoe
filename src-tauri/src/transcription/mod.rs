@@ -1,6 +1,7 @@
 //! Transcription: speech engine, phrase segmentation and echo detection.
 
 pub mod echo;
+pub mod corrections;
 pub mod offline;
 pub mod phantom;
 pub mod segmenter;
