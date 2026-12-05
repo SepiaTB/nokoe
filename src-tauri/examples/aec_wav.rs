@@ -10,7 +10,7 @@
 
 use std::path::PathBuf;
 
-use meeting_notes_lib::audio::wav::{self, WavRecorder};
+use nekoe_lib::audio::wav::{self, WavRecorder};
 use sonora::config::EchoCanceller;
 use sonora::{AudioProcessing, Config, StreamConfig};
 

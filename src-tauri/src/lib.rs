@@ -1,4 +1,4 @@
-//! meeting-notes core.
+//! Nekoe core.
 //!
 //! Menu bar app that captures the microphone and system audio, transcribes them
 //! locally with Parakeet sentence by sentence, and generates notes with AI.
@@ -14,6 +14,7 @@
 //!   `events`: events sent to the UI; `shell`: menu bar and shortcuts.
 //! - `i18n`: the app language for the core's texts (menu, titles, messages).
 //! - `detection`: offers to record when a meeting app opens the microphone (D64).
+//! - `rename`: moves what meeting-notes left to Nekoe's places (D70).
 
 // First, so that every module can use `tr!`.
 #[macro_use]
@@ -27,6 +28,7 @@ pub mod meetings;
 pub mod models;
 pub mod notes;
 pub mod openpgp;
+pub mod rename;
 pub mod session;
 pub mod settings;
 pub mod shell;
@@ -46,7 +48,7 @@ pub fn run() {
     // at startup. It has to be the first plugin.
     #[cfg(desktop)]
     let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-        // `meeting-notes --toggle-recording` and friends (Shortcuts, Raycast): do it
+        // `nekoe --toggle-recording` and friends (Shortcuts, Raycast): do it
         // without showing the window. Otherwise, opening the app again shows it.
         match shell::cli_action(&args) {
             Some(action) => shell::run_cli_action(app, action),
@@ -78,6 +80,8 @@ pub fn run() {
             app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
             let handle = app.handle();
+            // Before anything reads the data: what meeting-notes left moves here (D70).
+            rename::migrate(handle);
             let data_dir = app.path().app_data_dir()?;
             let config_dir = app.path().app_config_dir()?;
             app.manage(state::AppState::new(data_dir, config_dir));
@@ -166,7 +170,7 @@ pub fn run() {
             commands::list_microphones,
         ])
         .build(tauri::generate_context!())
-        .expect("failed to start meeting-notes")
+        .expect("failed to start Nekoe")
         .run(|app, event| {
             // Cmd+Q or any other exit: save the recording in progress before quitting.
             if let tauri::RunEvent::ExitRequested { .. } = event {

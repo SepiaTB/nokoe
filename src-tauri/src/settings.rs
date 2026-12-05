@@ -11,7 +11,8 @@ use serde_json::Value;
 use crate::notes::providers;
 use crate::notes::templates::{self, CustomTemplate};
 
-const KEYCHAIN_SERVICE: &str = "com.meetingnotes.desktop";
+/// The app identifier (D70). The keys of meeting-notes are moved here by `rename`.
+pub const KEYCHAIN_SERVICE: &str = "app.nekoe";
 
 /// What the user chose in one AI connector (D51). Empty fields use the connector's
 /// default (see `notes::providers`). The API keys are not here: they live in the

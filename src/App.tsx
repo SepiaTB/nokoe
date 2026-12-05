@@ -101,7 +101,7 @@ function App() {
       <aside className="sidebar">
         <div className="brand">
           <img src={icono} alt="" width={28} height={28} />
-          <span>meeting-notes</span>
+          <span>Nekoe</span>
         </div>
         <nav aria-label={t("nav.sections")}>
           {SECTIONS.map((s) => (

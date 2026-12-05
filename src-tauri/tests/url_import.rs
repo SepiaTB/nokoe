@@ -9,8 +9,8 @@
 //! cargo test --test url_import -- --ignored --nocapture
 //! ```
 
-use meeting_notes_lib::audio::import::decode_16k;
-use meeting_notes_lib::ytdlp;
+use nekoe_lib::audio::import::decode_16k;
+use nekoe_lib::ytdlp;
 
 #[test]
 #[ignore = "needs the network and downloads about 70 MB"]

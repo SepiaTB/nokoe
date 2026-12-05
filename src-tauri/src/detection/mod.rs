@@ -417,7 +417,7 @@ fn panel_window(app: &AppHandle) -> Option<tauri::WebviewWindow> {
         return Some(window);
     }
     tauri::WebviewWindowBuilder::new(app, PANEL_WINDOW, tauri::WebviewUrl::App("panel.html".into()))
-        .title("meeting-notes")
+        .title("Nekoe")
         .inner_size(PANEL_WIDTH, PANEL_HEIGHT)
         .resizable(false)
         .decorations(false)
@@ -484,7 +484,7 @@ mod tests {
         // Catalog order: Teams before browsers.
         assert_eq!(watched_on_mic(&on, &["browsers".into(), "teams".into()]), Some("Teams"));
         assert_eq!(watched_on_mic(&on, &["zoom".into()]), None);
-        assert_eq!(watched_on_mic(&["com.meetingnotes.desktop".into()], &["teams".into()]), None);
+        assert_eq!(watched_on_mic(&["app.nekoe".into()], &["teams".into()]), None);
         assert_eq!(watched_bundles(&on, &["teams".into()]), ["com.microsoft.teams2.helper"]);
         assert!(watched_bundles(&on, &["zoom".into()]).is_empty());
     }
