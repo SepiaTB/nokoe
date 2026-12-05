@@ -43,6 +43,11 @@ De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/
 - ✅ **Prompt de notas:** corrige los errores de transcripción sin comentarlos.
 - **Idioma de la reunión:** descartado por ahora, porque Parakeet no lo admite (ver la investigación).
 
+De una prueba más larga, sin decisiones grandes:
+
+- **Canal de las frases fantasma en el log**, para saber si vienen del micro o del sistema.
+- **Respuestas más breves en «Preguntar»**, salvo que la pregunta pida detalle.
+
 ## Backlog
 
 De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendiente. Primero, lo que no necesita decisiones grandes, en el orden en que se aborda:
@@ -66,6 +71,8 @@ Con análisis hecho, para hablarlo:
 | Windows | [08-windows.md](investigacion/08-windows.md) | Cerca: tres detalles de código y compilar en un runner de Windows. ¿Lo añadimos al workflow? ¿Quién lo prueba? |
 | Catalán y selector de modelos | [09-catalan-y-otros-modelos.md](investigacion/09-catalan-y-otros-modelos.md) | Parakeet no sabe catalán. Whisper sí: con `cmake` (whisper.cpp) o con `whisperfile` (sin compilar, más descargas) |
 | Limpieza automática o compresión del audio | [10-espacio-en-disco.md](investigacion/10-espacio-en-disco.md) | ~220 MB/h. ¿Borrar el audio pasados N días? ¿Comprimir a FLAC? |
+| Nombres de las voces | Una prueba | La IA de las notas deduce el nombre de casi todas las «Persona N», pero no se guarda. ¿Que los sugiera en «Personas» para confirmarlos? |
+| Plantilla según el tipo de reunión | Una prueba | ¿Que la elija la IA, sugerir «Regenerar como Daily» por el título o recordarla por reunión (calendario)? |
 | Primera release publicada | [compilar-y-publicar.md](compilar-y-publicar.md) | Cuándo |
 | Licencia | — | Si el repositorio se hace público |
 
