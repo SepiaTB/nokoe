@@ -107,7 +107,7 @@ flowchart LR
 | **A** | **AI connectors** (D51): declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
 | **B** | 🟡 **Quick notes** (D50, D58): button, shortcut and menu entry; own list "Notes"; AI title and bullet points; a fragment of the recording in progress. In PR, pending the real-capture test | 0.3 | A and C | `quick-notes` |
 | **C** | **Import from a URL** (D52): yt-dlp downloaded by the app, then the "Import audio" flow | 0.3 | A and B | `url-import` |
-| — | **Security review**: CSP, permissions, `cargo audit` and `npm audit`, secrets in the history, no meeting data (see "Later") | 0.1 | 0.2, 0.3, A, B and C | `security` |
+| — | ✅ **Security review**: CSP, permissions, `cargo audit` and `npm audit`, secrets in the history, no meeting data (see "Later"). Findings and what remains in [15-security-review.md](research/15-security-review.md) | 0.1 | 0.2, 0.3, A, B and C | `security` |
 | — | **New name** (D49) and migration of the data folder | A, B and C (once it's clear what the app is used for) | — | `rename` |
 
 **Files shared by tracks A, B and C:** `src/types.ts`, `src/api.ts`, `src/dev/mockCore.ts`, `src/App.tsx`, `src/App.css`, the translations (`src/i18n/locales/`) and the CHANGELOG. The changes are additive, so merge conflicts are small; the version and the CHANGELOG are set on merge. New texts go into every translation file, in the window (`t("…")`) and in the core (`tr!("…")`).
@@ -122,12 +122,10 @@ flowchart LR
 
 **Make the repository public** (D45), once the app is more advanced and tested, with the code in English (D47) and the new name (D49):
 
-- **Security review** before opening it. It includes:
-  - defining a CSP, which is currently `null` in `tauri.conf.json`;
-  - going over the `capabilities` permissions;
-  - `cargo audit` and `npm audit`;
-  - searching the whole git history for secrets;
-  - checking that there's no meeting data in the repository.
+- ✅ **Security review** before opening it ([15-security-review.md](research/15-security-review.md)): a strict CSP, the window's permissions narrowed, `cargo audit` and `npm audit` clean, no secrets or meeting data in the history, and `claude -p` without tools. Still to do before opening it:
+  - pin the model downloads to a commit and check their SHA-256;
+  - decide about the authors' email addresses in the history;
+  - run `cargo audit`, `npm audit` and `gitleaks` again.
 - **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` in the release script and an "Update available" notice in the bottom bar.
 - **Download page** on GitHub Pages: the one in `landing/` (item 9), with a workflow that runs `npm run landing:build` and publishes `landing/dist`.
 - **Per-app audio** (D44): record only some apps, or all but some. See [12-per-app-audio.md](research/12-per-app-audio.md).

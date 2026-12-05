@@ -4,6 +4,18 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.11.1] - 2026-12-05
+
+### Security
+
+- Notes and Ask with Claude Code no longer let Claude Code use its tools or your MCP servers, so nothing said in a meeting can make it read your files or act on your behalf. Its sessions are no longer saved in `~/.claude/projects`. This needs a recent Claude Code: if an old one says "unknown option", update it.
+- The window has a Content Security Policy and only the permissions it uses. Images from the internet inside the notes are no longer loaded.
+- Export only writes `.md` files, and transcript identifiers are checked more strictly.
+
+### Fixed
+
+- A title or a name with a backslash or a line break no longer breaks the header of the exported Markdown.
+
 ## [0.11.0] - 2026-12-05
 
 ### Added
