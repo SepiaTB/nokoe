@@ -1,7 +1,15 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
+import i18n from "../i18n";
 import { core } from "./core";
+
+// Component tests run in English, whatever the machine's language (D57). The tests
+// that switch language go back to English afterwards.
+beforeEach(async () => {
+  localStorage.clear();
+  await i18n.changeLanguage("en");
+});
 
 vi.mock("@tauri-apps/api/core", async () => ({ invoke: (await import("./core")).core.invoke }));
 vi.mock("@tauri-apps/api/event", async () => ({ listen: (await import("./core")).core.listen }));

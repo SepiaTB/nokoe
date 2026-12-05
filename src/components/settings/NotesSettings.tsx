@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { api } from "../../api";
 import type { NotesProvider, ProviderCheck, SecretsStatus, Settings, TemplateInfo } from "../../types";
 import { Switch } from "../Switch";
@@ -7,12 +8,8 @@ import { SecretField } from "./SecretField";
 import { SettingRow, SettingsSection } from "./SettingRow";
 import { TemplatesEditor } from "./TemplatesEditor";
 
-const PROVIDERS: { value: NotesProvider; title: string; subtitle: string }[] = [
-  { value: "claude-cli", title: "Claude Code", subtitle: "Con tu sesión de Claude, sin API key" },
-  { value: "anthropic", title: "Claude por API", subtitle: "Con tu API key de Anthropic" },
-  { value: "local", title: "Modelo local", subtitle: "Ollama o LM Studio: nada sale de tu Mac" },
-  { value: "openai-compatible", title: "Otro servicio", subtitle: "Gemini, OpenRouter, Groq u OpenAI" },
-];
+/** In display order; their names are in the translations (`settings.providers`). */
+const PROVIDERS: NotesProvider[] = ["claude-cli", "anthropic", "local", "openai-compatible"];
 
 type Preset = { label: string; url: string };
 
@@ -47,8 +44,9 @@ type Props = {
   onSecretsChange: (status: SecretsStatus) => void;
 };
 
-/** "Notas con IA" (AI notes) card: on/off switch, provider, when to generate them, and customization. */
+/** "AI notes" card: on/off switch, provider, when to generate them, and customization. */
 export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: Props) {
+  const { t, i18n } = useTranslation();
   const [check, setCheck] = useState<ProviderCheck | null>(null);
   const [checking, setChecking] = useState(false);
   // Built-in templates (custom ones come from the settings, which may not be saved yet).
@@ -77,8 +75,9 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
   }
 
   // Check only when turning notes on, switching provider or editing its fields (after
-  // a pause, so it doesn't fire one request per keystroke).
-  const key = settings.notesEnabled ? checkKey(settings, secrets) : null;
+  // a pause, so it doesn't fire one request per keystroke), and when the language
+  // changes, so the core's message comes in the new one (it switches when it saves).
+  const key = settings.notesEnabled ? `${i18n.language}:${checkKey(settings, secrets)}` : null;
   useEffect(() => {
     if (!key) return;
     const t = window.setTimeout(runCheck, 600);
@@ -96,36 +95,33 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
   }
 
   return (
-    <SettingsSection title="Notas con IA">
-      <SettingRow label="Generar notas con IA" info="Resumen, decisiones y tareas de cada reunión. Solo se envía el texto de la transcripción, nunca el audio.">
+    <SettingsSection title={t("settings.notes.title")}>
+      <SettingRow label={t("settings.notes.generate")} info={t("settings.notes.generateInfo")}>
         <Switch
-          label="Generar notas con IA"
+          label={t("settings.notes.generate")}
           checked={settings.notesEnabled}
           onChange={(notesEnabled) => onUpdate({ notesEnabled })}
         />
       </SettingRow>
 
       {!settings.notesEnabled ? (
-        <p className="help row-note">
-          Desactivado: solo se guarda la transcripción. Actívalo para elegir con qué IA se generan las
-          notas.
-        </p>
+        <p className="help row-note">{t("settings.notes.off")}</p>
       ) : (
         <>
           <div className="setting-block">
-          <span className="block-title">Proveedor</span>
-          <div className="provider-grid" role="radiogroup" aria-label="Proveedor de IA">
+          <span className="block-title">{t("settings.notes.provider")}</span>
+          <div className="provider-grid" role="radiogroup" aria-label={t("settings.notes.providerGroup")}>
             {PROVIDERS.map((p) => (
               <button
-                key={p.value}
+                key={p}
                 type="button"
                 role="radio"
-                aria-checked={settings.notesProvider === p.value}
+                aria-checked={settings.notesProvider === p}
                 className="provider-card"
-                onClick={() => chooseProvider(p.value)}
+                onClick={() => chooseProvider(p)}
               >
-                <strong>{p.title}</strong>
-                <span>{p.subtitle}</span>
+                <strong>{t(`settings.providers.${p}.title`)}</strong>
+                <span>{t(`settings.providers.${p}.subtitle`)}</span>
               </button>
             ))}
           </div>
@@ -140,38 +136,38 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
 
           <div className="provider-status" aria-live="polite">
             <span className={`status-chip ${checking ? "checking" : (check?.status ?? "checking")}`}>
-              {checking || !check ? "Comprobando…" : check.message}
+              {checking || !check ? t("settings.notes.checking") : check.message}
             </span>
             <button onClick={runCheck} disabled={checking}>
-              Probar conexión
+              {t("settings.notes.testConnection")}
             </button>
           </div>
           </div>
 
-          <SettingRow label="Al parar la grabación" info="Genera las notas en cuanto termina la reunión.">
+          <SettingRow label={t("settings.notes.onStop")} info={t("settings.notes.onStopInfo")}>
             <Switch
-              label="Generar las notas al parar la grabación"
+              label={t("settings.notes.onStopSwitch")}
               checked={settings.autoNotes}
               onChange={(autoNotes) => onUpdate({ autoNotes })}
             />
           </SettingRow>
-          <SettingRow label="En vivo durante la reunión" info="Unas notas parciales que se actualizan mientras se graba.">
+          <SettingRow label={t("settings.notes.live")} info={t("settings.notes.liveInfo")}>
             <span className="inline-field">
-              cada
+              {t("settings.notes.every")}
               <input
                 className="small"
                 type="number"
                 min={1}
                 max={60}
-                aria-label="Minutos entre notas en vivo"
+                aria-label={t("settings.notes.liveInterval")}
                 value={settings.liveNotesIntervalMin}
                 onChange={(e) => onUpdate({ liveNotesIntervalMin: Number(e.target.value) })}
                 disabled={!settings.liveNotes}
               />
-              min
+              {t("settings.notes.minutes")}
             </span>
             <Switch
-              label="Notas en vivo durante la reunión"
+              label={t("settings.notes.liveSwitch")}
               checked={settings.liveNotes}
               onChange={(liveNotes) => onUpdate({ liveNotes })}
             />
@@ -188,7 +184,7 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
             onChange={(customTemplates) =>
               onUpdate({
                 customTemplates,
-                // If the default template is deleted, fall back to "Automática" (Automatic).
+                // If the default template is deleted, fall back to "automatica" (Automatic).
                 ...(builtins.some((t) => t.id === settings.defaultTemplate) ||
                 customTemplates.some((t) => t.id === settings.defaultTemplate)
                   ? {}
@@ -222,12 +218,12 @@ function ProviderFields({
   onUpdate: (patch: Partial<Settings>) => void;
   onSecretsChange: (status: SecretsStatus) => void;
 }) {
+  const { t } = useTranslation();
   switch (settings.notesProvider) {
     case "claude-cli":
       return (
         <p className="help">
-          Ejecuta <code>claude -p</code> con la sesión que tengas iniciada en Claude Code. Solo se
-          envía el texto de la transcripción, nunca el audio.
+          <Trans i18nKey="settings.notes.claudeCli" />
         </p>
       );
     case "anthropic":
@@ -235,7 +231,7 @@ function ProviderFields({
         <>
           <SecretField
             kind="anthropic-api-key"
-            label="API key de Anthropic"
+            label={t("settings.notes.anthropicKey")}
             saved={secrets?.anthropicApiKey ?? false}
             onChange={onSecretsChange}
           />
@@ -271,7 +267,7 @@ function ProviderFields({
           />
           <SecretField
             kind="openai-api-key"
-            label="API key del servicio"
+            label={t("settings.notes.serviceKey")}
             saved={secrets?.openaiApiKey ?? false}
             onChange={onSecretsChange}
           />
@@ -295,25 +291,26 @@ function ServerField({
   value: string;
   onChange: (url: string) => void;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   const active = presets.find((p) => p.url === value.trim().replace(/\/+$/, ""));
 
   return (
     <div className="field">
-      <span className="field-label">Servidor</span>
-      <div className="segmented" role="group" aria-label="Servidores conocidos">
+      <span className="field-label">{t("settings.notes.server")}</span>
+      <div className="segmented" role="group" aria-label={t("settings.notes.knownServers")}>
         {presets.map((p) => (
           <button key={p.label} type="button" aria-pressed={active === p} onClick={() => onChange(p.url)}>
             {p.label}
           </button>
         ))}
         <button type="button" aria-pressed={!active} onClick={() => onChange("")}>
-          Otro
+          {t("settings.notes.otherServer")}
         </button>
       </div>
       <input
-        aria-label="URL del servidor"
+        aria-label={t("settings.notes.serverUrl")}
         value={draft}
         placeholder="https://…/v1"
         onChange={(e) => setDraft(e.target.value)}
@@ -336,13 +333,14 @@ function ModelField({
   models: string[];
   onChange: (model: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <label className="field">
-      <span className="field-label">Modelo</span>
+      <span className="field-label">{t("settings.notes.model")}</span>
       {models.length > 0 ? (
         <select value={value} onChange={(e) => onChange(e.target.value)}>
-          {!value && <option value="">Elige un modelo…</option>}
-          {value && !models.includes(value) && <option value={value}>{value} (no disponible)</option>}
+          {!value && <option value="">{t("settings.notes.chooseModel")}</option>}
+          {value && !models.includes(value) && <option value={value}>{t("settings.notes.unavailable", { model: value })}</option>}
           {models.map((m) => (
             <option key={m} value={m}>
               {m}
@@ -350,7 +348,7 @@ function ModelField({
           ))}
         </select>
       ) : (
-        <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Nombre del modelo" />
+        <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={t("settings.notes.modelName")} />
       )}
     </label>
   );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../../api";
-import { formatBytes } from "../../format";
+import { formatBytes, formatPercent } from "../../format";
 import { useTauriEvent } from "../../hooks";
 import type { DownloadProgress, ModelStatus, Settings } from "../../types";
 import { Switch } from "../Switch";
@@ -11,8 +12,9 @@ type Props = {
   onUpdate: (patch: Partial<Settings>) => void;
 };
 
-/** "Transcripción" (Transcription) card: engine, echo cancellation and voice separation. */
+/** "Transcription" card: engine, echo cancellation and voice separation. */
 export function TranscriptionSettings({ settings, onUpdate }: Props) {
+  const { t } = useTranslation();
   const [models, setModels] = useState<ModelStatus | null>(null);
   const [modelName, setModelName] = useState<string | null>(null);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
@@ -42,40 +44,33 @@ export function TranscriptionSettings({ settings, onUpdate }: Props) {
   }
 
   return (
-    <SettingsSection title="Transcripción">
-      <SettingRow
-        label="Modelo"
-        info="Transcribe en tu Mac: el audio nunca sale de él. Se elige en la sección Modelos, donde también están los de Whisper para catalán y otros idiomas."
-      >
-        <span className="help">{modelName ?? "…"} · se elige en Modelos</span>
+    <SettingsSection title={t("settings.transcription.title")}>
+      <SettingRow label={t("settings.transcription.model")} info={t("settings.transcription.modelInfo")}>
+        <span className="help">{t("settings.transcription.modelValue", { name: modelName ?? "…" })}</span>
       </SettingRow>
-      <SettingRow
-        label="Cancelación de eco"
-        info="Sin auriculares, el eco de los altavoces se cancela automáticamente, como en una videollamada: lo que dicen los demás no aparece como tuyo."
-      >
-        <span className="help">Automática</span>
+      <SettingRow label={t("settings.transcription.echo")} info={t("settings.transcription.echoInfo")}>
+        <span className="help">{t("settings.transcription.echoValue")}</span>
       </SettingRow>
-      <SettingRow
-        label="Separar las voces de «Otros»"
-        info="Al terminar cada reunión, distingue a las personas que hablan por el ordenador («Persona 1», «Persona 2»…). Después les puedes poner nombre en la reunión."
-      >
+      <SettingRow label={t("settings.transcription.separate")} info={t("settings.transcription.separateInfo")}>
         <Switch
-          label="Separar las voces de «Otros»"
+          label={t("settings.transcription.separate")}
           checked={settings.diarizationEnabled}
           onChange={(diarizationEnabled) => onUpdate({ diarizationEnabled })}
         />
       </SettingRow>
 
       {settings.diarizationEnabled && models && !models.diarizationReady && (
-        <SettingRow label="Modelos de voces" info="Hacen falta para separar las voces. Se descargan una sola vez.">
+        <SettingRow label={t("settings.transcription.voiceModels")} info={t("settings.transcription.voiceModelsInfo")}>
           {progress ? (
             <span className="help">
-              Descargando… {Math.round((100 * progress.downloadedBytes) / Math.max(progress.totalBytes, 1))} %
+              {t("settings.transcription.downloading", {
+                percent: formatPercent(progress.downloadedBytes / Math.max(progress.totalBytes, 1)),
+              })}
             </span>
           ) : (
             <>
-              <span className="help">{formatBytes(models.missingBytes)}, solo una vez</span>
-              <button onClick={download}>Descargar los modelos de voces</button>
+              <span className="help">{t("settings.transcription.onceSize", { size: formatBytes(models.missingBytes) })}</span>
+              <button onClick={download}>{t("settings.transcription.downloadVoiceModels")}</button>
             </>
           )}
         </SettingRow>

@@ -5,7 +5,7 @@ description: Keep the documentation in step with a change - decisions in docs/de
 
 # Update the documentation
 
-Document as you go, in the same branch as the change. Everything in the repository is in English (D47); until the UI is translated (D48), quote UI labels as the English meaning followed by the Spanish label, as in `Import audio ("Importar audio")`.
+Document as you go, in the same branch as the change. Everything in the repository is in English (D47), and the UI is in English and Spanish (D48, D57): quote UI labels in English, as they appear in `src/i18n/locales/en.json`.
 
 Go through this list and do the items that apply to the change.
 
@@ -18,7 +18,8 @@ Go through this list and do the items that apply to the change.
 | A phase or requirement that changes status | `docs/roadmap.md` |
 | A change people who use the app will notice | The CHANGELOG, through the `version-batch` skill |
 | What the app does, how to install it or use it | `README.md` and `README.es.md` |
-| What the UI looks like | The README screenshots in `docs/images/` |
+| What the UI looks like | The README screenshots in `docs/images/` (English) and `docs/images/es/` (Spanish) |
+| A text the user sees | Every file in `src/i18n/locales/` (`t("…")` in the window, `tr!("…")` in the core) |
 | A command or an event between the UI and the core | `src/api.ts`, `src/types.ts`, `src/dev/mockCore.ts` and `docs/architecture.md` |
 | A developer command, script or test | The commands table in `docs/development.md` |
 | Building or releasing | `docs/building-macos.md`, `docs/building-windows.md`, `docs/releasing.md` |
@@ -54,8 +55,8 @@ Go through this list and do the items that apply to the change.
 ## Screenshots, when the UI changes
 
 1. Start the UI with the simulated core: `npm run dev` on http://localhost:1420 (in the Claude desktop app, `preview_start` with the `interfaz` configuration in `.claude/launch.json`).
-2. In another shell: `node scripts/screenshots.mjs`. It needs Google Chrome and writes `docs/images/<view>-<light|dark>.png`.
-3. If a view's buttons changed, update the steps in `SHOTS` inside the script (they click buttons by their visible text).
+2. In another shell: `node scripts/screenshots.mjs`. It needs Google Chrome and writes `docs/images/<view>-<light|dark>.png` in English (`README.md`) and `docs/images/es/` in Spanish (`README.es.md`); `--lang en` or `--lang es` does only one.
+3. If a view's buttons changed, update the steps in `shots()` inside the script (they click buttons by their text, read from the translation files).
 4. Look at the new images before committing them.
 
 ## Commands and events

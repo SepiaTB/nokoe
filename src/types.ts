@@ -26,6 +26,8 @@ export type AppInfo = {
   meetingsDir: string;
   /** Logs folder (shown in About). */
   logsDir: string;
+  /** App language that matches the system ("es", "en"…), English if none does (D48). */
+  systemLanguage: string;
 };
 
 export type ModelStatus = {
@@ -82,7 +84,7 @@ export type MeetingMeta = {
   speakerSuggestions?: Record<string, string>;
   /** Notes template for this meeting, if it is not the default one. */
   template?: string | null;
-  /** Template used for the notes; with "Automática" (automatic), the one the AI picked (D36). */
+  /** Template used for the notes; with "automatica" (Automatic), the one the AI picked (D36). */
   templateUsed?: string | null;
   /** File from the last automatic export to the folder set in Settings (D38). */
   exportedFile?: string | null;
@@ -96,7 +98,7 @@ export type TemplateInfo = {
   id: string;
   name: string;
   description: string;
-  /** What the AI is asked for; empty in "Automática". */
+  /** What the AI is asked for; empty in "automatica" (Automatic). */
   structure: string;
   /** Written by the user (D37). */
   custom: boolean;
@@ -151,9 +153,9 @@ export type Settings = {
   notesInstructions: string;
   /** Proper names and common terms, so the AI can fix the transcript. */
   vocabulary: string;
-  /** Name of the person using the app, so the notes use it instead of "Yo" (me). */
+  /** Name of the person using the app, so the notes use it instead of "Me". */
   userName: string;
-  /** Separate the voices in "Otros" (others) when each meeting ends. */
+  /** Separate the voices in "Others" when each recording ends. */
   diarizationEnabled: boolean;
   /** Default notes template. */
   defaultTemplate: string;
@@ -167,13 +169,15 @@ export type Settings = {
   transcriptionLanguage: string;
   /** Languages the user speaks, used to recommend models. */
   languages: string[];
+  /** App language ("en", "es"…); empty: the system's (D48). The AI notes use it too. */
+  appLanguage: string;
   /** Settings format version (managed by the core). */
   version: number;
 };
 
 export type SecretKind = "anthropic-api-key" | "openai-api-key";
 
-/** Result of "Probar conexión" (test connection, `check_notes_provider`). */
+/** Result of "Test connection" (`check_notes_provider`). */
 export type ProviderCheck = {
   status: "ok" | "warning" | "error";
   message: string;
@@ -209,7 +213,7 @@ export type NotesStatusEvent = {
   error: string | null;
 };
 
-/** Progress of "Importar audio" (import audio, D39). */
+/** Progress of "Import audio" (D39). */
 export type ImportProgressEvent = {
   file: string;
   stage: "decoding" | "transcribing" | "done" | "error";

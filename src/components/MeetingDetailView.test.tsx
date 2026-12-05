@@ -32,8 +32,8 @@ describe("Meeting detail", () => {
   it("with notes disabled, does not let you generate them and links to Settings", async () => {
     const { user, onOpenSettings } = setup({ notesEnabled: false });
 
-    await waitFor(() => expect(screen.getByRole("button", { name: "Generar notas" })).toBeDisabled());
-    await user.click(screen.getByRole("button", { name: "Ajustes" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate notes" })).toBeDisabled());
+    await user.click(screen.getByRole("button", { name: "Settings" }));
 
     expect(onOpenSettings).toHaveBeenCalled();
   });
@@ -41,17 +41,17 @@ describe("Meeting detail", () => {
   it("generates the notes and shows them", async () => {
     const { user } = setup();
 
-    await user.click(await screen.findByRole("button", { name: "Generar notas" }));
+    await user.click(await screen.findByRole("button", { name: "Generate notes" }));
 
     expect(await screen.findByRole("heading", { name: "Resumen" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Regenerar notas" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Regenerate notes" })).toBeInTheDocument();
   });
 
   it("renames with Enter", async () => {
     const { user } = setup();
 
     await user.click(await screen.findByRole("heading", { name: "Reunión del 03/12/2026 10:00" }));
-    const input = screen.getByRole("textbox", { name: "Título" });
+    const input = screen.getByRole("textbox", { name: "Title" });
     await user.clear(input);
     await user.type(input, "Presupuesto del Q2{Enter}");
 
@@ -65,17 +65,17 @@ describe("Meeting detail", () => {
     const { user } = setup();
     core.on("set_participants", ({ participants }) => ({ ...meeting().meta, participants }));
 
-    await user.type(await screen.findByLabelText("Participantes"), "Ana López{Enter}Brais,");
+    await user.type(await screen.findByLabelText("Participants"), "Ana López{Enter}Brais,");
 
     const calls = core.callsTo("set_participants");
     expect(calls[calls.length - 1]).toEqual({
       id: "2026-12-03_100000",
       participants: ["Ana López", "Brais"],
     });
-    expect(screen.getByRole("button", { name: "Quitar «Brais»" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove “Brais”" })).toBeInTheDocument();
   });
 
-  it("with voices separated, the transcript uses \"Persona N\" and the names you set", async () => {
+  it("with voices separated, the transcript uses \"Person N\" and the names you set", async () => {
     const detail = meeting();
     detail.segments = [
       { ...detail.segments[0], speaker: 0 },
@@ -88,11 +88,11 @@ describe("Meeting detail", () => {
       speakerNames: { "1": "Ana", [String(speaker)]: name as string },
     }));
 
-    const first = await screen.findByLabelText("Nombre de la persona 1");
+    const first = await screen.findByLabelText("Name of person 1");
     await user.type(first, "Brais{Enter}");
 
     expect(core.callsTo("set_speaker_name")).toEqual([{ id: "2026-12-03_100000", speaker: 0, name: "Brais" }]);
-    await user.click(screen.getByRole("button", { name: "Transcripción" }));
+    await user.click(screen.getByRole("button", { name: "Transcript" }));
     expect(screen.getByText("Brais")).toBeInTheDocument();
     expect(screen.getByText("Ana")).toBeInTheDocument();
   });
@@ -121,11 +121,11 @@ describe("Meeting detail", () => {
         speakerSuggestions: {},
       }));
 
-    expect(await screen.findByText(/3 voces \(2 sin nombre\) · 2 nombres sugeridos/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Aceptar los 2 nombres sugeridos" }));
+    expect(await screen.findByText(/3 voices \(2 unnamed\) · 2 suggested names/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Accept the 2 suggested names" }));
     expect(core.callsTo("accept_speaker_suggestions")).toEqual([{ id: "2026-12-03_100000" }]);
-    await waitFor(() => expect(screen.getByLabelText("Nombre de la persona 1")).toHaveValue("Laura"));
-    expect(screen.queryByRole("button", { name: /Usar «/ })).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText("Name of person 1")).toHaveValue("Laura"));
+    expect(screen.queryByRole("button", { name: /Use “/ })).not.toBeInTheDocument();
   });
 
   it("accepts or dismisses a single name suggestion", async () => {
@@ -145,11 +145,11 @@ describe("Meeting detail", () => {
         speakerSuggestions: {},
       }));
 
-    await user.click(await screen.findByRole("button", { name: "Usar «Laura» para la persona 1" }));
+    await user.click(await screen.findByRole("button", { name: "Use “Laura” for person 1" }));
     expect(core.callsTo("set_speaker_name")).toEqual([{ id: "2026-12-03_100000", speaker: 0, name: "Laura" }]);
-    await waitFor(() => expect(screen.getByLabelText("Nombre de la persona 1")).toHaveValue("Laura"));
+    await waitFor(() => expect(screen.getByLabelText("Name of person 1")).toHaveValue("Laura"));
 
-    await user.click(screen.getByRole("button", { name: "Descartar «Iker»" }));
+    await user.click(screen.getByRole("button", { name: "Dismiss “Iker”" }));
     expect(core.callsTo("dismiss_speaker_suggestion")).toEqual([{ id: "2026-12-03_100000", speaker: 1 }]);
     await waitFor(() => expect(screen.queryByRole("button", { name: /Iker/ })).not.toBeInTheDocument());
   });
@@ -158,33 +158,33 @@ describe("Meeting detail", () => {
     const { user } = setup();
     core.on("diarize_meeting", null);
 
-    await user.click(await screen.findByRole("button", { name: /Separar las voces/ }));
+    await user.click(await screen.findByRole("button", { name: /Separate the voices/ }));
 
     expect(core.callsTo("diarize_meeting")).toEqual([{ id: "2026-12-03_100000" }]);
-    expect(await screen.findByText(/Faltan los modelos de separación de voces/)).toBeInTheDocument();
+    expect(await screen.findByText(/voice separation models are missing/)).toBeInTheDocument();
   });
 
   it("each meeting can use a different notes template", async () => {
     const { user } = setup();
 
-    await user.selectOptions(await screen.findByRole("combobox", { name: "Plantilla de las notas" }), "daily");
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Notes template" }), "daily");
     expect(core.callsTo("set_meeting_template")).toEqual([{ id: "2026-12-03_100000", template: "daily" }]);
 
     // Going back to the default one removes it from the meeting.
-    await user.selectOptions(screen.getByRole("combobox", { name: "Plantilla de las notas" }), "reunion");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Notes template" }), "reunion");
     expect(core.callsTo("set_meeting_template")[1]).toEqual({ id: "2026-12-03_100000", template: null });
   });
 
-  it("with the \"Automática\" template, shows the one the AI picked", async () => {
+  it("with the \"Automatic\" template, shows the one the AI picked", async () => {
     const detail = meeting();
     detail.notes = "# Daily\n\n## Por persona";
     detail.meta.template = "automatica";
     detail.meta.templateUsed = "daily";
     setup({ detail });
 
-    const select = await screen.findByRole("combobox", { name: "Plantilla de las notas" });
+    const select = await screen.findByRole("combobox", { name: "Notes template" });
     expect(select).toHaveValue("automatica");
-    expect(screen.getByRole("option", { name: "Automática (Daily o seguimiento)" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Automatic (Daily or check-in)" })).toBeInTheDocument();
   });
 
   it("re-transcribes with another model and language and shows progress", async () => {
@@ -199,13 +199,13 @@ describe("Meeting detail", () => {
     let finish: (n: number) => void = () => undefined;
     core.on("retranscribe_meeting", () => new Promise<number>((resolve) => (finish = resolve)));
 
-    await user.click(await screen.findByRole("button", { name: "Volver a transcribir" }));
-    const select = await screen.findByRole("combobox", { name: "Modelo para volver a transcribir" });
+    await user.click(await screen.findByRole("button", { name: "Re-transcribe" }));
+    const select = await screen.findByRole("combobox", { name: "Model to re-transcribe with" });
     // Only downloaded models.
     expect(screen.queryByRole("option", { name: "Whisper Small" })).not.toBeInTheDocument();
     await user.selectOptions(select, "whisper-large-v3-turbo");
-    await user.selectOptions(screen.getByRole("combobox", { name: "Idioma de la reunión" }), "ca");
-    await user.click(screen.getByRole("button", { name: "Transcribir" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Audio language" }), "ca");
+    await user.click(screen.getByRole("button", { name: "Transcribe" }));
 
     expect(core.callsTo("retranscribe_meeting")).toEqual([
       { id: "2026-12-03_100000", model: "whisper-large-v3-turbo", language: "ca" },
@@ -217,9 +217,9 @@ describe("Meeting detail", () => {
       meetingId: "2026-12-03_100000",
       error: null,
     });
-    expect(screen.getByText(/Transcribiendo de nuevo con Whisper Large v3 Turbo… 25 %/)).toBeInTheDocument();
+    expect(screen.getByText(/Transcribing again with Whisper Large v3 Turbo… 25%/)).toBeInTheDocument();
     finish(12);
-    await waitFor(() => expect(screen.queryByText(/Transcribiendo de nuevo/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/Transcribing again/)).not.toBeInTheDocument());
   });
 
   it("can ask about the meeting and keeps the conversation", async () => {
@@ -230,20 +230,20 @@ describe("Meeting detail", () => {
     ]);
     core.on("clear_questions", null);
 
-    await user.click(await screen.findByRole("button", { name: "Preguntar" }));
-    await user.type(screen.getByLabelText("Pregunta sobre la reunión"), "¿Cuándo está la captura?{Enter}");
+    await user.click(await screen.findByRole("button", { name: "Ask" }));
+    await user.type(screen.getByLabelText("Question about the transcript"), "¿Cuándo está la captura?{Enter}");
 
     expect(core.callsTo("ask_meeting")).toEqual([{ id: "2026-12-03_100000", question: "¿Cuándo está la captura?" }]);
     expect(await screen.findByText("jueves")).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Borrar la conversación" }));
+    await user.click(screen.getByRole("button", { name: "Clear the conversation" }));
     expect(core.callsTo("clear_questions")).toHaveLength(1);
   });
 
-  it("without AI configured, \"Preguntar\" links to Settings", async () => {
+  it("without AI configured, \"Ask\" links to Settings", async () => {
     const { user, onOpenSettings } = setup({ notesEnabled: false });
-    await user.click(await screen.findByRole("button", { name: "Preguntar" }));
-    const links = screen.getAllByRole("button", { name: "Ajustes" });
+    await user.click(await screen.findByRole("button", { name: "Ask" }));
+    const links = screen.getAllByRole("button", { name: "Settings" });
     await user.click(links[links.length - 1]);
     expect(onOpenSettings).toHaveBeenCalled();
   });
@@ -252,19 +252,19 @@ describe("Meeting detail", () => {
     const { user } = setup();
     core.on("plugin:dialog|save", "/tmp/notas.md").on("export_meeting", null);
 
-    await user.click(await screen.findByRole("button", { name: "Exportar" }));
+    await user.click(await screen.findByRole("button", { name: "Export" }));
 
     expect(core.callsTo("export_meeting")).toEqual([{ id: "2026-12-03_100000", path: "/tmp/notas.md" }]);
-    expect(await screen.findByRole("button", { name: "Exportada" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Exported" })).toBeInTheDocument();
   });
 
   it("deleting the audio asks for confirmation and keeps the meeting", async () => {
     const { user } = setup();
     core.on("delete_meeting_audio", 47_000_000);
 
-    await user.click(await screen.findByRole("button", { name: "(borrar)" }));
+    await user.click(await screen.findByRole("button", { name: "(delete)" }));
     expect(core.callsTo("delete_meeting_audio")).toHaveLength(0);
-    await user.click(screen.getByRole("button", { name: /sí, borrar/ }));
+    await user.click(screen.getByRole("button", { name: /yes, delete/ }));
 
     expect(core.callsTo("delete_meeting_audio")).toEqual([{ id: "2026-12-03_100000" }]);
   });
@@ -272,10 +272,10 @@ describe("Meeting detail", () => {
   it("delete asks for confirmation before moving the meeting to the Trash", async () => {
     const { user, onBack } = setup();
 
-    await user.click(await screen.findByRole("button", { name: "Borrar" }));
+    await user.click(await screen.findByRole("button", { name: "Delete" }));
     expect(core.callsTo("delete_meeting")).toHaveLength(0);
 
-    await user.click(screen.getByRole("button", { name: "Sí, borrar" }));
+    await user.click(screen.getByRole("button", { name: "Yes, delete" }));
     expect(core.callsTo("delete_meeting")).toEqual([{ id: "2026-12-03_100000" }]);
     expect(onBack).toHaveBeenCalled();
   });
@@ -285,8 +285,8 @@ describe("Meeting detail", () => {
     detail.segments.push({ ...detail.segments[0], id: "mic-9", channel: "mic", echo: true });
     const { user } = setup({ detail });
 
-    expect(await screen.findByText(/2 frases/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Transcripción" }));
+    expect(await screen.findByText(/2 sentences/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Transcript" }));
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 });

@@ -1,6 +1,7 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import "./i18n";
 
 async function bootstrap() {
   // Outside Tauri (a regular browser during development), a mock core is used.

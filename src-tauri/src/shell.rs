@@ -21,7 +21,7 @@ pub const TOGGLE_WINDOW_SHORTCUT_LABEL: &str = "Ctrl+⌥+N";
 /// Shortcut to start or stop recording.
 pub const TOGGLE_RECORDING_SHORTCUT_LABEL: &str = "Ctrl+⌥+R";
 
-/// Meetings shown in Recent meetings ("Reuniones recientes").
+/// Transcripts shown in "Recent transcripts".
 const RECENT_MEETINGS: usize = 5;
 /// Maximum length of a title in the menu.
 const MAX_TITLE_CHARS: usize = 48;
@@ -82,14 +82,14 @@ fn status_line(app: &AppHandle) -> String {
                 .session
                 .map(|s| (chrono::Local::now() - s.started_at).num_seconds().max(0))
                 .unwrap_or(0);
-            format!("● Grabando · {:02}:{:02}", elapsed / 60, elapsed % 60)
+            tr!("tray.recording", elapsed = format!("{:02}:{:02}", elapsed / 60, elapsed % 60))
         }
-        "stopping" => "Guardando la grabación…".to_string(),
+        "stopping" => tr!("tray.saving"),
         _ => match state.engine_status().state {
-            "ready" => "Listo para grabar".to_string(),
-            "loading" => "Cargando el modelo…".to_string(),
-            "error" => "El modelo no se pudo cargar".to_string(),
-            _ => "Falta descargar el modelo".to_string(),
+            "ready" => tr!("tray.ready"),
+            "loading" => tr!("tray.loadingModel"),
+            "error" => tr!("tray.modelFailed"),
+            _ => tr!("tray.modelMissing"),
         },
     }
 }
@@ -103,7 +103,8 @@ fn short_title(title: &str) -> String {
     }
 }
 
-/// Builds the menu with the current state (version, recording and latest meetings).
+/// Builds the menu with the current state (version, recording and latest transcripts),
+/// in the app language.
 fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuItem<Wry>)> {
     let state = app.state::<state::AppState>();
     let recording = state.recording_status().state;
@@ -116,31 +117,26 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuItem<Wry>)> {
     let status_i = MenuItem::with_id(app, "status", status_line(app), false, None::<&str>)?;
 
     let (record_label, record_enabled) = match recording {
-        "recording" => ("Parar la grabación", true),
-        "stopping" => ("Guardando…", false),
-        _ => ("Empezar a grabar", state.engine_status().state == "ready"),
+        "recording" => (tr!("tray.stop"), true),
+        "stopping" => (tr!("tray.savingShort"), false),
+        _ => (tr!("tray.start"), state.engine_status().state == "ready"),
     };
     let record_i = MenuItem::with_id(app, "record", record_label, record_enabled, Some("Ctrl+Alt+R"))?;
 
-    let recent = Submenu::with_id(app, "recent", "Reuniones recientes", !meetings.is_empty())?;
+    let recent = Submenu::with_id(app, "recent", tr!("tray.recent"), !meetings.is_empty())?;
+    let date_format = tr!("core.shortDateFormat");
     for m in meetings.iter().take(RECENT_MEETINGS) {
-        let label = format!("{} · {}", short_title(&m.meta.title), m.meta.started_at.format("%d/%m"));
+        let label = format!("{} · {}", short_title(&m.meta.title), m.meta.started_at.format(&date_format));
         recent.append(&MenuItem::with_id(app, format!("meeting:{}", m.meta.id), label, true, None::<&str>)?)?;
     }
     recent.append(&separator()?)?;
-    recent.append(&MenuItem::with_id(app, "meetings", "Ver todas", true, None::<&str>)?)?;
+    recent.append(&MenuItem::with_id(app, "meetings", tr!("tray.seeAll"), true, None::<&str>)?)?;
 
-    let copy_i = MenuItem::with_id(
-        app,
-        "copy_notes",
-        "Copiar las notas de la última reunión",
-        last_with_notes,
-        None::<&str>,
-    )?;
-    let folder_i = MenuItem::with_id(app, "folder", "Abrir la carpeta de reuniones", true, None::<&str>)?;
-    let open_i = MenuItem::with_id(app, "open", "Abrir meeting-notes", true, Some("Ctrl+Alt+N"))?;
-    let settings_i = MenuItem::with_id(app, "settings", "Ajustes…", true, Some("CmdOrCtrl+,"))?;
-    let quit_i = MenuItem::with_id(app, "quit", "Salir", true, Some("CmdOrCtrl+Q"))?;
+    let copy_i = MenuItem::with_id(app, "copy_notes", tr!("tray.copyNotes"), last_with_notes, None::<&str>)?;
+    let folder_i = MenuItem::with_id(app, "folder", tr!("tray.openFolder"), true, None::<&str>)?;
+    let open_i = MenuItem::with_id(app, "open", tr!("tray.open"), true, Some("Ctrl+Alt+N"))?;
+    let settings_i = MenuItem::with_id(app, "settings", tr!("tray.settings"), true, Some("CmdOrCtrl+,"))?;
+    let quit_i = MenuItem::with_id(app, "quit", tr!("tray.quit"), true, Some("CmdOrCtrl+Q"))?;
 
     let menu = Menu::with_items(
         app,
@@ -164,14 +160,14 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuItem<Wry>)> {
 }
 
 /// Rebuilds the menu and the menu bar indicator with the current state. Called when
-/// the recording, the engine or the meeting list changes.
+/// the recording, the engine, the meeting list or the app language changes.
 pub fn refresh_tray(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
     let title = match app.state::<state::AppState>().recording_status().state {
-        "recording" => Some("● REC"),
-        "stopping" => Some("Guardando…"),
+        "recording" => Some("● REC".to_string()),
+        "stopping" => Some(tr!("tray.savingShort")),
         _ => None,
     };
     let _ = tray.set_title(title);

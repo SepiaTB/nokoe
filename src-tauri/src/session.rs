@@ -110,10 +110,10 @@ pub struct RecordingSession {
     levels: Option<JoinHandle<()>>,
 }
 
-fn source_label(channel: Channel) -> &'static str {
+fn source_label(channel: Channel) -> String {
     match channel {
-        Channel::Mic => "Micrófono",
-        Channel::System => "Audio del sistema",
+        Channel::Mic => tr!("core.microphone"),
+        Channel::System => tr!("core.systemAudio"),
     }
 }
 
@@ -127,7 +127,7 @@ impl RecordingSession {
     ) -> Result<Self> {
         let silero = models::silero_path(models_dir);
         if !silero.exists() {
-            return Err(anyhow!("Falta el modelo de detección de voz. Descarga los modelos."));
+            return Err(anyhow!(tr!("errors.vadMissing")));
         }
 
         let started_at = Local::now();
@@ -348,7 +348,7 @@ fn start_capture(
                 log::error!("Audio error ({}): {e}", channel.as_str());
                 let _ = app.emit(
                     events::APP_WARNING,
-                    format!("Problema con «{}»: {e}", source_label(channel)),
+                    tr!("errors.sourceProblem", source = source_label(channel), error = e),
                 );
             };
             match capture::open_source(channel, tx, on_error) {
@@ -374,7 +374,7 @@ fn start_capture(
 
     let results = ready_rx
         .recv()
-        .map_err(|_| anyhow!("El hilo de captura terminó inesperadamente"))?;
+        .map_err(|_| anyhow!(tr!("errors.captureEnded")))?;
     let mut sources = Vec::new();
     let mut warnings = Vec::new();
     for r in results {
@@ -385,10 +385,7 @@ fn start_capture(
     }
     if sources.is_empty() {
         let _ = handle.join();
-        return Err(anyhow!(
-            "No se pudo abrir ninguna fuente de audio. {}",
-            warnings.join(" · ")
-        ));
+        return Err(anyhow!(tr!("errors.noAudioSource", details = warnings.join(" · "))));
     }
     Ok((handle, sources, warnings))
 }
@@ -400,7 +397,7 @@ fn prepare_channel(
 ) -> Result<(Box<dyn Vad>, WavRecorder)> {
     let vad: Box<dyn Vad> = Box::new(
         SileroVad::new(silero, VAD_THRESHOLD)
-            .map_err(|e| anyhow!("No se pudo cargar el detector de voz: {e}"))?,
+            .map_err(|e| anyhow!(tr!("errors.vadLoad", error = e)))?,
     );
     let wav = WavRecorder::create(
         &dir.join(format!("{}.wav", info.channel.as_str())),
@@ -565,9 +562,7 @@ fn collect<E: EventSink>(
                 emit(
                     &sink,
                     events::APP_WARNING,
-                    format!(
-                        "La transcripción ha fallado en una frase ({error}). El audio se sigue guardando."
-                    ),
+                    tr!("errors.engineSentenceFailed", error = error),
                 );
                 last_engine_warning = Some(Instant::now());
             }
@@ -734,6 +729,7 @@ async fn live_notes_loop(
             &settings.vocabulary,
             &settings.user_name,
             &participants,
+            crate::i18n::current(),
         );
         match providers::complete(&settings, &system, &user).await {
             Ok(markdown) => {
@@ -754,7 +750,7 @@ async fn live_notes_loop(
                 log::warn!("Live notes: {e:#}");
                 let _ = app.emit(
                     events::APP_WARNING,
-                    format!("No se pudieron actualizar las notas en vivo: {e:#}"),
+                    tr!("errors.liveNotesFailed", error = format!("{e:#}")),
                 );
             }
         }
@@ -926,7 +922,7 @@ mod tests {
         let events = sink.0.lock().unwrap();
         let warnings: Vec<_> = events.iter().filter(|(e, _)| e == events::APP_WARNING).collect();
         assert_eq!(warnings.len(), 1, "{warnings:?}");
-        assert!(warnings[0].1.as_str().unwrap().contains("El audio se sigue guardando"));
+        assert!(warnings[0].1.as_str().unwrap().contains("The audio is still being saved"));
         std::fs::remove_dir_all(root).ok();
     }
 

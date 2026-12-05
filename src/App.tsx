@@ -1,5 +1,6 @@
 import { Cpu, Info, ListVideo, Mic, Settings as SettingsIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "./api";
 import icono from "./assets/icon.png";
 import { AboutView } from "./components/AboutView";
@@ -9,21 +10,24 @@ import { ModelsView } from "./components/ModelsView";
 import { RecordingView } from "./components/RecordingView";
 import { SettingsView } from "./components/settings/SettingsView";
 import { useTauriEvent } from "./hooks";
+import { applyLanguage, effectiveLanguage } from "./i18n";
 import type { AppInfo, ModelStatus, NavigateEvent, RecordingStatus, SpeechModelInfo } from "./types";
 import "./App.css";
 
 type View = "recording" | "meetings" | "models" | "settings" | "about";
 
-const SECTIONS: { id: View; label: string; icon: ReactNode }[] = [
-  { id: "recording", label: "Grabación", icon: <Mic size={18} /> },
-  { id: "meetings", label: "Reuniones", icon: <ListVideo size={18} /> },
-  { id: "models", label: "Modelos", icon: <Cpu size={18} /> },
-  { id: "settings", label: "Ajustes", icon: <SettingsIcon size={18} /> },
-  { id: "about", label: "Acerca de", icon: <Info size={18} /> },
+const SECTIONS: { id: View; label: "nav.recording" | "nav.transcripts" | "nav.models" | "nav.settings" | "nav.about"; icon: ReactNode }[] = [
+  { id: "recording", label: "nav.recording", icon: <Mic size={18} /> },
+  // "meetings" in the code and on disk; "Transcripts" in the UI, which also holds imported audio (D48, D49).
+  { id: "meetings", label: "nav.transcripts", icon: <ListVideo size={18} /> },
+  { id: "models", label: "nav.models", icon: <Cpu size={18} /> },
+  { id: "settings", label: "nav.settings", icon: <SettingsIcon size={18} /> },
+  { id: "about", label: "nav.about", icon: <Info size={18} /> },
 ];
 
 /** Window with a sidebar and a status bar, modeled on Handy (D46). */
 function App() {
+  const { t } = useTranslation();
   const [view, setView] = useState<View>("recording");
   const [openMeeting, setOpenMeeting] = useState<string | null>(null);
   const [info, setInfo] = useState<AppInfo | null>(null);
@@ -42,6 +46,10 @@ function App() {
 
   useEffect(() => {
     api.getAppInfo().then(setInfo).catch(() => undefined);
+    // The language chosen in Settings, or the system's (D48).
+    Promise.all([api.getAppInfo(), api.getSettings()])
+      .then(([i, s]) => applyLanguage(effectiveLanguage(s.appLanguage, i.systemLanguage)))
+      .catch(() => undefined);
     refreshModel();
     api
       .getRecordingStatus()
@@ -66,7 +74,7 @@ function App() {
     setView("meetings");
   }
 
-  // From the menu bar icon menu: "Ajustes…" (settings), "Ver todas" (see all) or a recent meeting.
+  // From the menu bar icon menu: "Settings…", "See all" or a recent transcript.
   useTauriEvent<NavigateEvent>(EVENTS.navigate, (e) => {
     if (e.view === "settings") setView("settings");
     if (e.view === "meetings") go("meetings");
@@ -80,18 +88,18 @@ function App() {
           <img src={icono} alt="" width={28} height={28} />
           <span>meeting-notes</span>
         </div>
-        <nav aria-label="Secciones">
+        <nav aria-label={t("nav.sections")}>
           {SECTIONS.map((s) => (
             <button
               key={s.id}
               className={view === s.id ? "nav-item active" : "nav-item"}
               aria-current={view === s.id ? "page" : undefined}
-              title={s.label}
+              title={t(s.label)}
               onClick={() => go(s.id)}
             >
               {s.icon}
-              <span className="nav-label">{s.label}</span>
-              {s.id === "recording" && recording && <span className="rec-dot" aria-label="Grabando" />}
+              <span className="nav-label">{t(s.label)}</span>
+              {s.id === "recording" && recording && <span className="rec-dot" aria-label={t("nav.recordingNow")} />}
             </button>
           ))}
         </nav>
@@ -103,7 +111,7 @@ function App() {
             {warnings.map((w) => (
               <div key={w} className="toast">
                 <span>{w}</span>
-                <button aria-label="Cerrar" onClick={() => setWarnings((l) => l.filter((x) => x !== w))}>
+                <button aria-label={t("common.close")} onClick={() => setWarnings((l) => l.filter((x) => x !== w))}>
                   ×
                 </button>
               </div>
@@ -132,9 +140,9 @@ function App() {
         </div>
 
         <footer className="statusbar">
-          <button className="model-status" onClick={() => setView("models")} title="Modelo de transcripción (Modelos)">
+          <button className="model-status" onClick={() => setView("models")} title={t("statusbar.modelTitle")}>
             <span className={model?.ready ? "dot ok" : "dot pending"} />
-            {model === null ? "…" : model.ready ? (speechModel?.name ?? "Parakeet v3") : "Falta el modelo"}
+            {model === null ? "…" : model.ready ? (speechModel?.name ?? "Parakeet v3") : t("statusbar.modelMissing")}
           </button>
           <span>{info ? `v${info.version}` : ""}</span>
         </footer>

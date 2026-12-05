@@ -1,6 +1,7 @@
 import { useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
-import { formatBytes } from "../format";
+import { formatBytes, formatPercent } from "../format";
 import { useTauriEvent } from "../hooks";
 import type { DownloadProgress, ModelStatus } from "../types";
 
@@ -11,6 +12,7 @@ type Props = {
 
 /** Card to download the transcription model the first time. */
 export function ModelSetup({ status, onDownloaded }: Props) {
+  const { t } = useTranslation();
   const [downloading, setDownloading] = useState(false);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -40,24 +42,26 @@ export function ModelSetup({ status, onDownloaded }: Props) {
 
   return (
     <div className="card">
-      <h2>Modelo de transcripción</h2>
+      <h2>{t("modelSetup.title")}</h2>
       <p>
-        La transcripción se hace en tu Mac con <strong>Parakeet v3</strong> (25 idiomas
-        europeos, incluido el español). Hay que descargarlo una vez: unos{" "}
-        {formatBytes(status.missingBytes)}.
+        <Trans i18nKey="modelSetup.body" values={{ size: formatBytes(status.missingBytes) }} />
       </p>
       {downloading ? (
-        <div className="progress" aria-label="Progreso de la descarga">
+        <div className="progress" aria-label={t("modelSetup.progress")}>
           <div className="progress-bar" style={{ width: `${percent}%` }} />
           <span>
             {progress
-              ? `${formatBytes(progress.downloadedBytes)} de ${formatBytes(progress.totalBytes)} (${percent} %)`
-              : "Empezando…"}
+              ? t("modelSetup.progressText", {
+                  done: formatBytes(progress.downloadedBytes),
+                  total: formatBytes(progress.totalBytes),
+                  percent: formatPercent(percent / 100),
+                })
+              : t("modelSetup.starting")}
           </span>
         </div>
       ) : (
         <button className="primary" onClick={download}>
-          Descargar modelo
+          {t("modelSetup.download")}
         </button>
       )}
       {error && <p className="error">{error}</p>}

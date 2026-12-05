@@ -42,7 +42,7 @@ Add it at the top of `CHANGELOG.md`, above the previous version, in English ([Ke
 
 - Keep only the groups that have entries. Date: `date +%F`.
 - Write for people who use the app, not for developers. Mention the decision (`D51`) when there is one.
-- Follow the note at the top of `CHANGELOG.md` about UI labels (while the UI is in Spanish: the English meaning, then the Spanish label in parentheses, as in `Import audio ("Importar audio")`).
+- Quote UI labels in English, as in `src/i18n/locales/en.json` (D57). Versions before the UI was translated quote the Spanish label in parentheses.
 
 ## 4. Set the version
 

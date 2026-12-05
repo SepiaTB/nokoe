@@ -1,8 +1,9 @@
 import { open } from "@tauri-apps/plugin-dialog";
 import { FileAudio } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
-import { formatDateTime, formatDuration } from "../format";
+import { formatDateTime, formatDuration, formatPercent } from "../format";
 import { useTauriEvent } from "../hooks";
 import type { ImportProgressEvent, MeetingSummary } from "../types";
 
@@ -10,7 +11,9 @@ type Props = {
   onOpen: (id: string) => void;
 };
 
+/** The "Transcripts" list: recordings and imported audio (meetings in the code, D49). */
 export function MeetingsView({ onOpen }: Props) {
+  const { t } = useTranslation();
   const [meetings, setMeetings] = useState<MeetingSummary[] | null>(null);
   const [query, setQuery] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
@@ -23,7 +26,7 @@ export function MeetingsView({ onOpen }: Props) {
     if (e.stage === "error") setImportError(e.error);
   });
 
-  /** "Importar audio" (import audio, D39): a phone voice memo or any other recording becomes a meeting. */
+  /** "Import audio" (D39): a phone voice memo or any other recording becomes a transcript. */
   async function importAudio() {
     setImportError(null);
     try {
@@ -58,7 +61,7 @@ export function MeetingsView({ onOpen }: Props) {
   useTauriEvent(EVENTS.meetingsChanged, () => setReloadKey((k) => k + 1));
 
   if (error) return <p className="error">{error}</p>;
-  if (!meetings) return <p className="placeholder">Cargando…</p>;
+  if (!meetings) return <p className="placeholder">{t("common.loading")}</p>;
 
   const empty = meetings.length === 0;
 
@@ -68,7 +71,7 @@ export function MeetingsView({ onOpen }: Props) {
         {(!empty || query) && (
           <input
             type="search"
-            placeholder="Buscar en títulos, notas y transcripciones…"
+            placeholder={t("transcripts.search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -77,17 +80,19 @@ export function MeetingsView({ onOpen }: Props) {
           className="with-icon"
           onClick={importAudio}
           disabled={importing !== null}
-          title="Transcribe una grabación hecha con el móvil u otra app (m4a, mp3, wav…)"
+          title={t("transcripts.importTitle")}
         >
           <FileAudio size={16} aria-hidden />
-          Importar audio
+          {t("transcripts.import")}
         </button>
       </div>
       {importing && (
         <div className="import-progress" role="status">
           <span>
-            Importando «{importing.file}»…{" "}
-            {importing.stage === "decoding" ? "leyendo el audio" : `transcribiendo ${Math.round(importing.progress * 100)} %`}
+            {t("transcripts.importing", { file: importing.file })}{" "}
+            {importing.stage === "decoding"
+              ? t("transcripts.decoding")
+              : t("transcripts.transcribing", { percent: formatPercent(importing.progress) })}
           </span>
           <progress value={importing.stage === "decoding" ? undefined : importing.progress} max={1} />
         </div>
@@ -96,9 +101,7 @@ export function MeetingsView({ onOpen }: Props) {
 
       {empty ? (
         <p className="placeholder">
-          {query
-            ? "Ninguna reunión coincide con la búsqueda."
-            : "Todavía no hay reuniones. Graba la primera desde Grabación o importa un audio."}
+          {query ? t("transcripts.noMatch") : t("transcripts.empty")}
         </p>
       ) : (
         <ul className="meeting-list">
@@ -107,10 +110,10 @@ export function MeetingsView({ onOpen }: Props) {
               <button className="meeting-item" onClick={() => onOpen(m.id)}>
                 <span className="meeting-title">{m.title}</span>
                 <span className="meeting-meta">
-                  {formatDateTime(m.startedAt)} · {m.endedAt ? formatDuration(m.durationMs) : "en curso"} ·{" "}
-                  {m.segmentCount} frases
+                  {formatDateTime(m.startedAt)} · {m.endedAt ? formatDuration(m.durationMs) : t("common.inProgress")} ·{" "}
+                  {t("common.sentences", { count: m.segmentCount })}
                 </span>
-                {m.hasNotes && <span className="badge">Notas</span>}
+                {m.hasNotes && <span className="badge">{t("transcripts.notesBadge")}</span>}
               </button>
             </li>
           ))}

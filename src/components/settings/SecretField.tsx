@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import type { SecretKind, SecretsStatus } from "../../types";
 
@@ -11,6 +12,7 @@ type Props = {
 
 /** Field for an API key. It is stored in the Keychain and never shown again. */
 export function SecretField({ kind, label, saved, onChange }: Props) {
+  const { t } = useTranslation();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -33,7 +35,7 @@ export function SecretField({ kind, label, saved, onChange }: Props) {
         <input
           id={kind}
           type="password"
-          placeholder={saved ? "Guardada en el Llavero" : "Pega aquí la clave"}
+          placeholder={saved ? t("settings.secret.saved") : t("settings.secret.paste")}
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={(e) => {
@@ -42,11 +44,11 @@ export function SecretField({ kind, label, saved, onChange }: Props) {
           autoComplete="off"
         />
         <button onClick={() => save(value)} disabled={!value.trim()}>
-          Guardar
+          {t("common.save")}
         </button>
         {saved && (
-          <button onClick={() => save("")} title="Borrar la clave del Llavero">
-            Borrar
+          <button onClick={() => save("")} title={t("settings.secret.deleteTitle")}>
+            {t("common.delete")}
           </button>
         )}
       </div>

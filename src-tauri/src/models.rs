@@ -140,7 +140,7 @@ pub async fn download_speech_model(
     id: &str,
     on_progress: impl FnMut(DownloadProgress),
 ) -> Result<()> {
-    let spec = speech_model(id).ok_or_else(|| anyhow!("Modelo desconocido: {id}"))?;
+    let spec = speech_model(id).ok_or_else(|| anyhow!(tr!("errors.unknownModel", model = id)))?;
     let mut files = spec_files(spec);
     files.extend(files_base().into_iter().filter(|f| f.path == SILERO_FILE));
     download_files(models_dir, files, on_progress).await
@@ -176,20 +176,16 @@ async fn download_files(
             .get(&file.url)
             .send()
             .await
-            .with_context(|| format!("No se pudo descargar {}", file.path))?;
+            .with_context(|| tr!("errors.downloadFailed", file = file.path))?;
         if !response.status().is_success() {
-            return Err(anyhow!(
-                "La descarga de {} falló con estado {}",
-                file.path,
-                response.status()
-            ));
+            return Err(anyhow!(tr!("errors.downloadStatus", file = file.path, status = response.status())));
         }
 
         let mut out = tokio::fs::File::create(&part).await?;
         let mut written: u64 = 0;
         let mut stream = response.bytes_stream();
         while let Some(chunk) = stream.next().await {
-            let chunk = chunk.with_context(|| format!("Se cortó la descarga de {}", file.path))?;
+            let chunk = chunk.with_context(|| tr!("errors.downloadCut", file = file.path))?;
             out.write_all(&chunk).await?;
             written += chunk.len() as u64;
             if last_emit.elapsed() >= Duration::from_millis(250) {
@@ -206,12 +202,7 @@ async fn download_files(
 
         if written != file.size {
             let _ = tokio::fs::remove_file(&part).await;
-            return Err(anyhow!(
-                "Tamaño inesperado en {}: {} bytes en lugar de {}",
-                file.path,
-                written,
-                file.size
-            ));
+            return Err(anyhow!(tr!("errors.downloadSize", file = file.path, written = written, size = file.size)));
         }
         tokio::fs::rename(&part, &dest).await?;
         done += file.size;
@@ -426,14 +417,14 @@ pub fn speech_models(models_dir: &Path) -> Vec<SpeechModelInfo> {
 /// Deletes the files of a Whisper model (Parakeet cannot be deleted: it is the
 /// default).
 pub fn delete_speech_model(models_dir: &Path, id: &str) -> Result<()> {
-    let spec = speech_model(id).ok_or_else(|| anyhow!("Modelo desconocido: {id}"))?;
+    let spec = speech_model(id).ok_or_else(|| anyhow!(tr!("errors.unknownModel", model = id)))?;
     if spec.engine == EngineKind::Parakeet {
-        return Err(anyhow!("Parakeet es el modelo por defecto y no se puede borrar"));
+        return Err(anyhow!(tr!("errors.parakeetIsDefault")));
     }
     for file in spec_files(spec) {
         let path = models_dir.join(&file.path);
         if path.exists() {
-            std::fs::remove_file(&path).with_context(|| format!("No se pudo borrar {}", path.display()))?;
+            std::fs::remove_file(&path).with_context(|| tr!("errors.deleteFile", path = path.display()))?;
         }
     }
     Ok(())

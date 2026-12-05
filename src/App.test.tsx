@@ -5,7 +5,7 @@ import { EVENTS } from "./api";
 import { core } from "./test/core";
 import { meeting, settings } from "./test/fixtures";
 
-function setup() {
+function setup({ appLanguage = "", systemLanguage = "en" } = {}) {
   core
     .on("get_app_info", {
       name: "meeting-notes",
@@ -14,11 +14,12 @@ function setup() {
       recordShortcut: "Ctrl+⌥+R",
       meetingsDir: "/tmp/reuniones",
       logsDir: "/tmp/logs",
+      systemLanguage,
     })
     .on("get_model_status", { ready: true, totalBytes: 1, missingBytes: 0, dir: "/m" })
     .on("get_engine_status", { state: "ready", engineName: "Parakeet", error: null })
     .on("get_recording_status", { state: "idle", session: null })
-    .on("get_settings", settings)
+    .on("get_settings", { ...settings, appLanguage })
     .on("get_secrets_status", { anthropicApiKey: false, openaiApiKey: false })
     .on("list_meetings", [])
     .on("get_meeting", meeting());
@@ -26,18 +27,18 @@ function setup() {
 }
 
 describe("Menu bar icon menu", () => {
-  it("\"Ajustes…\" opens the settings tab", async () => {
+  it("\"Settings…\" opens the settings tab", async () => {
     setup();
-    await screen.findByRole("button", { name: "Empezar a grabar" });
+    await screen.findByRole("button", { name: "Start recording" });
 
     core.emit(EVENTS.navigate, { view: "settings", meetingId: null });
 
-    expect(await screen.findByRole("switch", { name: "Generar notas con IA" })).toBeInTheDocument();
+    expect(await screen.findByRole("switch", { name: "Generate notes with AI" })).toBeInTheDocument();
   });
 
   it("a recent meeting opens its detail view", async () => {
     setup();
-    await screen.findByRole("button", { name: "Empezar a grabar" });
+    await screen.findByRole("button", { name: "Start recording" });
 
     core.emit(EVENTS.navigate, { view: "meeting", meetingId: "2026-12-03_100000" });
 
@@ -55,13 +56,30 @@ describe("Menu bar icon menu", () => {
     core.on("plugin:autostart|is_enabled", false);
     const { default: userEvent } = await import("@testing-library/user-event");
     const user = userEvent.setup();
-    const nav = await screen.findByRole("navigation", { name: "Secciones" });
+    const nav = await screen.findByRole("navigation", { name: "Sections" });
 
-    await user.click(within(nav).getByRole("button", { name: "Acerca de" }));
+    await user.click(within(nav).getByRole("button", { name: "About" }));
     expect(await screen.findByText("/tmp/logs")).toBeInTheDocument();
-    expect(within(nav).getByRole("button", { name: "Acerca de" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("button", { name: "About" })).toHaveAttribute("aria-current", "page");
 
-    await user.click(within(nav).getByRole("button", { name: "Reuniones" }));
-    expect(await screen.findByText(/Todavía no hay reuniones/)).toBeInTheDocument();
+    await user.click(within(nav).getByRole("button", { name: "Transcripts" }));
+    expect(await screen.findByText(/No transcripts yet/)).toBeInTheDocument();
+  });
+});
+
+describe("App language", () => {
+  it("with no language chosen, follows the system's", async () => {
+    setup({ systemLanguage: "es" });
+
+    expect(await screen.findByRole("button", { name: "Empezar a grabar" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "Secciones" })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe("es");
+  });
+
+  it("the language chosen in Settings wins over the system's", async () => {
+    setup({ appLanguage: "en", systemLanguage: "es" });
+
+    await screen.findByRole("button", { name: "Start recording" });
+    expect(within(screen.getByRole("navigation")).getByRole("button", { name: "Transcripts" })).toBeInTheDocument();
   });
 });

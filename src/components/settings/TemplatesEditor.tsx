@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { templateDescription, templateName } from "../../i18n";
 import type { CustomTemplate, TemplateInfo } from "../../types";
 
 type Props = {
@@ -10,50 +12,55 @@ type Props = {
 
 /** Custom templates (D37): created by duplicating a built-in one and edited here. */
 export function TemplatesEditor({ builtins, custom, onChange }: Props) {
+  const { t } = useTranslation();
   const sources = builtins.filter((t) => t.structure.trim());
   const [source, setSource] = useState("");
   const [editing, setEditing] = useState<CustomTemplate | null>(null);
   const from = source || sources[0]?.id || "";
 
   function create() {
-    const base = sources.find((t) => t.id === from);
+    const base = sources.find((x) => x.id === from);
     if (!base) return;
     setEditing({
       id: `propia-${Date.now().toString(36)}`,
-      name: `${base.name} (mía)`,
-      description: base.description,
+      name: t("settings.templates.copyName", { name: templateName(base) }),
+      description: templateDescription(base),
       structure: base.structure,
     });
   }
 
   function save(template: CustomTemplate) {
-    const exists = custom.some((t) => t.id === template.id);
-    onChange(exists ? custom.map((t) => (t.id === template.id ? template : t)) : [...custom, template]);
+    const exists = custom.some((x) => x.id === template.id);
+    onChange(exists ? custom.map((x) => (x.id === template.id ? template : x)) : [...custom, template]);
     setEditing(null);
   }
 
   return (
     <div className="field setting-block">
-      <span className="field-label">Tus plantillas</span>
+      <span className="field-label">{t("settings.templates.yours")}</span>
       {custom.length === 0 ? (
-        <span className="help">Todavía no tienes plantillas propias.</span>
+        <span className="help">{t("settings.templates.none")}</span>
       ) : (
         <ul className="template-list">
-          {custom.map((t) => (
-            <li key={t.id}>
+          {custom.map((x) => (
+            <li key={x.id}>
               <span className="template-name">
-                <strong>{t.name}</strong>
-                {t.description && <span className="help"> · {t.description}</span>}
+                <strong>{x.name}</strong>
+                {x.description && <span className="help"> · {x.description}</span>}
               </span>
-              <button className="link inline" onClick={() => setEditing(t)} aria-label={`Editar «${t.name}»`}>
-                Editar
+              <button
+                className="link inline"
+                onClick={() => setEditing(x)}
+                aria-label={t("settings.templates.editLabel", { name: x.name })}
+              >
+                {t("settings.templates.edit")}
               </button>
               <button
                 className="link inline"
-                onClick={() => onChange(custom.filter((c) => c.id !== t.id))}
-                aria-label={`Borrar «${t.name}»`}
+                onClick={() => onChange(custom.filter((c) => c.id !== x.id))}
+                aria-label={t("settings.templates.deleteLabel", { name: x.name })}
               >
-                Borrar
+                {t("common.delete")}
               </button>
             </li>
           ))}
@@ -65,22 +72,19 @@ export function TemplatesEditor({ builtins, custom, onChange }: Props) {
       ) : (
         sources.length > 0 && (
           <div className="template-create">
-            <span>Nueva a partir de</span>
-            <select aria-label="Plantilla de partida" value={from} onChange={(e) => setSource(e.target.value)}>
-              {sources.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
+            <span>{t("settings.templates.newFrom")}</span>
+            <select aria-label={t("settings.templates.source")} value={from} onChange={(e) => setSource(e.target.value)}>
+              {sources.map((x) => (
+                <option key={x.id} value={x.id}>
+                  {templateName(x)}
                 </option>
               ))}
             </select>
-            <button onClick={create}>Crear</button>
+            <button onClick={create}>{t("settings.templates.create")}</button>
           </div>
         )
       )}
-      <span className="help">
-        Cambia el nombre y la estructura a tu gusto. Las tuyas aparecen en cada reunión, y «Automática» también las
-        tiene en cuenta.
-      </span>
+      <span className="help">{t("settings.templates.help")}</span>
     </div>
   );
 }
@@ -94,41 +98,39 @@ function TemplateForm({
   onSave: (template: CustomTemplate) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(initial);
   const valid = draft.name.trim() !== "" && draft.structure.trim() !== "";
 
   return (
     <div className="template-form">
       <label className="field">
-        <span className="field-label">Nombre</span>
+        <span className="field-label">{t("settings.templates.name")}</span>
         <input
-          aria-label="Nombre de la plantilla"
+          aria-label={t("settings.templates.nameLabel")}
           value={draft.name}
           onChange={(e) => setDraft({ ...draft, name: e.target.value })}
         />
       </label>
       <label className="field">
-        <span className="field-label">Para qué reuniones</span>
+        <span className="field-label">{t("settings.templates.purpose")}</span>
         <input
-          aria-label="Para qué reuniones"
+          aria-label={t("settings.templates.purpose")}
           value={draft.description}
-          placeholder="Por ejemplo: retrospectivas del sprint"
+          placeholder={t("settings.templates.purposePlaceholder")}
           onChange={(e) => setDraft({ ...draft, description: e.target.value })}
         />
       </label>
       <label className="field">
-        <span className="field-label">Estructura</span>
+        <span className="field-label">{t("settings.templates.structure")}</span>
         <textarea
-          aria-label="Estructura de la plantilla"
+          aria-label={t("settings.templates.structureLabel")}
           className="mono"
           rows={10}
           value={draft.structure}
           onChange={(e) => setDraft({ ...draft, structure: e.target.value })}
         />
-        <span className="help">
-          Lo que se pide a la IA, en Markdown: las secciones (##) y qué poner en cada una. Empieza con «# &lt;Título…&gt;»
-          para que la reunión se titule sola.
-        </span>
+        <span className="help">{t("settings.templates.structureHelp")}</span>
       </label>
       <div className="actions">
         <button
@@ -138,9 +140,9 @@ function TemplateForm({
             onSave({ ...draft, name: draft.name.trim(), description: draft.description.trim() })
           }
         >
-          Guardar plantilla
+          {t("settings.templates.save")}
         </button>
-        <button onClick={onCancel}>Cancelar</button>
+        <button onClick={onCancel}>{t("common.cancel")}</button>
       </div>
     </div>
   );

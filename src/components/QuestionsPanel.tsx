@@ -1,14 +1,15 @@
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { api } from "../api";
 import type { Question } from "../types";
 import { Markdown } from "./Markdown";
 
 const SUGGESTIONS = [
-  "¿Qué tareas me tocan a mí?",
-  "¿Qué se decidió y por qué?",
-  "¿Qué quedó pendiente de confirmar?",
-  "Resume lo que dijo cada persona.",
-];
+  "questions.suggestionMine",
+  "questions.suggestionDecided",
+  "questions.suggestionPending",
+  "questions.suggestionEach",
+] as const;
 
 type Props = {
   meetingId: string;
@@ -19,6 +20,7 @@ type Props = {
 
 /** Conversation with the AI about a meeting, with the transcript and notes as context (D33). */
 export function QuestionsPanel({ meetingId, disabled, onOpenSettings }: Props) {
+  const { t } = useTranslation();
   const [questions, setQuestions] = useState<Question[]>([]);
   const [draft, setDraft] = useState("");
   const [asking, setAsking] = useState<string | null>(null);
@@ -52,11 +54,10 @@ export function QuestionsPanel({ meetingId, disabled, onOpenSettings }: Props) {
   if (disabled) {
     return (
       <p className="placeholder">
-        Para preguntar sobre la reunión, activa las notas con IA en{" "}
-        <button className="link inline" onClick={onOpenSettings}>
-          Ajustes
-        </button>
-        : se usa la misma IA.
+        <Trans
+          i18nKey="questions.disabled"
+          components={{ settings: <button className="link inline" onClick={onOpenSettings} /> }}
+        />
       </p>
     );
   }
@@ -64,10 +65,7 @@ export function QuestionsPanel({ meetingId, disabled, onOpenSettings }: Props) {
   return (
     <div className="questions">
       {questions.length === 0 && !asking && (
-        <p className="placeholder">
-          Pregunta lo que quieras sobre esta reunión. La IA responde con la transcripción y las notas, sin
-          inventar, e indica el minuto cuando ayuda.
-        </p>
+        <p className="placeholder">{t("questions.intro")}</p>
       )}
       {questions.map((q, i) => (
         <div key={i} className="qa">
@@ -78,16 +76,16 @@ export function QuestionsPanel({ meetingId, disabled, onOpenSettings }: Props) {
       {asking && (
         <div className="qa">
           <p className="qa-question">{asking}</p>
-          <p className="placeholder">Pensando…</p>
+          <p className="placeholder">{t("questions.thinking")}</p>
         </div>
       )}
       {error && <p className="error">{error}</p>}
 
       {questions.length === 0 && !asking && (
-        <div className="suggestions" aria-label="Sugerencias">
-          {SUGGESTIONS.map((s) => (
-            <button key={s} type="button" className="suggestion" onClick={() => ask(s)}>
-              {s}
+        <div className="suggestions" aria-label={t("common.suggestions")}>
+          {SUGGESTIONS.map((key) => (
+            <button key={key} type="button" className="suggestion" onClick={() => ask(t(key))}>
+              {t(key)}
             </button>
           ))}
         </div>
@@ -101,19 +99,19 @@ export function QuestionsPanel({ meetingId, disabled, onOpenSettings }: Props) {
         }}
       >
         <input
-          aria-label="Pregunta sobre la reunión"
+          aria-label={t("questions.label")}
           value={draft}
-          placeholder="Escribe una pregunta…"
+          placeholder={t("questions.placeholder")}
           onChange={(e) => setDraft(e.target.value)}
           disabled={asking !== null}
         />
         <button className="primary" type="submit" disabled={!draft.trim() || asking !== null}>
-          Preguntar
+          {t("questions.ask")}
         </button>
       </form>
       {questions.length > 0 && (
         <button className="link" onClick={clear} disabled={asking !== null}>
-          Borrar la conversación
+          {t("questions.clear")}
         </button>
       )}
     </div>

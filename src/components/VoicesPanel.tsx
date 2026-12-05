@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "../api";
 import { speakerName } from "../format";
 import type { MeetingMeta, Segment } from "../types";
@@ -12,8 +13,9 @@ type Props = {
   onDiarized: () => void;
 };
 
-/** People detected within "Otros" (others) and their names (D31). */
+/** People detected within "Others" and their names (D31). */
 export function VoicesPanel({ meetingId, segments, meta, onMetaChange, onDiarized }: Props) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const system = segments.filter((s) => s.channel === "system" && !s.echo);
@@ -27,7 +29,7 @@ export function VoicesPanel({ meetingId, segments, meta, onMetaChange, onDiarize
     try {
       const count = await api.diarizeMeeting(meetingId);
       if (count === null) {
-        setMessage("Faltan los modelos de separación de voces: descárgalos en Ajustes → Transcripción.");
+        setMessage(t("voices.missingModels"));
       } else {
         onDiarized();
       }
@@ -45,7 +47,7 @@ export function VoicesPanel({ meetingId, segments, meta, onMetaChange, onDiarize
       <div className="voices">
         <div className="actions">
           <button onClick={diarize} disabled={busy}>
-            {busy ? "Separando voces…" : "Separar las voces de «Otros»"}
+            {busy ? t("voices.separating") : t("voices.separate")}
           </button>
         </div>
         {message && <p className="help">{message}</p>}
@@ -67,10 +69,10 @@ export function VoicesPanel({ meetingId, segments, meta, onMetaChange, onDiarize
   return (
     <div className="voices">
       <div className="voices-header">
-        <span className="field-label">Voces</span>
+        <span className="field-label">{t("voices.title")}</span>
         {pending.length > 1 && (
           <button className="link inline" onClick={() => update(api.acceptSpeakerSuggestions(meetingId))}>
-            Aceptar los {pending.length} nombres sugeridos
+            {t("voices.acceptAll", { count: pending.length })}
           </button>
         )}
       </div>
@@ -91,10 +93,9 @@ export function VoicesPanel({ meetingId, segments, meta, onMetaChange, onDiarize
         ))}
       </datalist>
       <span className="help">
-        Separadas automáticamente: pon nombre a cada voz para que la transcripción y las notas lo usen
-        (regenera las notas después). Al generar las notas, la IA sugiere los nombres que deduce.{" "}
+        {t("voices.help")}{" "}
         <button className="link inline" onClick={diarize} disabled={busy}>
-          {busy ? "Separando…" : "Volver a separar"}
+          {busy ? t("voices.separatingShort") : t("voices.separateAgain")}
         </button>
       </span>
       {message && <p className="help">{message}</p>}
@@ -118,6 +119,7 @@ function VoiceRow({
   onSave: (name: string) => Promise<void>;
   onDismiss: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(name);
   useEffect(() => setDraft(name), [name]);
   const save = () => draft.trim() !== name && onSave(draft.trim());
@@ -126,10 +128,10 @@ function VoiceRow({
     <div className="voice-row">
       <span className={`speaker system voice-${speaker % 4}`}>{speakerName({ channel: "system", speaker })}</span>
       <input
-        aria-label={`Nombre de la persona ${speaker + 1}`}
+        aria-label={t("voices.nameLabel", { number: speaker + 1 })}
         list="participantes-voces"
         value={draft}
-        placeholder={participants.length ? "Elige o escribe un nombre" : "Escribe un nombre"}
+        placeholder={participants.length ? t("voices.choosePlaceholder") : t("voices.typePlaceholder")}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={save}
         onKeyDown={(e) => {
@@ -137,15 +139,15 @@ function VoiceRow({
         }}
       />
       {suggestion && !draft.trim() && (
-        <span className="chip voice-suggestion" title="Nombre que deduce la IA por el contexto">
+        <span className="chip voice-suggestion" title={t("voices.suggestionTitle")}>
           <button
             className="accept"
             onClick={() => onSave(suggestion)}
-            aria-label={`Usar «${suggestion}» para la persona ${speaker + 1}`}
+            aria-label={t("voices.useSuggestion", { name: suggestion, number: speaker + 1 })}
           >
-            ¿{suggestion}? ✓
+            {t("voices.suggestion", { name: suggestion })}
           </button>
-          <button onClick={onDismiss} aria-label={`Descartar «${suggestion}»`}>
+          <button onClick={onDismiss} aria-label={t("voices.dismiss", { name: suggestion })}>
             ×
           </button>
         </span>
