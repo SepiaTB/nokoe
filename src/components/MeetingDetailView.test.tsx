@@ -250,12 +250,22 @@ describe("Meeting detail", () => {
 
   it("exports the meeting to the chosen file", async () => {
     const { user } = setup();
-    core.on("plugin:dialog|save", "/tmp/notas.md").on("export_meeting", null);
+    core.on("export_meeting", "/tmp/notas.md");
 
     await user.click(await screen.findByRole("button", { name: "Export" }));
 
-    expect(core.callsTo("export_meeting")).toEqual([{ id: "2026-12-03_100000", path: "/tmp/notas.md" }]);
+    expect(core.callsTo("export_meeting")).toEqual([{ id: "2026-12-03_100000" }]);
     expect(await screen.findByRole("button", { name: "Exported" })).toBeInTheDocument();
+  });
+
+  it("cancelling the export dialog shows nothing", async () => {
+    const { user } = setup();
+    core.on("export_meeting", null);
+
+    await user.click(await screen.findByRole("button", { name: "Export" }));
+
+    await waitFor(() => expect(core.callsTo("export_meeting")).toHaveLength(1));
+    expect(screen.queryByRole("button", { name: "Exported" })).not.toBeInTheDocument();
   });
 
   it("deleting the audio asks for confirmation and keeps the meeting", async () => {

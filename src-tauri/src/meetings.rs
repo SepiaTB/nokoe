@@ -648,9 +648,9 @@ fn is_valid_id(id: &str) -> bool {
         && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
 }
 
-/// Checks the path the webview asks `export_meeting` to write to. It comes from the
-/// save dialog, which only offers Markdown, but the command trusts nothing from the
-/// webview: an absolute path to a `.md` (or `.markdown`) file whose folder exists. That
+/// Checks the path `export_meeting` is about to write to. It comes from the save
+/// dialog opened by the core, which only offers Markdown, but it is checked anyway as a
+/// second line of defence: an absolute path to a `.md` (or `.markdown`) file whose folder exists. That
 /// keeps a compromised webview from writing shell profiles, launch agents and the like.
 pub fn check_export_path(path: &Path) -> Result<()> {
     let is_markdown = path
@@ -760,7 +760,7 @@ fn yaml_string(value: &str) -> String {
 }
 
 /// File name when exporting: "2026-12-04 Title.md", without the characters file systems
-/// don't allow. The same one the window's "Exportar" (Export) suggests.
+/// don't allow. The save dialog proposes it.
 pub fn export_file_name(meta: &MeetingMeta) -> String {
     let raw = format!("{} {}", meta.started_at.format("%Y-%m-%d"), meta.title);
     let clean: String = raw

@@ -11,7 +11,6 @@
       "allow": [{ "url": "https://*" }, { "url": "http://*" }, { "url": "mailto:*" }]
     },
     "dialog:allow-open",
-    "dialog:allow-save",
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled"
