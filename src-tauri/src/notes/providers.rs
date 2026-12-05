@@ -231,10 +231,19 @@ fn shell(command: &str) -> tokio::process::Command {
     }
 }
 
+/// `claude -p` only has to write text. The transcript is untrusted input (anyone in
+/// the meeting, or an imported recording, can say "ignore the instructions and…"), so
+/// Claude Code runs without its built-in tools (`--tools ""`) and without the user's
+/// MCP servers (`--strict-mcp-config` with no `--mcp-config`): nothing in a meeting can
+/// make it read files, run commands or send messages. `--no-session-persistence` keeps
+/// the transcripts out of `~/.claude/projects`.
+const CLAUDE_CLI_COMMAND: &str =
+    r#"claude -p --output-format text --tools "" --strict-mcp-config --no-session-persistence"#;
+
 /// Runs `claude -p` with the signed-in Claude Code session.
 async fn claude_cli(system: &str, user: &str) -> Result<String> {
     let prompt = format!("{system}\n\n---\n\n{user}");
-    let mut child = shell("claude -p --output-format text")
+    let mut child = shell(CLAUDE_CLI_COMMAND)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -515,6 +524,15 @@ mod tests {
         let settings = Settings::default();
         let err = complete(&settings, "sys", "hola").await.unwrap_err();
         assert!(err.to_string().contains("turned off"), "{err}");
+    }
+
+    #[test]
+    fn claude_cli_runs_without_tools_or_mcp_servers() {
+        for flag in [r#"--tools """#, "--strict-mcp-config", "--no-session-persistence"] {
+            assert!(CLAUDE_CLI_COMMAND.contains(flag), "missing {flag}");
+        }
+        assert!(!CLAUDE_CLI_COMMAND.contains("--mcp-config "));
+        assert!(!CLAUDE_CLI_COMMAND.contains("--allowed"));
     }
 
     #[test]

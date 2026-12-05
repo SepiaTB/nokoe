@@ -116,5 +116,6 @@ When a workflow changes, update its skill in the same commit as the script or th
 | [research/08-windows.md](research/08-windows.md) | What is missing for the Windows version |
 | [research/09-catalan-and-other-models.md](research/09-catalan-and-other-models.md) | Catalan and the transcription model picker |
 | [research/10-disk-space.md](research/10-disk-space.md) | How much space meetings take and cleanup options |
+| [research/15-security-review.md](research/15-security-review.md) | Security review before going public: CSP, permissions, commands, dependencies, history and keys |
 | [faq.md](faq.md) | Mic shared with Teams, headphones, privacy, languages |
 | [references.md](references.md) | All the links |
