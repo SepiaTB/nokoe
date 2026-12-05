@@ -279,9 +279,6 @@
       "minutes": "min",
       "liveInterval": "Minutes between live notes",
       "liveSwitch": "Live notes while recording",
-      "claudeCli": "Runs <code>claude -p</code> with the session you are signed in to in Claude Code. Only the transcript text is sent, never the audio.",
-      "anthropicKey": "Anthropic API key",
-      "serviceKey": "Service API key",
       "server": "Server",
       "knownServers": "Known servers",
       "otherServer": "Other",
@@ -290,24 +287,6 @@
       "chooseModel": "Choose a model…",
       "unavailable": "{{model}} (not available)",
       "modelName": "Model name"
-    },
-    "providers": {
-      "claude-cli": {
-        "title": "Claude Code",
-        "subtitle": "With your Claude session, no API key"
-      },
-      "anthropic": {
-        "title": "Claude via API",
-        "subtitle": "With your Anthropic API key"
-      },
-      "local": {
-        "title": "Local model",
-        "subtitle": "Ollama or LM Studio: nothing leaves your Mac"
-      },
-      "openai-compatible": {
-        "title": "Another service",
-        "subtitle": "Gemini, OpenRouter, Groq or OpenAI"
-      }
     },
     "secret": {
       "saved": "Saved in the Keychain",
@@ -448,7 +427,6 @@
     "diarizationFailed": "Error separating the voices: {{error}}",
     "notesInProgress": "The notes for this transcript are already being generated",
     "liveInterval": "The live notes interval must be between 1 and 60 minutes",
-    "claudeModel": "Enter a Claude model",
     "templateName": "Every template of your own needs a name",
     "templateStructure": "The template “{{name}}” has no structure",
     "templateId": "The template “{{name}}” has an invalid identifier",
@@ -493,13 +471,13 @@
     "segmentationOutput": "The segmentation model returned no “output”",
     "embeddingOutput": "The voice model returned no “embs”",
     "parakeetIsDefault": "Parakeet is the default model and can't be deleted",
-    "deleteFile": "Could not delete {{path}}"
+    "deleteFile": "Could not delete {{path}}",
+    "unknownProvider": "Unknown AI provider: {{id}}",
+    "invalidArg": "“{{value}}” is not a valid model or level for a command line tool",
+    "unknownKey": "Unknown API key: {{account}}"
   },
   "providers": {
     "notesDisabled": "AI notes are turned off. Turn them on in Settings.",
-    "anthropicKeyMissing": "The Anthropic API key is missing. Add it in Settings.",
-    "anthropicKeyMissingShort": "The Anthropic API key is missing.",
-    "serviceKeyMissing": "The service API key is missing.",
     "emptyResponse": "The AI provider returned an empty response",
     "refusal": "Claude could not write notes for this transcript",
     "noText": "Claude's response has no text",
@@ -513,17 +491,75 @@
     "serverUrlMissing": "The server URL is missing",
     "unexpectedResponse": "Unexpected response from the server",
     "localNotResponding": "{{url}} is not responding. Is Ollama or LM Studio open?",
-    "claudeRun": "Could not run Claude Code (`claude`)",
-    "claudeTimeout": "Claude Code took too long to answer",
-    "claudeNoAnswer": "Claude Code did not answer",
-    "claudeFailed": "Claude Code ended with an error ({{status}}). {{details}}",
-    "claudeNotInstalled": "Is Claude Code installed?",
-    "claudeNotFound": "Claude Code can't be found. Install it from claude.com/claude-code and open `claude` once to sign in.",
-    "claudeInstalled": "Claude Code {{version}} installed. It will use the session you are signed in to.",
     "models_one": "{{count}} model available",
     "models_other": "{{count}} models available",
     "connected": "Connected ({{models}}).",
     "connectedChooseModel": "Connected ({{models}}). Choose a model.",
-    "connectedNotListed": "Connected ({{models}}), but “{{model}}” is not on the list."
+    "connectedNotListed": "Connected ({{models}}), but “{{model}}” is not on the list.",
+    "keyMissing": "The API key for {{name}} is missing. Add it in Settings.",
+    "cliRun": "Could not run {{name}}",
+    "cliTimeout": "{{name}} took too long to answer",
+    "cliNoAnswer": "{{name}} did not answer",
+    "cliFailed": "{{name}} ended with an error ({{status}}). {{details}}",
+    "cliNotFound": "{{name}} can't be found. {{install}}",
+    "cliInstalled": "{{name}} {{version}} installed. It will use the session you are signed in to.",
+    "cliNoModels": "{{name}} {{version}} installed, but it returned no models.",
+    "cliModelsFailed": "Its models could not be listed: {{error}}"
+  },
+  "connectors": {
+    "groupCli": "Command line",
+    "groupCliInfo": "They use the account you are signed in to in each tool. No API key.",
+    "groupHttp": "API and servers",
+    "groupHttpInfo": "With an API key, or a server of your own.",
+    "badgeCli": "CLI",
+    "badgeHttp": "API",
+    "settings": "{{name}} settings",
+    "fields": {
+      "apiKey": "API key",
+      "baseUrl": "Server",
+      "model": "Model",
+      "reasoning": "Reasoning"
+    },
+    "reasoning": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "xhigh": "Extra high",
+      "max": "Max"
+    },
+    "reasoningInfo": "How much the model thinks before it answers. Lower is faster; raise it for an important meeting.",
+    "reasoningGroup": "Reasoning level",
+    "defaultModel": "Default model",
+    "otherModel": "Other…",
+    "modelHint": "Type a model name, or leave it empty for the default one.",
+    "backToList": "Choose from the list",
+    "hardened": "It runs without tools, without MCP servers and without saving a session, so the transcript cannot make it do anything.",
+    "claude-cli": {
+      "name": "Claude Code",
+      "description": "Your Claude Code session, with Sonnet and low reasoning by default.",
+      "install": "Install it from claude.com/claude-code and open `claude` once to sign in."
+    },
+    "codex-cli": {
+      "name": "Codex CLI",
+      "description": "Your ChatGPT or OpenAI sign-in, through the `codex` command.",
+      "install": "Install it with `npm i -g @openai/codex` and run `codex` once to sign in."
+    },
+    "agy-cli": {
+      "name": "Antigravity CLI",
+      "description": "Your Google sign-in, through the `agy` command: Gemini and other models.",
+      "install": "Install the Antigravity CLI and run `agy` once to sign in."
+    },
+    "anthropic": {
+      "name": "Claude API",
+      "description": "Claude with your Anthropic API key."
+    },
+    "local": {
+      "name": "Local model",
+      "description": "Ollama or LM Studio: nothing leaves your Mac."
+    },
+    "openai-compatible": {
+      "name": "Another service",
+      "description": "Gemini, OpenRouter, Groq or OpenAI, with an API key."
+    }
   }
 }

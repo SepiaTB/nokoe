@@ -10,7 +10,7 @@ use crate::meetings::{MeetingDetail, MeetingMeta, MeetingSummary};
 use crate::models::{self, ModelStatus};
 use crate::notes::providers::{self, ProviderCheck};
 use crate::session::SessionInfo;
-use crate::settings::{self, SecretKind, Settings};
+use crate::settings::{self, Settings};
 use crate::shell;
 use crate::state::{self, AppState, EngineStatus, RecordingStatus};
 
@@ -372,33 +372,34 @@ pub fn delete_speech_model(state: State<'_, AppState>, id: String) -> CmdResult<
     models::delete_speech_model(&state.models_dir, &id).map_err(err)
 }
 
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct SecretsStatus {
-    anthropic_api_key: bool,
-    openai_api_key: bool,
-}
-
+/// Which API keys are saved in the Keychain, by account (never the keys).
 #[tauri::command]
-pub fn get_secrets_status() -> SecretsStatus {
-    SecretsStatus {
-        anthropic_api_key: settings::has_secret(SecretKind::AnthropicApiKey),
-        openai_api_key: settings::has_secret(SecretKind::OpenaiApiKey),
-    }
+pub fn get_secrets_status() -> std::collections::BTreeMap<&'static str, bool> {
+    providers::secret_accounts()
+        .into_iter()
+        .map(|account| (account, settings::has_secret(account)))
+        .collect()
 }
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SetSecretArgs {
-    kind: SecretKind,
+    /// Keychain account, from the connector's `apiKey` field.
+    account: String,
     /// Empty to delete the key.
     value: String,
 }
 
 #[tauri::command]
-pub fn set_secret(args: SetSecretArgs) -> CmdResult<SecretsStatus> {
-    settings::set_secret(args.kind, &args.value).map_err(err)?;
+pub fn set_secret(args: SetSecretArgs) -> CmdResult<std::collections::BTreeMap<&'static str, bool>> {
+    settings::set_secret(&args.account, &args.value).map_err(err)?;
     Ok(get_secrets_status())
+}
+
+/// The AI connectors and their fields, to build the settings (D51).
+#[tauri::command]
+pub fn list_connectors() -> Vec<providers::ConnectorInfo> {
+    providers::describe()
 }
 
 /// "Test connection": checks the provider with the settings being edited, without

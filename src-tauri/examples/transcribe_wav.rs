@@ -18,7 +18,7 @@ use meeting_notes_lib::audio::resample::Resampler;
 use meeting_notes_lib::audio::{wav, Channel, TARGET_SAMPLE_RATE};
 use meeting_notes_lib::meetings::{MeetingMeta, Segment};
 use meeting_notes_lib::notes::{prompts, providers};
-use meeting_notes_lib::settings::{NotesProvider, Settings};
+use meeting_notes_lib::settings::Settings;
 use meeting_notes_lib::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
 use meeting_notes_lib::transcription::{ParakeetEngine, SpeechEngine};
 use transcribe_rs::vad::SileroVad;
@@ -141,13 +141,7 @@ fn main() -> anyhow::Result<()> {
     if let Some(provider) = notes_provider {
         let settings = Settings {
             notes_enabled: true,
-            notes_provider: match provider.as_str() {
-                "claude-cli" => NotesProvider::ClaudeCli,
-                "anthropic" => NotesProvider::Anthropic,
-                "local" => NotesProvider::Local,
-                "openai-compatible" => NotesProvider::OpenaiCompatible,
-                other => anyhow::bail!("Unknown provider: {other}"),
-            },
+            notes_provider: provider,
             ..Default::default()
         };
         let meta = MeetingMeta {

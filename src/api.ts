@@ -5,6 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AppInfo,
+  ConnectorInfo,
   EngineStatus,
   MeetingDetail,
   MeetingMeta,
@@ -13,7 +14,6 @@ import type {
   ProviderCheck,
   Question,
   RecordingStatus,
-  SecretKind,
   SecretsStatus,
   SessionInfo,
   Settings,
@@ -72,8 +72,9 @@ export const api = {
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
   getSecretsStatus: () => invoke<SecretsStatus>("get_secrets_status"),
-  setSecret: (kind: SecretKind, value: string) =>
-    invoke<SecretsStatus>("set_secret", { args: { kind, value } }),
+  setSecret: (account: string, value: string) =>
+    invoke<SecretsStatus>("set_secret", { args: { account, value } }),
+  listConnectors: () => invoke<ConnectorInfo[]>("list_connectors"),
   checkNotesProvider: (settings: Settings) =>
     invoke<ProviderCheck>("check_notes_provider", { settings }),
 };

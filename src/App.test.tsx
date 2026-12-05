@@ -20,7 +20,8 @@ function setup({ appLanguage = "", systemLanguage = "en" } = {}) {
     .on("get_engine_status", { state: "ready", engineName: "Parakeet", error: null })
     .on("get_recording_status", { state: "idle", session: null })
     .on("get_settings", { ...settings, appLanguage })
-    .on("get_secrets_status", { anthropicApiKey: false, openaiApiKey: false })
+    .on("list_connectors", [])
+    .on("get_secrets_status", { "anthropic-api-key": false, "openai-api-key": false })
     .on("list_meetings", [])
     .on("get_meeting", meeting());
   render(<App />);

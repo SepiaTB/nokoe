@@ -113,6 +113,7 @@ pub fn run() {
             commands::save_settings,
             commands::get_secrets_status,
             commands::set_secret,
+            commands::list_connectors,
             commands::check_notes_provider,
             commands::set_participants,
             commands::diarize_meeting,

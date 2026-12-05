@@ -1,17 +1,18 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api";
-import type { SecretKind, SecretsStatus } from "../../types";
+import type { SecretsStatus } from "../../types";
 
 type Props = {
-  kind: SecretKind;
+  /** Keychain account, from the connector's API key field. */
+  account: string;
   label: string;
   saved: boolean;
   onChange: (status: SecretsStatus) => void;
 };
 
 /** Field for an API key. It is stored in the Keychain and never shown again. */
-export function SecretField({ kind, label, saved, onChange }: Props) {
+export function SecretField({ account, label, saved, onChange }: Props) {
   const { t } = useTranslation();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +20,7 @@ export function SecretField({ kind, label, saved, onChange }: Props) {
   async function save(newValue: string) {
     setError(null);
     try {
-      onChange(await api.setSecret(kind, newValue));
+      onChange(await api.setSecret(account, newValue));
       setValue("");
     } catch (e) {
       setError(String(e));
@@ -28,12 +29,12 @@ export function SecretField({ kind, label, saved, onChange }: Props) {
 
   return (
     <div className="field">
-      <label className="field-label" htmlFor={kind}>
+      <label className="field-label" htmlFor={account}>
         {label}
       </label>
       <div className="row">
         <input
-          id={kind}
+          id={account}
           type="password"
           placeholder={saved ? t("settings.secret.saved") : t("settings.secret.paste")}
           value={value}
