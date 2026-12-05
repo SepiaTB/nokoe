@@ -181,6 +181,7 @@ pub fn delete_old_audio(app: AppHandle, state: State<'_, AppState>, days: i64) -
 /// Exports the meeting to Markdown (notes and transcript) at `path`.
 #[tauri::command]
 pub fn export_meeting(state: State<'_, AppState>, id: String, path: String) -> CmdResult<()> {
+    crate::meetings::check_export_path(std::path::Path::new(&path)).map_err(err)?;
     let meta = state.store.load_meta(&id).map_err(err)?;
     let notes = state.store.load_notes(&id).map_err(err)?;
     let segments = state.store.load_transcript(&id).map_err(err)?;
