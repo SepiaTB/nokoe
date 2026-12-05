@@ -235,6 +235,7 @@ let settings: Settings = {
   transcriptionLanguage: "",
   languages: ["es", "en"],
   appLanguage: "",
+  microphone: "",
   meetingDetection: false,
   detectionApps: ["teams"],
   version: 1,
@@ -788,6 +789,10 @@ const handlers: Record<string, Handler> = {
   get_settings: () => settings,
   save_settings: ({ settings: s }) => (settings = s as Settings),
   list_meeting_apps: () => MEETING_APPS,
+  list_microphones: () => [
+    { name: "MacBook Pro Microphone", isDefault: true },
+    { name: "AirPods Pro", isDefault: false },
+  ],
   get_detection_panel: () => mockDetectionPanel(),
   detection_action: ({ action }) => {
     console.info(`[mock] detection: ${action as string}`);

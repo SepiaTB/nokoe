@@ -476,3 +476,9 @@ pub fn get_detection_panel(app: AppHandle) -> crate::detection::Panel {
 pub fn detection_action(app: AppHandle, action: String) -> CmdResult<()> {
     crate::detection::act(&app, &action).map_err(err)
 }
+
+/// The input devices for "Microphone" in Settings, with the system's default marked.
+#[tauri::command]
+pub fn list_microphones() -> Vec<crate::audio::capture::Microphone> {
+    crate::audio::capture::microphones()
+}
