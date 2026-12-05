@@ -70,7 +70,7 @@ The app does not include them: it downloads them from their sources when the use
 - [x] "Responsible use" in the READMEs, PRIVACY.md and THIRD_PARTY.md (drafts to review).
 - [x] Nothing from local tests in the files, the history or the PR descriptions (D68).
 - [x] Decided (D68): the personal account, Discussions off, README and landing in English, Spanish and Catalan.
-- [x] The landing page updated to what the app does in 0.20.0, with responsible use and links to the privacy, license and third-party notes; its download buttons light up for Mac, Windows and Linux when the latest release has their files (`npm run landing`, to review). A Spanish version is a decision for the user.
+- [x] The landing page updated to what the app does in 0.20.0, with responsible use and links to the privacy, license and third-party notes; its download buttons light up for Mac, Windows and Linux when the latest release has their files (`npm run landing`, to review). In English at the root, with Spanish (`/es/`) and Catalan (`/ca/`) pages and a switch in the header (D68).
 
 **On the day (in this order):**
 

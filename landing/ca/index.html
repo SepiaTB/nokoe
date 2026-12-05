@@ -1,0 +1,208 @@
+<!doctype html>
+<!-- The landing page in Catalan: the same as ../index.html (English), keep them in step. -->
+<html lang="ca">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>meeting-notes · Reunions, vídeos i notes de veu, transcrits al teu ordinador</title>
+    <meta
+      name="description"
+      content="Transcriu reunions, vídeos i notes de veu al teu propi ordinador i rep les notes escrites per la IA que triïs. Sense bots a la trucada, i l'àudio no surt mai del teu ordinador."
+    />
+    <meta property="og:title" content="meeting-notes" />
+    <meta
+      property="og:description"
+      content="Reunions, vídeos i notes de veu, transcrits al teu ordinador, amb les notes ja escrites."
+    />
+    <meta property="og:image" content="./meeting-light.png" />
+    <link rel="icon" href="../icon.png" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="./">
+        <img src="../icon.png" alt="" width="32" height="32" />
+        meeting-notes
+      </a>
+      <nav>
+        <a href="#features">Què fa</a>
+        <a href="#privacy">Privadesa</a>
+        <a href="#faq">Preguntes</a>
+        <a class="github" href="https://github.com/SepiaTB/meeting-notes">GitHub</a>
+        <span class="langs" aria-label="Idioma">
+          <a href="../" hreflang="en" lang="en">EN</a>
+          <a href="../es/" hreflang="es" lang="es">ES</a>
+          <a href="./" hreflang="ca" lang="ca" aria-current="page">CA</a>
+        </span>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <img class="hero-icon" src="../icon.png" alt="" width="96" height="96" />
+        <h1>Reunions, vídeos i notes de veu, transcrits al teu ordinador, amb les notes ja escrites.</h1>
+        <p class="lead">
+          Teams, Meet, Zoom, un enllaç de YouTube o una nota de veu del mòbil. Sense bots a la trucada: viu a la barra
+          de menús, i l'àudio no surt mai del teu ordinador.
+        </p>
+        <div class="downloads">
+          <a class="button primary" id="download-mac" data-os="mac" href="https://github.com/SepiaTB/meeting-notes/releases/latest">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.9-.9-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3.1.7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.2 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2.1-.5 2.7-1.3z"
+              />
+            </svg>
+            Baixa per a Mac
+          </a>
+          <a class="button disabled" id="download-windows" data-os="windows" aria-disabled="true">Windows · aviat</a>
+          <a class="button disabled" id="download-linux" data-os="linux" aria-disabled="true">Linux · aviat</a>
+        </div>
+        <p class="small" id="version">Gratuïta i de codi obert (MIT) · Mac amb Apple Silicon i macOS 14.6 o posterior</p>
+        <picture class="hero-shot">
+          <source media="(prefers-color-scheme: dark)" srcset="./meeting-dark.png" />
+          <img src="./meeting-light.png" alt="Una transcripció desada amb les seves notes: resum, decisions i tasques" />
+        </picture>
+      </section>
+
+      <section id="features" class="features">
+        <h2>Què fa</h2>
+        <div class="grid">
+          <article>
+            <span class="emoji">🎙️</span>
+            <h3>Sap qui parla</h3>
+            <p>Grava el teu micròfon i l'àudio de l'ordinador per separat, distingeix les altres veus quan acaba la trucada i en proposa els noms a partir del que es diu.</p>
+          </article>
+          <article>
+            <span class="emoji">⚡</span>
+            <h3>Transcriu mentre es parla</h3>
+            <p>Cada frase apareix mentre la sents, en 25 llengües europees amb Parakeet. Per al català i gairebé 100 més, baixa un model Whisper des de l'app.</p>
+          </article>
+          <article>
+            <span class="emoji">📝</span>
+            <h3>Notes segons el contingut</h3>
+            <p>Una reunió, una daily, un 1:1, una classe, una xerrada o un pòdcast: la IA tria l'estructura, o n'escrius una de teva. Amb Claude, ChatGPT, Gemini o un model al teu ordinador.</p>
+          </article>
+          <article>
+            <span class="emoji">🔔</span>
+            <h3>Detecta les teves reunions</h3>
+            <p>Quan Teams o una altra app que triïs comença a fer servir el micròfon, t'ofereix gravar, i s'atura sola quan acaba la trucada. Mai sense el teu clic.</p>
+          </article>
+          <article>
+            <span class="emoji">🗒️</span>
+            <h3>Notes ràpides</h3>
+            <p>Prem Ctrl+⌥+K per captar només un moment, una pluja d'idees o uns comentaris, i rep una nota amb títol i uns quants punts.</p>
+          </article>
+          <article>
+            <span class="emoji">🔗</span>
+            <h3>Vídeos, pòdcasts i notes de veu</h3>
+            <p>Enganxa un enllaç de YouTube o d'un pòdcast, o importa una gravació del mòbil. Es transcriu i es resumeix com qualsevol reunió, amb subtítols si en vols.</p>
+          </article>
+          <article>
+            <span class="emoji">💬</span>
+            <h3>Pregunta a la transcripció</h3>
+            <p>«Quines tasques són meves?», «què vam decidir sobre…?»: respon a partir de la transcripció i les notes, citant el minut.</p>
+          </article>
+          <article>
+            <span class="emoji">🔁</span>
+            <h3>Funciona també sense auriculars</h3>
+            <p>Cancel·la l'eco dels altaveus, com fan Teams o Meet, perquè el que diuen els altres no aparegui mai com a teu.</p>
+          </article>
+          <article>
+            <span class="emoji">🗂️</span>
+            <h3>Tot a mà</h3>
+            <p>Historial amb cerca, exportació a Markdown (també automàtica a la teva bòveda d'Obsidian), dreceres de teclat, i Dreceres o Raycast. En anglès, castellà i català.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="shots" aria-label="Captures">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="./recording-dark.png" />
+          <img src="./recording-light.png" alt="Gravant: les frases teves i dels altres apareixen mentre es parla" />
+        </picture>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="./notes-dark.png" />
+          <img src="./notes-light.png" alt="Una nota ràpida amb el seu títol i els seus punts" />
+        </picture>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="./settings-dark.png" />
+          <img src="./settings-light.png" alt="Configuració: idioma, detecció de reunions i notes amb IA" />
+        </picture>
+      </section>
+
+      <section id="privacy" class="privacy">
+        <h2>Privadesa</h2>
+        <ul>
+          <li><strong>L'àudio no surt mai del teu ordinador.</strong> Es transcriu allà i es desa a la teva carpeta d'usuari.</li>
+          <li><strong>La IA només rep el text,</strong> i només si actives les notes. Amb un model local, no surt res de l'ordinador.</li>
+          <li><strong>No es recull res.</strong> Sense comptes ni analítiques. Les API keys es queden al clauer del sistema.</li>
+        </ul>
+        <div class="note">
+          <h3>Fes-la servir amb responsabilitat</h3>
+          <p>
+            En molts llocs cal avisar les persones d'una trucada, o demanar-los permís, abans de gravar-la: avisa-les.
+            El servei d'IA que connectis funciona amb el teu compte i els seus costos, i el contingut importat està
+            subjecte a les condicions de cada lloc. Més a les
+            <a href="https://github.com/SepiaTB/meeting-notes/blob/main/PRIVACY.md">notes de privadesa</a> (en anglès).
+          </p>
+        </div>
+      </section>
+
+      <section id="faq" class="faq">
+        <h2>Preguntes freqüents</h2>
+        <details>
+          <summary>És gratuïta? Necessito una subscripció d'IA?</summary>
+          <p>
+            És gratuïta i de codi obert. Per transcriure no cal res més. Per a les notes, fes servir el compte d'IA que
+            ja tinguis (Claude, ChatGPT, Gemini), una API key o un model gratuït al teu ordinador amb Ollama o LM
+            Studio.
+          </p>
+        </details>
+        <details>
+          <summary>Ho notaran els altres a la trucada?</summary>
+          <p>
+            L'app no entra a la trucada: escolta el teu micròfon i l'àudio de l'ordinador, com tu. Així que res no els
+            avisa, i et toca a tu dir-los-ho.
+          </p>
+        </details>
+        <details>
+          <summary>Li pren el micròfon a Teams?</summary>
+          <p>No. El sistema comparteix el micròfon entre apps, així que Teams et continua sentint mentre graves.</p>
+        </details>
+        <details>
+          <summary>Quines llengües entén?</summary>
+          <p>
+            25 llengües europees amb Parakeet, el model per defecte, que detecta la llengua sol. Català, basc, gallec i
+            gairebé 100 més amb un model Whisper que pots baixar des de l'app. L'app en si és en anglès, castellà i
+            català.
+          </p>
+        </details>
+        <details>
+          <summary>Quant d'espai al disc ocupa?</summary>
+          <p>Uns 670 MB el model, més uns 220 MB per hora d'àudio, que l'app pot alliberar per tu.</p>
+        </details>
+        <details>
+          <summary>Windows o Linux?</summary>
+          <p>Aviat: l'app ja es compila en tots dos, i les baixades apareixeran aquí quan estiguin provades.</p>
+        </details>
+        <details>
+          <summary>La primera vegada, macOS diu que no pot verificar l'app</summary>
+          <p>Encara no està signada per Apple. Obre-la amb clic dret → «Obre», o des de Configuració del Sistema → Privadesa i seguretat → «Obre igualment».</p>
+        </details>
+      </section>
+    </main>
+
+    <footer class="bottom">
+      <span>meeting-notes · <a href="https://github.com/SepiaTB/meeting-notes/blob/main/LICENSE">Llicència MIT</a></span>
+      <span>
+        <a href="https://github.com/SepiaTB/meeting-notes">GitHub</a> ·
+        <a href="https://github.com/SepiaTB/meeting-notes/blob/main/PRIVACY.md">Privadesa</a> ·
+        <a href="https://github.com/SepiaTB/meeting-notes/blob/main/THIRD_PARTY.md">Llicències de tercers</a> ·
+        <a href="https://github.com/SepiaTB/meeting-notes/blob/main/CONTRIBUTING.md">Contribuir</a>
+      </span>
+    </footer>
+
+    <script type="module" src="../download.js"></script>
+  </body>
+</html>

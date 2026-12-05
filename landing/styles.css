@@ -79,6 +79,18 @@ main,
   color: var(--text);
 }
 
+.langs {
+  display: flex;
+  gap: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--border);
+}
+
+.top nav .langs a[aria-current="page"] {
+  color: var(--text);
+  font-weight: 650;
+}
+
 .hero {
   padding: 56px 0 32px;
   text-align: center;
@@ -289,7 +301,7 @@ h2 {
 }
 
 @media (max-width: 640px) {
-  .top nav a:not(.github) {
+  .top nav > a:not(.github) {
     display: none;
   }
 }

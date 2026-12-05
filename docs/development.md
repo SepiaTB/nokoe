@@ -28,7 +28,7 @@ Everything you need to work on the code. To build the app, see [building.md](bui
 | `swift scripts/icon.swift src-tauri/icons/app-icon.png` and `npx tauri icon src-tauri/icons/app-icon.png` | Regenerates the app icon |
 | `node scripts/version.mjs` | The app version in each file |
 | `npm run release -- X.Y.Z [--dry-run]` | Release from your Mac: runs the checks and the tests, builds and uploads a draft to GitHub (see [releasing.md](releasing.md#release-from-your-mac)) |
-| `npm run landing` and open http://localhost:4321 | The download page (`landing/`), with the README screenshots. `npm run landing:build` writes it to `landing/dist` for GitHub Pages, once the repository is public (D45) |
+| `npm run landing` and open http://localhost:4321 | The download page (`landing/`), with the README screenshots: English in `index.html`, Spanish and Catalan in `es/` and `ca/` (keep the three in step). `npm run landing:build` writes it to `landing/dist` for GitHub Pages, once the repository is public (D45) |
 | `node scripts/build-windows.mjs [--check] [--with-tests]` | On a Windows PC: checks the requirements and builds the `.exe` installer (see [building-windows.md](building-windows.md)) |
 
 To generate Spanish test audio:

@@ -1,5 +1,6 @@
 // Download page (D45): developed locally, to be published on GitHub Pages once the
-// repository is public. It uses the README screenshots as assets.
+// repository is public. It uses the README screenshots as assets, so each language's
+// page shows the screenshots of its README (docs/images/es/ and docs/images/ca/).
 //
 //   npm run landing          → http://localhost:4321
 //   npm run landing:build    → landing/dist (static, ready for GitHub Pages)
@@ -13,5 +14,12 @@ export default defineConfig({
   publicDir: here("../docs/images"),
   base: "./",
   server: { port: 4321, strictPort: true },
-  build: { outDir: here("dist"), emptyOutDir: true },
+  build: {
+    outDir: here("dist"),
+    emptyOutDir: true,
+    // English at the root, Spanish and Catalan in their folders (D68).
+    rollupOptions: {
+      input: { en: here("index.html"), es: here("es/index.html"), ca: here("ca/index.html") },
+    },
+  },
 });

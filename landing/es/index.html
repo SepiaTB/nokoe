@@ -1,0 +1,208 @@
+<!doctype html>
+<!-- The landing page in Spanish: the same as ../index.html (English), keep them in step. -->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>meeting-notes · Reuniones, vídeos y notas de voz, transcritos en tu ordenador</title>
+    <meta
+      name="description"
+      content="Transcribe reuniones, vídeos y notas de voz en tu propio ordenador y recibe las notas escritas por la IA que elijas. Sin bots en la llamada, y el audio nunca sale de tu ordenador."
+    />
+    <meta property="og:title" content="meeting-notes" />
+    <meta
+      property="og:description"
+      content="Reuniones, vídeos y notas de voz, transcritos en tu ordenador, con las notas ya escritas."
+    />
+    <meta property="og:image" content="./meeting-light.png" />
+    <link rel="icon" href="../icon.png" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <a class="brand" href="./">
+        <img src="../icon.png" alt="" width="32" height="32" />
+        meeting-notes
+      </a>
+      <nav>
+        <a href="#features">Qué hace</a>
+        <a href="#privacy">Privacidad</a>
+        <a href="#faq">Preguntas</a>
+        <a class="github" href="https://github.com/SepiaTB/meeting-notes">GitHub</a>
+        <span class="langs" aria-label="Idioma">
+          <a href="../" hreflang="en" lang="en">EN</a>
+          <a href="./" hreflang="es" lang="es" aria-current="page">ES</a>
+          <a href="../ca/" hreflang="ca" lang="ca">CA</a>
+        </span>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <img class="hero-icon" src="../icon.png" alt="" width="96" height="96" />
+        <h1>Reuniones, vídeos y notas de voz, transcritos en tu ordenador, con las notas ya escritas.</h1>
+        <p class="lead">
+          Teams, Meet, Zoom, un enlace de YouTube o una nota de voz del móvil. Sin bots en la llamada: vive en la barra
+          de menús, y el audio nunca sale de tu ordenador.
+        </p>
+        <div class="downloads">
+          <a class="button primary" id="download-mac" data-os="mac" href="https://github.com/SepiaTB/meeting-notes/releases/latest">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.9-.9-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3.1.7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.2 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2.1-.5 2.7-1.3z"
+              />
+            </svg>
+            Descargar para Mac
+          </a>
+          <a class="button disabled" id="download-windows" data-os="windows" aria-disabled="true">Windows · próximamente</a>
+          <a class="button disabled" id="download-linux" data-os="linux" aria-disabled="true">Linux · próximamente</a>
+        </div>
+        <p class="small" id="version">Gratis y de código abierto (MIT) · Mac con Apple Silicon y macOS 14.6 o posterior</p>
+        <picture class="hero-shot">
+          <source media="(prefers-color-scheme: dark)" srcset="./meeting-dark.png" />
+          <img src="./meeting-light.png" alt="Una transcripción guardada con sus notas: resumen, decisiones y tareas" />
+        </picture>
+      </section>
+
+      <section id="features" class="features">
+        <h2>Qué hace</h2>
+        <div class="grid">
+          <article>
+            <span class="emoji">🎙️</span>
+            <h3>Sabe quién habla</h3>
+            <p>Graba tu micrófono y el audio del ordenador por separado, distingue las demás voces al acabar la llamada y propone sus nombres a partir de lo que se dice.</p>
+          </article>
+          <article>
+            <span class="emoji">⚡</span>
+            <h3>Transcribe mientras se habla</h3>
+            <p>Cada frase aparece mientras la oyes, en 25 idiomas europeos con Parakeet. Para el catalán y casi 100 más, descarga un modelo Whisper desde la app.</p>
+          </article>
+          <article>
+            <span class="emoji">📝</span>
+            <h3>Notas según el contenido</h3>
+            <p>Una reunión, una daily, un 1:1, una clase, una charla o un pódcast: la IA elige la estructura, o escribes la tuya. Con Claude, ChatGPT, Gemini o un modelo en tu ordenador.</p>
+          </article>
+          <article>
+            <span class="emoji">🔔</span>
+            <h3>Detecta tus reuniones</h3>
+            <p>Cuando Teams u otra app que elijas empieza a usar el micrófono, te ofrece grabar, y para sola cuando acaba la llamada. Nunca sin tu clic.</p>
+          </article>
+          <article>
+            <span class="emoji">🗒️</span>
+            <h3>Notas rápidas</h3>
+            <p>Pulsa Ctrl+⌥+K para captar solo un momento, una lluvia de ideas o unos comentarios, y recibe una nota con título y unos cuantos puntos.</p>
+          </article>
+          <article>
+            <span class="emoji">🔗</span>
+            <h3>Vídeos, pódcasts y notas de voz</h3>
+            <p>Pega un enlace de YouTube o de un pódcast, o importa una grabación del móvil. Se transcribe y se resume como cualquier reunión, con subtítulos si los quieres.</p>
+          </article>
+          <article>
+            <span class="emoji">💬</span>
+            <h3>Pregunta a la transcripción</h3>
+            <p>«¿Qué tareas son mías?», «¿qué decidimos sobre…?»: responde a partir de la transcripción y las notas, citando el minuto.</p>
+          </article>
+          <article>
+            <span class="emoji">🔁</span>
+            <h3>Funciona también sin auriculares</h3>
+            <p>Cancela el eco de los altavoces, como hacen Teams o Meet, para que lo que dicen los demás nunca aparezca como tuyo.</p>
+          </article>
+          <article>
+            <span class="emoji">🗂️</span>
+            <h3>Todo a mano</h3>
+            <p>Historial con búsqueda, exportación a Markdown (también automática a tu bóveda de Obsidian), atajos de teclado, y Atajos o Raycast. En inglés, castellano y catalán.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="shots" aria-label="Capturas">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="./recording-dark.png" />
+          <img src="./recording-light.png" alt="Grabando: las frases tuyas y de los demás aparecen mientras se habla" />
+        </picture>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="./notes-dark.png" />
+          <img src="./notes-light.png" alt="Una nota rápida con su título y sus puntos" />
+        </picture>
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="./settings-dark.png" />
+          <img src="./settings-light.png" alt="Ajustes: idioma, detección de reuniones y notas con IA" />
+        </picture>
+      </section>
+
+      <section id="privacy" class="privacy">
+        <h2>Privacidad</h2>
+        <ul>
+          <li><strong>El audio nunca sale de tu ordenador.</strong> Se transcribe allí y se guarda en tu carpeta de usuario.</li>
+          <li><strong>La IA solo recibe el texto,</strong> y solo si activas las notas. Con un modelo local, no sale nada del ordenador.</li>
+          <li><strong>No se recoge nada.</strong> Sin cuentas ni analíticas. Las API keys se quedan en el llavero del sistema.</li>
+        </ul>
+        <div class="note">
+          <h3>Úsala con responsabilidad</h3>
+          <p>
+            En muchos lugares hay que avisar a las personas de una llamada, o pedirles permiso, antes de grabarla:
+            avísalas. El servicio de IA que conectes funciona con tu cuenta y sus costes, y el contenido importado está
+            sujeto a las condiciones de cada sitio. Más en las
+            <a href="https://github.com/SepiaTB/meeting-notes/blob/main/PRIVACY.md">notas de privacidad</a> (en inglés).
+          </p>
+        </div>
+      </section>
+
+      <section id="faq" class="faq">
+        <h2>Preguntas frecuentes</h2>
+        <details>
+          <summary>¿Es gratis? ¿Necesito una suscripción de IA?</summary>
+          <p>
+            Es gratis y de código abierto. Para transcribir no hace falta nada más. Para las notas, usa la cuenta de IA
+            que ya tengas (Claude, ChatGPT, Gemini), una API key o un modelo gratuito en tu ordenador con Ollama o LM
+            Studio.
+          </p>
+        </details>
+        <details>
+          <summary>¿Lo notarán los demás en la llamada?</summary>
+          <p>
+            La app no entra en la llamada: escucha tu micrófono y el audio del ordenador, como tú. Así que nada les
+            avisa, y te toca a ti decírselo.
+          </p>
+        </details>
+        <details>
+          <summary>¿Le quita el micrófono a Teams?</summary>
+          <p>No. El sistema comparte el micrófono entre apps, así que Teams te sigue oyendo mientras grabas.</p>
+        </details>
+        <details>
+          <summary>¿Qué idiomas entiende?</summary>
+          <p>
+            25 idiomas europeos con Parakeet, el modelo por defecto, que detecta el idioma solo. Catalán, euskera,
+            gallego y casi 100 más con un modelo Whisper que puedes descargar desde la app. La app en sí está en inglés,
+            castellano y catalán.
+          </p>
+        </details>
+        <details>
+          <summary>¿Cuánto espacio en disco ocupa?</summary>
+          <p>Unos 670 MB el modelo, más unos 220 MB por hora de audio, que la app puede liberar por ti.</p>
+        </details>
+        <details>
+          <summary>¿Windows o Linux?</summary>
+          <p>En camino: la app ya compila en los dos, y las descargas aparecerán aquí cuando estén probadas.</p>
+        </details>
+        <details>
+          <summary>La primera vez, macOS dice que no puede verificar la app</summary>
+          <p>Aún no está firmada por Apple. Ábrela con clic derecho → «Abrir», o desde Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente».</p>
+        </details>
+      </section>
+    </main>
+
+    <footer class="bottom">
+      <span>meeting-notes · <a href="https://github.com/SepiaTB/meeting-notes/blob/main/LICENSE">Licencia MIT</a></span>
+      <span>
+        <a href="https://github.com/SepiaTB/meeting-notes">GitHub</a> ·
+        <a href="https://github.com/SepiaTB/meeting-notes/blob/main/PRIVACY.md">Privacidad</a> ·
+        <a href="https://github.com/SepiaTB/meeting-notes/blob/main/THIRD_PARTY.md">Licencias de terceros</a> ·
+        <a href="https://github.com/SepiaTB/meeting-notes/blob/main/CONTRIBUTING.md">Contribuir</a>
+      </span>
+    </footer>
+
+    <script type="module" src="../download.js"></script>
+  </body>
+</html>

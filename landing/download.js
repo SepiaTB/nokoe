@@ -5,13 +5,18 @@
 // while the repository is private), the buttons stay as they are.
 const REPO = "SepiaTB/meeting-notes";
 
+// The page is in English, Spanish or Catalan (D68): its lang attribute picks the texts.
+const TEXTS = {
+  en: { mac: "Download for Mac", windows: "Download for Windows", linux: "Download for Linux", version: "Version" },
+  es: { mac: "Descargar para Mac", windows: "Descargar para Windows", linux: "Descargar para Linux", version: "Versión" },
+  ca: { mac: "Baixa per a Mac", windows: "Baixa per a Windows", linux: "Baixa per a Linux", version: "Versió" },
+};
+const TEXT = TEXTS[document.documentElement.lang] ?? TEXTS.en;
+
 const FILES = {
-  mac: { match: (name) => name.endsWith(".dmg"), label: "Download for Mac" },
-  windows: { match: (name) => name.endsWith("-setup.exe"), label: "Download for Windows" },
-  linux: {
-    match: (name) => name.endsWith(".AppImage") || name.endsWith(".deb"),
-    label: "Download for Linux",
-  },
+  mac: { match: (name) => name.endsWith(".dmg") },
+  windows: { match: (name) => name.endsWith("-setup.exe") },
+  linux: { match: (name) => name.endsWith(".AppImage") || name.endsWith(".deb") },
 };
 
 /** The visitor's system, as far as the browser says. */
@@ -40,7 +45,7 @@ function show(release) {
     button.href = asset.browser_download_url;
     button.classList.remove("disabled");
     button.removeAttribute("aria-disabled");
-    if (os !== "mac") button.textContent = file.label;
+    if (os !== "mac") button.textContent = TEXT[os];
   }
   // The visitor's system, if it has a download, becomes the main button and goes first.
   const own = document.getElementById(`download-${visitorOs()}`);
@@ -51,7 +56,7 @@ function show(release) {
   }
   if (release) {
     const version = document.getElementById("version");
-    version.textContent = `Version ${release.tag_name.replace(/^v/, "")} · ${version.textContent}`;
+    version.textContent = `${TEXT.version} ${release.tag_name.replace(/^v/, "")} · ${version.textContent}`;
   }
 }
 
