@@ -139,6 +139,21 @@ Ideas and problems the user found while testing, with the research in [17-ideas-
 
 Still pending from before, small and without decisions: the yt-dlp GPG signature (D58). Done: the notes name each person the same way (D66), and the UI in Catalan (0.19.0).
 
+## Pull requests waiting for the user's review
+
+Built on December 5 (evening) while the user was away, each in its own branch, **not merged**: merging is the user's decision. Each one has its proposed CHANGELOG entry and test plan; the version is set on merge (D56).
+
+| PR | What | From |
+|---|---|---|
+| #14 | Transcript view: each action next to what it changes (option A of proposal 2 below) | Item 3 |
+| #15 | Templates for classes, talks, podcasts and voice memos (proposal 1 below) | Item 2 |
+| #16 | Check the signature of yt-dlp's checksums, without the `pgp` crate (proposal 3 below) | Security review |
+| #17 | Choose the microphone in Settings | Item 8 |
+| #18 | Export a transcript as subtitles (.srt or .vtt) | Item 8 |
+| #19 | Drive the app from Shortcuts, Raycast or a script (command-line actions; no URL scheme, so no web page can start a recording) | Item 8 |
+
+#14 and #18 both touch the transcript header: whichever is merged second needs a small merge.
+
 ## Proposals waiting for the user's decision
 
 Prepared on December 5 (evening) while the user was away, so each one is a quick choice.
