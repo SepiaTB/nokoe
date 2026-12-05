@@ -23,6 +23,10 @@ function setup(
     .on("list_templates", templates)
     .on("plugin:autostart|is_enabled", false)
     .on("list_meeting_apps", meetingApps)
+    .on("list_microphones", [
+      { name: "MacBook Pro Microphone", isDefault: true },
+      { name: "AirPods Pro", isDefault: false },
+    ])
     .on("save_settings", ({ settings }) => (saved = settings as Settings))
     .on("check_notes_provider", ({ settings }) =>
       typeof check === "function" ? check(settings as Settings) : check,
@@ -51,6 +55,24 @@ describe("General settings", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Idioma de la app" }), "");
     expect(await screen.findByRole("combobox", { name: "App language" })).toHaveValue("");
     await waitFor(() => expect(saved().appLanguage).toBe(""));
+  });
+});
+
+describe("Microphone", () => {
+  it("records the system's default unless another one is chosen", async () => {
+    const { user, saved } = setup();
+    const select = await screen.findByRole("combobox", { name: "Microphone" });
+    expect(await screen.findByRole("option", { name: "System default (MacBook Pro Microphone)" })).toBeInTheDocument();
+    expect(select).toHaveValue("");
+
+    await user.selectOptions(select, "AirPods Pro");
+    await waitFor(() => expect(saved().microphone).toBe("AirPods Pro"));
+  });
+
+  it("keeps a chosen microphone that is not connected now, and says so", async () => {
+    setup({ microphone: "Jabra Evolve" });
+    expect(await screen.findByRole("combobox", { name: "Microphone" })).toHaveValue("Jabra Evolve");
+    expect(screen.getByRole("option", { name: "Jabra Evolve (not connected)" })).toBeInTheDocument();
   });
 });
 

@@ -230,6 +230,36 @@ pub async fn export_meeting(app: AppHandle, id: String) -> CmdResult<Option<Stri
     Ok(Some(path.to_string_lossy().to_string()))
 }
 
+/// Exports the transcript as subtitles (`.srt` or `.vtt`, by the extension chosen in
+/// the save dialog the core opens). Returns the path written, or `None` if cancelled.
+#[tauri::command]
+pub async fn export_subtitles(app: AppHandle, id: String) -> CmdResult<Option<String>> {
+    let state = app.state::<AppState>();
+    let meta = state.store.load_meta(&id).map_err(err)?;
+    let default_name = crate::meetings::export_file_name(&meta).trim_end_matches(".md").to_string() + ".srt";
+    let dialog_app = app.clone();
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        dialog_app
+            .dialog()
+            .file()
+            .add_filter("SubRip (.srt)", &["srt"])
+            .add_filter("WebVTT (.vtt)", &["vtt"])
+            .set_file_name(default_name)
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(chosen) = chosen else { return Ok(None) };
+    let path = chosen.into_path().map_err(|e| e.to_string())?;
+    // Second line of defence, as for Markdown: only subtitle files.
+    crate::meetings::check_subtitles_path(&path).map_err(err)?;
+    let format = crate::meetings::SubtitleFormat::of(&path).ok_or_else(|| tr!("errors.exportNotSubtitles"))?;
+    let segments = state.store.load_transcript(&id).map_err(err)?;
+    let text = crate::meetings::export_subtitles(&meta, &segments, format);
+    std::fs::write(&path, text).map_err(|e| tr!("errors.exportWriteFailed", path = path.display(), error = e))?;
+    Ok(Some(path.to_string_lossy().to_string()))
+}
+
 /// Available notes templates. The built-in structures come in `lang` (the window's
 /// language, which may not have reached the core yet) or, without it, the app's.
 #[tauri::command]
@@ -475,4 +505,10 @@ pub fn get_detection_panel(app: AppHandle) -> crate::detection::Panel {
 #[tauri::command]
 pub fn detection_action(app: AppHandle, action: String) -> CmdResult<()> {
     crate::detection::act(&app, &action).map_err(err)
+}
+
+/// The input devices for "Microphone" in Settings, with the system's default marked.
+#[tauri::command]
+pub fn list_microphones() -> Vec<crate::audio::capture::Microphone> {
+    crate::audio::capture::microphones()
 }

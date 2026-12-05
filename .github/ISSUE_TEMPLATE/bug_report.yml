@@ -1,0 +1,59 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please search the existing issues first.
+        **Never attach recordings, transcripts or notes of real meetings**: other people's voices and words are in them. For a security problem, use the Security tab instead (see SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Bottom right of the window, or About.
+      placeholder: "0.19.0"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and computer
+      placeholder: "macOS 15.2 on an M2 MacBook Air"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where it happens
+      options:
+        - Recording or capture
+        - Transcription or models
+        - Voice separation
+        - AI notes or Ask
+        - Importing audio or a URL
+        - Quick notes
+        - Meeting detection
+        - Settings or the window
+        - Installing or building
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: setup
+    attributes:
+      label: Setup, if it matters
+      description: Transcription model, notes connector, headphones or not, the call app.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: From About → Logs. They have no meeting content, but read them before pasting.
+      render: text

@@ -1,0 +1,22 @@
+name: Idea or feature request
+description: Something the app could do
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas are welcome. Keep in mind that audio stays on the computer (transcription is local); see "What the app tries to be" in CONTRIBUTING.md.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you were trying to do, and what got in the way.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would like
+      description: How it could work. Mockups or examples from other apps help.
+    validations:
+      required: true

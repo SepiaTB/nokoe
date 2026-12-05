@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions about using the app
+    url: https://github.com/SepiaTB/meeting-notes/blob/main/docs/faq.md
+    about: The FAQ covers sharing the microphone with Teams, headphones, privacy and languages.

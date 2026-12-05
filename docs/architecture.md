@@ -19,11 +19,12 @@
 
 | Module | What it does |
 |---|---|
-| `audio/capture.rs` | Opens the mic and the system audio with `cpal`. On macOS, opening an input stream on the **output** device creates a Core Audio process tap (macOS 14.6+). Converts to mono `f32` |
+| `audio/capture.rs` | Opens the mic and the system audio with `cpal`. On macOS, opening an input stream on the **output** device creates a Core Audio process tap (macOS 14.6+). Converts to mono `f32`. The microphone is the one chosen in Settings (`microphone`, by device name) if it is connected, otherwise the system's default; `microphones()` lists the input devices for Settings |
 | `audio/resample.rs` | Streaming resampling to 16 kHz: low-pass FIR (Blackman-windowed sinc, 127 taps) + linear interpolation |
 | `audio/wav.rs` | Safety WAV (16 kHz, 16-bit); rewrites the header every 5 s |
 | `audio/import.rs` | Reads audio files for "Import audio" (m4a, mp3, wav, flac, ogg) with `symphonia`, as mono at 16 kHz (D39) |
-| `ytdlp.rs` | Import from a URL (D52, D58): validates the URL, downloads and verifies yt-dlp (SHA-256 against the release's `SHA2-256SUMS`) into `models/yt-dlp/`, updates it weekly, runs it with fixed arguments in a scratch folder and reads the title and date of the video |
+| `ytdlp.rs` | Import from a URL (D52, D58): validates the URL, downloads and verifies yt-dlp (SHA-256 against the release's `SHA2-256SUMS`, whose OpenPGP signature by yt-dlp's key is checked first) into `models/yt-dlp/`, updates it weekly, runs it with fixed arguments in a scratch folder and reads the title and date of the video |
+| `openpgp.rs` | A minimal OpenPGP check for the one format yt-dlp signs with: an armored v4 RSA key and a v4 RSA signature (SHA-256 or SHA-512) over a binary document. It reads the packets; the `rsa` crate does the arithmetic |
 | `audio/level.rs` | RMS → level 0..1 (−60..0 dBFS) for the meters |
 | `audio/aec.rs` | Echo cancellation (WebRTC AEC3 via `sonora`): cleans the mic using the system audio as the reference (D25) |
 | `transcription/segmenter.rs` | Smoothed Silero VAD and sentence splitting: emits a `Draft` every 700 ms and a `Final` when the sentence closes |
@@ -45,7 +46,7 @@
 | `state.rs` | Global state and actions: load the engine, start and stop, generate notes. `toggle_quick_note` is the quick note button and shortcut (D59): it starts a note of its own, marks and then saves a fragment of the recording in progress (`quick_mark`), or stops the note being recorded. A note skips the voice separation and only gets its AI cleanup if AI notes are on |
 | `commands.rs` / `events.rs` | The contract with the UI |
 | `lib.rs` | Startup: plugins (single instance, which must be the first one: opening the app again shows the window of the running instance and exits; log, opener, clipboard, dialogs, and autostart with `--oculta`, which opens the app without showing the window), state and commands |
-| `shell.rs` | Menu bar icon (with "● REC"), its menu and the global shortcuts (Ctrl+⌥+N window, Ctrl+⌥+R recording, Ctrl+⌥+K quick note) (one that another app already holds is logged as a warning and does not stop the app from starting). The menu shows the version, the status (with the recording time), record or stop, Quick note, recent transcripts, recent notes, copy the latest notes, the folder, open the window, settings and quit, in the app language; it is rebuilt when the recording, the engine, the meetings or the language change |
+| `shell.rs` | Menu bar icon (with "● REC"), its menu and the global shortcuts (Ctrl+⌥+N window, Ctrl+⌥+R recording, Ctrl+⌥+K quick note) (one that another app already holds is logged as a warning and does not stop the app from starting). The menu shows the version, the status (with the recording time), record or stop, Quick note, recent transcripts, recent notes, copy the latest notes, the folder, open the window, settings and quit, in the app language; it is rebuilt when the recording, the engine, the meetings or the language change. Command-line actions (`--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note`, `--show`) arrive through the single-instance plugin when the app is open, or at launch; there is no URL scheme, so a web page cannot start a recording |
 
 ## Threads during a recording
 
@@ -101,6 +102,7 @@ The quoted names are the thread names set in the code.
 | `dismiss_speaker_suggestion(id, speaker)` | `MeetingMeta` without that person's name suggestion |
 | `get_questions` / `ask_meeting(id, question)` / `clear_questions(id)` | Conversation with the AI about a meeting (D33) |
 | `export_meeting(id)` | Opens the save dialog from the core (the window passes no path, D61), proposes `<date> <title>.md` and saves the meeting as Markdown: YAML header, notes and transcript. Returns the path, or `null` if the user cancelled; the path is also checked to be an absolute `.md` file in an existing folder. With `exportFolder` set in the settings, the core also exports it on its own when the notes are generated, when it is renamed, when the voices are separated, and when their names or the participants change (`state::auto_export`, D38) |
+| `export_subtitles(id)` | The same with subtitles: the core's save dialog offers `.srt` and `.vtt`, and the transcript is written in the chosen format, each sentence in cues of at most two lines of 42 characters (`meetings::export_subtitles`). Returns the path or `null` |
 | `get_storage(days)` / `delete_meeting_audio(id)` / `delete_old_audio(days)` | Space used by meetings and models / moves audio to the Trash, for one meeting or for those older than N days (D34) |
 | `list_templates(lang?)` / `set_meeting_template(id, template)` | Note templates, built-in and custom (`customTemplates` in the settings, D37), with their structure in the language `lang` or the app's / picks the one for a meeting (`null`: the default one) (D32) |
 | `delete_meeting(id)` | Moves the meeting folder to the Trash (refuses to delete the one being recorded) |
@@ -115,6 +117,7 @@ The quoted names are the thread names set in the code.
 | `list_connectors` | The AI connectors with their fields and defaults (`ConnectorInfo`), from which the window builds the notes settings (D60) |
 | `get_secrets_status` / `set_secret({account, value})` | Which keys are in the Keychain, by account (never their value). Only the accounts the connectors declare can be written |
 | `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` or `error`, a message and the available models. Generates nothing (D21) |
+| `list_microphones` | The input devices (`{ name, isDefault }`), for "Microphone" in Settings |
 | `list_meeting_apps` | The apps meeting detection can watch (`{ id, name }`), for Settings; empty outside macOS (D64) |
 | `get_detection_panel` / `detection_action(action)` | What the detection panel shows now (`DetectionPanel`) / its buttons: `record`, `dismiss` ("Not now") or `keep` ("Keep recording") |
 

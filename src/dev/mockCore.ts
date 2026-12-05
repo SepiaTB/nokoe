@@ -235,6 +235,7 @@ let settings: Settings = {
   transcriptionLanguage: "",
   languages: ["es", "en"],
   appLanguage: "",
+  microphone: "",
   corrections: "",
   meetingDetection: false,
   detectionApps: ["teams"],
@@ -264,7 +265,10 @@ const TEMPLATES = [
   { id: "daily", name: "Daily o seguimiento", description: "Por persona: qué hizo, qué hará y bloqueos" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
   { id: "uno-a-uno", name: "1:1", description: "Temas, feedback, acuerdos y próximos temas" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
   { id: "entrevista", name: "Entrevista", description: "Puntos clave y siguientes pasos" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
-  { id: "charla", name: "Charla, clase o podcast", description: "Ideas clave y para profundizar" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
+  { id: "clase", name: "Clase o formación", description: "Conceptos clave, ejemplos y qué repasar" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Key concepts\nEach one explained.`, custom: false },
+  { id: "charla", name: "Charla o presentación", description: "Mensaje principal, ideas clave y conclusiones" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Key ideas\nOne per point.`, custom: false },
+  { id: "podcast", name: "Podcast o conversación", description: "Quién dice qué, citas y temas" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Topics\nWhat each person says.`, custom: false },
+  { id: "nota-de-voz", name: "Nota de voz", description: "Ideas y cosas por hacer" , structure: `# <Title>\n\n## Ideas\nOne per point.\n\n## To do\nA checklist.`, custom: false },
   { id: "preguntas", name: "Preguntas frecuentes", description: "Las preguntas que surgieron, con su respuesta" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
 ];
 
@@ -789,6 +793,11 @@ const handlers: Record<string, Handler> = {
   get_settings: () => settings,
   save_settings: ({ settings: s }) => (settings = s as Settings),
   list_meeting_apps: () => MEETING_APPS,
+  list_microphones: () => [
+    { name: "MacBook Pro Microphone", isDefault: true },
+    { name: "AirPods Pro", isDefault: false },
+  ],
+  export_subtitles: () => "/Users/demo/Downloads/2026-12-03 Daily del equipo.srt",
   get_detection_panel: () => mockDetectionPanel(),
   detection_action: ({ action }) => {
     console.info(`[mock] detection: ${action as string}`);

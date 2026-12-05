@@ -48,6 +48,8 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] With a YouTube video playing, the Others meter moves and lines appear as "Others".
 - [ ] When you speak into the mic, the Me meter moves and lines appear as "Me".
 - [ ] The draft (in italics) appears while someone is speaking and becomes final at the next pause.
+- [ ] Settings → Transcription → Microphone lists the input devices, with "System default (…)" first. Choose another one (for example the MacBook's when a USB mic is the default): a new recording records it (the log's "mic capture started" line names it). Disconnect it and record again: the recording warns that it is not connected and records the system's default.
+
 
 ## 4. Real meeting
 
@@ -103,13 +105,14 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] Offline: with yt-dlp installed, the import still starts; without it, you get a clear error.
 - [ ] `ftp://…`, `file:///…` or plain text give a clear error and download nothing. A private or removed video gives yt-dlp's reason (for example "Video unavailable").
 - [ ] Windows: the same with `yt-dlp.exe`.
+- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks.
 
 ## 8. Models and Catalan
 
 - [ ] In Models, add Catalan ("Català") to your languages: its column appears, with "—" for Parakeet.
 - [ ] Download Whisper Large v3 Turbo (574 MB) and press Use. The bottom bar changes to "Whisper Large v3 Turbo" once it has finished loading.
 - [ ] With Transcription language set to "Català", record a video in Catalan: it is transcribed in Catalan, live, and no made-up lines appear during silences.
-- [ ] In a recording that is already saved, Re-transcribe with Whisper and "Català": the transcript changes, the voices are separated again and `transcript.anterior.jsonl` is left in the folder.
+- [ ] In a recording that is already saved, Transcript tab → Re-transcribe with Whisper and "Català": the transcript changes, the voices are separated again and `transcript.anterior.jsonl` is left in the folder.
 - [ ] Switch back to Parakeet. Deleting Whisper asks for confirmation, and the model in use can't be deleted.
 
 ## 9. Language
@@ -143,6 +146,13 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] Start a recording by hand during a call: it also stops on its own when the call ends. A recording with no call (in person) never stops on its own.
 - [ ] Share your screen in Teams while the panel is up: the others don't see it.
 - [ ] Untick Teams, or turn the switch off: no panel in the next call.
+
+## 11b. From the command line (Shortcuts, Raycast)
+
+- [ ] With the app open, run `"<the app>/Contents/MacOS/meeting-notes" --toggle-recording`: it starts recording without showing the window (the menu bar says ● REC). Run it again: it stops and saves.
+- [ ] `--start-recording` while recording, or `--stop-recording` while not, does nothing. `--quick-note` takes a quick note; `--show` shows the window.
+- [ ] With the app closed, `--start-recording` opens it and starts once the model has loaded, without showing the window.
+- [ ] Opening the app again with no action still shows the window.
 
 ## 12. What to write down if something fails
 

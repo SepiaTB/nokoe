@@ -26,7 +26,7 @@ About 220 MB per hour of meeting, almost all of it the audio in the two WAV file
 
 With Parakeet v3, the default model, the 25 European languages, including Spanish, English, French, German, Italian and Portuguese. Not Catalan.
 
-For Catalan, Basque, Galician and almost 100 other languages, download a Whisper model in the **Models** section (the recommended one is Large v3 Turbo, 574 MB) and use it, or choose Re-transcribe on a meeting you already recorded. If the whole meeting is in one language, set it in Transcription language: on short sentences, Whisper can mistake Catalan for Spanish. For now, Whisper is only available in the Mac version.
+For Catalan, Basque, Galician and almost 100 other languages, download a Whisper model in the **Models** section (the recommended one is Large v3 Turbo, 574 MB) and use it, or choose Re-transcribe in the Transcript tab of a meeting you already recorded. If the whole meeting is in one language, set it in Transcription language: on short sentences, Whisper can mistake Catalan for Spanish. For now, Whisper is only available in the Mac version.
 
 The app itself is in English, Spanish and Catalan: it follows the system's language, and App language in Settings → General changes it. The AI writes the notes in that language; to get them in the language of the meeting, add "Write the notes in the language of the recording" to the instructions for the AI.
 
@@ -47,3 +47,7 @@ Every batch of changes bumps the version, even if it isn't released (D27). That 
 A quick note is for one moment: a brainstorm, some feedback, someone explaining how to write a prompt. Press Quick note (or Ctrl+⌥+K), speak, and press it again: the app transcribes it and, if AI notes are on, turns it into a title and a few bullet points. It goes to Notes, a list of its own, not to Transcripts. It doesn't separate voices or use templates.
 
 If you are already recording a meeting, Quick note doesn't start a second capture: the first press marks where the note starts and the second saves the sentences said in between as a note. The meeting keeps its whole transcript.
+
+## Can I start a recording from Shortcuts, Raycast or a script?
+
+Yes: run the app with an action, `--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note` or `--show` (for example `/Applications/meeting-notes.app/Contents/MacOS/meeting-notes --toggle-recording`). In Shortcuts, use "Run Shell Script"; in Raycast, a script command. If the app is open it does it in the background; if not, it opens and does it once the transcription model has loaded. There is deliberately no `meeting-notes://` link: any web page could open one and start a recording.

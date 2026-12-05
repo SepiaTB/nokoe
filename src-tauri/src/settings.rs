@@ -65,6 +65,9 @@ pub struct Settings {
     /// App language ("en", "es"…) for the window, the menu bar menu and the AI notes;
     /// empty: the system's (D48, see `i18n`).
     pub app_language: String,
+    /// The microphone to record, by device name; empty: the system's default. If it
+    /// is not connected, the default is used.
+    pub microphone: String,
     /// Fixes for words the transcription keeps getting wrong, one `wrong = right` per
     /// line, applied to the transcript itself (`transcription::corrections`).
     pub corrections: String,
@@ -100,6 +103,7 @@ impl Default for Settings {
             transcription_language: String::new(),
             languages: vec!["es".into(), "en".into()],
             app_language: String::new(),
+            microphone: String::new(),
             corrections: String::new(),
             meeting_detection: false,
             detection_apps: crate::detection::DEFAULT_APPS.iter().map(|a| a.to_string()).collect(),

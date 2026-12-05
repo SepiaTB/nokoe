@@ -57,7 +57,7 @@
 - 🔔 **Notices your meetings.** Turn on Meeting detection in Settings: when Teams (or Zoom, Slack, Webex, FaceTime or your browser, the ones you tick) starts using the microphone, a small panel offers to record, and when the call ends the recording stops on its own. It only looks at which app uses the microphone, never records without your click, and doesn't show up when you share your screen. On Mac.
 - 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
 - 🔗 **Videos and podcasts too.** Paste a URL (YouTube, Vimeo, podcasts and hundreds of sites): the app downloads the audio with yt-dlp, which it fetches and updates by itself, and transcribes it. Downloading content is your responsibility, under each site's terms.
-- 🗂️ **All your transcripts at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per transcript with the audio.
+- 🗂️ **All your transcripts at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, subtitles (.srt or .vtt) for videos, and one folder per transcript with the audio.
 - 🌍 **In English, Spanish or Catalan.** The app follows your system's language, or the one you pick in Settings, and the AI writes the notes in it.
 
 ## How it works
@@ -73,6 +73,14 @@ flowchart LR
 ```
 
 The app lives in the menu bar. Ctrl+⌥+R starts and stops recording from anywhere, Ctrl+⌥+K takes a quick note and Ctrl+⌥+N shows or hides the window.
+
+Shortcuts, Raycast or a script can drive it too, by running the app with an action: `--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note` or `--show`. For example:
+
+```bash
+/Applications/meeting-notes.app/Contents/MacOS/meeting-notes --toggle-recording
+```
+
+If the app is open, it does it without showing the window; if not, it opens and does it once the model has loaded. Only a program on your Mac can do this: there is no link a web page could use.
 
 ## Privacy
 
@@ -126,7 +134,7 @@ See the [roadmap](docs/roadmap.md) for the full status and the [CHANGELOG](CHANG
 
 ## Development
 
-Commands, code structure, tests and documentation: [docs/development.md](docs/development.md). Usage questions (sharing the microphone with Teams, headphones, languages): [docs/faq.md](docs/faq.md). Design decisions and their reasons: [docs/decisions.md](docs/decisions.md).
+Commands, code structure, tests and documentation: [docs/development.md](docs/development.md). How to report a bug or propose a change: [CONTRIBUTING.md](CONTRIBUTING.md); security problems: [SECURITY.md](SECURITY.md). Usage questions (sharing the microphone with Teams, headphones, languages): [docs/faq.md](docs/faq.md). Design decisions and their reasons: [docs/decisions.md](docs/decisions.md).
 
 Built with [Tauri](https://tauri.app) (Rust core, React + TypeScript window), [`cpal`](https://github.com/RustAudio/cpal) for audio and [`transcribe-rs`](https://docs.rs/crate/transcribe-rs) for Silero VAD and Parakeet.
 

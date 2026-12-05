@@ -1,4 +1,4 @@
-import { Copy, FileDown, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
+import { AudioLines, Captions, Copy, FileDown, FolderOpen, Trash2 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -45,6 +45,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [confirmAudio, setConfirmAudio] = useState(false);
   const [exported, setExported] = useState(false);
+  const [subtitlesExported, setSubtitlesExported] = useState(false);
   const firstLoad = useRef(true);
 
   function load() {
@@ -142,6 +143,17 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       if (!path) return;
       setExported(true);
       window.setTimeout(() => setExported(false), 2000);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function exportSubtitles() {
+    try {
+      const path = await api.exportSubtitles(id);
+      if (!path) return;
+      setSubtitlesExported(true);
+      window.setTimeout(() => setSubtitlesExported(false), 2000);
     } catch (e) {
       setError(String(e));
     }
@@ -249,15 +261,16 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           >
             <FileDown size={16} aria-hidden />
           </button>
-          <button
-            className={retranscribe ? "icon-button active" : "icon-button"}
-            onClick={() => setRetranscribe((r) => !r)}
-            disabled={detail.audioBytes === 0 || retranscribing !== null}
-            aria-label={t("detail.retranscribe")}
-            title={detail.audioBytes === 0 ? t("detail.retranscribeNoAudio") : t("detail.retranscribeTitle")}
-          >
-            <RefreshCw size={16} aria-hidden />
-          </button>
+          {visibleSegments > 0 && (
+            <button
+              className="icon-button"
+              onClick={exportSubtitles}
+              aria-label={subtitlesExported ? t("detail.exported") : t("detail.exportSubtitles")}
+              title={t("detail.exportSubtitlesTitle")}
+            >
+              <Captions size={16} aria-hidden />
+            </button>
+          )}
           <button
             className="icon-button"
             onClick={() => api.openMeetingFolder(id)}
@@ -330,25 +343,6 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         )}
       </div>
 
-      {retranscribe && (
-        <RetranscribePanel
-          onCancel={() => setRetranscribe(false)}
-          onStart={async (model, language) => {
-            setRetranscribe(false);
-            setError(null);
-            setRetranscribing({ progress: 0, model: "" });
-            try {
-              await api.retranscribeMeeting(id, model, language || null);
-              setTab("transcript");
-              load();
-            } catch (e) {
-              setError(String(e));
-            } finally {
-              setRetranscribing(null);
-            }
-          }}
-        />
-      )}
       {retranscribing && (
         <div className="import-progress" role="status">
           <span>
@@ -385,48 +379,6 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         </details>
       )}
 
-      <div className="actions">
-        {!isNote && templates.length > 0 && settings && (
-          <select
-            aria-label={t("detail.template")}
-            value={detail.meta.template ?? settings.defaultTemplate}
-            onChange={(e) => chooseTemplate(e.target.value)}
-            disabled={noProvider}
-          >
-            {templates.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.id === "automatica" && chosenTemplate ? `${templateName(x)} (${chosenTemplate})` : templateName(x)}
-              </option>
-            ))}
-          </select>
-        )}
-        <button
-          className="primary"
-          onClick={generate}
-          disabled={generating || separating || noProvider || visibleSegments === 0}
-          title={noProvider ? t("detail.enableNotesTitle") : undefined}
-        >
-          {generating
-            ? t("detail.generating")
-            : separating
-              ? t("detail.separatingVoices")
-              : isNote
-              ? detail.notes
-                ? t("detail.regenerateNote")
-                : t("detail.generateNote")
-              : detail.notes
-                ? t("detail.regenerate")
-                : t("detail.generate")}
-        </button>
-      </div>
-      {noProvider && (
-        <p className="placeholder">
-          <Trans
-            i18nKey="detail.enableNotes"
-            components={{ settings: <button className="link inline" onClick={onOpenSettings} /> }}
-          />
-        </p>
-      )}
       {error && <p className="error">{error}</p>}
 
       <nav className="subtabs">
@@ -445,6 +397,86 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           {t("detail.tabAsk")}
         </button>
       </nav>
+      {/* Each action next to what it changes: the notes here, the transcript in its tab. */}
+      {tab === "notes" && (
+        <>
+          <div className="actions tab-toolbar">
+            {!isNote && templates.length > 0 && settings && (
+              <select
+                aria-label={t("detail.template")}
+                value={detail.meta.template ?? settings.defaultTemplate}
+                onChange={(e) => chooseTemplate(e.target.value)}
+                disabled={noProvider}
+              >
+                {templates.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.id === "automatica" && chosenTemplate ? `${templateName(x)} (${chosenTemplate})` : templateName(x)}
+                  </option>
+                ))}
+              </select>
+            )}
+            <button
+              className="primary"
+              onClick={generate}
+              disabled={generating || separating || noProvider || visibleSegments === 0}
+              title={noProvider ? t("detail.enableNotesTitle") : undefined}
+            >
+              {generating
+                ? t("detail.generating")
+                : separating
+                  ? t("detail.separatingVoices")
+                  : isNote
+                  ? detail.notes
+                    ? t("detail.regenerateNote")
+                    : t("detail.generateNote")
+                  : detail.notes
+                    ? t("detail.regenerate")
+                    : t("detail.generate")}
+            </button>
+          </div>
+          {noProvider && (
+            <p className="placeholder">
+              <Trans
+                i18nKey="detail.enableNotes"
+                components={{ settings: <button className="link inline" onClick={onOpenSettings} /> }}
+              />
+            </p>
+          )}
+        </>
+      )}
+      {tab === "transcript" && (
+        <div className="actions tab-toolbar">
+          <button
+            className={retranscribe ? "with-icon active" : "with-icon"}
+            onClick={() => setRetranscribe((r) => !r)}
+            disabled={detail.audioBytes === 0 || retranscribing !== null}
+            aria-expanded={retranscribe}
+            title={detail.audioBytes === 0 ? t("detail.retranscribeNoAudio") : t("detail.retranscribeTitle")}
+          >
+            <AudioLines size={16} aria-hidden />
+            {t("detail.retranscribe")}
+          </button>
+        </div>
+      )}
+      {tab === "transcript" && retranscribe && (
+        <RetranscribePanel
+          onCancel={() => setRetranscribe(false)}
+          onStart={async (model, language) => {
+            setRetranscribe(false);
+            setError(null);
+            setRetranscribing({ progress: 0, model: "" });
+            try {
+              await api.retranscribeMeeting(id, model, language || null);
+              setTab("transcript");
+              load();
+            } catch (e) {
+              setError(String(e));
+            } finally {
+              setRetranscribing(null);
+            }
+          }}
+        />
+      )}
 
       <div className="transcript">
         {tab === "notes" &&

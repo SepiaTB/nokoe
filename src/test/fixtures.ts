@@ -19,6 +19,7 @@ export const settings: Settings = {
   transcriptionLanguage: "",
   languages: ["es", "en"],
   appLanguage: "",
+  microphone: "",
   corrections: "",
   meetingDetection: false,
   detectionApps: ["teams"],
