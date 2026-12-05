@@ -22,7 +22,7 @@ Everything you need to work on the code. To build the app, see [building.md](bui
 | `cd src-tauri && cargo test --test voice_separation -- --ignored` | End-to-end voice separation with two `say` voices (needs the voice models) |
 | `cd src-tauri && cargo run --release --example diarize_wav -- <meeting folder>` | Separates the voices of a meeting and shows who says each sentence (`--threshold`, `--speakers`, `--turns` for diagnostics) |
 | `cd src-tauri && cargo run --release --example transcribe_wav -- audio.wav [--notes claude-cli]` | The real pipeline on a WAV and, optionally, the notes. Useful to reproduce problems with a meeting's WAV files |
-| `node scripts/screenshots.mjs` | Regenerates the README screenshots (with `npm run dev` running and Chrome installed) |
+| `node scripts/screenshots.mjs [--lang en\|es]` | Regenerates the README screenshots in English (`docs/images/`) and Spanish (`docs/images/es/`), with `npm run dev` running and Chrome installed |
 | `swift scripts/icon.swift src-tauri/icons/app-icon.png` and `npx tauri icon src-tauri/icons/app-icon.png` | Regenerates the app icon |
 | `node scripts/version.mjs` | The app version in each file |
 | `npm run release -- X.Y.Z [--dry-run]` | Release from your Mac: runs the checks and the tests, builds and uploads a draft to GitHub (see [releasing.md](releasing.md#release-from-your-mac)) |
@@ -49,6 +49,7 @@ src-tauri/            Rust core (details in architecture.md)
   examples/           transcribe_wav
 src/                  React + TypeScript window
   components/         views (recording, meetings, settings)
+  i18n/               UI languages: i18next and one translation file per language (D57)
   api.ts, types.ts    contract with the core (types duplicated from Rust, in camelCase)
   dev/mockCore.ts     mock core for npm run dev
   test/               fake core and data for the component tests
@@ -61,13 +62,19 @@ docs/                 documentation (in English)
 The strategy is in D22 in [decisions.md](decisions.md). In short:
 
 - **Core:** unit tests in each module and an integration test of the recording pipeline with synthetic audio (`session.rs`).
-- **UI:** component tests with Vitest and Testing Library. `src/test/core.ts` replaces Tauri's `invoke` and `listen`: each test declares the commands it needs with `core.on(...)` and fires events with `core.emit(...)`.
+- **UI:** component tests with Vitest and Testing Library. `src/test/core.ts` replaces Tauri's `invoke` and `listen`: each test declares the commands it needs with `core.on(...)` and fires events with `core.emit(...)`. They run in English (`src/test/setup.ts`), so they query the English labels.
 - **Real model:** `tests/real_model.rs`, ignored by default because it needs the models.
 - **Manual:** permissions and real audio, with [manual-testing.md](manual-testing.md).
 
+## UI languages
+
+The texts the user sees are in `src/i18n/locales/<code>.json`, one file per language (D48, D57). The window uses them with `t("section.key")` and the core with `tr!("section.key")` (`src-tauri/src/i18n.rs`), so a new text goes into every file. `npx vitest run` checks that every file has the same keys, variables and tags as `en.json`, and `cargo test` that the core lists every file.
+
+To add a language: copy `en.json` to `<code>.json`, translate it (including `language.name` and the date formats in `core`) and add a line to `LOCALES` in `src-tauri/src/i18n.rs`.
+
 ## Conventions
 
-- Code, comments, documentation and commits in English (D47). The app UI is still in Spanish until its texts move to translation files (D48). `README.md` is in English, with a Spanish version in `README.es.md`.
+- Code, comments, documentation and commits in English (D47). What the user sees goes through the translation files (see above). `README.md` is in English, with a Spanish version in `README.es.md`.
 - Atomic commits with a prefix (`feat`, `fix`, `docs`, `test`, `ci`…) and the scope in parentheses: `fix(echo): …`.
 - If you add a command or an event, add it to `src/api.ts`, `src/types.ts` and the mock core as well.
 - Every batch of changes bumps the version and gets its own section in `CHANGELOG.md`, even if it is not released (D27). See [releasing.md](releasing.md#versions-during-development).

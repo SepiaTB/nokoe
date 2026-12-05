@@ -38,10 +38,11 @@
 | `notes/templates.rs` | Note templates by meeting type (D32) and the "Automatic" one, where the AI picks (D36) |
 | `notes/providers.rs` | Claude API (HTTP), local model and other OpenAI-compatible services, and Claude Code (`claude -p`). `check` tests the provider without generating anything (D21) |
 | `settings.rs` | Settings in JSON; API keys in the Keychain (`keyring`) |
+| `i18n.rs` | The app language for the core's texts (D57): it builds in the UI's translation files (`src/i18n/locales/*.json`) and translates with `tr!("key", name = value)`. The language is `appLanguage` from the settings or, if empty, the system's (`sys-locale`). Used by the menu, the default titles, the messages that reach the window and the notes language |
 | `state.rs` | Global state and actions: load the engine, start and stop, generate notes |
 | `commands.rs` / `events.rs` | The contract with the UI |
 | `lib.rs` | Startup: plugins (log, opener, clipboard, dialogs, and autostart with `--oculta`, which opens the app without showing the window), state and commands |
-| `shell.rs` | Menu bar icon (with "● REC"), its menu and the global shortcuts. The menu shows the version, the status (with the recording time), record or stop, recent meetings, copy the latest notes, the folder, open the window, settings and quit; it is rebuilt when the recording, the engine or the meetings change |
+| `shell.rs` | Menu bar icon (with "● REC"), its menu and the global shortcuts. The menu shows the version, the status (with the recording time), record or stop, recent transcripts, copy the latest notes, the folder, open the window, settings and quit, in the app language; it is rebuilt when the recording, the engine, the meetings or the language change |
 
 ## Threads during a recording
 
@@ -68,7 +69,8 @@ The quoted names are the thread names set in the code.
 
 ## Window (`src/`)
 
-- `App.tsx`: sidebar with the sections (Recording, Meetings, Models, Settings, About), the content, and a bottom bar with the model and the version (D46). When the window is narrow, the sidebar shrinks to icons.
+- `App.tsx`: sidebar with the sections (Recording, Transcripts, Models, Settings, About), the content, and a bottom bar with the model and the version (D46). When the window is narrow, the sidebar shrinks to icons. "Transcripts" is `meetings` in the code (`MeetingsView`, `MeetingDetailView`), as in the core and on disk (D49).
+- `i18n/`: the UI texts (D48, D57). `locales/<code>.json` has every text in one language; `index.ts` sets up i18next, picks the language (`appLanguage` or the system's, from `get_app_info`) and translates built-in template and model names by id. Components use `useTranslation()` and `t("section.key")`; texts with links or bold use `<Trans>`.
 - `components/settings/SettingRow.tsx`: `SettingsSection` (uppercase title and card) and `SettingRow` (name, explanation behind an ⓘ, and the control on the right), the building blocks of Settings and About.
 - "Open at login" uses Tauri's `autostart` plugin from the window itself (`GeneralSettings.tsx`); it is stored in the system, not in `settings.json`.
 
@@ -78,7 +80,7 @@ The quoted names are the thread names set in the code.
 
 | Command | Returns |
 |---|---|
-| `get_app_info` | Name, version, shortcuts, meetings folder |
+| `get_app_info` | Name, version, shortcuts, meetings folder, logs folder and the app language that matches the system (`systemLanguage`) |
 | `get_model_status` / `download_models` | Model status / downloads whatever is missing |
 | `get_engine_status` | `not-loaded`, `loading`, `ready` or `error` |
 | `get_recording_status` | `idle`, `recording` or `stopping` + session data |
@@ -101,7 +103,7 @@ The quoted names are the thread names set in the code.
 | `list_speech_models` / `download_speech_model(id)` / `delete_speech_model(id)` | Catalog of transcription models with what is downloaded / downloads one (progress in `model-download`) / deletes a Whisper model that is not in use (D40). Changing `speechModel` or `transcriptionLanguage` in `save_settings` reloads the engine |
 | `retranscribe_meeting(id, model, language)` | Transcribes a meeting again from its WAVs with another model or language; saves `transcript.anterior.jsonl` and goes on with voices and notes (D40) |
 | `open_logs_folder` | Opens the logs folder (About). The path comes in `get_app_info` (`logsDir`) |
-| `get_settings` / `save_settings(settings)` | `Settings` |
+| `get_settings` / `save_settings(settings)` | `Settings`. Changing `appLanguage` switches the core's language and rebuilds the menu |
 | `get_secrets_status` / `set_secret({kind, value})` | Which keys are in the Keychain (never their value) |
 | `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` or `error`, a message and the available models. Generates nothing (D21) |
 

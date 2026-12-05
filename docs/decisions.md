@@ -490,6 +490,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Date:** December 5, 2026.
 - **Decision:** UI texts move to translation files. English and Spanish; the app uses the system language and it can be changed in Settings, like Handy. Adding a language means adding a file.
   - While translating, the "Meetings" texts are made more general, because there will be quick notes and videos (for example, "Transcripts"). The code and the data folder do not change until the new name (D49).
+- **Done in phase 0.3** (branch `i18n`), as described in D57.
 
 ## D49 · The new name, once the app is mature
 
@@ -534,3 +535,21 @@ Decisions D12–D18 were made during the autonomous development session on the a
 
 - **Date:** December 5, 2026. To move faster on features that do not depend on each other.
 - **Decision:** each feature goes in its own branch and worktree (one Claude session per track), with its own PR on GitHub. The version is bumped on merge, so `main` always builds and it is clear what goes into each version. Dependencies between features are listed in the roadmap.
+
+## D57 · Translations with i18next, shared by the window and the core
+
+- **Date:** December 5, 2026. How D48 is built.
+- **Decision:**
+  - **Library:** `i18next` with `react-i18next`, the same as Handy. One JSON file per language in `src/i18n/locales/` (`en.json`, `es.json`), loaded with `import.meta.glob`, so adding a language means adding a file (plus one line in the core, see below). The keys are typed from `en.json`, and a test checks that every file has the same keys, `{{variables}}` and tags as English, and the plural forms its language needs. English is the fallback.
+  - **Language:** the `appLanguage` setting, empty by default, which means the system's: the first of the system's preferred languages that the app has, or English. The core resolves it (`sys-locale`) and passes it to the window in `get_app_info` (`systemLanguage`), so the window and the menu agree. Settings → General has an "App language" selector, as Handy does; the window switches right away and the core when it saves.
+  - **Core:** `i18n.rs` builds the same JSON files into the binary and translates with `tr!("key", name = value)`. It covers the menu bar menu, the default title of new recordings ("Recording 2026-12-04 10:00", "Grabación del 04/12/2026 10:00"; old "Reunión del …" titles are still recognized so the notes can rename them), the provider messages ("Test connection") and every error and warning that reaches the window.
+  - **The AI writes in the app language:** notes, live notes and answers. The prompts and the templates are still in Spanish; when the language is not Spanish, the prompt asks the AI to translate the section titles too. Writing in the meeting's language is a suggestion in the instructions field ("Write the notes in the language of the recording"), because Parakeet does not tell which language it heard.
+  - **"Transcripts":** the "Meetings" section and its texts become "Transcripts" / "Transcripciones" in the UI (D48), because the list also holds imported audio and, later, videos (D52). Quick notes (D50) will have their own list. The code, the commands and the data folder still say "meetings" (D49).
+  - **Built-in template and model names** are translated in the window by their id (`templates.<id>`, `speechModels.<id>`); the core keeps the Spanish ones, which the prompts use.
+  - **Tests** run in English (`src/test/setup.ts`), and some switch to Spanish to check the change. The README screenshots come out in each README's language (`node scripts/screenshots.mjs`, `docs/images/es/` for Spanish), with sample data in that language in the mock core.
+- **Rejected:**
+  - A small typed hook of our own: no dependencies, but plurals, interpolation and text with embedded components (`<Trans>`) would have to be rewritten, and translation tools already read i18next's JSON.
+  - TypeScript translation files: the compiler would check the keys, but the core could not read them; a test checks the JSON files instead.
+  - Separate files for the core's texts: two files per language.
+- **Pending** (in the roadmap): English prompts and templates, and the exported Markdown and the transcript sent to the AI, which still say "## Transcripción" and "Yo"/"Otros"/"Persona N".
+

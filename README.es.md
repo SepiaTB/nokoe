@@ -22,18 +22,18 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/meeting-dark.png">
-    <img src="docs/images/meeting-light.png" width="720" alt="Reunión guardada con sus notas: resumen, decisiones y tareas">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/es/meeting-dark.png">
+    <img src="docs/images/es/meeting-light.png" width="720" alt="Una transcripción guardada con sus notas: resumen, decisiones y tareas">
   </picture>
 </p>
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/recording-dark.png">
-    <img src="docs/images/recording-light.png" width="356" alt="Grabación: frases de «Yo» y «Otros» apareciendo mientras se habla">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/es/recording-dark.png">
+    <img src="docs/images/es/recording-light.png" width="356" alt="Grabación: frases de «Yo» y «Otros» apareciendo mientras se habla">
   </picture>
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
-    <img src="docs/images/settings-light.png" width="356" alt="Ajustes: elegir la IA que genera las notas">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/es/settings-dark.png">
+    <img src="docs/images/es/settings-light.png" width="356" alt="Ajustes: elegir la IA que genera las notas">
   </picture>
 </p>
 
@@ -50,7 +50,8 @@
 - 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
 - 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
 - 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
-- 🗂️ **Todas tus reuniones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, y una carpeta por reunión con la transcripción y el audio.
+- 🗂️ **Todas tus transcripciones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, y una carpeta por transcripción con el audio.
+- 🌍 **En español o en inglés.** La app usa el idioma del sistema, o el que elijas en Ajustes, y la IA escribe las notas en él.
 
 ## Cómo funciona
 
@@ -93,6 +94,8 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 3. **Pulsa «Empezar a grabar»** o Ctrl+⌥+R. macOS te pedirá permiso para el micrófono y para el audio del sistema.
 4. **Para generar notas**, activa «Notas con IA» en Ajustes y elige un proveedor. «Probar conexión» te dice si está listo.
 
+La app usa el idioma del sistema (español o inglés; si es otro, inglés). Para cambiarlo, ve a «Idioma de la app» en Ajustes.
+
 ## Hoja de ruta
 
 - [x] Captura de micro y sistema, transcripción en vivo y cancelación de eco
@@ -104,6 +107,7 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 - [x] Nueva estética, con barra lateral
 - [x] Importar audio grabado con el móvil
 - [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac)
+- [x] Interfaz en español y en inglés
 - [ ] Windows, y firma y notarización de Apple
 - [ ] Repositorio público, con actualizaciones desde la app y página de descarga
 

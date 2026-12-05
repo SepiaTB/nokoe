@@ -1,15 +1,20 @@
 #!/usr/bin/env node
-// UI screenshots for the README, in light and dark mode, with the mock core
-// (src/dev/mockCore.ts). Drives headless Chrome through the DevTools protocol,
-// with no dependencies.
+// UI screenshots for the READMEs, in light and dark mode and in each README's
+// language, with the mock core (src/dev/mockCore.ts). Drives headless Chrome through
+// the DevTools protocol, with no dependencies.
 //
-//   npm run dev                     (in another terminal)
-//   node scripts/screenshots.mjs    → docs/images/<view>-<light|dark>.png
+//   npm run dev                                (in another terminal)
+//   node scripts/screenshots.mjs               → English and Spanish
+//   node scripts/screenshots.mjs --lang en     → docs/images/<view>-<light|dark>.png (README.md)
+//   node scripts/screenshots.mjs --lang es     → docs/images/es/<view>-<light|dark>.png (README.es.md)
+//
+// The browser's language is set to the README's, so the app (whose language follows
+// the system's) and the mock core's sample data come out in it.
 //
 // Another Chrome path: CHROME=/path/to/binary node scripts/screenshots.mjs
 
 import { spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +22,12 @@ import { fileURLToPath } from "node:url";
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const APP_URL = process.env.APP_URL ?? "http://localhost:1420";
 const PORT = 9333;
-const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "docs", "images");
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+/** Each README's language: its browser locale and where its screenshots go. */
+const LANGUAGES = {
+  en: { locale: "en-US", out: join(ROOT, "docs", "images") },
+  es: { locale: "es-ES", out: join(ROOT, "docs", "images", "es") },
+};
 // Default size of the app window (tauri.conf.json).
 const VIEWPORT = { width: 820, height: 640, deviceScaleFactor: 2, mobile: false };
 
@@ -31,16 +41,29 @@ const click = (text) =>
     el.click();
   })()`;
 
-/** Each screenshot: steps (JavaScript or a wait in ms) from a freshly loaded app. */
-const SHOTS = {
-  // The button texts are the UI labels, which are still in Spanish.
-  recording: [click("Empezar a grabar"), 17_500],
-  meeting: [click("Reuniones"), 400, `document.querySelector(".meeting-item").click()`, 600],
-  settings: [click("Ajustes"), 1_800],
-};
+/** Each screenshot: steps (JavaScript or a wait in ms) from a freshly loaded app. The
+ * buttons are found by their text, taken from the language's translation file. */
+function shots(lang) {
+  const t = JSON.parse(readFileSync(join(ROOT, "src", "i18n", "locales", `${lang}.json`), "utf8"));
+  return {
+    recording: [click(t.recording.start), 17_500],
+    meeting: [click(t.nav.transcripts), 400, `document.querySelector(".meeting-item").click()`, 600],
+    settings: [click(t.nav.settings), 1_800],
+  };
+}
 
 async function main() {
-  mkdirSync(OUT, { recursive: true });
+  const flag = process.argv.indexOf("--lang");
+  const langs = flag >= 0 ? [process.argv[flag + 1]] : Object.keys(LANGUAGES);
+  for (const lang of langs) {
+    if (!LANGUAGES[lang]) throw new Error(`Unknown language "${lang}": ${Object.keys(LANGUAGES).join(", ")}`);
+    await capture(lang);
+  }
+}
+
+async function capture(lang) {
+  const { locale, out } = LANGUAGES[lang];
+  mkdirSync(out, { recursive: true });
   const profile = mkdtempSync(join(tmpdir(), "screenshots-"));
   const chrome = spawn(CHROME, [
     "--headless=new",
@@ -48,7 +71,8 @@ async function main() {
     `--user-data-dir=${profile}`,
     "--no-first-run",
     "--hide-scrollbars",
-    "--lang=es-ES",
+    `--lang=${locale}`,
+    `--accept-lang=${locale}`,
     "about:blank",
   ]);
   try {
@@ -79,9 +103,10 @@ async function main() {
 
     await send("Page.enable");
     await send("Emulation.setDeviceMetricsOverride", VIEWPORT);
+    await send("Emulation.setLocaleOverride", { locale });
     for (const scheme of ["light", "dark"]) {
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: scheme }] });
-      for (const [name, steps] of Object.entries(SHOTS)) {
+      for (const [name, steps] of Object.entries(shots(lang))) {
         // Reloading resets the mock core.
         const ready = new Promise((resolve) => loaded.push(resolve));
         await send("Page.navigate", { url: APP_URL });
@@ -92,7 +117,7 @@ async function main() {
           else await run(step);
         }
         const { data } = await send("Page.captureScreenshot", { format: "png" });
-        const file = join(OUT, `${name}-${scheme}.png`);
+        const file = join(out, `${name}-${scheme}.png`);
         writeFileSync(file, Buffer.from(data, "base64"));
         console.log(file);
       }
