@@ -204,6 +204,10 @@ export type Settings = {
   languages: string[];
   /** App language ("en", "es"…); empty: the system's (D48). The AI notes use it too. */
   appLanguage: string;
+  /** Offer to record when a watched app opens the microphone, and stop when the call ends (D64). */
+  meetingDetection: boolean;
+  /** The apps that count as a meeting (ids from `list_meeting_apps`). */
+  detectionApps: string[];
   /** Settings format version (managed by the core). */
   version: number;
 };
@@ -305,3 +309,15 @@ export type SpeechModelInfo = {
   available: boolean;
   tag: string | null;
 };
+
+/** A meeting app that detection can watch (D64). */
+export type MeetingAppInfo = {
+  id: string;
+  name: string;
+};
+
+/** What the meeting detection panel shows (D64). `stopAt` is in milliseconds since the epoch. */
+export type DetectionPanel =
+  | { kind: "hidden" }
+  | { kind: "offer"; app: string }
+  | { kind: "ending"; app: string; stopAt: number };

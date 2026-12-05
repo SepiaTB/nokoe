@@ -234,8 +234,27 @@ let settings: Settings = {
   transcriptionLanguage: "",
   languages: ["es", "en"],
   appLanguage: "",
+  meetingDetection: false,
+  detectionApps: ["teams"],
   version: 1,
 };
+
+/** Meeting detection (D64): the apps the Mac version offers. */
+const MEETING_APPS = [
+  { id: "teams", name: "Microsoft Teams" },
+  { id: "zoom", name: "Zoom" },
+  { id: "slack", name: "Slack" },
+  { id: "webex", name: "Webex" },
+  { id: "facetime", name: "FaceTime" },
+  { id: "browsers", name: "Browsers" },
+];
+
+/** What `panel.html` shows in the browser: `?panel=ending` for the end of a call, else the offer. */
+function mockDetectionPanel() {
+  return new URLSearchParams(window.location.search).get("panel") === "ending"
+    ? { kind: "ending", app: "Teams", stopAt: Date.now() + 20_000 }
+    : { kind: "offer", app: "Teams" };
+}
 
 const TEMPLATES = [
   { id: "automatica", name: "Automática", description: "La IA elige la estructura que encaja con cada reunión" , structure: "", custom: false },
@@ -766,6 +785,12 @@ const handlers: Record<string, Handler> = {
   },
   get_settings: () => settings,
   save_settings: ({ settings: s }) => (settings = s as Settings),
+  list_meeting_apps: () => MEETING_APPS,
+  get_detection_panel: () => mockDetectionPanel(),
+  detection_action: ({ action }) => {
+    console.info(`[mock] detection: ${action as string}`);
+    emit("detection-panel", { kind: "hidden" });
+  },
   get_secrets_status: () => secrets,
   set_secret: ({ args }) => {
     const { account, value } = args as { account: string; value: string };

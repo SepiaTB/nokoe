@@ -10,7 +10,11 @@ export default defineConfig(() => ({
 
   // The window loads the bundle from disk, so a single ~560 kB chunk (React, Markdown,
   // i18next and the translations, D57) is fine. The limit only flags unexpected growth.
-  build: { chunkSizeWarningLimit: 700 },
+  // Two pages: the main window and the meeting detection panel (D64), a window of its own.
+  build: {
+    chunkSizeWarningLimit: 700,
+    rollupOptions: { input: { main: "index.html", panel: "panel.html" } },
+  },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //

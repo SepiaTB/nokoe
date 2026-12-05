@@ -402,6 +402,22 @@
       "freeButton_one": "Delete the audio of {{count}} transcript",
       "freeButton_other": "Delete the audio of {{count}} transcripts",
       "freed": "Freed {{size}}. The audio is in the Trash; the transcripts and the notes are kept."
+    },
+    "detection": {
+      "title": "Meeting detection",
+      "enabled": "Offer to record meetings",
+      "enabledInfo": "When one of these apps starts using the microphone, a small panel under the menu bar icon offers to record. When the call ends, the recording stops on its own about 20 seconds later. It never records without your click.",
+      "apps": "Apps that count as a meeting",
+      "appsInfo": "The app only sees which app uses the microphone, not what it hears. In a browser it can't tell the tab, so any website that uses the microphone counts.",
+      "noApps": "Tick at least one app.",
+      "appNames": {
+        "teams": "Microsoft Teams",
+        "zoom": "Zoom",
+        "slack": "Slack (huddles)",
+        "webex": "Webex",
+        "facetime": "FaceTime",
+        "browsers": "Browsers (any website that uses the microphone)"
+      }
     }
   },
   "tray": {
@@ -425,6 +441,15 @@
     "finishQuickNote": "Finish quick note",
     "quickNoteRecording": "● Quick note · {{elapsed}}",
     "recentNotes": "Recent notes"
+  },
+  "detection": {
+    "offer": "Looks like you're in a {{app}} meeting",
+    "record": "Record",
+    "notNow": "Not now",
+    "ended": "The {{app}} call has ended",
+    "stoppingIn_one": "The recording stops in {{count}} second",
+    "stoppingIn_other": "The recording stops in {{count}} seconds",
+    "keepRecording": "Keep recording"
   },
   "core": {
     "defaultTitle": "Recording {{date}}",

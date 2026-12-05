@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { CONNECTORS } from "../../dev/connectors";
 import { core } from "../../test/core";
 import { settings as defaults, templates } from "../../test/fixtures";
-import type { ProviderCheck, Settings } from "../../types";
+import type { MeetingAppInfo, ProviderCheck, Settings } from "../../types";
 import { SettingsView } from "./SettingsView";
 
 const CLAUDE_OK: ProviderCheck = { status: "ok", message: "Claude Code 2.1 instalado.", models: [] };
@@ -13,6 +13,7 @@ const CLAUDE_OK: ProviderCheck = { status: "ok", message: "Claude Code 2.1 insta
 function setup(
   overrides: Partial<Settings> = {},
   check: ProviderCheck | ((s: Settings) => ProviderCheck) = CLAUDE_OK,
+  meetingApps: MeetingAppInfo[] = [],
 ) {
   let saved: Settings = { ...defaults, ...overrides };
   core
@@ -21,6 +22,7 @@ function setup(
     .on("list_connectors", CONNECTORS)
     .on("list_templates", templates)
     .on("plugin:autostart|is_enabled", false)
+    .on("list_meeting_apps", meetingApps)
     .on("save_settings", ({ settings }) => (saved = settings as Settings))
     .on("check_notes_provider", ({ settings }) =>
       typeof check === "function" ? check(settings as Settings) : check,
@@ -49,6 +51,46 @@ describe("General settings", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "Idioma de la app" }), "");
     expect(await screen.findByRole("combobox", { name: "App language" })).toHaveValue("");
     await waitFor(() => expect(saved().appLanguage).toBe(""));
+  });
+});
+
+describe("Meeting detection settings", () => {
+  const APPS = [
+    { id: "teams", name: "Microsoft Teams" },
+    { id: "zoom", name: "Zoom" },
+    { id: "browsers", name: "Browsers" },
+  ];
+
+  it("is not shown where the core lists no meeting apps", async () => {
+    setup();
+    await screen.findByRole("switch", { name: "Generate notes with AI" });
+    expect(screen.queryByRole("switch", { name: "Offer to record meetings" })).not.toBeInTheDocument();
+  });
+
+  it("is off by default; turning it on shows the apps, with Teams ticked", async () => {
+    const { user, saved } = setup({}, CLAUDE_OK, APPS);
+    const toggle = await screen.findByRole("switch", { name: "Offer to record meetings" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(screen.getByRole("checkbox", { name: "Microsoft Teams" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Browsers (any website that uses the microphone)" })).not.toBeChecked();
+    await waitFor(() => expect(saved().meetingDetection).toBe(true));
+  });
+
+  it("ticking and unticking apps saves them in the catalog's order", async () => {
+    const { user, saved } = setup({ meetingDetection: true }, CLAUDE_OK, APPS);
+    await user.click(await screen.findByRole("checkbox", { name: "Browsers (any website that uses the microphone)" }));
+    await user.click(screen.getByRole("checkbox", { name: "Zoom" }));
+    await waitFor(() => expect(saved().detectionApps).toEqual(["teams", "zoom", "browsers"]));
+
+    await user.click(screen.getByRole("checkbox", { name: "Microsoft Teams" }));
+    await user.click(screen.getByRole("checkbox", { name: "Zoom" }));
+    await user.click(screen.getByRole("checkbox", { name: "Browsers (any website that uses the microphone)" }));
+    expect(screen.getByText("Tick at least one app.")).toBeInTheDocument();
+    await waitFor(() => expect(saved().detectionApps).toEqual([]));
   });
 });
 
