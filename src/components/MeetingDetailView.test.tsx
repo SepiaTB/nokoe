@@ -96,6 +96,63 @@ describe("Detalle de reunión", () => {
     expect(screen.getByText("Ana")).toBeInTheDocument();
   });
 
+  it("ofrece los nombres que sugiere la IA para las voces: uno a uno, todos o descartarlos", async () => {
+    const detail = meeting();
+    detail.segments = [0, 1, 2].map((speaker) => ({
+      ...detail.segments[0],
+      id: `system-${speaker}`,
+      startMs: speaker * 2_000,
+      speaker,
+    }));
+    detail.meta.speakerNames = { "2": "Carla" };
+    detail.meta.speakerSuggestions = { "0": "Laura", "1": "Iker" };
+    const { user } = setup({ detail });
+    core
+      .on("set_speaker_name", ({ speaker, name }) => ({
+        ...detail.meta,
+        speakerNames: { ...detail.meta.speakerNames, [String(speaker)]: name as string },
+        speakerSuggestions: { "1": "Iker" },
+      }))
+      .on("dismiss_speaker_suggestion", () => ({ ...detail.meta, speakerSuggestions: { "0": "Laura" } }))
+      .on("accept_speaker_suggestions", () => ({
+        ...detail.meta,
+        speakerNames: { "0": "Laura", "1": "Iker", "2": "Carla" },
+        speakerSuggestions: {},
+      }));
+
+    expect(await screen.findByText(/3 voces \(2 sin nombre\) · 2 nombres sugeridos/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Aceptar los 2 nombres sugeridos" }));
+    expect(core.callsTo("accept_speaker_suggestions")).toEqual([{ id: "2026-12-03_100000" }]);
+    expect(screen.getByLabelText("Nombre de la persona 1")).toHaveValue("Laura");
+    expect(screen.queryByRole("button", { name: /Usar «/ })).not.toBeInTheDocument();
+  });
+
+  it("acepta o descarta una sugerencia de nombre suelta", async () => {
+    const detail = meeting();
+    detail.segments = [0, 1].map((speaker) => ({ ...detail.segments[0], id: `system-${speaker}`, speaker }));
+    detail.meta.speakerSuggestions = { "0": "Laura", "1": "Iker" };
+    const { user } = setup({ detail });
+    core
+      .on("set_speaker_name", ({ speaker, name }) => ({
+        ...detail.meta,
+        speakerNames: { [String(speaker)]: name as string },
+        speakerSuggestions: { "1": "Iker" },
+      }))
+      .on("dismiss_speaker_suggestion", () => ({
+        ...detail.meta,
+        speakerNames: { "0": "Laura" },
+        speakerSuggestions: {},
+      }));
+
+    await user.click(await screen.findByRole("button", { name: "Usar «Laura» para la persona 1" }));
+    expect(core.callsTo("set_speaker_name")).toEqual([{ id: "2026-12-03_100000", speaker: 0, name: "Laura" }]);
+    expect(screen.getByLabelText("Nombre de la persona 1")).toHaveValue("Laura");
+
+    await user.click(screen.getByRole("button", { name: "Descartar «Iker»" }));
+    expect(core.callsTo("dismiss_speaker_suggestion")).toEqual([{ id: "2026-12-03_100000", speaker: 1 }]);
+    expect(screen.queryByRole("button", { name: /Iker/ })).not.toBeInTheDocument();
+  });
+
   it("sin voces separadas ofrece separarlas y avisa si faltan los modelos", async () => {
     const { user } = setup();
     core.on("diarize_meeting", null);

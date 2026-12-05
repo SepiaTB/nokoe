@@ -4,6 +4,16 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.7.0] - 2026-12-05
+
+### Añadido
+
+- Nombres sugeridos para las voces: al generar las notas, la IA deduce por el contexto cómo se llama cada «Persona N» y lo sugiere en «Personas». Se acepta con un clic, todos a la vez o se descarta.
+
+### Cambiado
+
+- Las notas ya no dan por hecho el género de quien usa la app al pedir que se use su nombre.
+
 ## [0.6.2] - 2026-12-05
 
 ### Cambiado

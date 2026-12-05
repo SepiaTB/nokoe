@@ -868,6 +868,24 @@ ul.help {
   flex: 1;
 }
 
+.voices-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.voice-suggestion {
+  flex: none;
+  border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.chip.voice-suggestion button.accept {
+  padding: 0 2px 0 0;
+  color: var(--accent);
+  font-size: 13px;
+}
+
 /* ── Preguntar a una reunión ─────────────────────────────────────────────── */
 
 .questions {

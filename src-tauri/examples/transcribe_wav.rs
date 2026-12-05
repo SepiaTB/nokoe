@@ -158,6 +158,7 @@ fn main() -> anyhow::Result<()> {
             duration_ms: audio.len() as u64 * 1000 / rate as u64,
             participants: Vec::new(),
             speaker_names: Default::default(),
+            speaker_suggestions: Default::default(),
             template: None,
         };
         let vocabulary = args

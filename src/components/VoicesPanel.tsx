@@ -53,16 +53,36 @@ export function VoicesPanel({ meetingId, segments, meta, onMetaChange, onDiarize
     );
   }
 
+  const suggestions = meta.speakerSuggestions ?? {};
+  const pending = speakers.filter((n) => suggestions[String(n)] && !meta.speakerNames[String(n)]);
+
+  async function update(change: Promise<MeetingMeta>) {
+    try {
+      onMetaChange(await change);
+    } catch (e) {
+      setMessage(String(e));
+    }
+  }
+
   return (
     <div className="voices">
-      <span className="field-label">Voces</span>
+      <div className="voices-header">
+        <span className="field-label">Voces</span>
+        {pending.length > 1 && (
+          <button className="link inline" onClick={() => update(api.acceptSpeakerSuggestions(meetingId))}>
+            Aceptar los {pending.length} nombres sugeridos
+          </button>
+        )}
+      </div>
       {speakers.map((n) => (
         <VoiceRow
           key={n}
           speaker={n}
           name={meta.speakerNames[String(n)] ?? ""}
+          suggestion={pending.includes(n) ? suggestions[String(n)] : undefined}
           participants={meta.participants}
-          onSave={async (name) => onMetaChange(await api.setSpeakerName(meetingId, n, name))}
+          onSave={(name) => update(api.setSpeakerName(meetingId, n, name))}
+          onDismiss={() => update(api.dismissSpeakerSuggestion(meetingId, n))}
         />
       ))}
       <datalist id="participantes-voces">
@@ -72,7 +92,7 @@ export function VoicesPanel({ meetingId, segments, meta, onMetaChange, onDiarize
       </datalist>
       <span className="help">
         Separadas automáticamente: pon nombre a cada voz para que la transcripción y las notas lo usen
-        (regenera las notas después).{" "}
+        (regenera las notas después). Al generar las notas, la IA sugiere los nombres que deduce.{" "}
         <button className="link inline" onClick={diarize} disabled={busy}>
           {busy ? "Separando…" : "Volver a separar"}
         </button>
@@ -85,13 +105,18 @@ export function VoicesPanel({ meetingId, segments, meta, onMetaChange, onDiarize
 function VoiceRow({
   speaker,
   name,
+  suggestion,
   participants,
   onSave,
+  onDismiss,
 }: {
   speaker: number;
   name: string;
+  /** Nombre que sugiere la IA, si la voz aún no tiene (D35). */
+  suggestion?: string;
   participants: string[];
   onSave: (name: string) => Promise<void>;
+  onDismiss: () => Promise<void>;
 }) {
   const [draft, setDraft] = useState(name);
   useEffect(() => setDraft(name), [name]);
@@ -111,6 +136,20 @@ function VoiceRow({
           if (e.key === "Enter") save();
         }}
       />
+      {suggestion && !draft.trim() && (
+        <span className="chip voice-suggestion" title="Nombre que deduce la IA por el contexto">
+          <button
+            className="accept"
+            onClick={() => onSave(suggestion)}
+            aria-label={`Usar «${suggestion}» para la persona ${speaker + 1}`}
+          >
+            ¿{suggestion}? ✓
+          </button>
+          <button onClick={onDismiss} aria-label={`Descartar «${suggestion}»`}>
+            ×
+          </button>
+        </span>
+      )}
     </div>
   );
 }

@@ -49,7 +49,7 @@ fn push_speakers(system: &mut String, user_name: &str, participants: &[String]) 
     system.push_str("\n\nQuién es quién:");
     if !user_name.is_empty() {
         system.push_str(&format!(
-            "\n- «Yo» es {user_name}. En las notas, llámalo por su nombre."
+            "\n- «Yo» es {user_name}. En las notas, usa su nombre."
         ));
     }
     if !others.is_empty() {
@@ -84,6 +84,42 @@ fn push_vocabulary(system: &mut String, vocabulary: &str) {
     }
 }
 
+/// Petición de los nombres de las voces sin nombre (D35). La línea va en un comentario
+/// HTML, que no se ve aunque se quedara en las notas, y la app la quita al guardarlas.
+const VOICE_NAMES_REQUEST: &str = "\n\nAdemás de las notas, si por el contexto queda claro cómo se \
+llama alguna «Persona N» (se presenta, alguien le da paso o le responde por su nombre), añade al \
+final una sola línea con este formato exacto: \
+`<!-- voces: {\"Persona 1\": \"Nombre\", \"Persona 3\": \"Nombre\"} -->`. \
+Incluye solo los nombres de los que estés seguro, tal como aparecen en la transcripción. Si no \
+deduces ninguno, no añadas la línea.";
+
+const VOICE_NAMES_MARK: &str = "<!-- voces:";
+
+/// Separa de las notas la línea con los nombres que la IA deduce para las voces (D35).
+/// Devuelve las notas sin esa línea y los nombres por persona (`Persona 1` es la 0).
+pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<u32, String>) {
+    let mut names = std::collections::BTreeMap::new();
+    let Some(start) = markdown.find(VOICE_NAMES_MARK) else {
+        return (markdown.to_string(), names);
+    };
+    let Some(len) = markdown[start..].find("-->") else {
+        return (markdown.to_string(), names);
+    };
+    let end = start + len + "-->".len();
+    let json = markdown[start + VOICE_NAMES_MARK.len()..start + len].trim();
+    if let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(json) {
+        for (key, value) in map {
+            let number = key.trim().trim_start_matches("Persona").trim().parse::<u32>().ok();
+            let name = value.as_str().map(str::trim).unwrap_or_default();
+            if let (Some(n @ 1..), false) = (number, name.is_empty() || name.chars().count() > 60) {
+                names.insert(n - 1, name.to_string());
+            }
+        }
+    }
+    let notes = format!("{}{}", markdown[..start].trim_end(), &markdown[end..]);
+    (notes.trim_end().to_string(), names)
+}
+
 /// Prompt para las notas finales de una reunión.
 pub fn final_notes(
     meta: &MeetingMeta,
@@ -104,6 +140,13 @@ pub fn final_notes(
              dice cada una con esos nombres. La separación puede equivocarse en frases donde \
              hablan dos personas a la vez.",
         );
+        if segments
+            .iter()
+            .filter_map(|s| s.speaker)
+            .any(|n| !meta.speaker_names.contains_key(&n))
+        {
+            system.push_str(VOICE_NAMES_REQUEST);
+        }
     }
     push_vocabulary(&mut system, vocabulary);
     if !extra.trim().is_empty() {
@@ -214,6 +257,7 @@ mod tests {
             ended_at: None,
             participants: Vec::new(),
             speaker_names: Default::default(),
+            speaker_suggestions: Default::default(),
             template: None,
             duration_ms: 125_000,
         }
@@ -235,6 +279,48 @@ mod tests {
         assert!(system.contains("Parakeet, Tauri"));
         assert!(user.contains("[00:00] Yo: Hola"));
         assert!(user.contains("Duración: 2 min"));
+    }
+
+    fn system_seg(start: u64, speaker: u32) -> Segment {
+        Segment {
+            id: format!("system-{start}"),
+            channel: Channel::System,
+            start_ms: start,
+            end_ms: start + 1_000,
+            text: "Hola".into(),
+            echo: false,
+            speaker: Some(speaker),
+        }
+    }
+
+    #[test]
+    fn voice_names_are_requested_only_for_unnamed_voices() {
+        let segs = vec![system_seg(0, 0), system_seg(2_000, 1)];
+        let (system, _) = final_notes(&meta(), &segs, "", "", "", "reunion");
+        assert!(system.contains("<!-- voces:"), "{system}");
+
+        let mut named = meta();
+        named.speaker_names = [(0, "Ana".to_string()), (1, "Brais".to_string())].into();
+        let (system, _) = final_notes(&named, &segs, "", "", "", "reunion");
+        assert!(!system.contains("<!-- voces:"));
+        let (system, _) = final_notes(&meta(), &[], "", "", "", "reunion");
+        assert!(!system.contains("<!-- voces:"));
+    }
+
+    #[test]
+    fn voice_names_line_is_split_from_the_notes() {
+        let raw = "# Daily\n\n## Resumen\nTodo bien.\n\n<!-- voces: {\"Persona 1\": \"Laura\", \"Persona 3\": \" Iker \", \"Persona 0\": \"X\", \"Yo\": \"Y\", \"Persona 4\": \"\"} -->\n";
+        let (notes, names) = split_voice_names(raw);
+        assert_eq!(notes, "# Daily\n\n## Resumen\nTodo bien.");
+        assert_eq!(names, [(0, "Laura".to_string()), (2, "Iker".to_string())].into());
+
+        let (same, none) = split_voice_names("# Notas\n\nSin línea de voces.");
+        assert_eq!(same, "# Notas\n\nSin línea de voces.");
+        assert!(none.is_empty());
+        // Si el JSON viene mal, se quita la línea igualmente y no se sugiere nada.
+        let (notes, none) = split_voice_names("# Notas\n<!-- voces: {roto -->");
+        assert_eq!(notes, "# Notas");
+        assert!(none.is_empty());
     }
 
     #[test]

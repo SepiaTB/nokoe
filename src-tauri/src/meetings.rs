@@ -54,6 +54,10 @@ pub struct MeetingMeta {
     /// Nombre asignado a cada persona detectada al separar las voces.
     #[serde(default)]
     pub speaker_names: std::collections::BTreeMap<u32, String>,
+    /// Nombres que la IA de las notas deduce para las personas sin nombre (D35), hasta
+    /// que el usuario los acepta o los descarta.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub speaker_suggestions: std::collections::BTreeMap<u32, String>,
     /// Plantilla de notas de esta reunión, si no es la de por defecto (D32).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template: Option<String>,
@@ -146,6 +150,7 @@ impl MeetingStore {
             duration_ms: 0,
             participants: Vec::new(),
             speaker_names: Default::default(),
+            speaker_suggestions: Default::default(),
             template: None,
         };
         self.save_meta(&meta)?;
@@ -397,14 +402,51 @@ impl MeetingStore {
         Ok(meta)
     }
 
-    /// Pone (o quita, con un nombre vacío) el nombre de una persona detectada.
+    /// Pone (o quita, con un nombre vacío) el nombre de una persona detectada. La
+    /// sugerencia de la IA para esa persona deja de tener sentido y se descarta.
     pub fn set_speaker_name(&self, id: &str, speaker: u32, name: &str) -> Result<MeetingMeta> {
         let mut meta = self.load_meta(id)?;
+        meta.speaker_suggestions.remove(&speaker);
         if name.trim().is_empty() {
             meta.speaker_names.remove(&speaker);
         } else {
             meta.speaker_names.insert(speaker, name.trim().to_string());
         }
+        self.save_meta(&meta)?;
+        Ok(meta)
+    }
+
+    /// Guarda los nombres que sugiere la IA (D35), en lugar de los anteriores. Solo
+    /// para personas que aún no tienen nombre.
+    pub fn set_speaker_suggestions(
+        &self,
+        id: &str,
+        suggestions: std::collections::BTreeMap<u32, String>,
+    ) -> Result<MeetingMeta> {
+        let mut meta = self.load_meta(id)?;
+        meta.speaker_suggestions = suggestions
+            .into_iter()
+            .filter(|(n, name)| !name.trim().is_empty() && !meta.speaker_names.contains_key(n))
+            .map(|(n, name)| (n, name.trim().to_string()))
+            .collect();
+        self.save_meta(&meta)?;
+        Ok(meta)
+    }
+
+    /// Acepta todas las sugerencias de nombre pendientes.
+    pub fn accept_speaker_suggestions(&self, id: &str) -> Result<MeetingMeta> {
+        let mut meta = self.load_meta(id)?;
+        for (n, name) in std::mem::take(&mut meta.speaker_suggestions) {
+            meta.speaker_names.entry(n).or_insert(name);
+        }
+        self.save_meta(&meta)?;
+        Ok(meta)
+    }
+
+    /// Descarta la sugerencia de nombre de una persona.
+    pub fn dismiss_speaker_suggestion(&self, id: &str, speaker: u32) -> Result<MeetingMeta> {
+        let mut meta = self.load_meta(id)?;
+        meta.speaker_suggestions.remove(&speaker);
         self.save_meta(&meta)?;
         Ok(meta)
     }
@@ -585,6 +627,33 @@ mod tests {
         assert_eq!(named.speaker_names.get(&2).map(String::as_str), Some("Brais"));
         let unnamed = store.set_speaker_name(&meta.id, 2, "").unwrap();
         assert!(unnamed.speaker_names.is_empty());
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn speaker_suggestions_are_accepted_or_dismissed() {
+        let (store, root) = temp_store();
+        let (meta, _) = store.create(Local::now()).unwrap();
+        store.set_speaker_name(&meta.id, 0, "Ana").unwrap();
+        let suggested = store
+            .set_speaker_suggestions(
+                &meta.id,
+                [(0, "Otra".to_string()), (1, " Brais ".to_string()), (2, "Carla".into()), (3, " ".into())].into(),
+            )
+            .unwrap();
+        // Ana ya tenía nombre y el vacío no cuenta.
+        assert_eq!(suggested.speaker_suggestions, [(1, "Brais".to_string()), (2, "Carla".to_string())].into());
+
+        let typed = store.set_speaker_name(&meta.id, 2, "Carla Ruiz").unwrap();
+        assert!(!typed.speaker_suggestions.contains_key(&2));
+        store.set_speaker_suggestions(&meta.id, [(1, "Brais".to_string()), (3, "Dani".into())].into()).unwrap();
+        let dismissed = store.dismiss_speaker_suggestion(&meta.id, 3).unwrap();
+        assert_eq!(dismissed.speaker_suggestions.len(), 1);
+
+        let accepted = store.accept_speaker_suggestions(&meta.id).unwrap();
+        assert!(accepted.speaker_suggestions.is_empty());
+        assert_eq!(accepted.speaker_names.get(&1).map(String::as_str), Some("Brais"));
+        assert_eq!(accepted.speaker_names.get(&0).map(String::as_str), Some("Ana"));
         std::fs::remove_dir_all(root).ok();
     }
 

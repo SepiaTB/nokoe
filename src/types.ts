@@ -76,6 +76,8 @@ export type MeetingMeta = {
   participants: string[];
   /** Nombre asignado a cada persona detectada al separar las voces (clave: número). */
   speakerNames: Record<string, string>;
+  /** Nombres que sugiere la IA para las voces sin nombre (D35), pendientes de aceptar. */
+  speakerSuggestions?: Record<string, string>;
   /** Plantilla de notas de esta reunión, si no es la de por defecto. */
   template?: string | null;
 };

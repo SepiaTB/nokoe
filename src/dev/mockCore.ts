@@ -286,8 +286,20 @@ const handlers: Record<string, Handler> = {
     for (const s of m.segments) if (s.channel === "system") s.speaker = n++ % 2;
     return 2;
   },
+  accept_speaker_suggestions: ({ id }) => {
+    const m = meetings.get(id as string)!;
+    for (const [n, name] of Object.entries(m.meta.speakerSuggestions ?? {})) m.meta.speakerNames[n] ??= name;
+    m.meta.speakerSuggestions = {};
+    return m.meta;
+  },
+  dismiss_speaker_suggestion: ({ id, speaker }) => {
+    const m = meetings.get(id as string)!;
+    delete m.meta.speakerSuggestions?.[String(speaker)];
+    return m.meta;
+  },
   set_speaker_name: ({ id, speaker, name }) => {
     const m = meetings.get(id as string)!;
+    delete m.meta.speakerSuggestions?.[String(speaker)];
     if ((name as string).trim()) m.meta.speakerNames[String(speaker)] = (name as string).trim();
     else delete m.meta.speakerNames[String(speaker)];
     return m.meta;
@@ -305,7 +317,14 @@ const handlers: Record<string, Handler> = {
   generate_notes: async ({ id }) => {
     emit("notes-status", { meetingId: id, status: "generating", error: null });
     await new Promise((r) => setTimeout(r, 1_500));
-    meetings.get(id as string)!.notes = NOTES;
+    const m = meetings.get(id as string)!;
+    m.notes = NOTES;
+    // Como la IA real: sugiere nombres para las voces que no tienen (D35).
+    const names = ["Laura", "Iker", "Carla", "Dani"];
+    const voices = [...new Set(m.segments.map((s) => s.speaker).filter((s): s is number => s != null))];
+    m.meta.speakerSuggestions = Object.fromEntries(
+      voices.filter((n) => !m.meta.speakerNames[String(n)]).map((n) => [String(n), names[n % names.length]]),
+    );
     emit("notes-status", { meetingId: id, status: "ready", error: null });
     return NOTES;
   },

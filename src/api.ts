@@ -43,6 +43,9 @@ export const api = {
   diarizeMeeting: (id: string) => invoke<number | null>("diarize_meeting", { id }),
   setSpeakerName: (id: string, speaker: number, name: string) =>
     invoke<MeetingMeta>("set_speaker_name", { id, speaker, name }),
+  acceptSpeakerSuggestions: (id: string) => invoke<MeetingMeta>("accept_speaker_suggestions", { id }),
+  dismissSpeakerSuggestion: (id: string, speaker: number) =>
+    invoke<MeetingMeta>("dismiss_speaker_suggestion", { id, speaker }),
   listTemplates: () => invoke<TemplateInfo[]>("list_templates"),
   getStorage: (days: number) => invoke<StorageInfo>("get_storage", { days }),
   exportMeeting: (id: string, path: string) => invoke<void>("export_meeting", { id, path }),

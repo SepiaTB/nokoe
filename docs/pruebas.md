@@ -69,6 +69,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] En Ajustes → Transcripción, «Separar las voces de «Otros»» está activado y, si hace falta, descarga los modelos de voces (35 MB).
 - [ ] En una llamada con dos o más personas, al parar, la transcripción de la reunión muestra «Persona 1», «Persona 2»… en lugar de «Otros», y cuadra con quién habló.
 - [ ] En el detalle, «Voces» deja poner un nombre a cada persona; la transcripción lo usa al momento y las notas, al regenerarlas.
+- [ ] Al generar las notas de una reunión con voces sin nombre, junto a algunas aparece «¿Nombre? ✓» con el que deduce la IA. Aceptarlo, descartarlo y «Aceptar los N nombres sugeridos» funcionan, y las notas no muestran la línea `<!-- voces: … -->`.
 
 ## 7. Qué anotar si algo falla
 

@@ -209,6 +209,22 @@ pub fn set_speaker_name(
     state.store.set_speaker_name(&id, speaker, &name).map_err(err)
 }
 
+/// Acepta todos los nombres que sugiere la IA para las voces (D35).
+#[tauri::command]
+pub fn accept_speaker_suggestions(state: State<'_, AppState>, id: String) -> CmdResult<MeetingMeta> {
+    state.store.accept_speaker_suggestions(&id).map_err(err)
+}
+
+/// Descarta el nombre que sugiere la IA para una voz.
+#[tauri::command]
+pub fn dismiss_speaker_suggestion(
+    state: State<'_, AppState>,
+    id: String,
+    speaker: u32,
+) -> CmdResult<MeetingMeta> {
+    state.store.dismiss_speaker_suggestion(&id, speaker).map_err(err)
+}
+
 #[tauri::command]
 pub fn set_participants(
     state: State<'_, AppState>,

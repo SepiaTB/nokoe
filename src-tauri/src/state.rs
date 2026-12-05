@@ -394,7 +394,19 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
             started.elapsed().as_secs_f64(),
             markdown.chars().count()
         );
+        let (markdown, voice_names) = prompts::split_voice_names(&markdown);
         state.store.save_notes(meeting_id, &markdown)?;
+        if segments.iter().any(|s| s.speaker.is_some()) {
+            // Solo para las personas que salen en la transcripción (D35).
+            let suggestions = voice_names
+                .into_iter()
+                .filter(|(n, _)| segments.iter().any(|s| s.speaker == Some(*n)))
+                .collect();
+            let meta = state.store.set_speaker_suggestions(meeting_id, suggestions)?;
+            if !meta.speaker_suggestions.is_empty() {
+                log::info!("La IA sugiere {} nombres para las voces", meta.speaker_suggestions.len());
+            }
+        }
         if meta.title.starts_with("Reunión del ") {
             if let Some(title) = prompts::extract_title(&markdown) {
                 state.store.rename(meeting_id, &title)?;

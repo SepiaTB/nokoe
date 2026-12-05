@@ -77,6 +77,8 @@
 | `set_participants(id, participants)` | `MeetingMeta` con los participantes, sin vacíos ni repetidos (D28) |
 | `diarize_meeting(id)` | Separa las voces de una reunión guardada; número de personas o `null` si faltan los modelos (D31) |
 | `set_speaker_name(id, speaker, name)` | `MeetingMeta` con el nombre de una persona detectada (vacío para quitarlo) |
+| `accept_speaker_suggestions(id)` | `MeetingMeta` con los nombres que sugirió la IA ya aceptados (D35) |
+| `dismiss_speaker_suggestion(id, speaker)` | `MeetingMeta` sin la sugerencia de nombre de esa persona |
 | `get_questions` / `ask_meeting(id, question)` / `clear_questions(id)` | Conversación con la IA sobre una reunión (D33) |
 | `export_meeting(id, path)` | Guarda la reunión en Markdown: cabecera YAML, notas y transcripción |
 | `get_storage(days)` / `delete_meeting_audio(id)` / `delete_old_audio(days)` | Espacio de reuniones y modelos / audio a la Papelera, de una reunión o de las de más de N días (D34) |

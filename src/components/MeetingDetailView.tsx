@@ -176,12 +176,16 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const unnamed = [...new Set(detail.segments.map((s) => s.speaker).filter((s) => s != null))].filter(
     (s) => !detail.meta.speakerNames[String(s)],
   ).length;
+  const suggested = Object.keys(detail.meta.speakerSuggestions ?? {}).filter(
+    (n) => !detail.meta.speakerNames[n],
+  ).length;
   const peopleSummary =
     [
       detail.meta.participants.length
         ? `${detail.meta.participants.length} participante${detail.meta.participants.length === 1 ? "" : "s"}`
         : "Sin participantes",
       voices ? `${voices} voces${unnamed ? ` (${unnamed} sin nombre)` : ""}` : null,
+      suggested ? `${suggested} nombre${suggested === 1 ? "" : "s"} sugerido${suggested === 1 ? "" : "s"}` : null,
     ]
       .filter(Boolean)
       .join(" · ");
