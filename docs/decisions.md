@@ -651,3 +651,21 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - Antigravity: `--settings '{"agentMode":""}'`, which makes headless runs deny the tools that need permission. Antigravity cannot be locked down completely: tools the user pre-allowed in their own `agy` settings, and tools that need no permission, still run, and it always saves the conversation. The user accepted this and keeps Antigravity without a warning in the app.
 - **Also decided:** the quick-note shortcut stays Ctrl+⌥+K, and a transcript imported from a URL is dated when it is imported (D58, 0.14.1).
 
+
+## D64 · Meeting detection: offer to record when Teams opens the microphone (decided with the user)
+
+- **Date:** December 5, 2026, in an interview with the user. Research: [16-meeting-detection.md](research/16-meeting-detection.md).
+- **Decision:**
+  - **Signal: an app using the microphone**, read from Core Audio's process list (`kAudioProcessPropertyIsRunningInput` and the bundle id), on macOS. Only apps the user ticks count.
+  - **Watched apps: checkboxes with known meeting apps** in Settings: Teams, Zoom, Slack, Webex, FaceTime and browsers, with only Teams ticked at first. For browsers, any website that uses the microphone counts, because the tab is not known.
+  - **On detection, it offers; it never records on its own.** A small panel of its own under the menu bar icon says the user seems to be in a Teams meeting, with "Record" and "Not now". It hides on its own after a while, and it is excluded from screen sharing. Unlike a macOS notification, it still shows during screen sharing and with a Focus mode on. "Not now" lasts until that app lets go of the microphone.
+  - **On the end of the call, it stops on its own** about 20 seconds after the app lets go of the microphone, so a brief cut does not stop it. The same panel says the recording will stop and offers "Keep recording". This also applies to a recording started by hand, if a watched app was in a call while it ran. A recording with no call (an in-person meeting) never stops on its own.
+  - **Off by default:** it is turned on in Settings.
+  - **No calendar:** the user is not interested. Title, attendees and the template keep working as now.
+- **Rejected:**
+  - Recording as soon as a call is detected: it could record calls the user did not want.
+  - A macOS notification: macOS hides it while you share your screen or have a Focus mode on, which is exactly during meetings.
+  - Asking before stopping: the notes would wait until the user answers, and a forgotten recording keeps going.
+  - Watching every app that uses the microphone: dictation, voice messages and browser tabs would all count.
+  - `kAudioDevicePropertyDeviceIsRunningSomewhere`: it only says that someone uses the microphone, which includes this app while it records.
+- **Later:** Windows, with WASAPI audio sessions (D41).

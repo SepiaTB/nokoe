@@ -118,6 +118,10 @@ flowchart LR
 - **Exported Markdown and the transcript sent to the AI:** the YAML keys (`titulo`, `fecha`…), "## Transcripción" and the "Yo", "Otros" and "Persona N" labels. They are a file format, and reading the AI's voice names depends on "Persona N", so it is better decided with the rename (D49).
 - **More languages:** Catalan is the obvious next one; it only needs `ca.json` and a line in `src-tauri/src/i18n.rs`.
 
+## Next: meeting detection (0.17.0)
+
+Decided with the user on December 5 (D64, [research](research/16-meeting-detection.md)): when Teams (or another ticked app) opens the microphone, a small panel under the menu bar icon offers to record; when the call ends, the recording stops on its own after about 20 seconds. Off by default, macOS only, no calendar. In its own branch and PR (D56), `meeting-detection`.
+
 ## Waiting for the user
 
 **Tried on December 5** with 0.15.0, following [manual-testing.md](manual-testing.md): a recording re-transcribed with Parakeet (the same voices and names suggested by the AI), a quick note, Ask, the native Export dialog, Codex and Antigravity connecting, and importing from YouTube and from a direct mp3 link. What came up was fixed the same day: TED could not be imported (0.15.1), Codex had no model list, and a direct link was titled with its file name (0.16.0).
@@ -146,5 +150,6 @@ Decided on December 5 (D63): the command line connectors run without tools; Anti
 - **Whisper on Windows**: building whisper.cpp there also needs LLVM (D40). Once the Windows version has been tested.
 
 - **Linux** (D55): build guide and checking that `cpal` captures system audio (PipeWire or PulseAudio).
-- **Automatic detection** of meetings (microphone in use by another app) and calendar.
+- ~~**Automatic detection** of meetings (microphone in use by another app) and calendar.~~ Detection decided (D64) and next, see above; the calendar was turned down by the user.
+- **Meeting detection on Windows**, with WASAPI audio sessions (D64), once the Windows version has been tested.
 - **Signing and notarization** to distribute the app without warnings.
