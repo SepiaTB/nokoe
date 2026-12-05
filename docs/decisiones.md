@@ -407,6 +407,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Decisión:** «Importar audio» en la app del Mac. Decodifica m4a, mp3 o wav con `symphonia` (Rust puro) y crea una reunión normal, con transcripción, voces separadas y notas. Para las reuniones en persona se graba con la app de notas de voz del móvil.
   - Comparte la transcripción sin grabación con «Volver a transcribir» (D40).
 - **Descartado por ahora:** una app móvil nativa. Es un proyecto aparte: Xcode completo o Android Studio, comprobar el motor en el móvil y distribuirla.
+- **Hecho en la 0.9.0.** El audio importado se guarda como `system.wav` (canal «Otros»), así que se separan las voces de todos, también la del usuario, que puede ponerse nombre. La fecha de la reunión es la del fichero. Opus (algunas grabadoras de Android) queda fuera: `symphonia` no lo decodifica.
 
 ## D40 · Elegir el modelo de transcripción, con Whisper para catalán
 

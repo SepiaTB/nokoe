@@ -60,6 +60,8 @@ export const api = {
   openMeetingFolder: (id: string) => invoke<void>("open_meeting_folder", { id }),
   openMeetingsFolder: () => invoke<void>("open_meetings_folder"),
   openLogsFolder: () => invoke<void>("open_logs_folder"),
+  importAudio: (path: string) => invoke<string>("import_audio", { path }),
+  importExtensions: () => invoke<string[]>("import_extensions"),
 
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
@@ -83,4 +85,5 @@ export const EVENTS = {
   appWarning: "app-warning",
   meetingsChanged: "meetings-changed",
   navigate: "navigate",
+  importProgress: "import-progress",
 } as const;

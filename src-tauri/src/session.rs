@@ -45,7 +45,7 @@ use crate::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
 use crate::transcription::worker::{EngineHandle, EngineStats, Job, JobKind, Transcribed};
 
 /// Probabilidad mínima de voz para Silero.
-const VAD_THRESHOLD: f32 = 0.5;
+pub(crate) const VAD_THRESHOLD: f32 = 0.5;
 /// Los avisos de fallo del motor se repiten como mucho con esta frecuencia.
 const ENGINE_WARNING_INTERVAL: Duration = Duration::from_secs(60);
 /// Cada cuánto se guarda la transcripción en disco como mucho.

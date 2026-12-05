@@ -22,6 +22,10 @@ Unos 220 MB por hora de reunión, casi todo el audio de los dos WAV. Ver [invest
 
 Los 25 idiomas europeos de Parakeet v3, entre ellos castellano, inglés, francés, alemán, italiano y portugués. El catalán no: ver [investigacion/09-catalan-y-otros-modelos.md](investigacion/09-catalan-y-otros-modelos.md).
 
+## ¿Y las reuniones en persona?
+
+Graba con la app de notas de voz del móvil y pasa el fichero al Mac (AirDrop, iCloud…). En Reuniones, «Importar audio» lo transcribe como una reunión más: separa las voces, genera las notas y puedes preguntarle. Lee m4a (las notas de voz del iPhone), mp3, wav, flac y ogg. El formato Opus, que usan algunas grabadoras de Android, todavía no.
+
 ## ¿Por qué la versión de la app cambia tan a menudo?
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27). Así, la versión que sale abajo en la ventana dice si tienes abierta la última compilación.

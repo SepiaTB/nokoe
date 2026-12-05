@@ -28,6 +28,21 @@ pub const APP_WARNING: &str = "app-warning";
 pub const MEETINGS_CHANGED: &str = "meetings-changed";
 /// Mostrar una vista de la ventana, desde el menú del icono (`NavigateEvent`).
 pub const NAVIGATE: &str = "navigate";
+/// Progreso de «Importar audio» (`ImportProgressEvent`, D39).
+pub const IMPORT_PROGRESS: &str = "import-progress";
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportProgressEvent {
+    /// Nombre del fichero que se importa.
+    pub file: String,
+    /// `decoding`, `transcribing`, `done` o `error`.
+    pub stage: &'static str,
+    /// De 0 a 1 mientras se transcribe.
+    pub progress: f32,
+    pub meeting_id: Option<String>,
+    pub error: Option<String>,
+}
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

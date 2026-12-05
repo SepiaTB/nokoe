@@ -8,9 +8,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
 use anyhow::{anyhow, Result};
+use chrono::Local;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::audio::{Channel, TARGET_SAMPLE_RATE};
 use crate::events::{self, NotesStatusEvent};
 use crate::meetings::{MeetingMeta, MeetingStore};
 use crate::models;
@@ -54,6 +56,8 @@ pub struct AppState {
     pub recording: Mutex<Option<RecordingSession>>,
     pub stopping: Mutex<Option<SessionInfo>>,
     pub downloading: AtomicBool,
+    /// Hay una importación de audio en marcha (D39): una cada vez.
+    pub importing: AtomicBool,
     pub notes_jobs: Mutex<HashSet<String>>,
 }
 
@@ -70,6 +74,7 @@ impl AppState {
             recording: Mutex::new(None),
             stopping: Mutex::new(None),
             downloading: AtomicBool::new(false),
+            importing: AtomicBool::new(false),
             notes_jobs: Mutex::new(HashSet::new()),
         }
     }
@@ -255,11 +260,17 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
 
     let meta = result.map_err(|e| anyhow!("Error al parar la grabación: {e}"))??;
 
-    // Después de guardar: separar las voces (si se puede) y luego las notas, que así ya
-    // saben quién dice cada cosa.
+    after_meeting(app, &meta.id);
+    Ok(meta)
+}
+
+/// Después de guardar una reunión (grabada o importada): separar las voces, si se
+/// puede, y luego las notas, que así ya saben quién dice cada cosa.
+fn after_meeting(app: &AppHandle, meeting_id: &str) {
+    let state = app.state::<AppState>();
     let settings = state.settings.lock().unwrap().clone();
     let app = app.clone();
-    let id = meta.id.clone();
+    let id = meeting_id.to_string();
     let has_system_audio = state
         .store
         .dir(&id)
@@ -279,7 +290,94 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
             }
         }
     });
-    Ok(meta)
+}
+
+/// Importa un fichero de audio como una reunión nueva (D39): lo decodifica, lo guarda
+/// como `system.wav` (en persona todos hablan por el mismo canal, y así se separan
+/// las voces), lo transcribe y sigue como al parar una grabación. Devuelve el id.
+pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<String> {
+    let state = app.state::<AppState>();
+    if state.recording.lock().unwrap().is_some() {
+        return Err(anyhow!("Para importar audio, para antes la grabación"));
+    }
+    let engine = match &*state.engine.lock().unwrap() {
+        EngineState::Ready(handle) => handle.clone(),
+        _ => return Err(anyhow!("El motor de transcripción no está listo: descarga el modelo o espera a que cargue")),
+    };
+    if state.importing.swap(true, Ordering::SeqCst) {
+        return Err(anyhow!("Ya se está importando otro audio"));
+    }
+    let file = path
+        .file_name()
+        .map(|n| n.to_string_lossy().to_string())
+        .unwrap_or_default();
+    let emit = {
+        let app = app.clone();
+        let file = file.clone();
+        move |stage: &'static str, progress: f32, meeting_id: Option<String>, error: Option<String>| {
+            let _ = app.emit(
+                events::IMPORT_PROGRESS,
+                events::ImportProgressEvent { file: file.clone(), stage, progress, meeting_id, error },
+            );
+        }
+    };
+    emit("decoding", 0.0, None, None);
+
+    let store = state.store.clone();
+    let models_dir = state.models_dir.clone();
+    let path = path.to_path_buf();
+    let progress_emit = emit.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || -> Result<String> {
+        let started = std::time::Instant::now();
+        let audio = crate::audio::import::decode_16k(&path)?;
+        let duration_ms = audio.len() as u64 * 1_000 / TARGET_SAMPLE_RATE as u64;
+        // La fecha de la reunión: la del fichero, que suele ser la de la grabación.
+        let started_at = std::fs::metadata(&path)
+            .and_then(|m| m.created().or_else(|_| m.modified()))
+            .map(chrono::DateTime::<Local>::from)
+            .map(|end| end - chrono::Duration::milliseconds(duration_ms as i64))
+            .unwrap_or_else(|_| Local::now());
+        let (mut meta, dir) = store.create(started_at)?;
+        let mut wav = crate::audio::wav::WavRecorder::create(&dir.join("system.wav"), TARGET_SAMPLE_RATE)?;
+        wav.write(&audio)?;
+        wav.finalize()?;
+        meta.duration_ms = duration_ms;
+        meta.ended_at = Some(started_at + chrono::Duration::milliseconds(duration_ms as i64));
+        store.save_meta(&meta)?;
+
+        progress_emit("transcribing", 0.0, Some(meta.id.clone()), None);
+        let vad = crate::transcription::offline::silero_vad(&models_dir)?;
+        let segments = crate::transcription::offline::transcribe(&engine, vad, &audio, Channel::System, |p| {
+            progress_emit("transcribing", p, Some(meta.id.clone()), None)
+        })?;
+        store.save_transcript(&meta.id, &segments)?;
+        log::info!(
+            "Audio importado ({}): {:.0} s en {:.0} s, {} frases → {}",
+            path.display(),
+            duration_ms as f64 / 1_000.0,
+            started.elapsed().as_secs_f64(),
+            segments.len(),
+            meta.id
+        );
+        Ok(meta.id)
+    })
+    .await
+    .map_err(|e| anyhow!("Error al importar el audio: {e}"))
+    .and_then(|r| r);
+    state.importing.store(false, Ordering::SeqCst);
+    notify_meetings_changed(app);
+
+    match result {
+        Ok(id) => {
+            emit("done", 1.0, Some(id.clone()), None);
+            after_meeting(app, &id);
+            Ok(id)
+        }
+        Err(e) => {
+            emit("error", 0.0, None, Some(format!("{e:#}")));
+            Err(e)
+        }
+    }
 }
 
 /// Pregunta a la IA configurada sobre una reunión, con la conversación previa, y

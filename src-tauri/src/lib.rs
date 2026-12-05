@@ -115,6 +115,8 @@ pub fn run() {
             commands::set_meeting_template,
             commands::open_meetings_folder,
             commands::open_logs_folder,
+            commands::import_audio,
+            commands::import_extensions,
         ])
         .build(tauri::generate_context!())
         .expect("error al arrancar meeting-notes")

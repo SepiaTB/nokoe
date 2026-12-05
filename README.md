@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 o posterior" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripción en local" src="https://img.shields.io/badge/transcripci%C3%B3n-en%20local-2e8540">
-  <img alt="Versión 0.8.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.8.0%20(sin%20publicar)-8a4fd8">
+  <img alt="Versión 0.9.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.9.0%20(sin%20publicar)-8a4fd8">
 </p>
 
 <p align="center">
@@ -49,6 +49,7 @@
 - 🔁 **Sin auriculares también.** Cancela el eco de los altavoces, como Teams o Meet, para que lo que dicen los demás no aparezca como tuyo.
 - 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
 - 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
+- 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
 - 🗂️ **Todas tus reuniones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, y una carpeta por reunión con la transcripción y el audio.
 
 ## Cómo funciona
@@ -101,7 +102,7 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 - [ ] Probarlo a fondo en llamadas reales (en marcha)
 - [x] Nombres de las voces sugeridos por la IA, plantilla automática, plantillas propias y exportar a una carpeta
 - [x] Nueva estética, con barra lateral
-- [ ] Importar audio grabado con el móvil
+- [x] Importar audio grabado con el móvil
 - [ ] Elegir el modelo de transcripción, con Whisper para catalán
 - [ ] Windows, y firma y notarización de Apple
 - [ ] Repositorio público, con actualizaciones desde la app y página de descarga

@@ -202,3 +202,13 @@ export type NotesStatusEvent = {
   status: "generating" | "ready" | "error";
   error: string | null;
 };
+
+/** Progreso de «Importar audio» (D39). */
+export type ImportProgressEvent = {
+  file: string;
+  stage: "decoding" | "transcribing" | "done" | "error";
+  /** De 0 a 1 mientras se transcribe. */
+  progress: number;
+  meetingId: string | null;
+  error: string | null;
+};

@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 or later" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
-  <img alt="Version 0.8.0, unreleased" src="https://img.shields.io/badge/version-0.8.0%20(unreleased)-8a4fd8">
+  <img alt="Version 0.9.0, unreleased" src="https://img.shields.io/badge/version-0.9.0%20(unreleased)-8a4fd8">
 </p>
 
 <p align="center">
@@ -49,6 +49,7 @@
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
 - 👥 **Who said what.** When the meeting ends, it tells the other voices apart (“Persona 1”, “Persona 2”…) and the AI suggests their names from context.
 - 💬 **Ask the meeting.** “Which tasks are mine?”, “what did we decide about…?”: the AI answers from the transcript and notes, citing the minute.
+- 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
 - 🗂️ **All your meetings at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per meeting with the transcript and the audio.
 
 ## How it works
@@ -101,7 +102,7 @@ Drag the app to Applications. Signing and permissions are covered in [Compilar y
 - [ ] Thorough testing in real calls (under way)
 - [x] AI-suggested names for the voices, automatic template, your own templates and export to a folder
 - [x] New look, with a sidebar
-- [ ] Import audio recorded on your phone
+- [x] Import audio recorded on your phone
 - [ ] Choose the transcription model, with Whisper for Catalan
 - [ ] Windows, and Apple signing and notarization
 - [ ] Public repository, with in-app updates and a download page

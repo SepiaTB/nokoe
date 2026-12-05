@@ -77,7 +77,14 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] En el detalle, «Voces» deja poner un nombre a cada persona; la transcripción lo usa al momento y las notas, al regenerarlas.
 - [ ] Al generar las notas de una reunión con voces sin nombre, junto a algunas aparece «¿Nombre? ✓» con el que deduce la IA. Aceptarlo, descartarlo y «Aceptar los N nombres sugeridos» funcionan, y las notas no muestran la línea `<!-- voces: … -->`.
 
-## 7. Qué anotar si algo falla
+## 7. Importar audio
+
+- [ ] Graba una nota de voz con el iPhone (o `say -v "Eddy (Español (España))" -o x.aiff "…"` y `afconvert -f m4af -d aac x.aiff x.m4a`) y pásala al Mac.
+- [ ] En Reuniones, «Importar audio» → elige el fichero. Se ve «leyendo el audio» y luego «transcribiendo N %».
+- [ ] Al terminar se abre la reunión, con la fecha de la grabación, la transcripción y, si están activadas, las voces separadas y las notas.
+- [ ] Un fichero que no es audio da un error claro y no crea ninguna reunión.
+
+## 8. Qué anotar si algo falla
 
 - Logs: `~/Library/Logs/com.meetingnotes.desktop/`, con la hora local. Al parar cada grabación hay una línea de resumen con las frases por canal, las marcadas como eco y el trabajo del motor. Si el porcentaje del tiempo de grabación que pasa calculando se acerca al 100 %, el motor va saturado y los borradores llegarán con retraso. Al generar las notas se anota el proveedor y cuánto tardó.
 - Si la transcripción va desfasada o hay frases cortadas, anota la duración de la reunión y si había música o ruido.

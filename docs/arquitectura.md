@@ -22,10 +22,12 @@
 | `audio/capture.rs` | Abre el micro y el audio del sistema con `cpal`. En macOS, abrir un stream de entrada sobre el dispositivo de **salida** crea un Core Audio process tap (macOS 14.6+). Convierte a mono `f32` |
 | `audio/resample.rs` | Remuestreo en streaming a 16 kHz: FIR paso bajo (sinc con ventana Blackman, 127 coeficientes) + interpolación lineal |
 | `audio/wav.rs` | WAV de seguridad (16 kHz, 16 bits); actualiza la cabecera cada 5 s |
+| `audio/import.rs` | Lee ficheros de audio para «Importar audio» (m4a, mp3, wav, flac, ogg) con `symphonia`, en mono y a 16 kHz (D39) |
 | `audio/level.rs` | RMS → nivel 0..1 (−60..0 dBFS) para los medidores |
 | `audio/aec.rs` | Cancelación de eco (AEC3 de WebRTC vía `sonora`): limpia el micro con el audio del sistema como referencia (D25) |
 | `transcription/mod.rs` | Trait `SpeechEngine` y su implementación `ParakeetEngine` (Parakeet TDT v3 int8 vía `transcribe-rs`) |
 | `transcription/segmenter.rs` | VAD Silero suavizado y troceo por frases: emite `Draft` cada 700 ms y `Final` al cerrar la frase |
+| `transcription/offline.rs` | Transcribe un audio ya grabado: VAD y segmentador como en vivo, pero solo frases finales, con progreso. Lo usa «Importar audio» (D39) y lo usará «Volver a transcribir» (D40) |
 | `transcription/worker.rs` | Hilo único dueño del modelo. Descarta borradores obsoletos y procesa primero los finales. Si falla una frase final, lo comunica y la sesión avisa en la ventana (como mucho una vez por minuto) |
 | `transcription/echo.rs` | Detección de eco: un segmento del micro cuyas palabras aparecen en el audio del sistema de ese momento (D20) |
 | `session.rs` | Una grabación: hilos de captura, procesamiento por canal, colector, niveles y notas en vivo |
@@ -93,6 +95,7 @@
 | `delete_meeting(id)` | Mueve la carpeta de la reunión a la Papelera (no deja borrar la que se está grabando) |
 | `generate_notes(id)` | Markdown de las notas |
 | `open_meeting_folder(id)` / `open_meetings_folder` | Abre la carpeta de una reunión / la de todas en el Finder |
+| `import_audio(path)` / `import_extensions` | Importa un fichero de audio como reunión nueva y devuelve su id: se guarda como `system.wav`, se transcribe y sigue como al parar una grabación (voces y notas) / extensiones para el diálogo (D39) |
 | `open_logs_folder` | Abre la carpeta de los logs («Acerca de»). La ruta llega en `get_app_info` (`logsDir`) |
 | `get_settings` / `save_settings(settings)` | `Settings` |
 | `get_secrets_status` / `set_secret({kind, value})` | Qué claves hay en el Llavero (nunca su valor) |
@@ -113,6 +116,7 @@
 | `app-warning` | Texto para mostrar como aviso |
 | `meetings-changed` | — (recargar listas) |
 | `navigate` | `{ view: settings/meetings/meeting, meetingId }`: el menú del icono pide mostrar una vista |
+| `import-progress` | `{ file, stage: decoding/transcribing/done/error, progress, meetingId, error }`: progreso de «Importar audio» |
 
 ## Datos en disco
 

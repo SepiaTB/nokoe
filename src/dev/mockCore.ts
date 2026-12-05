@@ -246,7 +246,10 @@ const handlers: Record<string, Handler> = {
     ...settings.customTemplates.map((t) => ({ ...t, custom: true })),
   ],
   "plugin:dialog|save": () => "/Users/demo/Documents/Obsidian/Reunión.md",
-  "plugin:dialog|open": () => "/Users/demo/Documents/Obsidian/Reuniones",
+  "plugin:dialog|open": ({ options }) =>
+    (options as { directory?: boolean }).directory
+      ? "/Users/demo/Documents/Obsidian/Reuniones"
+      : "/Users/demo/Downloads/Nota de voz.m4a",
   export_meeting: () => undefined,
   get_storage: ({ days }) => {
     const all = [...meetings.values()];
@@ -344,6 +347,23 @@ const handlers: Record<string, Handler> = {
   open_meeting_folder: () => undefined,
   open_meetings_folder: () => undefined,
   open_logs_folder: () => undefined,
+  import_extensions: () => ["m4a", "mp3", "wav"],
+  import_audio: async ({ path }) => {
+    const file = String(path).split("/").pop() ?? "audio.m4a";
+    const id = `${new Date().toISOString().slice(0, 10)}_importada`;
+    emit("import-progress", { file, stage: "decoding", progress: 0, meetingId: null, error: null });
+    await new Promise((r) => setTimeout(r, 600));
+    for (const progress of [0.2, 0.5, 0.8, 1]) {
+      emit("import-progress", { file, stage: "transcribing", progress, meetingId: id, error: null });
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    meetings.set(id, structuredClone(meetings.values().next().value!));
+    const m = meetings.get(id)!;
+    m.meta = { ...m.meta, id, title: `Audio importado: ${file}`, speakerNames: {}, speakerSuggestions: {} };
+    emit("import-progress", { file, stage: "done", progress: 1, meetingId: id, error: null });
+    emit("meetings-changed", null);
+    return id;
+  },
   "plugin:autostart|is_enabled": () => autostart,
   "plugin:autostart|enable": () => {
     autostart = true;

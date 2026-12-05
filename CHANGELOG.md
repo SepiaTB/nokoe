@@ -4,6 +4,12 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.9.0] - 2026-12-05
+
+### Añadido
+
+- «Importar audio» en Reuniones: una nota de voz del móvil u otra grabación (m4a, mp3, wav, flac, ogg) se transcribe como una reunión más, con su progreso. Después se separan las voces y se generan las notas, como al parar una grabación. Pensado para reuniones en persona.
+
 ## [0.8.0] - 2026-12-05
 
 ### Cambiado

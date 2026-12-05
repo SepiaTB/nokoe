@@ -284,6 +284,19 @@ pub fn open_meetings_folder(app: AppHandle) -> CmdResult<()> {
         .map_err(|e| e.to_string())
 }
 
+/// Importa un fichero de audio (por ejemplo, una nota de voz del móvil) como reunión
+/// nueva (D39). Devuelve su id.
+#[tauri::command]
+pub async fn import_audio(app: AppHandle, path: String) -> CmdResult<String> {
+    state::import_audio(&app, std::path::Path::new(&path)).await.map_err(err)
+}
+
+/// Extensiones de audio que se pueden importar, para el diálogo de abrir.
+#[tauri::command]
+pub fn import_extensions() -> Vec<&'static str> {
+    crate::audio::import::EXTENSIONS.to_vec()
+}
+
 /// Abre la carpeta de los logs (Acerca de).
 #[tauri::command]
 pub fn open_logs_folder(app: AppHandle) -> CmdResult<()> {

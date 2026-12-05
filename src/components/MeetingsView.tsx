@@ -1,8 +1,10 @@
+import { open } from "@tauri-apps/plugin-dialog";
+import { FileAudio } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, EVENTS } from "../api";
 import { formatDateTime, formatDuration } from "../format";
 import { useTauriEvent } from "../hooks";
-import type { MeetingSummary } from "../types";
+import type { ImportProgressEvent, MeetingSummary } from "../types";
 
 type Props = {
   onOpen: (id: string) => void;
@@ -13,6 +15,30 @@ export function MeetingsView({ onOpen }: Props) {
   const [query, setQuery] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState<ImportProgressEvent | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
+
+  useTauriEvent<ImportProgressEvent>(EVENTS.importProgress, (e) => {
+    setImporting(e.stage === "done" || e.stage === "error" ? null : e);
+    if (e.stage === "error") setImportError(e.error);
+  });
+
+  /** «Importar audio» (D39): una nota de voz del móvil u otra grabación pasa a ser una reunión. */
+  async function importAudio() {
+    setImportError(null);
+    try {
+      const extensions = await api.importExtensions();
+      const path = await open({ multiple: false, directory: false, filters: [{ name: "Audio", extensions }] });
+      if (typeof path !== "string") return;
+      setImporting({ file: path.split(/[\\/]/).pop() ?? path, stage: "decoding", progress: 0, meetingId: null, error: null });
+      const id = await api.importAudio(path);
+      setImporting(null);
+      onOpen(id);
+    } catch (e) {
+      setImporting(null);
+      setImportError(String(e));
+    }
+  }
 
   // Busca con un pequeño retardo para no lanzar una búsqueda por cada tecla.
   useEffect(() => {
@@ -38,20 +64,41 @@ export function MeetingsView({ onOpen }: Props) {
 
   return (
     <section className="panel">
-      {(!empty || query) && (
-        <input
-          type="search"
-          placeholder="Buscar en títulos, notas y transcripciones…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
+      <div className="meetings-toolbar">
+        {(!empty || query) && (
+          <input
+            type="search"
+            placeholder="Buscar en títulos, notas y transcripciones…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        )}
+        <button
+          className="with-icon"
+          onClick={importAudio}
+          disabled={importing !== null}
+          title="Transcribe una grabación hecha con el móvil u otra app (m4a, mp3, wav…)"
+        >
+          <FileAudio size={16} aria-hidden />
+          Importar audio
+        </button>
+      </div>
+      {importing && (
+        <div className="import-progress" role="status">
+          <span>
+            Importando «{importing.file}»…{" "}
+            {importing.stage === "decoding" ? "leyendo el audio" : `transcribiendo ${Math.round(importing.progress * 100)} %`}
+          </span>
+          <progress value={importing.stage === "decoding" ? undefined : importing.progress} max={1} />
+        </div>
       )}
+      {importError && <p className="error">{importError}</p>}
 
       {empty ? (
         <p className="placeholder">
           {query
             ? "Ninguna reunión coincide con la búsqueda."
-            : "Todavía no hay reuniones. Graba la primera desde Grabación."}
+            : "Todavía no hay reuniones. Graba la primera desde Grabación o importa un audio."}
         </p>
       ) : (
         <ul className="meeting-list">

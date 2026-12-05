@@ -1336,3 +1336,41 @@ kbd {
   font-family: inherit;
   font-size: 12px;
 }
+
+/* ── Reuniones: buscar e importar audio (D39) ────────────────────────────── */
+
+.meetings-toolbar {
+  display: flex;
+  gap: 8px;
+}
+
+.meetings-toolbar input[type="search"] {
+  flex: 1;
+}
+
+.meetings-toolbar button {
+  margin-left: auto;
+}
+
+button.with-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.import-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.import-progress progress {
+  width: 100%;
+  accent-color: var(--accent);
+}

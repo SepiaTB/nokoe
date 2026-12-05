@@ -89,3 +89,48 @@ fn two_spanish_phrases_are_segmented_and_transcribed() {
         assert!(second.iter().any(|x| x == w), "falta «{w}» en {:?}", texts[1]);
     }
 }
+
+/// «Importar audio» (D39) con el motor real: una nota de voz en m4a, como las del
+/// iPhone, pasa por el decodificador, el VAD y Parakeet con el mismo camino que la app.
+#[test]
+#[ignore = "necesita los modelos descargados y macOS"]
+fn imported_m4a_voice_note_is_transcribed() {
+    let dir = std::env::temp_dir().join(format!("mn-importar-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let aiff = dir.join("nota.aiff");
+    let m4a = dir.join("nota.m4a");
+    let text = "Buenos días. Hoy repasamos el presupuesto del proyecto. \
+                El jueves enviamos la propuesta al cliente.";
+    let said = Command::new("say").args(["-v", VOICE, "-o"]).arg(&aiff).arg(text).status();
+    if !said.map(|s| s.success()).unwrap_or(false) {
+        eprintln!("Sin la voz {VOICE}: se omite");
+        return;
+    }
+    assert!(Command::new("afconvert")
+        .args(["-f", "m4af", "-d", "aac"])
+        .arg(&aiff)
+        .arg(&m4a)
+        .status()
+        .unwrap()
+        .success());
+
+    let audio = meeting_notes_lib::audio::import::decode_16k(&m4a).unwrap();
+    let engine = ParakeetEngine::load(&models::parakeet_dir(&models_dir())).expect("modelo");
+    let (handle, _thread) = meeting_notes_lib::transcription::worker::spawn(Box::new(engine));
+    let vad = meeting_notes_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
+    let segments = meeting_notes_lib::transcription::offline::transcribe(
+        &handle,
+        vad,
+        &audio,
+        meeting_notes_lib::audio::Channel::System,
+        |_| {},
+    )
+    .unwrap();
+    handle.shutdown();
+
+    let all: Vec<String> = segments.iter().flat_map(|s| words(&s.text)).collect();
+    for w in ["presupuesto", "jueves", "cliente"] {
+        assert!(all.iter().any(|x| x == w), "falta «{w}» en {segments:?}");
+    }
+    std::fs::remove_dir_all(dir).ok();
+}
