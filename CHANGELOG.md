@@ -4,6 +4,17 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.16.0] - 2026-12-05
+
+### Added
+
+- Codex CLI lists its models when you press "Test connection", so you pick the model from a list, as with Antigravity (D60).
+
+### Changed
+
+- A link straight to an audio file, such as an .mp3, gets its title from the notes instead of the file name (D58).
+- The hint to install Codex CLI suggests Homebrew on a Mac, because the app does not find programs installed with npm through nvm.
+
 ## [0.15.1] - 2026-12-05
 
 ### Fixed
