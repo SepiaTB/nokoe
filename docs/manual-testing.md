@@ -146,6 +146,13 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] Share your screen in Teams while the panel is up: the others don't see it.
 - [ ] Untick Teams, or turn the switch off: no panel in the next call.
 
+## 11b. From the command line (Shortcuts, Raycast)
+
+- [ ] With the app open, run `"<the app>/Contents/MacOS/meeting-notes" --toggle-recording`: it starts recording without showing the window (the menu bar says ● REC). Run it again: it stops and saves.
+- [ ] `--start-recording` while recording, or `--stop-recording` while not, does nothing. `--quick-note` takes a quick note; `--show` shows the window.
+- [ ] With the app closed, `--start-recording` opens it and starts once the model has loaded, without showing the window.
+- [ ] Opening the app again with no action still shows the window.
+
 ## 12. What to write down if something fails
 
 - Logs: `~/Library/Logs/com.meetingnotes.desktop/`, in local time. When each recording stops there is a summary line with the lines per channel, the ones flagged as echo and the engine's workload. If the share of recording time spent computing gets close to 100 %, the engine is saturated and drafts will arrive late. When notes are generated, the provider and how long it took are logged.

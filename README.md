@@ -74,6 +74,14 @@ flowchart LR
 
 The app lives in the menu bar. Ctrl+⌥+R starts and stops recording from anywhere, Ctrl+⌥+K takes a quick note and Ctrl+⌥+N shows or hides the window.
 
+Shortcuts, Raycast or a script can drive it too, by running the app with an action: `--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note` or `--show`. For example:
+
+```bash
+/Applications/meeting-notes.app/Contents/MacOS/meeting-notes --toggle-recording
+```
+
+If the app is open, it does it without showing the window; if not, it opens and does it once the model has loaded. Only a program on your Mac can do this: there is no link a web page could use.
+
 ## Privacy
 
 - **Audio never leaves your Mac.** It is transcribed locally and stored in `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
