@@ -2799,7 +2799,7 @@ dependencies = [
 
 [[package]]
 name = "meeting-notes"
-version = "0.14.1"
+version = "0.14.2"
 dependencies = [
  "anyhow",
  "chrono",

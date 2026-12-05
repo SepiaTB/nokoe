@@ -4,6 +4,13 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.14.2] - 2026-12-05
+
+### Security
+
+- The models are downloaded from a fixed version and checked against their checksum; a corrupt or altered file is discarded with an error (D61).
+- Exporting a transcript asks for the file from the app itself, so the window can no longer choose where it is written.
+
 ## [0.14.1] - 2026-12-05
 
 ### Changed
