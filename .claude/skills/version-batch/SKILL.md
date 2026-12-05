@@ -18,7 +18,8 @@ Every batch of changes bumps the version, even if it is not released (D27), so t
 
 - Current version: `node scripts/version.mjs`.
 - What changed since the last bump: `git log --oneline "$(git log -1 --format=%H --grep='^chore(release):')"..HEAD`, plus the merged PRs' descriptions (`gh pr list --state merged --limit 5`), which carry a proposed CHANGELOG entry.
-- New features or visible changes → bump the second number (0.10.1 → 0.11.0). Fixes only → bump the third (0.10.1 → 0.10.2). Changes nobody sees in the app (docs, tooling, refactors) also bump the third.
+- New features or visible changes → bump the second number (0.10.1 → 0.11.0). Fixes only, or any other change to the built app (logs, refactors) → bump the third (0.10.1 → 0.10.2).
+- Changes that do not touch the app at all (docs, skills, CI workflows) do not need a version: they go out with the next batch. Skip this skill for them.
 - If the user gave a version (for example as this skill's argument), use it, but say so if it does not follow this rule.
 
 ## 3. Write the CHANGELOG section
