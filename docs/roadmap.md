@@ -29,7 +29,7 @@ Version 0.21.0, unpublished. It is used every day on macOS with Apple Silicon. W
 The plan, with the legal notes and the steps on the day, is in [going-public.md](going-public.md) (D45, D68). Left before the day:
 
 - ✅ **The name: Nokoe** (D72), renamed in 0.21.0, with the user's data moved on the first launch. The repository keeps its old name until the day ([renaming.md](renaming.md), section 4).
-- ⬜ **The logo:** to design around Nokoe, the voice that is kept (D72); app icon, menu bar icon and landing page, with proposals to choose from.
+- ✅ **The logo** (D73): a brush ensō with 声 and a red seal with 残, in 0.22.0. The social preview image for GitHub is `docs/images/social.png`.
 - ⬜ **The history rewrite:** the authors' email addresses (D68).
 - 🟡 **Presentation:** community files, three READMEs and the landing page are done (D67, D68); the GitHub About, the topics and a social preview image wait for the name.
 

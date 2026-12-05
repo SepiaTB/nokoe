@@ -25,7 +25,7 @@ Everything you need to work on the code. To build the app, see [building.md](bui
 | `cd src-tauri && cargo test --lib detection::macos -- --ignored --nocapture` | Meeting detection against the real system: lists Core Audio's audio processes and which use the microphone (D64) |
 | `npm run dev` and open http://localhost:1420/panel.html | The meeting detection panel with the mock core: the offer, or the countdown with `?panel=ending` |
 | `node scripts/screenshots.mjs [--lang en\|es\|ca]` | Regenerates the README screenshots in English (`docs/images/`), Spanish (`docs/images/es/`) and Catalan (`docs/images/ca/`), with `npm run dev` running and Chrome installed |
-| `swift scripts/icon.swift src-tauri/icons/app-icon.png` and `npx tauri icon src-tauri/icons/app-icon.png` | Regenerates the app icon |
+| `node scripts/logo/render.mjs`, then `npx tauri icon src-tauri/icons/app-icon.png` (and delete the `android/` and `ios/` folders it creates) | Redraws the logo (D73) from `scripts/logo/logo.html` with headless Chrome: the app icon, the menu bar icon, the window's and the READMEs' icon, and the social preview; then every app icon size |
 | `node scripts/version.mjs` | The app version in each file |
 | `npm run release -- X.Y.Z [--dry-run]` | Release from your Mac: runs the checks and the tests, builds and uploads a draft to GitHub (see [releasing.md](releasing.md#release-from-your-mac)) |
 | `npm run landing` and open http://localhost:4321 | The download page (`landing/`), with the README screenshots: English in `index.html`, Spanish and Catalan in `es/` and `ca/` (keep the three in step). `npm run landing:build` writes it to `landing/dist` for GitHub Pages, once the repository is public (D45) |
@@ -55,7 +55,7 @@ src/                  React + TypeScript window
   api.ts, types.ts    contract with the core (types duplicated from Rust, in camelCase)
   dev/mockCore.ts     mock core for npm run dev
   test/               fake core and data for the component tests
-scripts/              version, release, README screenshots, icon and Windows build
+scripts/              version, release, README screenshots, the logo (logo/) and Windows build
 docs/                 documentation (in English)
 .claude/skills/       Claude Code skills for the repeated workflows (D53)
 ```

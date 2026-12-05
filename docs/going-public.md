@@ -58,7 +58,7 @@ The app does not include them: it downloads them from their sources when the use
 
 - [x] The name: **Nokoe** (D72), renamed in 0.21.0. The repository, its addresses in the files and GitHub Pages change on the day ([renaming.md](renaming.md), section 4).
 - [ ] Registering nokoe.app (and .dev or .io if wanted): available on December 5.
-- [ ] The logo, for Nokoe (D72).
+- [x] The logo (D73), with the social preview image in `docs/images/social.png`.
 - [ ] The authors' email addresses out of the history (D68).
 - [ ] New repository with the rewritten history (recommended, with the new name) or GitHub Support removing the old commits kept by the pull requests (D68).
 
@@ -85,7 +85,7 @@ The app does not include them: it downloads them from their sources when the use
    - private vulnerability reporting, secret scanning with push protection, and Dependabot alerts and security updates (Settings → Code security);
    - "Automatically delete head branches";
    - a rule on `main` that blocks force pushes;
-   - a social preview image (Settings → General);
+   - the social preview image, `docs/images/social.png` (Settings → General);
    - the wiki and Discussions off (D68).
 7. Run the Build workflow and fix what fails (D65), then publish the first release from Actions.
 8. Publish the landing page on GitHub Pages (D45).

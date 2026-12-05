@@ -4,6 +4,13 @@ The changes in each version of Nokoe (called meeting-notes until 0.20.0). The fo
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.22.0] - 2026-12-05
+
+### Changed
+
+- A new logo for Nokoe: a brush-painted ensō with 声 (voice) and a small red seal with 残 (to keep), the meaning of the name. It is the app icon, the menu bar icon and the icon of the window, the READMEs and the download page (D73).
+- The app's colors follow the logo: ink and paper tones instead of blue, in light and dark mode. Red is still only for recording.
+
 ## [0.21.0] - 2026-12-05
 
 ### Changed

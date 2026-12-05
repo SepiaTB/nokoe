@@ -30,3 +30,7 @@ To list every Rust library with its license:
 ```bash
 cd src-tauri && cargo metadata --format-version 1 | jq -r '.packages[] | "\(.name) \(.version) \(.license)"' | sort
 ```
+
+## The logo's fonts
+
+The kanji in the logo (D73) are drawn with **Yuji Syuku** and **Shippori Mincho**, from Google Fonts, under the SIL Open Font License 1.1, which allows using them in a logo. They are only loaded to render the logo's images (`scripts/logo/`); the app does not include them.
