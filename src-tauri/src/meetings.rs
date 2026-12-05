@@ -38,10 +38,30 @@ pub struct Segment {
     pub speaker: Option<u32>,
 }
 
+/// What a stored item is (D59). Notes are stored like meetings, in the same folder and
+/// with the same files, so that export, "Ask" and search work on them too.
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum MeetingKind {
+    /// Recorded with "Start recording".
+    #[default]
+    Meeting,
+    /// Imported audio (D39).
+    Import,
+    /// A quick note (D59).
+    Note,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MeetingMeta {
     pub id: String,
+    /// Old folders have no kind: they are meetings.
+    #[serde(default)]
+    pub kind: MeetingKind,
+    /// For a quick note taken from a recording in progress: that recording (D59).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_meeting_id: Option<String>,
     pub title: String,
     pub started_at: DateTime<Local>,
     #[serde(default)]
@@ -93,6 +113,10 @@ pub struct MeetingSummary {
     pub segment_count: usize,
     /// Size of the saved audio (the WAVs), in bytes.
     pub audio_bytes: u64,
+    /// For quick notes: the first lines of the note, or of the transcript if it has no
+    /// notes, to show in the list.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub preview: Option<String>,
 }
 
 /// Disk space used by the meetings (D34).
@@ -142,6 +166,11 @@ impl MeetingStore {
 
     /// Creates the folder for a new meeting.
     pub fn create(&self, started_at: DateTime<Local>) -> Result<(MeetingMeta, PathBuf)> {
+        self.create_kind(started_at, MeetingKind::Meeting)
+    }
+
+    /// Creates the folder for a new item of the given kind (the default title depends on it).
+    pub fn create_kind(&self, started_at: DateTime<Local>, kind: MeetingKind) -> Result<(MeetingMeta, PathBuf)> {
         fs::create_dir_all(&self.root)?;
         let base = started_at.format("%Y-%m-%d_%H%M%S").to_string();
         let mut id = base.clone();
@@ -152,9 +181,15 @@ impl MeetingStore {
         }
         let dir = self.root.join(&id);
         fs::create_dir_all(&dir)?;
+        let lang = crate::i18n::current();
         let meta = MeetingMeta {
             id,
-            title: crate::i18n::default_title(crate::i18n::current(), started_at),
+            kind,
+            source_meeting_id: None,
+            title: match kind {
+                MeetingKind::Note => crate::i18n::default_note_title(lang, started_at),
+                _ => crate::i18n::default_title(lang, started_at),
+            },
             started_at,
             ended_at: None,
             duration_ms: 0,
@@ -245,15 +280,54 @@ impl MeetingStore {
                 .iter()
                 .map(|f| fs::metadata(dir.join(f)).map(|m| m.len()).unwrap_or(0))
                 .sum();
+            let preview = (meta.kind == MeetingKind::Note).then(|| self.preview(&id)).flatten();
             out.push(MeetingSummary {
                 meta,
                 has_notes: dir.join("notes.md").exists(),
                 segment_count,
                 audio_bytes,
+                preview,
             });
         }
         out.sort_by(|a, b| b.meta.started_at.cmp(&a.meta.started_at));
         Ok(out)
+    }
+
+    /// What the list shows under the title of a note: the first lines of its notes,
+    /// without the title, or the start of the transcript if there are no notes.
+    fn preview(&self, id: &str) -> Option<String> {
+        if let Ok(Some(notes)) = self.load_notes(id) {
+            if let Some(p) = notes_preview(&notes) {
+                return Some(p);
+            }
+        }
+        let segments = self.load_transcript(id).ok()?;
+        let text = segments.iter().filter(|s| !s.echo).map(|s| s.text.as_str()).collect::<Vec<_>>().join(" ");
+        truncate_preview(&text)
+    }
+
+    /// Saves a quick note taken from a recording (D59): a new item of kind `Note` with
+    /// the sentences of the fragment `start_ms..end_ms` of `source`, shifted so that the
+    /// note starts at 0. It has no audio. Fails if the fragment has no speech.
+    pub fn create_fragment_note(
+        &self,
+        source: &MeetingMeta,
+        segments: &[Segment],
+        start_ms: u64,
+        end_ms: u64,
+    ) -> Result<MeetingMeta> {
+        let fragment = fragment(segments, start_ms, end_ms);
+        if fragment.is_empty() {
+            return Err(anyhow!(tr!("errors.quickNoteEmpty")));
+        }
+        let started_at = source.started_at + chrono::Duration::milliseconds(start_ms as i64);
+        let (mut meta, _) = self.create_kind(started_at, MeetingKind::Note)?;
+        meta.source_meeting_id = Some(source.id.clone());
+        meta.duration_ms = end_ms.saturating_sub(start_ms);
+        meta.ended_at = Some(started_at + chrono::Duration::milliseconds(meta.duration_ms as i64));
+        self.save_transcript(&meta.id, &fragment)?;
+        self.save_meta(&meta)?;
+        Ok(meta)
     }
 
     pub fn detail(&self, id: &str) -> Result<MeetingDetail> {
@@ -518,6 +592,49 @@ impl MeetingStore {
         self.save_meta(&meta)?;
         Ok(meta)
     }
+}
+
+/// The sentences of a recording that fall within `start_ms..end_ms` (a quick note taken
+/// from a recording in progress, D59), without echoes and shifted so that the fragment
+/// starts at 0. A sentence that overlaps the limits counts: the person pressing the
+/// button does so in the middle of a sentence.
+pub fn fragment(segments: &[Segment], start_ms: u64, end_ms: u64) -> Vec<Segment> {
+    let mut out: Vec<Segment> = segments
+        .iter()
+        .filter(|s| !s.echo && !s.text.trim().is_empty() && s.end_ms > start_ms && s.start_ms < end_ms)
+        .map(|s| Segment {
+            start_ms: s.start_ms.saturating_sub(start_ms),
+            end_ms: s.end_ms.saturating_sub(start_ms).min(end_ms.saturating_sub(start_ms)),
+            ..s.clone()
+        })
+        .collect();
+    out.sort_by_key(|s| s.start_ms);
+    out
+}
+
+const PREVIEW_CHARS: usize = 140;
+
+fn truncate_preview(text: &str) -> Option<String> {
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if text.is_empty() {
+        return None;
+    }
+    if text.chars().count() <= PREVIEW_CHARS {
+        return Some(text);
+    }
+    let cut: String = text.chars().take(PREVIEW_CHARS - 1).collect();
+    Some(format!("{}…", cut.trim_end()))
+}
+
+/// First lines of a note, without the title heading and the bullet marks.
+fn notes_preview(markdown: &str) -> Option<String> {
+    let body: Vec<&str> = markdown
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+        .map(|l| l.trim_start_matches(['-', '*', '•']).trim())
+        .collect();
+    truncate_preview(&body.join(" · "))
 }
 
 /// Meeting ids come from the webview, so they are checked against what `create` makes
@@ -1034,5 +1151,114 @@ mod tests {
             seg(Channel::Mic, 65_100, "¿Lo vemos el lunes?", true),
         ]);
         assert_eq!(text, "[00:03] Yo: Buenos días\n[01:05] Otros: ¿Lo vemos el lunes?");
+    }
+    #[test]
+    fn old_meetings_without_a_kind_are_meetings() {
+        let (store, root) = temp_store();
+        let (meta, dir) = store.create(Local::now()).unwrap();
+        // A meeting.json from before quick notes: no `kind` field.
+        let mut json: serde_json::Value = serde_json::from_str(&fs::read_to_string(dir.join("meeting.json")).unwrap()).unwrap();
+        json.as_object_mut().unwrap().remove("kind");
+        fs::write(dir.join("meeting.json"), json.to_string()).unwrap();
+        assert_eq!(store.load_meta(&meta.id).unwrap().kind, MeetingKind::Meeting);
+        // The kind is written in lowercase.
+        let (note, note_dir) = store.create_kind(Local::now(), MeetingKind::Note).unwrap();
+        assert!(fs::read_to_string(note_dir.join("meeting.json")).unwrap().contains("\"kind\": \"note\""));
+        assert_eq!(store.load_meta(&note.id).unwrap().kind, MeetingKind::Note);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn a_new_note_has_the_default_note_title() {
+        let (store, root) = temp_store();
+        let (note, _) = store.create_kind(Local::now(), MeetingKind::Note).unwrap();
+        assert!(crate::i18n::is_default_title(&note.title, note.started_at));
+        assert_ne!(note.title, crate::i18n::default_title(crate::i18n::current(), note.started_at));
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn fragment_takes_the_sentences_inside_the_marks_and_shifts_them() {
+        let segments = [
+            seg(Channel::System, 0, "Antes de la nota", false),
+            seg(Channel::Mic, 10_000, "Dentro", false),
+            seg(Channel::Mic, 10_050, "Dentro", true), // echo: out
+            seg(Channel::System, 12_000, "También dentro", false),
+            seg(Channel::Mic, 20_000, "Después de la nota", false),
+        ];
+        let out = fragment(&segments, 9_500, 15_000);
+        let texts: Vec<&str> = out.iter().map(|s| s.text.as_str()).collect();
+        assert_eq!(texts, ["Dentro", "También dentro"]);
+        assert_eq!(out[0].start_ms, 500);
+        assert_eq!(out[1].start_ms, 2_500);
+        // A sentence being said when the button is pressed counts, cut at the end mark.
+        let overlapping = fragment(&segments, 10_500, 10_800);
+        assert_eq!(overlapping.len(), 1);
+        assert_eq!((overlapping[0].start_ms, overlapping[0].end_ms), (0, 300));
+        assert!(fragment(&segments, 14_000, 19_000).is_empty());
+    }
+
+    #[test]
+    fn a_fragment_of_a_recording_becomes_a_note() {
+        let (store, root) = temp_store();
+        let (source, _) = store.create(Local::now()).unwrap();
+        let segments = [
+            seg(Channel::System, 0, "Orden del día", false),
+            seg(Channel::Mic, 30_000, "Para escribir un prompt, empieza por el rol", false),
+            seg(Channel::System, 34_000, "Y luego da ejemplos", false),
+        ];
+        // The recording is still going: only the note's sentences are copied.
+        let note = store.create_fragment_note(&source, &segments, 29_000, 40_000).unwrap();
+        assert_eq!(note.kind, MeetingKind::Note);
+        assert_eq!(note.source_meeting_id.as_deref(), Some(source.id.as_str()));
+        assert_eq!(note.duration_ms, 11_000);
+        assert_eq!(note.started_at, source.started_at + chrono::Duration::seconds(29));
+        assert_ne!(note.id, source.id);
+        let saved = store.load_transcript(&note.id).unwrap();
+        assert_eq!(saved.len(), 2);
+        assert_eq!(saved[0].start_ms, 1_000);
+        assert_eq!(saved[0].text, "Para escribir un prompt, empieza por el rol");
+        // The meeting it came from is untouched, and the note has no audio.
+        assert_eq!(store.load_transcript(&source.id).unwrap().len(), 0);
+        assert_eq!(store.audio_bytes(&note.id).unwrap(), 0);
+        // It is found by searching, like any meeting.
+        assert_eq!(store.search("PROMPT").unwrap().len(), 1);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn an_empty_fragment_does_not_make_a_note() {
+        let (store, root) = temp_store();
+        let (source, _) = store.create(Local::now()).unwrap();
+        let segments = [seg(Channel::System, 0, "Hola", false)];
+        assert!(store.create_fragment_note(&source, &segments, 20_000, 30_000).is_err());
+        assert_eq!(store.list().unwrap().len(), 1, "nothing is created");
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn the_list_previews_notes_only() {
+        let (store, root) = temp_store();
+        let (meeting, _) = store.create(Local::now()).unwrap();
+        store.save_transcript(&meeting.id, &[seg(Channel::Mic, 0, "Hola", false)]).unwrap();
+        let (note, _) = store.create_kind(Local::now() + chrono::Duration::hours(1), MeetingKind::Note).unwrap();
+        store.save_transcript(&note.id, &[seg(Channel::Mic, 0, "una idea suelta", false)]).unwrap();
+        let find = |id: &str| store.list().unwrap().into_iter().find(|m| m.meta.id == id).unwrap();
+        assert_eq!(find(&meeting.id).preview, None);
+        // Without notes, the start of the transcript.
+        assert_eq!(find(&note.id).preview.as_deref(), Some("una idea suelta"));
+        // With notes, the bullets without the title.
+        store.save_notes(&note.id, "# Una idea\n\n- Primera cosa\n- Segunda cosa").unwrap();
+        assert_eq!(find(&note.id).preview.as_deref(), Some("Primera cosa · Segunda cosa"));
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn previews_are_cut_at_a_reasonable_length() {
+        let long = "palabra ".repeat(60);
+        let preview = truncate_preview(&long).unwrap();
+        assert_eq!(preview.chars().count(), PREVIEW_CHARS);
+        assert!(preview.ends_with('…'));
+        assert_eq!(truncate_preview("   "), None);
     }
 }

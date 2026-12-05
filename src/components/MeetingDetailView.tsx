@@ -1,7 +1,7 @@
 import { Copy, FileDown, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
 import { formatBytes, formatDateTime, formatDuration, formatPercent, LANGUAGES } from "../format";
@@ -22,7 +22,11 @@ type Props = {
 
 type Tab = "notes" | "transcript" | "live" | "ask";
 
-/** A transcript: notes, transcript, live notes and questions (a meeting in the code, D49). */
+/**
+ * A transcript or a quick note: notes, transcript, live notes and questions (a meeting
+ * in the code, D49). A quick note (kind `note`, D59) is the same screen without what only
+ * makes sense for a meeting: participants, voices and templates.
+ */
 export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const { t } = useTranslation();
   const [detail, setDetail] = useState<MeetingDetail | null>(null);
@@ -40,6 +44,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [confirmAudio, setConfirmAudio] = useState(false);
   const [exported, setExported] = useState(false);
+  const firstLoad = useRef(true);
 
   function load() {
     api
@@ -47,11 +52,15 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       .then((d) => {
         setDetail(d);
         setTitle(d.meta.title);
+        // A quick note without AI notes opens on what was said.
+        if (firstLoad.current && d.meta.kind === "note" && !d.notes) setTab("transcript");
+        firstLoad.current = false;
       })
       .catch((e) => setError(String(e)));
   }
 
   useEffect(() => {
+    firstLoad.current = true;
     load();
     api.getSettings().then(setSettings);
     api.listTemplates().then(setTemplates).catch(() => undefined);
@@ -167,8 +176,11 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   }
 
   async function copyNotes() {
-    if (!detail?.notes) return;
-    await navigator.clipboard.writeText(detail.notes);
+    if (!detail) return;
+    // A note without AI notes copies what was said.
+    const text = detail.notes ?? detail.segments.filter((s) => !s.echo).map((s) => s.text).join("\n");
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
   }
@@ -209,18 +221,20 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       .filter(Boolean)
       .join(" · ");
   const visibleSegments = detail.segments.filter((s) => !s.echo).length;
+  const isNote = detail.meta.kind === "note";
+  const canCopy = !!detail.notes || (isNote && visibleSegments > 0);
 
   return (
     <section className="panel">
       <div className="detail-top">
-        <button className="link" onClick={onBack}>{t("detail.back")}</button>
+        <button className="link" onClick={onBack}>{isNote ? t("detail.backNotes") : t("detail.back")}</button>
         <div className="icon-actions">
-          {detail.notes && (
+          {canCopy && (
             <button
               className="icon-button"
               onClick={copyNotes}
-              aria-label={copied ? t("detail.copied") : t("detail.copyNotes")}
-              title={t("detail.copyNotes")}
+              aria-label={copied ? t("detail.copied") : detail.notes ? t("detail.copyNotes") : t("detail.copyTranscript")}
+              title={detail.notes ? t("detail.copyNotes") : t("detail.copyTranscript")}
             >
               <Copy size={16} aria-hidden />
             </button>
@@ -288,6 +302,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           {formatDateTime(detail.meta.startedAt)} ·{" "}
           {detail.meta.endedAt ? formatDuration(detail.meta.durationMs) : t("common.inProgress")} ·{" "}
           {t("common.sentences", { count: visibleSegments })} ·{" "}
+          {detail.meta.sourceMeetingId && <>{t("detail.fromRecording")} · </>}
           {detail.audioBytes > 0 ? (
             <>
               {t("detail.audio", { size: formatBytes(detail.audioBytes) })}{" "}
@@ -346,28 +361,30 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         </div>
       )}
 
-      <details className="people" open={peopleOpen} onToggle={(e) => setPeopleOpen(e.currentTarget.open)}>
-        <summary>{peopleSummary}</summary>
-        <ChipsInput
-          id="participantes"
-          label={t("detail.participantsLabel")}
-          values={detail.meta.participants}
-          onChange={saveParticipants}
-          placeholder={t("detail.participantsPlaceholder")}
-          help={detail.notes ? t("detail.participantsHelpRegenerate") : t("detail.participantsHelp")}
-        />
+      {!isNote && (
+        <details className="people" open={peopleOpen} onToggle={(e) => setPeopleOpen(e.currentTarget.open)}>
+          <summary>{peopleSummary}</summary>
+          <ChipsInput
+            id="participantes"
+            label={t("detail.participantsLabel")}
+            values={detail.meta.participants}
+            onChange={saveParticipants}
+            placeholder={t("detail.participantsPlaceholder")}
+            help={detail.notes ? t("detail.participantsHelpRegenerate") : t("detail.participantsHelp")}
+          />
 
-        <VoicesPanel
-          meetingId={id}
-          segments={detail.segments}
-          meta={detail.meta}
-          onMetaChange={(meta) => setDetail((d) => (d ? { ...d, meta } : d))}
-          onDiarized={load}
-        />
-      </details>
+          <VoicesPanel
+            meetingId={id}
+            segments={detail.segments}
+            meta={detail.meta}
+            onMetaChange={(meta) => setDetail((d) => (d ? { ...d, meta } : d))}
+            onDiarized={load}
+          />
+        </details>
+      )}
 
       <div className="actions">
-        {templates.length > 0 && settings && (
+        {!isNote && templates.length > 0 && settings && (
           <select
             aria-label={t("detail.template")}
             value={detail.meta.template ?? settings.defaultTemplate}
@@ -387,7 +404,15 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           disabled={generating || noProvider || visibleSegments === 0}
           title={noProvider ? t("detail.enableNotesTitle") : undefined}
         >
-          {generating ? t("detail.generating") : detail.notes ? t("detail.regenerate") : t("detail.generate")}
+          {generating
+            ? t("detail.generating")
+            : isNote
+              ? detail.notes
+                ? t("detail.regenerateNote")
+                : t("detail.generateNote")
+              : detail.notes
+                ? t("detail.regenerate")
+                : t("detail.generate")}
         </button>
       </div>
       {noProvider && (
@@ -402,7 +427,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
 
       <nav className="subtabs">
         <button className={tab === "notes" ? "tab active" : "tab"} onClick={() => setTab("notes")}>
-          {t("detail.tabNotes")}
+          {isNote ? t("detail.tabNote") : t("detail.tabNotes")}
         </button>
         <button className={tab === "transcript" ? "tab active" : "tab"} onClick={() => setTab("transcript")}>
           {t("detail.tabTranscript")}

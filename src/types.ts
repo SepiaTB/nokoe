@@ -28,6 +28,8 @@ export type AppInfo = {
   logsDir: string;
   /** App language that matches the system ("es", "en"…), English if none does (D48). */
   systemLanguage: string;
+  /** Global shortcut for a quick note (D59). */
+  quickNoteShortcut: string;
 };
 
 export type ModelStatus = {
@@ -57,8 +59,13 @@ export type SourceInfo = {
   deviceName: string;
 };
 
+/** What a stored item is (D59): a recording, imported audio or a quick note. */
+export type MeetingKind = "meeting" | "import" | "note";
+
 export type SessionInfo = {
   meetingId: string;
+  /** `note` for a quick note recorded on its own; absent or `meeting` otherwise (D59). */
+  kind?: MeetingKind;
   title: string;
   startedAt: string;
   sources: SourceInfo[];
@@ -68,10 +75,30 @@ export type SessionInfo = {
 export type RecordingStatus = {
   state: "idle" | "recording" | "stopping";
   session: SessionInfo | null;
+  /** A quick note taken from the recording in progress is open (D59). */
+  quickNote?: QuickNoteMark | null;
+};
+
+/** Where a quick note taken from a recording in progress started (D59). */
+export type QuickNoteMark = {
+  /** Milliseconds into the recording. */
+  startMs: number;
+  startedAt: string;
+};
+
+/** What the quick note button did (`toggle_quick_note`, D59). */
+export type QuickNoteOutcome = {
+  /** `started` (its own recording), `marked` (start of a fragment) or `saved`. */
+  action: "started" | "marked" | "saved";
+  meetingId: string | null;
 };
 
 export type MeetingMeta = {
   id: string;
+  /** Absent (old folders) means `meeting` (D59). */
+  kind?: MeetingKind;
+  /** For a quick note taken from a recording: that recording (D59). */
+  sourceMeetingId?: string | null;
   title: string;
   startedAt: string;
   endedAt: string | null;
@@ -110,6 +137,8 @@ export type TemplateInfo = {
 export type CustomTemplate = { id: string; name: string; description: string; structure: string };
 
 export type MeetingSummary = MeetingMeta & {
+  /** First lines of a quick note (its notes, or its transcript), for the list (D59). */
+  preview?: string | null;
   hasNotes: boolean;
   segmentCount: number;
   /** Size of the saved audio, in bytes. */
@@ -205,7 +234,13 @@ export type TranscriptSegmentEvent = {
 export type SegmentRemovedEvent = { meetingId: string; id: string };
 
 /** Show a view, from the menu bar icon menu. */
-export type NavigateEvent = { view: "settings" | "meetings" | "meeting"; meetingId: string | null };
+export type NavigateEvent = {
+  view: "settings" | "meetings" | "meeting" | "notes" | "note";
+  meetingId: string | null;
+};
+
+/** A quick note has been saved (D59). */
+export type QuickNoteSavedEvent = { meetingId: string; title: string };
 
 export type LiveNotesEvent = { meetingId: string; markdown: string };
 

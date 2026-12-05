@@ -29,7 +29,8 @@
     "models": "Models",
     "settings": "Settings",
     "about": "About",
-    "recordingNow": "Recording"
+    "recordingNow": "Recording",
+    "notes": "Notes"
   },
   "statusbar": {
     "modelTitle": "Transcription model (Models)",
@@ -53,7 +54,16 @@
     "listening": "Listening… Sentences will show up here as people speak.",
     "emptyHint": "Press “Start recording”. It transcribes your microphone (“Me”) and the computer's audio (“Others”).",
     "emptyHintShortcut": "Press “Start recording” or {{shortcut}}. It transcribes your microphone (“Me”) and the computer's audio (“Others”).",
-    "jumpToLatest": "↓ Jump to latest"
+    "jumpToLatest": "↓ Jump to latest",
+    "quickNote": "Quick note",
+    "quickNoteTitle": "Capture a specific moment as a note ({{shortcut}})",
+    "quickNoteRecording": "Quick note · {{elapsed}}",
+    "quickNoteMarking": "Recording · {{elapsed}} · quick note {{duration}}",
+    "finishQuickNote": "Finish note",
+    "cancelQuickNote": "Cancel note",
+    "quickNoteSaved": "Quick note saved",
+    "openNote": "Open note",
+    "quickNoteHint": "The note takes the part of the recording from when you pressed the button."
   },
   "modelSetup": {
     "title": "Transcription model",
@@ -129,7 +139,13 @@
     "tabLive": "Live notes",
     "tabAsk": "Ask",
     "noNotes": "No notes yet.",
-    "noSentences": "No sentences were transcribed."
+    "noSentences": "No sentences were transcribed.",
+    "backNotes": "← Notes",
+    "tabNote": "Note",
+    "copyTranscript": "Copy transcript",
+    "fromRecording": "from a recording",
+    "generateNote": "Clean up with AI",
+    "regenerateNote": "Clean up again"
   },
   "retranscribe": {
     "with": "Re-transcribe with",
@@ -253,7 +269,8 @@
     "toggleWindow": "Show or hide this window",
     "credits": "Credits",
     "creditsModels": "<strong>Parakeet TDT v3</strong> by NVIDIA, converted to ONNX by istupakov. <strong>Silero VAD</strong>. Voice models from <strong>pyannote</strong> and <strong>WeSpeaker</strong>. Echo cancellation with <strong>sonora</strong> (WebRTC). Icons by <strong>Lucide</strong>.",
-    "creditsBuilt": "Made with Tauri, Rust and React. Meetily and Handy served as references. MIT license."
+    "creditsBuilt": "Made with Tauri, Rust and React. Meetily and Handy served as references. MIT license.",
+    "quickNote": "Quick note"
   },
   "settings": {
     "saveError": "Could not save: {{error}}",
@@ -418,14 +435,19 @@
     "openFolder": "Open the transcripts folder",
     "open": "Open meeting-notes",
     "settings": "Settings…",
-    "quit": "Quit"
+    "quit": "Quit",
+    "quickNote": "Quick note",
+    "finishQuickNote": "Finish quick note",
+    "quickNoteRecording": "● Quick note · {{elapsed}}",
+    "recentNotes": "Recent notes"
   },
   "core": {
     "defaultTitle": "Recording {{date}}",
     "titleDateFormat": "%Y-%m-%d %H:%M",
     "shortDateFormat": "%b %-d",
     "microphone": "Microphone",
-    "systemAudio": "System audio"
+    "systemAudio": "System audio",
+    "defaultNoteTitle": "Quick note {{date}}"
   },
   "errors": {
     "deleteWhileRecording": "The transcript being recorded can't be deleted",
@@ -516,7 +538,8 @@
     "segmentationOutput": "The segmentation model returned no “output”",
     "embeddingOutput": "The voice model returned no “embs”",
     "parakeetIsDefault": "Parakeet is the default model and can't be deleted",
-    "deleteFile": "Could not delete {{path}}"
+    "deleteFile": "Could not delete {{path}}",
+    "quickNoteEmpty": "No speech was transcribed in that part of the recording, so there is no note."
   },
   "providers": {
     "notesDisabled": "AI notes are turned off. Turn them on in Settings.",
@@ -548,5 +571,14 @@
     "connected": "Connected ({{models}}).",
     "connectedChooseModel": "Connected ({{models}}). Choose a model.",
     "connectedNotListed": "Connected ({{models}}), but “{{model}}” is not on the list."
+  },
+  "notes": {
+    "search": "Search notes…",
+    "new": "Quick note",
+    "newTitle": "Record the microphone and the system audio and turn it into a note ({{shortcut}})",
+    "noMatch": "No note matches the search.",
+    "empty": "No notes yet. Use “Quick note” to capture a specific moment: a brainstorm, some feedback, an explanation.",
+    "recording": "Recording a quick note · {{elapsed}}",
+    "finish": "Finish note"
   }
 }

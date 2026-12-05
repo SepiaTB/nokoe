@@ -31,19 +31,19 @@
 | `transcription/mod.rs` | `SpeechEngine` trait with Parakeet (Parakeet TDT v3 int8 via `transcribe-rs`) and, on macOS, Whisper (whisper.cpp with Metal, D40), which also cleans up its typical hallucinations |
 | `transcription/worker.rs` | Single thread that owns the model. Drops stale drafts and processes finals first. If a final sentence fails, it reports it and the session shows a warning in the window (at most once a minute) |
 | `transcription/echo.rs` | Echo detection: a mic segment whose words appear in the system audio at that same moment (D20) |
-| `session.rs` | One recording: capture threads, per-channel processing, collector, levels and live notes |
+| `session.rs` | One recording: capture threads, per-channel processing, collector, levels and live notes. Its `kind` is `meeting`, or `note` for a quick note recorded on its own (which has no live notes). It hands out its live transcript (`segments()`) and its clock (`elapsed_ms()`) for quick notes taken from it |
 | `diarization/` | Separates the voices in "Others" once the recording ends (D31): pyannote segmentation, CAM++ embeddings from a Kaldi fbank in Rust (`fbank.rs`), clustering, and assigning a person to each sentence |
-| `meetings.rs` | Storage: one folder per meeting |
+| `meetings.rs` | Storage: one folder per meeting. `MeetingMeta.kind` says what it is: `meeting` (a recording), `import` (imported audio) or `note` (a quick note, D59), and a note taken from a recording keeps `sourceMeetingId`. `fragment()` cuts the sentences between two marks and `create_fragment_note` saves them as a note |
 | `models.rs` | Downloads Parakeet v3 and Silero VAD |
-| `notes/prompts.rs` | Prompts for final and live notes, vocabulary, title extraction |
+| `notes/prompts.rs` | Prompts for final and live notes and for quick notes (a title and a few bullets), vocabulary, title extraction |
 | `notes/templates.rs` | Note templates by meeting type (D32) and the "Automatic" one, where the AI picks (D36) |
 | `notes/providers.rs` | Claude API (HTTP), local model and other OpenAI-compatible services, and Claude Code (`claude -p`, without tools or MCP servers: the transcript is untrusted input, see [15-security-review.md](research/15-security-review.md)). `check` tests the provider without generating anything (D21) |
 | `settings.rs` | Settings in JSON; API keys in the Keychain (`keyring`) |
 | `i18n.rs` | The app language for the core's texts (D57): it builds in the UI's translation files (`src/i18n/locales/*.json`) and translates with `tr!("key", name = value)`. The language is `appLanguage` from the settings or, if empty, the system's (`sys-locale`). Used by the menu, the default titles, the messages that reach the window and the notes language |
-| `state.rs` | Global state and actions: load the engine, start and stop, generate notes |
+| `state.rs` | Global state and actions: load the engine, start and stop, generate notes. `toggle_quick_note` is the quick note button and shortcut (D59): it starts a note of its own, marks and then saves a fragment of the recording in progress (`quick_mark`), or stops the note being recorded. A note skips the voice separation and only gets its AI cleanup if AI notes are on |
 | `commands.rs` / `events.rs` | The contract with the UI |
 | `lib.rs` | Startup: plugins (single instance, which must be the first one: opening the app again shows the window of the running instance and exits; log, opener, clipboard, dialogs, and autostart with `--oculta`, which opens the app without showing the window), state and commands |
-| `shell.rs` | Menu bar icon (with "● REC"), its menu and the global shortcuts (one that another app already holds is logged as a warning and does not stop the app from starting). The menu shows the version, the status (with the recording time), record or stop, recent transcripts, copy the latest notes, the folder, open the window, settings and quit, in the app language; it is rebuilt when the recording, the engine, the meetings or the language change |
+| `shell.rs` | Menu bar icon (with "● REC"), its menu and the global shortcuts (Ctrl+⌥+N window, Ctrl+⌥+R recording, Ctrl+⌥+K quick note) (one that another app already holds is logged as a warning and does not stop the app from starting). The menu shows the version, the status (with the recording time), record or stop, Quick note, recent transcripts, recent notes, copy the latest notes, the folder, open the window, settings and quit, in the app language; it is rebuilt when the recording, the engine, the meetings or the language change |
 
 ## Threads during a recording
 
@@ -70,7 +70,8 @@ The quoted names are the thread names set in the code.
 
 ## Window (`src/`)
 
-- `App.tsx`: sidebar with the sections (Recording, Transcripts, Models, Settings, About), the content, and a bottom bar with the model and the version (D46). When the window is narrow, the sidebar shrinks to icons. "Transcripts" is `meetings` in the code (`MeetingsView`, `MeetingDetailView`), as in the core and on disk (D49).
+- `App.tsx`: sidebar with the sections (Recording, Transcripts, Notes, Models, Settings, About), the content, and a bottom bar with the model and the version (D46). When the window is narrow, the sidebar shrinks to icons. "Transcripts" is `meetings` in the code (`MeetingsView`, `MeetingDetailView`), as in the core and on disk (D49). "Notes" (D59) is the same list and the same detail view, filtered by `kind`: `MeetingsView section="notes"` shows the quick notes and Transcripts shows everything else; in the detail view, a note hides what only a meeting has (participants, voices, templates).
+- `components/QuickNoteControl.tsx`: the "Quick note" button, in the Recording view and in the Notes list. Its label follows `RecordingStatus` (`useRecordingStatus` in `hooks.ts`)
 - `i18n/`: the UI texts (D48, D57). `locales/<code>.json` has every text in one language; `index.ts` sets up i18next, picks the language (`appLanguage` or the system's, from `get_app_info`) and translates built-in template and model names by id. Components use `useTranslation()` and `t("section.key")`; texts with links or bold use `<Trans>`.
 - `components/settings/SettingRow.tsx`: `SettingsSection` (uppercase title and card) and `SettingRow` (name, explanation behind an ⓘ, and the control on the right), the building blocks of Settings and About.
 - "Open at login" uses Tauri's `autostart` plugin from the window itself (`GeneralSettings.tsx`); it is stored in the system, not in `settings.json`.
@@ -82,12 +83,13 @@ The quoted names are the thread names set in the code.
 
 | Command | Returns |
 |---|---|
-| `get_app_info` | Name, version, shortcuts, meetings folder, logs folder and the app language that matches the system (`systemLanguage`) |
+| `get_app_info` | Name, version, shortcuts (window, recording, quick note), meetings folder, logs folder and the app language that matches the system (`systemLanguage`) |
 | `get_model_status` / `download_models` | Model status / downloads whatever is missing |
 | `get_engine_status` | `not-loaded`, `loading`, `ready` or `error` |
 | `get_recording_status` | `idle`, `recording` or `stopping` + session data |
 | `start_recording` / `stop_recording` | `SessionInfo` / `MeetingMeta` |
-| `list_meetings(query?)` / `get_meeting(id)` | Summaries (filtered by title, notes and transcript, ignoring accents) / detail with segments and notes |
+| `list_meetings(query?)` / `get_meeting(id)` | Summaries (filtered by title, notes and transcript, ignoring accents) / detail with segments and notes. Everything is listed, quick notes included: each summary has its `kind` and, for notes, a `preview`; the window filters by `kind` |
+| `toggle_quick_note` / `cancel_quick_note` | Quick note (D59): `QuickNoteOutcome` (`started`, `marked` or `saved`, with the note's id) / discards the start of a fragment. The same action as the shortcut: it depends on whether something is recording |
 | `rename_meeting(id, title)` | `MeetingMeta` |
 | `set_participants(id, participants)` | `MeetingMeta` with the participants, without empty or duplicate entries (D28) |
 | `diarize_meeting(id)` | Separates the voices of a saved meeting; number of people, or `null` if the models are missing (D31) |
@@ -114,7 +116,8 @@ The quoted names are the thread names set in the code.
 
 | Event | Payload |
 |---|---|
-| `recording-state` | `RecordingStatus` |
+| `recording-state` | `RecordingStatus`: with `session.kind` and, while a quick note is being taken from the recording, `quickNote` (`{ startMs, startedAt }`) |
+| `quick-note-saved` | `{ meetingId, title }`: a quick note exists (D59); its AI cleanup follows, and `meetings-changed` is emitted when it is ready |
 | `audio-level` | `{ mic, system }` (0..1), ~10 Hz |
 | `transcript-segment` | `{ meetingId, segment, isFinal }`: drafts and final sentences; also re-sends a sentence when it turns out to be echo |
 | `transcript-segment-removed` | `{ meetingId, id }`: draft whose final sentence came out empty |
@@ -124,7 +127,7 @@ The quoted names are the thread names set in the code.
 | `engine-status` | `EngineStatus` |
 | `app-warning` | Text to show as a warning |
 | `meetings-changed` | — (reload the lists) |
-| `navigate` | `{ view: settings/meetings/meeting, meetingId }`: the menu bar icon's menu asks to show a view |
+| `navigate` | `{ view: settings/meetings/meeting/notes/note, meetingId }`: the menu bar icon's menu asks to show a view |
 | `retranscribe-progress` | Same as `import-progress`, with the model name in `file`: progress of "Re-transcribe" |
 | `import-progress` | `{ file, stage: preparing/downloading/decoding/transcribing/done/error, progress, meetingId, error }`: progress of "Import audio" and "Import from URL" (`preparing` is fetching yt-dlp and `downloading` the audio; both only for a URL) |
 
@@ -139,7 +142,7 @@ The quoted names are the thread names set in the code.
     yt-dlp/                      yt-dlp_macos (~37 MB), downloaded the first time a URL is imported (D58)
   meetings/
     2026-12-04_173000/
-      meeting.json      title, start, end, duration, participants, voice names and, if imported from a URL, `sourceUrl`
+      meeting.json      kind (meeting, import or note), title, start, end, duration, participants, voice names and, if imported from a URL, `sourceUrl`
       transcript.jsonl  one final sentence per line (with channel, times, echo flag and person)
       notes.md          final notes
       live-notes.md     latest live notes
@@ -150,6 +153,8 @@ The quoted names are the thread names set in the code.
 Keychain: service "com.meetingnotes.desktop", accounts anthropic-api-key / openai-api-key
 ~/Library/Logs/com.meetingnotes.desktop/                               logs
 ```
+
+Quick notes (D59) live in the same folder and with the same files; one taken from a recording has no WAVs.
 
 ## Tests
 

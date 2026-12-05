@@ -1,4 +1,4 @@
-import { Cpu, Info, ListVideo, Mic, Settings as SettingsIcon } from "lucide-react";
+import { Cpu, Info, ListVideo, Mic, Settings as SettingsIcon, StickyNote } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "./api";
@@ -14,12 +14,18 @@ import { applyLanguage, effectiveLanguage } from "./i18n";
 import type { AppInfo, ModelStatus, NavigateEvent, RecordingStatus, SpeechModelInfo } from "./types";
 import "./App.css";
 
-type View = "recording" | "meetings" | "models" | "settings" | "about";
+type View = "recording" | "meetings" | "notes" | "models" | "settings" | "about";
 
-const SECTIONS: { id: View; label: "nav.recording" | "nav.transcripts" | "nav.models" | "nav.settings" | "nav.about"; icon: ReactNode }[] = [
+const SECTIONS: {
+  id: View;
+  label: "nav.recording" | "nav.transcripts" | "nav.notes" | "nav.models" | "nav.settings" | "nav.about";
+  icon: ReactNode;
+}[] = [
   { id: "recording", label: "nav.recording", icon: <Mic size={18} /> },
   // "meetings" in the code and on disk; "Transcripts" in the UI, which also holds imported audio (D48, D49).
   { id: "meetings", label: "nav.transcripts", icon: <ListVideo size={18} /> },
+  // Quick notes (D59): meetings of kind `note`, in their own list.
+  { id: "notes", label: "nav.notes", icon: <StickyNote size={18} /> },
   { id: "models", label: "nav.models", icon: <Cpu size={18} /> },
   { id: "settings", label: "nav.settings", icon: <SettingsIcon size={18} /> },
   { id: "about", label: "nav.about", icon: <Info size={18} /> },
@@ -30,6 +36,7 @@ function App() {
   const { t } = useTranslation();
   const [view, setView] = useState<View>("recording");
   const [openMeeting, setOpenMeeting] = useState<string | null>(null);
+  const [openNote, setOpenNote] = useState<string | null>(null);
   const [info, setInfo] = useState<AppInfo | null>(null);
   const [model, setModel] = useState<ModelStatus | null>(null);
   const [speechModel, setSpeechModel] = useState<SpeechModelInfo | null>(null);
@@ -67,6 +74,7 @@ function App() {
   function go(next: View) {
     setView(next);
     if (next === "meetings") setOpenMeeting(null);
+    if (next === "notes") setOpenNote(null);
   }
 
   function showMeeting(id: string) {
@@ -74,11 +82,18 @@ function App() {
     setView("meetings");
   }
 
-  // From the menu bar icon menu: "Settings…", "See all" or a recent transcript.
+  function showNote(id: string) {
+    setOpenNote(id);
+    setView("notes");
+  }
+
+  // From the menu bar icon menu: "Settings…", "See all" or a recent transcript or note.
   useTauriEvent<NavigateEvent>(EVENTS.navigate, (e) => {
     if (e.view === "settings") setView("settings");
     if (e.view === "meetings") go("meetings");
     if (e.view === "meeting" && e.meetingId) showMeeting(e.meetingId);
+    if (e.view === "notes") go("notes");
+    if (e.view === "note" && e.meetingId) showNote(e.meetingId);
   });
 
   return (
@@ -122,7 +137,7 @@ function App() {
         <div className="content">
           {/* The recording view stays mounted so the live transcript is not lost. */}
           <div className="view" hidden={view !== "recording"}>
-            <RecordingView info={info} onOpenMeeting={showMeeting} />
+            <RecordingView info={info} onOpenMeeting={showMeeting} onOpenNote={showNote} />
           </div>
           {view === "meetings" &&
             (openMeeting ? (
@@ -133,6 +148,16 @@ function App() {
               />
             ) : (
               <MeetingsView onOpen={setOpenMeeting} />
+            ))}
+          {view === "notes" &&
+            (openNote ? (
+              <MeetingDetailView
+                id={openNote}
+                onBack={() => setOpenNote(null)}
+                onOpenSettings={() => setView("settings")}
+              />
+            ) : (
+              <MeetingsView section="notes" onOpen={setOpenNote} quickNoteShortcut={info?.quickNoteShortcut} />
             ))}
           {view === "models" && <ModelsView />}
           {view === "settings" && <SettingsView />}

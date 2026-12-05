@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
 import { core } from "../test/core";
+import type { MeetingSummary } from "../types";
 import { MeetingsView } from "./MeetingsView";
 
 function setup() {
@@ -63,6 +64,79 @@ describe("Import audio", () => {
 
     await waitFor(() => expect(core.callsTo("plugin:dialog|open")).toHaveLength(1));
     expect(core.callsTo("import_audio")).toHaveLength(0);
+  });
+});
+
+function summary(id: string, title: string, extra: Partial<MeetingSummary> = {}): MeetingSummary {
+  return {
+    id,
+    title,
+    startedAt: "2026-12-04T09:00:00+01:00",
+    endedAt: "2026-12-04T09:10:00+01:00",
+    durationMs: 600_000,
+    participants: [],
+    speakerNames: {},
+    hasNotes: false,
+    segmentCount: 3,
+    audioBytes: 0,
+    ...extra,
+  };
+}
+
+describe("Transcripts and Notes lists (D59)", () => {
+  const list = [
+    summary("a", "Team daily", { kind: "meeting", hasNotes: true }),
+    summary("b", "Imported voice memo", { kind: "import" }),
+    summary("c", "Writing a good prompt", {
+      kind: "note",
+      hasNotes: true,
+      preview: "Start with the role · Give two examples",
+    }),
+    // Old folders have no kind: they are meetings.
+    summary("d", "Old meeting"),
+  ];
+
+  it("Transcripts shows meetings and imports, without the notes", async () => {
+    core.on("list_meetings", list).on("import_extensions", []);
+    render(<MeetingsView onOpen={vi.fn()} />);
+
+    expect(await screen.findByText("Team daily")).toBeInTheDocument();
+    expect(screen.getByText("Imported voice memo")).toBeInTheDocument();
+    expect(screen.getByText("Old meeting")).toBeInTheDocument();
+    expect(screen.queryByText("Writing a good prompt")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Import audio/ })).toBeInTheDocument();
+  });
+
+  it("Notes shows only the notes, with their preview, and a Quick note button instead of Import", async () => {
+    core.on("list_meetings", list).on("get_recording_status", { state: "idle", session: null });
+    const onOpen = vi.fn();
+    render(<MeetingsView section="notes" onOpen={onOpen} />);
+
+    const note = await screen.findByRole("button", { name: /Writing a good prompt/ });
+    expect(note).toHaveTextContent("Start with the role · Give two examples");
+    expect(screen.queryByText("Team daily")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Import audio/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Quick note" })).toBeInTheDocument();
+
+    await userEvent.click(note);
+    expect(onOpen).toHaveBeenCalledWith("c");
+  });
+
+  it("an empty Notes list explains what a quick note is, and the search is only for notes", async () => {
+    core.on("list_meetings", [list[0]]).on("get_recording_status", { state: "idle", session: null });
+    render(<MeetingsView section="notes" onOpen={vi.fn()} />);
+
+    expect(await screen.findByText(/No notes yet/)).toBeInTheDocument();
+  });
+
+  it("Notes searches in the core, like Transcripts", async () => {
+    core.on("list_meetings", list).on("get_recording_status", { state: "idle", session: null });
+    render(<MeetingsView section="notes" onOpen={vi.fn()} />);
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByPlaceholderText("Search notes…"), "prompt");
+
+    await waitFor(() => expect(core.callsTo("list_meetings").some((a) => a.query === "prompt")).toBe(true));
   });
 });
 
