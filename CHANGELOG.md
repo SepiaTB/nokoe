@@ -4,7 +4,18 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
-The app interface is still in Spanish, so its labels appear in parentheses after their English meaning.
+## [0.11.0] - 2026-12-05
+
+### Added
+
+- The app is in English and Spanish (D48). It follows the system's language, or the one you choose in Settings → General → App language. The menu bar menu and the messages from the core follow it too.
+- The AI writes the notes, the live notes and its answers in the app language. To get them in the recording's language, add the new suggestion "Write the notes in the language of the recording" to the instructions.
+
+### Changed
+
+- "Meetings" is now "Transcripts" in the app and in the menu bar menu, because the list also holds imported audio.
+- New recordings are titled "Recording 2026-12-04 10:00" (in English) or "Grabación del 04/12/2026 10:00" (in Spanish) until the notes give them a title.
+- The README screenshots are in English in `README.md` and in Spanish in `README.es.md`.
 
 ## [0.10.2] - 2026-12-05
 
