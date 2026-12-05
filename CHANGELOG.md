@@ -1,147 +1,149 @@
-# Cambios
+# Changelog
 
-Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y versiones [SemVer](https://semver.org/lang/es/).
+The changes in each version of meeting-notes. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [SemVer](https://semver.org/).
 
-Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
+Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
+
+The app interface is still in Spanish, so its labels appear in parentheses after their English meaning.
 
 ## [0.10.0] - 2026-12-05
 
-### Añadido
+### Added
 
-- Sección «Modelos», como la de Handy: eliges tus idiomas y ves qué modelos tienes, cuáles valen para tus idiomas y a cuáles les falta alguno, con una nota por idioma, la velocidad y el tamaño.
-- Whisper para catalán y casi 100 idiomas más (Large v3 Turbo, Small y Large v3), con la GPU del Mac. Se descarga desde Modelos y transcribe también en vivo. Con Whisper puedes fijar el idioma de la transcripción.
-- «Volver a transcribir» en cada reunión, con el modelo y el idioma que elijas: por ejemplo, una reunión en catalán que se grabó con Parakeet. Se guarda la transcripción anterior.
-- «Importar audio» lee también aiff y caf.
+- Models section ("Modelos"), like Handy's: pick your languages and see which models you have, which ones work for your languages and which ones miss some of them, with a rating per language, the speed and the size.
+- Whisper for Catalan and almost 100 other languages (Large v3 Turbo, Small and Large v3), using the Mac's GPU. It is downloaded from Models and also transcribes live. With Whisper you can set the transcription language.
+- Transcribe again ("Volver a transcribir") on every meeting, with the model and language you choose: for example, a Catalan meeting that was recorded with Parakeet. The previous transcript is kept.
+- Import audio ("Importar audio") also reads aiff and caf.
 
-### Cambiado
+### Changed
 
-- Para compilar en el Mac hace falta `cmake` (`brew install cmake`). Whisper todavía no está en la versión de Windows.
+- Building on the Mac now requires `cmake` (`brew install cmake`). Whisper isn't in the Windows version yet.
 
 ## [0.9.0] - 2026-12-05
 
-### Añadido
+### Added
 
-- «Importar audio» en Reuniones: una nota de voz del móvil u otra grabación (m4a, mp3, wav, flac, ogg) se transcribe como una reunión más, con su progreso. Después se separan las voces y se generan las notas, como al parar una grabación. Pensado para reuniones en persona.
+- Import audio ("Importar audio") in Meetings ("Reuniones"): a voice memo from your phone or another recording (m4a, mp3, wav, flac, ogg) is transcribed like any other meeting, showing its progress. Then the voices are separated and the notes are generated, just like when you stop a recording. Meant for in-person meetings.
 
 ## [0.8.0] - 2026-12-05
 
-### Cambiado
+### Changed
 
-- Ventana nueva, tomando como referencia Handy: barra lateral con Grabación, Reuniones, Ajustes y Acerca de, y barra inferior con el modelo y la versión. Es más ancha; si la estrechas, la barra lateral se queda en iconos.
-- Ajustes en filas, agrupados en General, Notas con IA, Transcripción y Datos. Las explicaciones largas pasan a un ⓘ.
-- En el detalle de una reunión, copiar, exportar, abrir la carpeta y borrar son iconos arriba a la derecha.
-- Color de acento sacado del icono de la app.
+- New window, modeled on Handy: a sidebar with Recording ("Grabación"), Meetings ("Reuniones"), Settings ("Ajustes") and About ("Acerca de"), and a bottom bar with the model and the version. It's wider; if you make it narrower, the sidebar shrinks to icons.
+- Settings laid out in rows, grouped into General, AI notes ("Notas con IA"), Transcription ("Transcripción") and Data ("Datos"). Long explanations move to an ⓘ.
+- In a meeting's detail view, copy, export, open folder and delete are icons at the top right.
+- Accent color taken from the app icon.
 
-### Añadido
+### Added
 
-- «Abrir al iniciar sesión» en Ajustes → General: la app arranca sola al encender el Mac, sin mostrar la ventana.
-- Sección «Acerca de», con la versión, las carpetas de reuniones y de registros, los atajos y los créditos.
+- Open at login ("Abrir al iniciar sesión") in Settings → General: the app starts on its own when you turn on the Mac, without showing the window.
+- About section, with the version, the meetings and logs folders, the shortcuts and the credits.
 
 ## [0.7.0] - 2026-12-05
 
-### Añadido
+### Added
 
-- Nombres sugeridos para las voces: al generar las notas, la IA deduce por el contexto cómo se llama cada «Persona N» y lo sugiere en «Personas». Se acepta con un clic, todos a la vez o se descarta.
-- Plantilla «Automática», la nueva por defecto: la IA elige la estructura que encaja con cada reunión (daily, 1:1, entrevista…) y el selector de la reunión muestra cuál usó. Si tenías «Reunión» por defecto, pasa a «Automática»; puedes volver a elegirla en Ajustes.
-- Plantillas propias: en Ajustes → Notas con IA, «Nueva a partir de» duplica una plantilla de serie para cambiarle el nombre y la estructura. Aparecen en cada reunión, se pueden elegir por defecto y «Automática» también las tiene en cuenta.
-- Exportar a una carpeta: en Ajustes → Notas con IA → Exportar, elige una carpeta (por ejemplo, tu bóveda de Obsidian). Cada reunión se guarda ahí en Markdown al generar sus notas, y se actualiza al regenerarlas, al cambiar el título o al poner nombre a las voces.
+- Suggested names for the voices: when generating the notes, the AI works out from context what each Speaker N ("Persona N") is called and suggests it in People ("Personas"). Accept them one click at a time or all at once, or dismiss them.
+- Automatic template ("Automática"), the new default: the AI picks the structure that fits each meeting (daily, 1:1, interview…) and the meeting's selector shows which one it used. If your default was Meeting ("Reunión"), it switches to Automatic; you can pick it again in Settings ("Ajustes").
+- Custom templates: in Settings → AI notes ("Notas con IA"), New from ("Nueva a partir de") duplicates a built-in template so you can change its name and structure. They show up in every meeting, can be set as the default, and Automatic takes them into account too.
+- Export to a folder: in Settings → AI notes → Export ("Exportar"), choose a folder (for example, your Obsidian vault). Each meeting is saved there as Markdown when its notes are generated, and updated when they are regenerated, when the title changes or when the voices are named.
 
-### Cambiado
+### Changed
 
-- Las notas ya no dan por hecho el género de quien usa la app al pedir que se use su nombre.
+- Notes no longer assume the gender of the person using the app when asked to use their name.
 
 ## [0.6.2] - 2026-12-05
 
-### Cambiado
+### Changed
 
-- «Preguntar» responde más breve: va al grano, sin encabezados, y en las preguntas amplias da una línea por persona o por tema. Solo se extiende si se le pide detalle.
-- El log indica si cada frase fantasma descartada venía del micro o del sistema.
+- Ask ("Preguntar") gives shorter answers: straight to the point, no headings, and one line per person or topic for broad questions. It only goes into detail if asked to.
+- The log says whether each discarded phantom phrase came from the mic or from the system audio.
 
 ## [0.6.1] - 2026-12-05
 
-### Corregido
+### Fixed
 
-- El selector de plantilla por defecto ya no aparece vacío un instante antes de cargar las plantillas.
+- The default template selector no longer shows up empty for a moment before the templates load.
 
 ## [0.6.0] - 2026-12-05
 
-### Añadido
+### Added
 
-- Ajustes → Datos: cuánto ocupan las reuniones, su audio y los modelos, y un botón para mandar a la Papelera el audio de las reuniones de más de 7, 30 o 90 días.
-- En cada reunión: tamaño del audio con un enlace para borrarlo, y «Exportar» a Markdown (cabecera para Obsidian, notas y transcripción).
-- Aviso en la ventana si el motor de transcripción falla durante una grabación.
+- Settings ("Ajustes") → Data ("Datos"): how much space the meetings, their audio and the models take up, and a button to move the audio of meetings older than 7, 30 or 90 days to the Trash.
+- In each meeting: the audio size with a link to delete it, and Export ("Exportar") to Markdown (Obsidian front matter, notes and transcript).
+- A warning in the window if the transcription engine fails during a recording.
 
-### Cambiado
+### Changed
 
-- Preparada para Windows: Claude Code, copiar notas y el icono de la bandeja ya no dependen de macOS.
+- Ready for Windows: Claude Code, copying notes and the tray icon no longer depend on macOS.
 
 ## [0.5.0] - 2026-12-05
 
-### Añadido
+### Added
 
-- Plantillas de notas por tipo de reunión: reunión, daily, 1:1, entrevista, charla o podcast y preguntas frecuentes. La de por defecto se elige en Ajustes y cada reunión puede usar otra.
-- Pestaña «Preguntar» en cada reunión: pregúntale a la IA sobre la transcripción y las notas; responde sin inventar y citando el minuto. La conversación se guarda.
+- Note templates by meeting type: meeting, daily, 1:1, interview, talk or podcast, and FAQ. The default one is chosen in Settings ("Ajustes") and each meeting can use a different one.
+- Ask tab ("Preguntar") in each meeting: ask the AI about the transcript and the notes; it answers without making things up and cites the minute. The conversation is saved.
 
-### Cambiado
+### Changed
 
-- Participantes y voces de una reunión, en una sección plegable «Personas» con un resumen en una línea.
+- A meeting's participants and voices now live in a collapsible People section ("Personas") with a one-line summary.
 
 ## [0.4.0] - 2026-12-05
 
-### Añadido
+### Added
 
-- Separación de voces de «Otros» al terminar cada reunión: «Persona 1», «Persona 2»… con un color cada una, y nombre editable en la sección «Voces» de la reunión. Las notas ya saben quién dice cada cosa.
-- Botón para separar las voces de reuniones anteriores.
-- En Ajustes → Transcripción: interruptor de la separación de voces y descarga de sus modelos (35 MB, opcionales).
+- The voices in Others ("Otros") are separated when each meeting ends: Speaker 1 ("Persona 1"), Speaker 2… each with its own color, and a name you can edit in the meeting's Voices section ("Voces"). The notes now know who says what.
+- A button to separate the voices of earlier meetings.
+- In Settings ("Ajustes") → Transcription ("Transcripción"): a switch for voice separation and a download for its models (35 MB, optional).
 
 ## [0.3.1] - 2026-12-04
 
-### Cambiado
+### Changed
 
-- El motor trabaja un 42 % menos: los borradores de las frases largas se actualizan cada 1,5 s en lugar de cada 0,7 s.
+- The engine does 42% less work: drafts of long phrases are updated every 1.5 s instead of every 0.7 s.
 
-### Corregido
+### Fixed
 
-- Se descartan las frases fantasma en inglés («Yeah.», «Hey.», «Pop in the aid.») que aparecían en fragmentos muy cortos de reuniones en español.
-- `notes.md` y `live-notes.md` terminan en salto de línea.
+- English phantom phrases ("Yeah.", "Hey.", "Pop in the aid.") that showed up in very short fragments of Spanish meetings are now discarded.
+- `notes.md` and `live-notes.md` end with a newline.
 
 ## [0.3.0] - 2026-12-04
 
-### Añadido
+### Added
 
-- Menú del icono de la barra más completo: versión, estado con el tiempo de grabación, reuniones recientes, copiar las notas de la última reunión, abrir la carpeta, Ajustes… (⌘,) y Salir (⌘Q).
-- Participantes de cada reunión, durante la grabación o después, para que las notas usen sus nombres.
-- «Tu nombre» en Ajustes, para que las notas lo usen en lugar de «Yo».
-- Sugerencias de instrucciones para la IA, que se añaden de un clic.
+- A fuller menu bar icon menu: version, status with the recording time, recent meetings, copy the last meeting's notes, open the folder, Settings ("Ajustes…", ⌘,) and Quit ("Salir", ⌘Q).
+- Participants for each meeting, during the recording or afterwards, so the notes use their names.
+- Your name ("Tu nombre") in Settings, so the notes use it instead of Me ("Yo").
+- Suggested instructions for the AI, added with one click.
 
-### Cambiado
+### Changed
 
-- La transcripción en vivo ya no salta al final si has subido a leer: aparece «Ver lo último», como en un chat.
-- El vocabulario se edita como etiquetas.
-- Fuera la tarjeta de atajos de Ajustes; el pie de la ventana muestra los dos atajos.
-- Las notas corrigen los errores de transcripción sin comentarlos.
-- Los logs usan la hora local y resumen cada grabación y la generación de notas.
+- The live transcript no longer jumps to the end if you've scrolled up to read: See latest ("Ver lo último") appears, like in a chat.
+- Vocabulary is edited as tags.
+- The shortcuts card is gone from Settings; the window footer shows both shortcuts.
+- The notes fix transcription errors without commenting on them.
+- Logs use local time and summarize each recording and each notes generation.
 
 ## [0.2.0] - 2026-12-04
 
-### Añadido
+### Added
 
-- Cancelación de eco (AEC3 de WebRTC) cuando no se usan auriculares: lo que suena por los altavoces no se cuela como «Yo». El medidor «Yo» muestra solo tu voz.
+- Echo cancellation (WebRTC AEC3) when you aren't using headphones: what plays through the speakers no longer leaks in as Me ("Yo"). The Me meter shows only your voice.
 
-### Cambiado
+### Changed
 
-- Corte inteligente de frases en conversaciones con pocas pausas: se corta en pausas, sin partir palabras ni dejar trozos sueltos.
+- Smart phrase splitting in conversations with few pauses: it cuts at pauses, without splitting words or leaving stray fragments.
 
 ## [0.1.0] - 2026-12-04
 
-Primera versión, no publicada.
+First version, not released.
 
-### Añadido
+### Added
 
-- App de la barra de menús para macOS (Apple Silicon, 14.6 o posterior), sin icono en el Dock. Atajos Ctrl+⌥+N (ventana) y Ctrl+⌥+R (grabar).
-- Captura del micrófono («Yo») y del audio del sistema («Otros») por separado, con dos WAV de seguridad.
-- Transcripción en local con Parakeet v3 y Silero VAD: borrador en vivo y frase final en cada pausa. El modelo se descarga desde la app.
-- Detección de eco por texto cuando no se usan auriculares.
-- Notas con IA al terminar y, opcionalmente, en vivo. Proveedores: Claude Code, Claude por API, modelo local (Ollama, LM Studio) u otro servicio compatible con OpenAI (Gemini, OpenRouter, Groq, OpenAI). «Probar conexión» sin gastar tokens.
-- Vocabulario para que la IA corrija nombres propios.
-- Historial de reuniones con búsqueda, título editable, copiar notas, abrir la carpeta y borrar a la Papelera.
+- Menu bar app for macOS (Apple Silicon, 14.6 or later), with no Dock icon. Shortcuts: Ctrl+⌥+N (window) and Ctrl+⌥+R (record).
+- Microphone capture (Me, "Yo") and system audio capture (Others, "Otros"), kept separate, with two backup WAV files.
+- Local transcription with Parakeet v3 and Silero VAD: a live draft and a final phrase at each pause. The model is downloaded from the app.
+- Text-based echo detection when you aren't using headphones.
+- AI notes when the meeting ends and, optionally, live. Providers: Claude Code, Claude via API, a local model (Ollama, LM Studio) or another OpenAI-compatible service (Gemini, OpenRouter, Groq, OpenAI). Test connection ("Probar conexión") without spending tokens.
+- Vocabulary so the AI gets proper names right.
+- Meeting history with search, editable titles, copy notes, open the folder and delete to the Trash.

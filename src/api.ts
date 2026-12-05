@@ -1,6 +1,6 @@
 /**
- * Acceso al núcleo: commands (órdenes) y nombres de eventos.
- * Cada función corresponde a un `#[tauri::command]` de `src-tauri/src/commands.rs`.
+ * Access to the core: commands and event names.
+ * Each function maps to a `#[tauri::command]` in `src-tauri/src/commands.rs`.
  */
 import { invoke } from "@tauri-apps/api/core";
 import type {
@@ -78,7 +78,7 @@ export const api = {
     invoke<ProviderCheck>("check_notes_provider", { settings }),
 };
 
-/** Nombres de los eventos del núcleo (`src-tauri/src/events.rs`). */
+/** Core event names (`src-tauri/src/events.rs`). */
 export const EVENTS = {
   recordingState: "recording-state",
   audioLevel: "audio-level",

@@ -56,7 +56,7 @@ body {
   margin: 0;
 }
 
-/* ── Estructura: barra lateral, contenido y barra inferior (D46) ─────────── */
+/* ── Layout: sidebar, content and status bar (D46) ───────────────────────── */
 
 .app {
   display: flex;
@@ -191,7 +191,7 @@ body {
   background: #e0a400;
 }
 
-/* Ventana estrecha: la barra lateral se queda en iconos. */
+/* Narrow window: the sidebar collapses to icons. */
 @media (max-width: 680px) {
   .sidebar {
     width: 58px;
@@ -259,7 +259,7 @@ h2 {
   padding-right: 4px;
 }
 
-/* ── Controles ──────────────────────────────────────────────────────────── */
+/* ── Controls ───────────────────────────────────────────────────────────── */
 
 button {
   font: inherit;
@@ -355,7 +355,7 @@ textarea {
   gap: 8px;
 }
 
-/* ── Mensajes ───────────────────────────────────────────────────────────── */
+/* ── Messages ───────────────────────────────────────────────────────────── */
 
 .placeholder {
   margin: 0;
@@ -449,7 +449,7 @@ textarea {
   font-size: 12px;
 }
 
-/* ── Grabación ──────────────────────────────────────────────────────────── */
+/* ── Recording ──────────────────────────────────────────────────────────── */
 
 .controls {
   display: flex;
@@ -592,7 +592,7 @@ textarea {
   overflow-y: auto;
 }
 
-/* ── Reuniones ──────────────────────────────────────────────────────────── */
+/* ── Meetings ───────────────────────────────────────────────────────────── */
 
 .meeting-list {
   display: flex;
@@ -706,7 +706,7 @@ code {
   word-break: break-all;
 }
 
-/* ── Ajustes ────────────────────────────────────────────────────────────── */
+/* ── Settings ───────────────────────────────────────────────────────────── */
 
 .settings h2 {
   margin-top: 6px;
@@ -899,7 +899,7 @@ ul.help {
   flex: none;
 }
 
-/* ── Transcripción en vivo: seguir el final como un chat ─────────────────── */
+/* ── Live transcript: follow the end like a chat ─────────────────────────── */
 
 .follow-scroll {
   position: relative;
@@ -924,7 +924,7 @@ ul.help {
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
 }
 
-/* ── Ajustes: vocabulario como etiquetas y sugerencias ──────────────────── */
+/* ── Settings: vocabulary as tags and suggestions ───────────────────────── */
 
 .chips-input {
   display: flex;
@@ -983,7 +983,7 @@ ul.help {
   font-size: 12px;
 }
 
-/* ── Voces separadas: un tono por persona dentro de «Otros» ──────────────── */
+/* ── Separated voices: one shade per person within "Otros" (others) ──────── */
 
 .speaker.system.voice-1 {
   background: #c2410c;
@@ -1037,7 +1037,7 @@ ul.help {
   font-size: 13px;
 }
 
-/* ── Preguntar a una reunión ─────────────────────────────────────────────── */
+/* ── Ask a meeting ───────────────────────────────────────────────────────── */
 
 .questions {
   display: flex;
@@ -1081,7 +1081,7 @@ ul.help {
   gap: 10px;
 }
 
-/* ── Plantillas propias (D37) ────────────────────────────────────────────── */
+/* ── Custom templates (D37) ──────────────────────────────────────────────── */
 
 .template-list {
   display: flex;
@@ -1123,7 +1123,7 @@ textarea.mono {
   font-size: 12px;
 }
 
-/* ── Ajustes en filas, como Handy (D46) ──────────────────────────────────── */
+/* ── Settings in rows, like Handy (D46) ──────────────────────────────────── */
 
 .settings {
   gap: 18px;
@@ -1268,7 +1268,7 @@ textarea.mono {
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
 }
 
-/* ── Detalle de reunión: acciones como iconos ────────────────────────────── */
+/* ── Meeting detail: actions as icons ────────────────────────────────────── */
 
 .detail-top {
   display: flex;
@@ -1302,7 +1302,7 @@ textarea.mono {
   color: var(--danger);
 }
 
-/* ── Acerca de ───────────────────────────────────────────────────────────── */
+/* ── About ───────────────────────────────────────────────────────────────── */
 
 .about-header {
   display: flex;
@@ -1337,7 +1337,7 @@ kbd {
   font-size: 12px;
 }
 
-/* ── Reuniones: buscar e importar audio (D39) ────────────────────────────── */
+/* ── Meetings: search and import audio (D39) ─────────────────────────────── */
 
 .meetings-toolbar {
   display: flex;
@@ -1375,7 +1375,7 @@ button.with-icon {
   accent-color: var(--accent);
 }
 
-/* ── Modelos (D40) ───────────────────────────────────────────────────────── */
+/* ── Models (D40) ────────────────────────────────────────────────────────── */
 
 .models-header {
   display: flex;
@@ -1506,7 +1506,7 @@ button.with-icon {
   }
 }
 
-/* ── Volver a transcribir (D40) ──────────────────────────────────────────── */
+/* ── Re-transcribe (D40) ─────────────────────────────────────────────────── */
 
 .retranscribe-panel {
   display: flex;

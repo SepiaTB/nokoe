@@ -1,15 +1,15 @@
-//! Cancelación de eco acústico (decisión D25).
+//! Acoustic echo cancellation (decision D25).
 //!
-//! Sin auriculares, el micro recoge lo que suena por los altavoces. Como ya capturamos
-//! el audio del sistema, tenemos la referencia exacta de lo que sonó: el cancelador de
-//! eco AEC3 de WebRTC (el de Google Meet y Discord, portado a Rust en el crate
-//! `sonora`) la resta del micro.
+//! Without headphones, the mic picks up whatever plays through the speakers. Since we
+//! already capture system audio, we have the exact reference of what was played: WebRTC's
+//! AEC3 echo canceller (the one in Google Meet and Discord, ported to Rust in the
+//! `sonora` crate) subtracts it from the mic.
 //!
-//! - [`EchoCanceller`] procesa pares de bloques micro/sistema del mismo instante, en
-//!   tramas de 10 ms.
-//! - [`EchoStage`] lo usa en el hilo del micro: recibe la referencia del hilo del
-//!   sistema por un canal y la empareja por posición con el audio del micro (los dos
-//!   canales cuentan muestras desde el inicio de la grabación).
+//! - [`EchoCanceller`] processes pairs of mic/system blocks from the same instant, in
+//!   10 ms frames.
+//! - [`EchoStage`] uses it on the mic thread: it receives the reference from the system
+//!   thread over a channel and pairs it by position with the mic audio (both channels
+//!   count samples from the start of the recording).
 
 use std::collections::VecDeque;
 
@@ -19,14 +19,14 @@ use sonora::{AudioProcessing, Config, StreamConfig};
 
 use super::TARGET_SAMPLE_RATE;
 
-/// Tramas de 10 ms a 16 kHz.
+/// 10 ms frames at 16 kHz.
 pub const FRAME: usize = (TARGET_SAMPLE_RATE / 100) as usize;
-/// Si la referencia del sistema va más de esto por detrás del micro (el hilo del
-/// sistema se ha parado o va con retraso), se sigue sin ella para no acumular retraso.
+/// If the system reference falls further behind the mic than this (the system thread
+/// has stopped or is lagging), we carry on without it so delay does not build up.
 const MAX_WAIT_SAMPLES: usize = TARGET_SAMPLE_RATE as usize * 3 / 2;
 
-/// AEC3 a 16 kHz, mono. El audio del sistema es la referencia («render») y el del
-/// micro, la señal a limpiar («capture»).
+/// AEC3 at 16 kHz, mono. System audio is the reference ("render") and mic audio is the
+/// signal to clean ("capture").
 pub struct EchoCanceller {
     apm: AudioProcessing,
     render_out: Vec<f32>,
@@ -55,8 +55,8 @@ impl EchoCanceller {
         }
     }
 
-    /// Limpia `mic` usando `system` como referencia. Los dos deben tener la misma
-    /// longitud, múltiplo de una trama (160 muestras).
+    /// Cleans `mic` using `system` as the reference. Both must have the same length, a
+    /// multiple of one frame (160 samples).
     pub fn process(&mut self, mic: &[f32], system: &[f32]) -> Vec<f32> {
         debug_assert_eq!(mic.len(), system.len());
         debug_assert_eq!(mic.len() % FRAME, 0);
@@ -71,8 +71,8 @@ impl EchoCanceller {
                 .process_render_f32(&[s], &mut [&mut self.render_out])
                 .and_then(|_| self.apm.process_capture_f32(&[m], &mut [o]));
             if let Err(e) = ok {
-                // No debería pasar con tramas del tamaño correcto: se deja el micro tal cual.
-                log::warn!("Error del cancelador de eco: {e:?}");
+                // Should not happen with correctly sized frames: the mic is left as is.
+                log::warn!("Echo canceller error: {e:?}");
                 o.copy_from_slice(m);
             }
         }
@@ -80,8 +80,8 @@ impl EchoCanceller {
     }
 }
 
-/// Cancelación de eco en el hilo del micro, con la referencia llegando del hilo del
-/// sistema por un canal.
+/// Echo cancellation on the mic thread, with the reference arriving from the system
+/// thread over a channel.
 pub struct EchoStage {
     aec: EchoCanceller,
     reference: Receiver<Vec<f32>>,
@@ -101,13 +101,13 @@ impl EchoStage {
         }
     }
 
-    /// Añade audio del micro y devuelve el que ya se ha podido limpiar: el que tiene su
-    /// referencia del sistema. El resto espera a la siguiente llamada.
+    /// Adds mic audio and returns what could already be cleaned: the part that has its
+    /// system reference. The rest waits for the next call.
     pub fn push(&mut self, mic: &[f32]) -> Vec<f32> {
         self.mic.extend(mic);
         self.receive();
-        // Sin referencia (el sistema terminó o va muy por detrás), se rellena con
-        // silencio: el micro sale sin procesar en la práctica, pero no se retrasa.
+        // Without a reference (the system has finished or is far behind), it is padded
+        // with silence: in practice the mic goes through unprocessed, but is not delayed.
         let missing = self.mic.len().saturating_sub(self.system.len());
         if self.reference_closed || missing > MAX_WAIT_SAMPLES {
             let fill = if self.reference_closed {
@@ -120,12 +120,12 @@ impl EchoStage {
         self.process_ready()
     }
 
-    /// Procesa todo lo que quede (fin de la grabación).
+    /// Processes whatever is left (end of the recording).
     pub fn flush(&mut self) -> Vec<f32> {
         self.receive();
         let missing = self.mic.len().saturating_sub(self.system.len());
         self.system.extend(std::iter::repeat_n(0.0, missing));
-        // Completa la última trama con silencio y recorta la salida a lo que había.
+        // Pads the last frame with silence and trims the output to the original length.
         let real = self.mic.len();
         let pad = (FRAME - real % FRAME) % FRAME;
         self.mic.extend(std::iter::repeat_n(0.0, pad));
@@ -169,8 +169,8 @@ mod tests {
         10.0 * (p + 1e-12).log10()
     }
 
-    /// Ruido pseudoaleatorio con algo de estructura, para que el filtro adaptativo
-    /// tenga algo que aprender (como la voz o la música).
+    /// Pseudo-random noise with some structure, so the adaptive filter has something to
+    /// learn (like voice or music).
     fn noise(len: usize, seed: u32) -> Vec<f32> {
         let mut state = seed;
         let mut prev = 0.0;
@@ -184,7 +184,7 @@ mod tests {
             .collect()
     }
 
-    /// Micro = eco (sistema retrasado 40 ms y atenuado) + voz propia en una ventana.
+    /// Mic = echo (system delayed by 40 ms and attenuated) + own voice in one window.
     fn scene(seconds: usize) -> (Vec<f32>, Vec<f32>, std::ops::Range<usize>) {
         let rate = TARGET_SAMPLE_RATE as usize;
         let n = seconds * rate;
@@ -209,14 +209,14 @@ mod tests {
         let n = mic.len() / FRAME * FRAME;
         let clean = EchoCanceller::new().process(&mic[..n], &system[..n]);
 
-        // Solo eco (después de 2 s de convergencia): baja mucho.
+        // Echo only (after 2 s of convergence): it drops a lot.
         let echo_only = 3 * rate..5 * rate;
         let reduction = db(&mic[echo_only.clone()]) - db(&clean[echo_only]);
-        assert!(reduction > 15.0, "el eco solo baja {reduction:.1} dB");
+        assert!(reduction > 15.0, "echo only drops by {reduction:.1} dB");
 
-        // Con voz propia encima: se conserva casi entera.
+        // With own voice on top: it is kept almost entirely.
         let kept = db(&clean[voice.clone()]) - db(&mic[voice]);
-        assert!(kept > -6.0, "la voz propia pierde {:.1} dB", -kept);
+        assert!(kept > -6.0, "own voice loses {:.1} dB", -kept);
     }
 
     #[test]
@@ -225,7 +225,7 @@ mod tests {
         let (tx, rx) = unbounded();
         let mut stage = EchoStage::new(rx);
         let mut out = Vec::new();
-        // Bloques de tamaños distintos y la referencia llegando con retraso.
+        // Blocks of different sizes, with the reference arriving late.
         let mut sent = 0;
         for chunk in mic.chunks(441) {
             out.extend(stage.push(chunk));
@@ -241,7 +241,7 @@ mod tests {
 
         let n = mic.len() / FRAME * FRAME;
         let direct = EchoCanceller::new().process(&mic[..n], &system[..n]);
-        assert_eq!(&out[..n], &direct[..], "emparejar por posición da lo mismo que procesar de golpe");
+        assert_eq!(&out[..n], &direct[..], "pairing by position gives the same result as processing all at once");
     }
 
     #[test]
@@ -250,7 +250,7 @@ mod tests {
         let mut stage = EchoStage::new(rx);
         let two_seconds = vec![0.01; TARGET_SAMPLE_RATE as usize * 2];
         let out = stage.push(&two_seconds);
-        // Espera como mucho 1,5 s de referencia; lo anterior sale ya.
+        // Waits for at most 1.5 s of reference; anything earlier comes out right away.
         assert!(out.len() >= TARGET_SAMPLE_RATE as usize / 2 - FRAME, "{}", out.len());
     }
 

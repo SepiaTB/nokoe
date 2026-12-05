@@ -1,14 +1,14 @@
-//! Plantillas de notas por tipo de reunión (D32): cada una es la estructura que se
-//! pide a la IA. Todas empiezan con un título `# …`, que se usa como título de la
-//! reunión. Además de las de serie están «Automática» (D36) y las propias del
-//! usuario, que se guardan en los ajustes (D37).
+//! Note templates by meeting type (D32): each one is the structure requested from
+//! the AI. They all start with a `# …` title, which becomes the meeting title.
+//! Besides the built-in ones there are "Automatic" (D36) and the user's own
+//! templates, which are stored in the settings (D37).
 
 use serde::{Deserialize, Serialize};
 
-/// Plantilla «Automática» (D36): la IA elige la estructura entre las demás.
+/// "Automatic" template (D36): the AI picks the structure from the others.
 pub const AUTOMATIC: &str = "automatica";
 pub const DEFAULT_TEMPLATE: &str = AUTOMATIC;
-/// La que se usa con un identificador desconocido o si la IA no sabe cuál elegir.
+/// The one used for an unknown ID or when the AI cannot decide which to pick.
 pub const FALLBACK_TEMPLATE: &str = "reunion";
 
 const AUTOMATIC_INFO: StaticInfo = StaticInfo {
@@ -19,26 +19,26 @@ const AUTOMATIC_INFO: StaticInfo = StaticInfo {
 
 const AUTOMATIC_MARK: &str = "plantilla";
 
-/// Plantilla para la interfaz, con su estructura para poder duplicarla.
+/// Template for the UI, with its structure so it can be duplicated.
 #[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct TemplateInfo {
     pub id: String,
     pub name: String,
     pub description: String,
-    /// Vacía en «Automática», que no tiene estructura propia.
+    /// Empty for "Automatic", which has no structure of its own.
     pub structure: String,
-    /// Escrita por el usuario (D37).
+    /// Written by the user (D37).
     pub custom: bool,
 }
 
-/// Plantilla escrita por el usuario en Ajustes (D37).
+/// Template written by the user in Settings (D37).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CustomTemplate {
     pub id: String,
     pub name: String,
-    /// Para qué tipo de reunión es; también ayuda a «Automática» a elegirla.
+    /// What kind of meeting it is for; also helps "Automatic" pick it.
     #[serde(default)]
     pub description: String,
     pub structure: String,
@@ -205,8 +205,8 @@ Las preguntas que quedaron sin responder. Omite la sección si no hay.",
     },
 ];
 
-/// Plantillas disponibles, en el orden en que se muestran: «Automática», las de serie
-/// y las propias.
+/// Available templates, in display order: "Automatic", the built-in ones and the
+/// user's own.
 pub fn list(custom: &[CustomTemplate]) -> Vec<TemplateInfo> {
     let mut all = vec![AUTOMATIC_INFO.to_info("")];
     all.extend(TEMPLATES.iter().map(|t| t.info.to_info(t.structure)));
@@ -220,24 +220,24 @@ pub fn list(custom: &[CustomTemplate]) -> Vec<TemplateInfo> {
     all
 }
 
-/// Si el identificador es de una plantilla de serie (incluida «Automática»).
+/// Whether the ID belongs to a built-in template ("Automatic" included).
 pub fn is_builtin(id: &str) -> bool {
     id == AUTOMATIC || TEMPLATES.iter().any(|t| t.info.id == id)
 }
 
-/// Plantillas con estructura: todas menos «Automática».
+/// Templates with a structure: all except "Automatic".
 fn concrete(custom: &[CustomTemplate]) -> Vec<TemplateInfo> {
     list(custom).into_iter().filter(|t| t.id != AUTOMATIC).collect()
 }
 
-/// Si es una plantilla con estructura propia (no «Automática» ni desconocida).
+/// Whether it is a template with its own structure (neither "Automatic" nor unknown).
 pub fn is_concrete(id: &str, custom: &[CustomTemplate]) -> bool {
     concrete(custom).iter().any(|t| t.id == id)
 }
 
-/// Lo que se pide a la IA para una plantilla. Un identificador desconocido (por
-/// ejemplo, una plantilla propia borrada) usa la de reunión; «Automática» incluye
-/// todas para que elija.
+/// What is requested from the AI for a template. An unknown ID (for example, a
+/// deleted custom template) falls back to the meeting template; "Automatic"
+/// includes them all so the AI can choose.
 pub fn structure(id: &str, custom: &[CustomTemplate]) -> String {
     if id == AUTOMATIC {
         return automatic_structure(custom);
@@ -247,12 +247,12 @@ pub fn structure(id: &str, custom: &[CustomTemplate]) -> String {
         .iter()
         .find(|t| t.id == id)
         .or_else(|| all.iter().find(|t| t.id == FALLBACK_TEMPLATE))
-        .expect("la plantilla de reunión existe");
+        .expect("the meeting template exists");
     format!("Usa esta estructura:\n\n{}", with_title(&template.structure))
 }
 
-/// Las notas necesitan un título `# …` para titular la reunión: si una plantilla
-/// propia no lo trae, se añade.
+/// The notes need a `# …` title to name the meeting: if a custom template lacks
+/// one, it is added.
 fn with_title(structure: &str) -> String {
     let structure = structure.trim();
     if structure.starts_with("# ") {
@@ -284,8 +284,8 @@ fn automatic_structure(custom: &[CustomTemplate]) -> String {
     text
 }
 
-/// Separa de las notas la línea con la plantilla que eligió la IA (D36). Solo cuenta
-/// si es una plantilla que existe.
+/// Splits off from the notes the line with the template the AI chose (D36). It
+/// only counts if the template exists.
 pub fn split_used(markdown: &str, custom: &[CustomTemplate]) -> (String, Option<String>) {
     let (notes, used) = super::prompts::take_comment(markdown, AUTOMATIC_MARK);
     let used = used.map(|u| u.trim().trim_matches('`').to_string());
@@ -362,7 +362,7 @@ mod tests {
         let auto = structure(AUTOMATIC, &custom);
         assert!(auto.contains("id=\"propia-retro\" nombre=\"Retro 'ágil'\" para=\"Retrospectiva del sprint\""), "{auto}");
         assert_eq!(split_used("# R\n<!-- plantilla: propia-retro -->", &custom).1.as_deref(), Some("propia-retro"));
-        // Borrada, vuelve a la de reunión.
+        // Once deleted, it falls back to the meeting template.
         assert_eq!(structure("propia-retro", &[]), structure(FALLBACK_TEMPLATE, &[]));
     }
 

@@ -1,0 +1,77 @@
+# Building and testing on Windows
+
+A guide to building meeting-notes on a Windows PC and testing it (D41). The code is already prepared ([research/08-windows.md](research/08-windows.md)); it still has to be checked on a real Windows machine. For now there is no Windows build in GitHub Actions and no signed installer. For the Mac, see [building-macos.md](building-macos.md).
+
+## What you need
+
+Windows 10 (version 1809 or later) or 11, 64-bit, and:
+
+| What | How |
+|---|---|
+| **Visual Studio C++ build tools** | Install [Build Tools for Visual Studio](https://visualstudio.microsoft.com/visual-cpp-build-tools/) and select the **"Desktop development with C++"** workload. Full Visual Studio is not needed |
+| **Rust** | With [rustup](https://rustup.rs) (`rustup-init.exe`), using the default options. It uses the Microsoft compiler (`x86_64-pc-windows-msvc`) |
+| **Node.js 22** or later | From [nodejs.org](https://nodejs.org) |
+| **Git** | From [git-scm.com](https://git-scm.com), to clone the repository (it is private: you need access) |
+| WebView2 | Comes with Windows 11 and with an up-to-date Windows 10. If it is missing, the app installer downloads it |
+
+After installing Rust or Node, **open a new terminal** so they are found.
+
+## Build
+
+In PowerShell:
+
+```powershell
+git clone https://github.com/SepiaTB/meeting-notes.git
+cd meeting-notes
+node scripts/build-windows.mjs
+```
+
+The script:
+
+1. checks the requirements and says how to install anything that is missing;
+2. installs the UI dependencies (`npm ci`);
+3. builds the installer with `npm run tauri build -- --bundles nsis`.
+
+The first build takes a while (it downloads and compiles all the Rust dependencies, and ONNX Runtime). When it finishes, it says where the installer is: `src-tauri\target\release\bundle\nsis\meeting-notes_<version>_x64-setup.exe`.
+
+Options:
+
+- `--check`: only check the requirements.
+- `--with-tests`: also run the UI and core tests before building.
+
+To develop with the window open and hot reload, as on the Mac: `npm run tauri dev`.
+
+## Install
+
+Double-click the `-setup.exe`. Since the installer is not signed, **Windows SmartScreen** warns you the first time: "More info" → "Run anyway".
+
+The app shows up in the **system tray** (next to the clock; it may be hidden behind the arrow for hidden icons), with the app icon in color.
+
+## Test
+
+Follow [manual-testing.md](manual-testing.md), with these differences:
+
+- **Permissions.** There is no system recording permission like on macOS. The microphone does have one: Settings → Privacy & security → Microphone → "Let desktop apps access your microphone" must be on.
+- **System audio.** It is recorded with WASAPI *loopback* on the default output. Check that "Others" ("Otros") is transcribed with Teams, with a video and with Bluetooth headphones.
+- **Echo without headphones.** With speakers, what the others say must not show up as "Me" ("Yo").
+- **Teams still hears you** while recording (Windows shares the microphone).
+- **Notes with Claude Code.** It is launched with `cmd /C claude`. If Claude Code is installed and logged in in that terminal, Test connection ("Probar conexión") should say it is installed.
+- **API keys.** They are stored in the Windows Credential Manager (Windows Credentials → "com.meetingnotes.desktop").
+- **Copying the notes** from the tray icon menu ("Copiar las notas de la última reunión").
+
+### Where the data is
+
+| What | Folder |
+|---|---|
+| Meetings (audio, transcript, notes) | `%APPDATA%\com.meetingnotes.desktop\meetings` |
+| Models | `%APPDATA%\com.meetingnotes.desktop\models` |
+| Settings | `%APPDATA%\com.meetingnotes.desktop\settings.json` |
+| Logs | `%LOCALAPPDATA%\com.meetingnotes.desktop\logs` |
+
+If something fails, the log is the most useful thing: note the version (it shows in the icon menu) and what you were doing, and attach the log.
+
+## Known issues
+
+- **Whisper (Catalan) is not on Windows yet.** The Models section ("Modelos") shows it as "Mac only for now" ("Solo en Mac por ahora"). Building it on Windows would also need LLVM; it will be added once the Windows version has been tested.
+
+- **Building for Windows from the Mac** (`cargo check --target x86_64-pc-windows-msvc`) stops when compiling the Windows resources: it needs `llvm-rc` or `rc.exe`. You have to build on Windows.

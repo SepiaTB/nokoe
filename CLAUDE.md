@@ -1,54 +1,59 @@
-# meeting-notes: contexto para Claude
+# meeting-notes: context for Claude
 
-- **Idioma:** de momento, documentación, commits, textos de la interfaz y comentarios en español. Está decidido pasar todo lo que queda en el repositorio a inglés, con la interfaz en inglés y castellano (D47, D48), de una vez en la fase 0 de la hoja de ruta; hasta entonces no se mezclan idiomas. La conversación, en el idioma de cada uno.
-- **Qué es:** app Tauri v2 de barra de menús que transcribe en local el micro y el audio del sistema y genera notas con IA. Ver `README.md` (landing, en español y en inglés); el código, en `docs/arquitectura.md`; comandos, estructura y convenciones, en `docs/desarrollo.md`; compilar y publicar, en `docs/compilar-y-publicar.md`.
-- **Antes de proponer cambios de arquitectura**, leer `docs/decisiones.md`. Si una decisión cambia, se marca como sustituida y se añade la nueva; no se borra.
+- **Language** (D47, D48): everything that lives in the repository is in English: code, comments, logs, docs, commit messages, CHANGELOG and release notes. `README.md` is English and `README.es.md` Spanish. Talk to the user in whatever language they use (usually Spanish).
+  - Until phase 0.3 (interface i18n, D48), the strings the user sees are still Spanish: UI text, error messages the core returns to the window, tray menu labels, AI prompts and mock data. Do not translate those piecemeal.
+- **What it is:** a Tauri v2 menu-bar app that transcribes the microphone and the system audio locally and writes notes with AI. See `README.md`; the code in `docs/architecture.md`; commands, structure and conventions in `docs/development.md`; building in `docs/building.md` (one guide per OS) and releasing in `docs/releasing.md`.
+- **Before proposing architecture changes**, read `docs/decisions.md`. When a decision changes, mark it as superseded and add the new one; never delete it.
 
-## Decisiones cerradas
+## Settled decisions
 
-- El núcleo es nativo en Rust, sin Python.
-- La captura se hace con `cpal` 0.18: micro, y audio del sistema abriendo un stream de entrada sobre el dispositivo de salida (D12). No usar `cidre`: necesita Xcode completo.
-- Parakeet v3 int8 vía `transcribe-rs` es el motor por defecto y ya está validado: no proponer pruebas previas.
-- Para catalán y otros idiomas se añadirá Whisper con whisper.cpp y Metal (D40), que necesita `cmake` para compilar. La separación de voces sigue en Rust puro.
-- `ort` está fijado a `=2.0.0-rc.12` porque `transcribe-rs` 0.3.12 no compila con versiones posteriores (D13).
-- La ventana es React + TypeScript (D11).
-- Las voces de «Otros» se separan al terminar con los modelos de pyannote en Rust puro (D31). El modelo CAM++ solo da huellas fiables con ventanas de 2 s exactos.
-- El eco se cancela con AEC3 de WebRTC (crate `sonora`, Rust puro) usando el audio del sistema como referencia (D25). `mic.wav` se guarda sin procesar.
-- ownscribe está descartado como núcleo.
+- The core is native Rust, no Python.
+- Capture uses `cpal` 0.18: the microphone, and the system audio by opening an input stream on the output device (D12). Do not use `cidre`: it needs full Xcode.
+- Parakeet v3 int8 through `transcribe-rs` is the default engine and is already validated: do not propose preliminary tests.
+- Whisper (Catalan and other languages) runs with whisper.cpp and Metal, macOS only for now (D40); building needs `cmake`. Voice separation stays pure Rust.
+- `ort` is pinned to `=2.0.0-rc.12` because `transcribe-rs` 0.3.12 does not build with later versions (D13).
+- The window is React + TypeScript (D11).
+- The voices in "Otros" (others) are separated after the meeting with the pyannote models in pure Rust (D31). The CAM++ model only gives reliable embeddings with exactly 2 s windows.
+- Echo is cancelled with WebRTC's AEC3 (`sonora` crate, pure Rust) using the system audio as reference (D25). `mic.wav` is saved unprocessed.
+- ownscribe is ruled out as the core.
 
-## Arquitectura
+## Architecture
 
-- La interfaz y el núcleo se comunican por commands (`src-tauri/src/commands.rs` ↔ `src/api.ts`) y eventos (`events.rs` ↔ `EVENTS`). Los tipos están duplicados en `src/types.ts` y deben coincidir con los de Rust (serde en camelCase).
-- El motor de transcripción va detrás del trait `SpeechEngine`.
-- Micro y sistema se procesan como canales separados y siempre se guardan dos WAV a disco.
-- Los eventos de la sesión pasan por el trait `EventSink`, para poder probarla sin Tauri.
+- The UI and the core talk through commands (`src-tauri/src/commands.rs` ↔ `src/api.ts`) and events (`events.rs` ↔ `EVENTS`). Types are duplicated in `src/types.ts` and must match the Rust ones (serde camelCase).
+- The transcription engine sits behind the `SpeechEngine` trait.
+- Microphone and system audio are processed as separate channels and two WAV files are always saved to disk.
+- Session events go through the `EventSink` trait, so the session can be tested without Tauri.
 
-## Cómo comprobar los cambios
+## How to check changes
 
-- `cd src-tauri && cargo test`: tiene que pasar sin avisos.
-- `npm test` (tests de componentes con Vitest), `npx tsc --noEmit` y `npm run build`.
-- Si se toca el pipeline de audio o el motor: `cd src-tauri && cargo test --test modelo_real -- --ignored` (necesita los modelos descargados).
-- Estrategia de tests: D22. Los tests de componentes usan el núcleo falso de `src/test/core.ts`, no `mockCore.ts`.
-- Interfaz: `npm run dev` abre la app con el núcleo simulado (`src/dev/mockCore.ts`). Si se añade un command o un evento, hay que añadirlo también allí.
-- Pipeline real sin interfaz: `cargo run --release --example transcribe_wav -- fichero.wav`. Con `say -v "Eddy (Español (España))" -o x.aiff "…"` y `afconvert` se generan audios de prueba.
+- `cd src-tauri && cargo test`: must pass with no warnings.
+- `npm test` (component tests with Vitest), `npx tsc --noEmit` and `npm run build`.
+- If the audio pipeline or an engine changes: `cd src-tauri && cargo test --test real_model -- --ignored` (needs the models downloaded). Run it in debug, not `--release`: the release profile uses `panic = "abort"`.
+- Test strategy: D22. Component tests use the fake core in `src/test/core.ts`, not `mockCore.ts`.
+- UI: `npm run dev` opens the app with the simulated core (`src/dev/mockCore.ts`). When you add a command or an event, add it there too.
+- Real pipeline without UI: `cargo run --release --example transcribe_wav -- file.wav`. Test audio can be generated with `say -v "Eddy (Español (España))" -o x.aiff "…"` and `afconvert`.
 
-## Referencias de código
+## Commits
 
-Meetily y Handy (MIT). Para consultarlos, clonarlos en una carpeta temporal, no dentro de este repositorio. Si se copia código, mantener la atribución MIT.
+- English, Conventional Commits: `type(scope): summary` (`feat`, `fix`, `docs`, `chore`, `refactor`, `test`), with a body that explains why. Old commits stay as they are.
 
-## Versiones
+## Code references
 
-- **Cada tanda de cambios sube la versión, aunque no se publique** (D27): funciones o cambios visibles → 0.X.0; solo correcciones → 0.x.Y.
-- En cada tanda: sección nueva en `CHANGELOG.md`, `npm run version:set -- X.Y.Z`, recompilar la app (`CI=true npm run tauri build -- --bundles app`), commit y **avisar al usuario de la versión nueva** para que sepa si tiene abierta la compilación correcta.
-- Si el usuario tiene la app abierta, recompilar no la cambia: tiene que salir con «Salir» y volver a abrirla.
-- **Funciones en paralelo** (D56): cada una en su rama y worktree, con su PR. La versión y la sección del CHANGELOG se ponen al fusionar en `main`, no en la rama, para que no choquen.
+Meetily and Handy (MIT). To look at them, clone them into a temporary folder, never inside this repository. If code is copied, keep the MIT attribution.
 
-## Documentar sobre la marcha
+## Versions
 
-- Las decisiones nuevas van a `docs/decisiones.md`.
-- Los hallazgos de investigación, a `docs/investigacion/`.
-- El estado de las fases, a `docs/requisitos-y-hoja-de-ruta.md`.
-- Los cambios visibles para el usuario, a la sección de la versión nueva en `CHANGELOG.md`.
-- Si cambia la interfaz, regenerar las capturas del README con `node scripts/capturas.mjs` (con `npm run dev` en marcha). Si cambia lo que hace la app, actualizar también `README.en.md`.
+- **Every batch of changes bumps the version, even if it is not released** (D27): features or visible changes → 0.X.0; fixes only → 0.x.Y.
+- For each batch: a new section in `CHANGELOG.md`, `npm run version:set -- X.Y.Z`, rebuild the app (`CI=true npm run tauri build -- --bundles app`), commit, and **tell the user the new version** so they know whether they have the right build open.
+- If the user has the app open, rebuilding does not change it: they have to quit with "Salir" (Quit) and open it again.
+- **Features in parallel** (D56): each one in its own branch and worktree, with its PR. The version and the CHANGELOG section are set when merging into `main`, not on the branch, so they do not clash.
 
-**Nunca subir a git** `archivo/` (exportaciones de conversaciones), modelos ni grabaciones.
+## Document as you go
+
+- New decisions go to `docs/decisions.md`.
+- Research findings, to `docs/research/`.
+- Phase status, to `docs/roadmap.md`.
+- User-visible changes, to the new version's section in `CHANGELOG.md`.
+- If the UI changes, regenerate the README screenshots with `node scripts/screenshots.mjs` (with `npm run dev` running). If what the app does changes, update both `README.md` and `README.es.md`.
+
+**Never commit** `archivo/` (conversation exports), models or recordings.

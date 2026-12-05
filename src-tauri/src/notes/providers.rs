@@ -1,13 +1,13 @@
-//! Proveedores de IA para las notas (decisión D7).
+//! AI providers for the notes (decision D7).
 //!
-//! - **API de Anthropic (Claude):** llamada HTTP directa a la Messages API (no hay SDK
-//!   oficial de Rust). La API key se lee del Llavero.
-//! - **Modelo local:** Ollama, LM Studio, llama.cpp… con la API de OpenAI y sin clave.
-//! - **Otro servicio compatible con OpenAI:** Gemini, OpenRouter, Groq… con API key.
-//! - **Claude Code:** `claude -p` con la sesión iniciada del usuario.
+//! - **Anthropic API (Claude):** direct HTTP call to the Messages API (there is no
+//!   official Rust SDK). The API key is read from the Keychain.
+//! - **Local model:** Ollama, LM Studio, llama.cpp… through the OpenAI API, no key.
+//! - **Other OpenAI-compatible service:** Gemini, OpenRouter, Groq… with an API key.
+//! - **Claude Code:** `claude -p` with the user's signed-in session.
 //!
-//! `check` comprueba la configuración sin gastar tokens: lista los modelos del
-//! proveedor o mira si `claude` está instalado.
+//! `check` verifies the configuration without spending tokens: it lists the
+//! provider's models or checks whether `claude` is installed.
 
 use std::process::Stdio;
 use std::time::Duration;
@@ -25,7 +25,7 @@ const CHECK_TIMEOUT: Duration = Duration::from_secs(10);
 const ANTHROPIC_VERSION: &str = "2026-10-21";
 const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 
-/// Pide una respuesta al proveedor configurado.
+/// Asks the configured provider for a response.
 pub async fn complete(settings: &Settings, system: &str, user: &str) -> Result<String> {
     if !settings.notes_enabled {
         return Err(anyhow!("Las notas con IA están desactivadas. Actívalas en Ajustes."));
@@ -66,7 +66,7 @@ pub async fn complete(settings: &Settings, system: &str, user: &str) -> Result<S
     Ok(text)
 }
 
-/// Modelos que aceptan `output_config.effort`.
+/// Models that accept `output_config.effort`.
 fn supports_effort(model: &str) -> bool {
     [
         "claude-opus-5",
@@ -82,7 +82,7 @@ fn supports_effort(model: &str) -> bool {
     .any(|p| model.starts_with(p))
 }
 
-/// Modelos que aceptan el reintento automático en otro modelo si el primero se niega.
+/// Models that accept an automatic retry on another model if the first one refuses.
 fn supports_fallbacks(model: &str) -> bool {
     matches!(
         model,
@@ -124,7 +124,7 @@ fn parse_anthropic_response(value: &Value) -> Result<String> {
         return Err(anyhow!("La respuesta de Claude no contiene texto"));
     }
     if value["stop_reason"] == "max_tokens" {
-        log::warn!("Las notas se cortaron por longitud máxima");
+        log::warn!("The notes were cut off at the maximum length");
     }
     Ok(text.join(""))
 }
@@ -168,7 +168,7 @@ async fn openai_compatible(
     }
     let url = format!("{}/chat/completions", base_url.trim_end_matches('/'));
     let client = reqwest::Client::builder()
-        // Los modelos locales pueden ser lentos con transcripciones largas.
+        // Local models can be slow with long transcripts.
         .timeout(Duration::from_secs(900))
         .build()?;
     let mut request = client.post(&url).json(&json!({
@@ -201,9 +201,9 @@ async fn openai_compatible(
         .ok_or_else(|| anyhow!("Respuesta inesperada del servidor"))
 }
 
-/// Comando de la shell del sistema. En macOS, una shell de login, para que encuentre
-/// `claude` aunque la app se abra desde el Finder (sin el PATH de la terminal). En
-/// Windows, `cmd /C`, que también resuelve `claude.cmd` (instalado con npm).
+/// System shell command. On macOS, a login shell, so it finds `claude` even when
+/// the app is opened from the Finder (without the terminal's PATH). On Windows,
+/// `cmd /C`, which also resolves `claude.cmd` (installed with npm).
 fn shell(command: &str) -> tokio::process::Command {
     if cfg!(windows) {
         let mut c = tokio::process::Command::new("cmd");
@@ -216,7 +216,7 @@ fn shell(command: &str) -> tokio::process::Command {
     }
 }
 
-/// Ejecuta `claude -p` con la sesión iniciada de Claude Code.
+/// Runs `claude -p` with the signed-in Claude Code session.
 async fn claude_cli(system: &str, user: &str) -> Result<String> {
     let prompt = format!("{system}\n\n---\n\n{user}");
     let mut child = shell("claude -p --output-format text")
@@ -250,7 +250,7 @@ async fn claude_cli(system: &str, user: &str) -> Result<String> {
     Ok(String::from_utf8_lossy(&output.stdout).to_string())
 }
 
-// ── Comprobación de la configuración ────────────────────────────────────────
+// ── Configuration check ─────────────────────────────────────────────────────
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -260,13 +260,13 @@ pub enum CheckStatus {
     Error,
 }
 
-/// Resultado de «Probar conexión».
+/// Result of the "Test connection" button ("Probar conexión").
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderCheck {
     pub status: CheckStatus,
     pub message: String,
-    /// Modelos disponibles, para elegir en la interfaz (vacío si no aplica).
+    /// Available models, to pick from in the UI (empty if not applicable).
     pub models: Vec<String>,
 }
 
@@ -280,7 +280,7 @@ impl ProviderCheck {
     }
 }
 
-/// Comprueba el proveedor elegido en `settings` sin generar nada.
+/// Checks the provider chosen in `settings` without generating anything.
 pub async fn check(settings: &Settings) -> ProviderCheck {
     match settings.notes_provider {
         NotesProvider::ClaudeCli => match claude_cli_version().await {
@@ -321,7 +321,7 @@ pub async fn check(settings: &Settings) -> ProviderCheck {
     }
 }
 
-/// Conexión correcta: avisa si el modelo elegido no está entre los disponibles.
+/// Successful connection: warns if the chosen model is not among the available ones.
 fn models_check(models: Vec<String>, model: &str) -> ProviderCheck {
     let count = match models.len() {
         1 => "1 modelo disponible".to_string(),
@@ -344,8 +344,8 @@ fn models_check(models: Vec<String>, model: &str) -> ProviderCheck {
     }
 }
 
-/// Identificadores de modelo de una respuesta de `/models` (formato de OpenAI y de
-/// Anthropic: `{ "data": [{ "id": … }] }`), ordenados. Gemini antepone `models/`.
+/// Model IDs from a `/models` response (OpenAI and Anthropic format:
+/// `{ "data": [{ "id": … }] }`), sorted. Gemini prefixes them with `models/`.
 fn parse_model_ids(value: &Value) -> Vec<String> {
     let mut ids: Vec<String> = value["data"]
         .as_array()
@@ -421,7 +421,7 @@ async fn claude_cli_version() -> Result<String> {
     Ok(version.trim_end_matches("(Claude Code)").trim().to_string())
 }
 
-/// Quita los bloques `<think>…</think>` que devuelven algunos modelos locales.
+/// Strips the `<think>…</think>` blocks that some local models return.
 fn strip_think_blocks(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
     let mut rest = text;
@@ -504,7 +504,7 @@ mod tests {
         let unknown = models_check(models(), "c");
         assert_eq!(unknown.status, CheckStatus::Warning);
         assert!(unknown.message.contains("«c»"));
-        // Si el servidor no lista modelos, no se puede saber: se da por bueno.
+        // If the server does not list models, there is no way to tell: accept it.
         assert_eq!(models_check(Vec::new(), "c").status, CheckStatus::Ok);
     }
 

@@ -1,6 +1,6 @@
-//! Commands de Tauri: la mitad «órdenes» del contrato interfaz ↔ núcleo
-//! (ver `docs/arquitectura.md`). Los tipos equivalentes en
-//! TypeScript están en `src/types.ts`.
+//! Tauri commands: the "commands" half of the UI ↔ core contract
+//! (see `docs/architecture.md`). The equivalent TypeScript types
+//! live in `src/types.ts`.
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
@@ -14,7 +14,7 @@ use crate::settings::{self, SecretKind, Settings};
 use crate::shell;
 use crate::state::{self, AppState, EngineStatus, RecordingStatus};
 
-/// Los errores llegan a la interfaz como texto.
+/// Errors reach the UI as text.
 type CmdResult<T> = Result<T, String>;
 
 fn err(e: anyhow::Error) -> String {
@@ -49,7 +49,7 @@ pub fn get_app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
     }
 }
 
-// ── Modelos y motor ─────────────────────────────────────────────────────────
+// ── Models and engine ───────────────────────────────────────────────────────
 
 #[tauri::command]
 pub fn get_model_status(state: State<'_, AppState>) -> ModelStatus {
@@ -66,7 +66,7 @@ pub fn get_engine_status(state: State<'_, AppState>) -> EngineStatus {
     state.engine_status()
 }
 
-// ── Grabación ───────────────────────────────────────────────────────────────
+// ── Recording ───────────────────────────────────────────────────────────────
 
 #[tauri::command]
 pub fn get_recording_status(state: State<'_, AppState>) -> RecordingStatus {
@@ -83,10 +83,10 @@ pub async fn stop_recording(app: AppHandle) -> CmdResult<MeetingMeta> {
     state::stop_recording(&app).await.map_err(err)
 }
 
-// ── Reuniones ───────────────────────────────────────────────────────────────
+// ── Meetings ────────────────────────────────────────────────────────────────
 
-/// Lista las reuniones; con `query`, solo las que lo contienen en el título, las notas
-/// o la transcripción.
+/// Lists the meetings; with `query`, only those that contain it in the title, notes
+/// or transcript.
 #[tauri::command]
 pub fn list_meetings(
     state: State<'_, AppState>,
@@ -98,7 +98,7 @@ pub fn list_meetings(
     }
 }
 
-/// Mueve la reunión a la Papelera. No se puede borrar la que se está grabando.
+/// Moves the meeting to the Trash. The one being recorded cannot be deleted.
 #[tauri::command]
 pub fn delete_meeting(app: AppHandle, state: State<'_, AppState>, id: String) -> CmdResult<()> {
     let recording_id = state.recording_status().session.map(|s| s.meeting_id);
@@ -115,33 +115,33 @@ pub fn get_meeting(state: State<'_, AppState>, id: String) -> CmdResult<MeetingD
     state.store.detail(&id).map_err(err)
 }
 
-/// Separa las voces de una reunión ya guardada. Devuelve cuántas personas hay, o
-/// `None` si faltan los modelos o el audio del sistema.
+/// Separates the voices of an already saved meeting. Returns how many people there
+/// are, or `None` if the models or the system audio are missing.
 #[tauri::command]
 pub async fn diarize_meeting(app: AppHandle, id: String) -> CmdResult<Option<usize>> {
     state::diarize_meeting(&app, &id).await.map_err(err)
 }
 
-/// Conversación con la IA sobre una reunión.
+/// Conversation with the AI about a meeting.
 #[tauri::command]
 pub fn get_questions(state: State<'_, AppState>, id: String) -> CmdResult<Vec<crate::meetings::Question>> {
     state.store.load_questions(&id).map_err(err)
 }
 
-/// Hace una pregunta sobre la reunión y devuelve la conversación completa.
+/// Asks a question about the meeting and returns the whole conversation.
 #[tauri::command]
 pub async fn ask_meeting(app: AppHandle, id: String, question: String) -> CmdResult<Vec<crate::meetings::Question>> {
     state::ask_meeting(&app, &id, &question).await.map_err(err)
 }
 
-/// Borra la conversación con la IA sobre una reunión.
+/// Deletes the conversation with the AI about a meeting.
 #[tauri::command]
 pub fn clear_questions(state: State<'_, AppState>, id: String) -> CmdResult<()> {
     state.store.save_questions(&id, &[]).map_err(err)
 }
 
-/// Espacio de las reuniones y de los modelos (D34). `days` marca qué reuniones son
-/// «antiguas» para liberar su audio.
+/// Disk space used by meetings and models (D34). `days` sets which meetings count as
+/// "old" so their audio can be freed.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct StorageInfo {
@@ -159,7 +159,7 @@ pub fn get_storage(state: State<'_, AppState>, days: i64) -> CmdResult<StorageIn
     })
 }
 
-/// Manda a la Papelera el audio de una reunión. Devuelve los bytes liberados.
+/// Moves a meeting's audio to the Trash. Returns the bytes freed.
 #[tauri::command]
 pub fn delete_meeting_audio(app: AppHandle, state: State<'_, AppState>, id: String) -> CmdResult<u64> {
     if state.recording_status().session.is_some_and(|s| s.meeting_id == id) {
@@ -170,7 +170,7 @@ pub fn delete_meeting_audio(app: AppHandle, state: State<'_, AppState>, id: Stri
     Ok(freed)
 }
 
-/// Manda a la Papelera el audio de las reuniones de más de `days` días.
+/// Moves the audio of meetings older than `days` days to the Trash.
 #[tauri::command]
 pub fn delete_old_audio(app: AppHandle, state: State<'_, AppState>, days: i64) -> CmdResult<u64> {
     let freed = state.store.delete_old_audio(days.max(1)).map_err(err)?;
@@ -178,7 +178,7 @@ pub fn delete_old_audio(app: AppHandle, state: State<'_, AppState>, days: i64) -
     Ok(freed)
 }
 
-/// Exporta la reunión a Markdown (notas y transcripción) en `path`.
+/// Exports the meeting to Markdown (notes and transcript) at `path`.
 #[tauri::command]
 pub fn export_meeting(state: State<'_, AppState>, id: String, path: String) -> CmdResult<()> {
     let meta = state.store.load_meta(&id).map_err(err)?;
@@ -188,14 +188,14 @@ pub fn export_meeting(state: State<'_, AppState>, id: String, path: String) -> C
     std::fs::write(&path, markdown).map_err(|e| format!("No se pudo guardar {path}: {e}"))
 }
 
-/// Plantillas de notas disponibles.
+/// Available notes templates.
 #[tauri::command]
 pub fn list_templates(state: State<'_, AppState>) -> Vec<crate::notes::templates::TemplateInfo> {
     let custom = state.settings.lock().unwrap().custom_templates.clone();
     crate::notes::templates::list(&custom)
 }
 
-/// Elige la plantilla de notas de una reunión (`null`: la de por defecto).
+/// Picks the notes template for a meeting (`null`: the default one).
 #[tauri::command]
 pub fn set_meeting_template(
     state: State<'_, AppState>,
@@ -205,7 +205,7 @@ pub fn set_meeting_template(
     state.store.set_template(&id, template).map_err(err)
 }
 
-/// Pone nombre a una persona detectada (vacío para quitarlo).
+/// Names a detected speaker (empty to clear the name).
 #[tauri::command]
 pub fn set_speaker_name(
     state: State<'_, AppState>,
@@ -218,7 +218,7 @@ pub fn set_speaker_name(
     Ok(meta)
 }
 
-/// Acepta todos los nombres que sugiere la IA para las voces (D35).
+/// Accepts all the speaker names suggested by the AI (D35).
 #[tauri::command]
 pub fn accept_speaker_suggestions(state: State<'_, AppState>, id: String) -> CmdResult<MeetingMeta> {
     let meta = state.store.accept_speaker_suggestions(&id).map_err(err)?;
@@ -226,7 +226,7 @@ pub fn accept_speaker_suggestions(state: State<'_, AppState>, id: String) -> Cmd
     Ok(meta)
 }
 
-/// Descarta el nombre que sugiere la IA para una voz.
+/// Dismisses the name the AI suggests for a speaker.
 #[tauri::command]
 pub fn dismiss_speaker_suggestion(
     state: State<'_, AppState>,
@@ -284,15 +284,15 @@ pub fn open_meetings_folder(app: AppHandle) -> CmdResult<()> {
         .map_err(|e| e.to_string())
 }
 
-/// Importa un fichero de audio (por ejemplo, una nota de voz del móvil) como reunión
-/// nueva (D39). Devuelve su id.
+/// Imports an audio file (for example, a voice memo from a phone) as a new meeting
+/// (D39). Returns its id.
 #[tauri::command]
 pub async fn import_audio(app: AppHandle, path: String) -> CmdResult<String> {
     state::import_audio(&app, std::path::Path::new(&path)).await.map_err(err)
 }
 
-/// Vuelve a transcribir una reunión con otro modelo o idioma (D40). Devuelve el número
-/// de frases.
+/// Transcribes a meeting again with another model or language (D40). Returns the
+/// number of sentences.
 #[tauri::command]
 pub async fn retranscribe_meeting(
     app: AppHandle,
@@ -305,13 +305,13 @@ pub async fn retranscribe_meeting(
         .map_err(err)
 }
 
-/// Extensiones de audio que se pueden importar, para el diálogo de abrir.
+/// Audio extensions that can be imported, for the open dialog.
 #[tauri::command]
 pub fn import_extensions() -> Vec<&'static str> {
     crate::audio::import::EXTENSIONS.to_vec()
 }
 
-/// Abre la carpeta de los logs (Acerca de).
+/// Opens the logs folder (About, "Acerca de").
 #[tauri::command]
 pub fn open_logs_folder(app: AppHandle) -> CmdResult<()> {
     let dir = app.path().app_log_dir().map_err(|e| e.to_string())?;
@@ -321,7 +321,7 @@ pub fn open_logs_folder(app: AppHandle) -> CmdResult<()> {
         .map_err(|e| e.to_string())
 }
 
-// ── Ajustes ─────────────────────────────────────────────────────────────────
+// ── Settings ────────────────────────────────────────────────────────────────
 
 #[tauri::command]
 pub fn get_settings(state: State<'_, AppState>) -> Settings {
@@ -345,7 +345,7 @@ pub fn save_settings(app: AppHandle, state: State<'_, AppState>, settings: Setti
     Ok(settings)
 }
 
-/// Catálogo de modelos de transcripción, con lo descargado (D40).
+/// Transcription model catalog, with what has been downloaded (D40).
 #[tauri::command]
 pub fn list_speech_models(state: State<'_, AppState>) -> Vec<models::SpeechModelInfo> {
     models::speech_models(&state.models_dir)
@@ -356,7 +356,7 @@ pub async fn download_speech_model(app: AppHandle, id: String) -> CmdResult<()> 
     state::download_speech_model(&app, &id).await.map_err(err)
 }
 
-/// Borra un modelo Whisper descargado (no el que está en uso).
+/// Deletes a downloaded Whisper model (not the one in use).
 #[tauri::command]
 pub fn delete_speech_model(state: State<'_, AppState>, id: String) -> CmdResult<()> {
     if state.settings.lock().unwrap().speech_model == id {
@@ -384,7 +384,7 @@ pub fn get_secrets_status() -> SecretsStatus {
 #[serde(rename_all = "camelCase")]
 pub struct SetSecretArgs {
     kind: SecretKind,
-    /// Vacío para borrar la clave.
+    /// Empty to delete the key.
     value: String,
 }
 
@@ -394,8 +394,8 @@ pub fn set_secret(args: SetSecretArgs) -> CmdResult<SecretsStatus> {
     Ok(get_secrets_status())
 }
 
-/// «Probar conexión»: comprueba el proveedor con los ajustes que se están editando,
-/// sin generar nada.
+/// Test connection ("Probar conexión"): checks the provider with the settings being
+/// edited, without generating anything.
 #[tauri::command]
 pub async fn check_notes_provider(settings: Settings) -> ProviderCheck {
     providers::check(&settings).await

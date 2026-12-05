@@ -1,13 +1,13 @@
-//! Almacenamiento de reuniones: una carpeta por reunión.
+//! Meeting storage: one folder per meeting.
 //!
 //! ```text
 //! meetings/<id>/
-//!   meeting.json      metadatos (título, fechas, duración…)
-//!   transcript.jsonl  un segmento final por línea
-//!   notes.md          notas finales generadas con IA
-//!   live-notes.md     últimas notas en vivo (si se activaron)
-//!   mic.wav           grabación de seguridad del micrófono (16 kHz)
-//!   system.wav        grabación de seguridad del audio del sistema (16 kHz)
+//!   meeting.json      metadata (title, dates, duration...)
+//!   transcript.jsonl  one final segment per line
+//!   notes.md          final AI-generated notes
+//!   live-notes.md     latest live notes (if enabled)
+//!   mic.wav           backup recording of the microphone (16 kHz)
+//!   system.wav        backup recording of the system audio (16 kHz)
 //! ```
 
 use std::fs;
@@ -20,7 +20,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::audio::Channel;
 
-/// Un fragmento de transcripción.
+/// A transcript fragment.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Segment {
@@ -29,11 +29,11 @@ pub struct Segment {
     pub start_ms: u64,
     pub end_ms: u64,
     pub text: String,
-    /// Eco del audio del sistema captado por el micro: no cuenta para las notas.
+    /// System audio echo picked up by the mic: it doesn't count for the notes.
     #[serde(default)]
     pub echo: bool,
-    /// Persona que habla, para las frases del sistema con las voces separadas (D31).
-    /// Numeradas desde 0 por orden de aparición.
+    /// Who is speaking, for system lines once the voices are separated (D31).
+    /// Numbered from 0 in order of appearance.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speaker: Option<u32>,
 }
@@ -48,30 +48,30 @@ pub struct MeetingMeta {
     pub ended_at: Option<DateTime<Local>>,
     #[serde(default)]
     pub duration_ms: u64,
-    /// Quienes participan, para que las notas usen sus nombres.
+    /// The participants, so the notes use their names.
     #[serde(default)]
     pub participants: Vec<String>,
-    /// Nombre asignado a cada persona detectada al separar las voces.
+    /// Name given to each person detected when separating the voices.
     #[serde(default)]
     pub speaker_names: std::collections::BTreeMap<u32, String>,
-    /// Nombres que la IA de las notas deduce para las personas sin nombre (D35), hasta
-    /// que el usuario los acepta o los descarta.
+    /// Names the notes AI infers for unnamed people (D35), until the user accepts or
+    /// dismisses them.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub speaker_suggestions: std::collections::BTreeMap<u32, String>,
-    /// Plantilla de notas de esta reunión, si no es la de por defecto (D32).
+    /// Notes template for this meeting, if it isn't the default one (D32).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template: Option<String>,
-    /// Plantilla con la que se generaron las notas actuales. Con «Automática» (D36) es
-    /// la que eligió la IA.
+    /// Template the current notes were generated with. With "Automática" (automatic, D36)
+    /// it's the one the AI picked.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template_used: Option<String>,
-    /// Fichero con el que se exportó por última vez a la carpeta de Ajustes (D38), para
-    /// quitar el anterior si cambia el título.
+    /// File last exported to the folder set in Settings (D38), so the old one can be
+    /// removed if the title changes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exported_file: Option<String>,
 }
 
-/// Una pregunta hecha a la reunión y su respuesta (D33).
+/// A question asked about the meeting and its answer (D33).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct Question {
@@ -80,7 +80,7 @@ pub struct Question {
     pub asked_at: DateTime<Local>,
 }
 
-/// Resumen para el listado de reuniones.
+/// Summary for the meeting list.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MeetingSummary {
@@ -88,23 +88,23 @@ pub struct MeetingSummary {
     pub meta: MeetingMeta,
     pub has_notes: bool,
     pub segment_count: usize,
-    /// Tamaño del audio guardado (los WAV), en bytes.
+    /// Size of the saved audio (the WAVs), in bytes.
     pub audio_bytes: u64,
 }
 
-/// Espacio que ocupan las reuniones (D34).
+/// Disk space used by the meetings (D34).
 #[derive(Debug, Clone, Default, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct Storage {
     pub meetings: usize,
     pub total_bytes: u64,
     pub audio_bytes: u64,
-    /// Audio de las reuniones de más de N días (las que se pueden liberar).
+    /// Audio of meetings older than N days (the audio that can be freed).
     pub old_audio_bytes: u64,
     pub old_audio_meetings: usize,
 }
 
-/// Reunión completa para la vista de detalle.
+/// Full meeting for the detail view.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MeetingDetail {
@@ -131,14 +131,14 @@ impl MeetingStore {
     }
 
     pub fn dir(&self, id: &str) -> Result<PathBuf> {
-        // Evita rutas fuera de la carpeta de reuniones.
+        // Prevents paths outside the meetings folder.
         if id.is_empty() || id.contains('/') || id.contains('\\') || id.contains("..") {
             return Err(anyhow!("Identificador de reunión no válido"));
         }
         Ok(self.root.join(id))
     }
 
-    /// Crea la carpeta de una reunión nueva.
+    /// Creates the folder for a new meeting.
     pub fn create(&self, started_at: DateTime<Local>) -> Result<(MeetingMeta, PathBuf)> {
         fs::create_dir_all(&self.root)?;
         let base = started_at.format("%Y-%m-%d_%H%M%S").to_string();
@@ -198,7 +198,7 @@ impl MeetingStore {
         for line in raw.lines().filter(|l| !l.trim().is_empty()) {
             match serde_json::from_str(line) {
                 Ok(s) => segments.push(s),
-                Err(e) => log::warn!("Línea de transcripción ilegible en {id}: {e}"),
+                Err(e) => log::warn!("Unreadable transcript line in {id}: {e}"),
             }
         }
         Ok(segments)
@@ -276,13 +276,13 @@ impl MeetingStore {
         Ok(total)
     }
 
-    /// Tamaño de los WAV de una reunión.
+    /// Size of a meeting's WAVs.
     pub fn audio_bytes(&self, id: &str) -> Result<u64> {
         self.files_bytes(id, true)
     }
 
-    /// Manda a la Papelera el audio de una reunión y conserva la transcripción y las
-    /// notas. Devuelve los bytes liberados.
+    /// Moves a meeting's audio to the Trash and keeps the transcript and the notes.
+    /// Returns the bytes freed.
     pub fn delete_audio(&self, id: &str) -> Result<u64> {
         let freed = self.audio_bytes(id)?;
         for entry in fs::read_dir(self.dir(id)?)? {
@@ -294,7 +294,7 @@ impl MeetingStore {
         Ok(freed)
     }
 
-    /// Reuniones de hace más de `days` días que aún tienen audio.
+    /// Meetings older than `days` days that still have audio.
     fn old_with_audio(&self, days: i64) -> Result<Vec<MeetingSummary>> {
         let limit = Local::now() - chrono::Duration::days(days);
         Ok(self
@@ -304,7 +304,7 @@ impl MeetingStore {
             .collect())
     }
 
-    /// Espacio total, del audio y del audio de las reuniones de más de `days` días.
+    /// Total space, audio space, and audio space of meetings older than `days` days.
     pub fn storage(&self, days: i64) -> Result<Storage> {
         let all = self.list()?;
         let old = self.old_with_audio(days)?;
@@ -321,7 +321,7 @@ impl MeetingStore {
         })
     }
 
-    /// Manda a la Papelera el audio de las reuniones de más de `days` días.
+    /// Moves the audio of meetings older than `days` days to the Trash.
     pub fn delete_old_audio(&self, days: i64) -> Result<u64> {
         let mut freed = 0;
         for m in self.old_with_audio(days)? {
@@ -330,8 +330,8 @@ impl MeetingStore {
         Ok(freed)
     }
 
-    /// Reuniones cuyo título, notas o transcripción contienen `query`
-    /// (sin distinguir mayúsculas ni tildes).
+    /// Meetings whose title, notes or transcript contain `query`
+    /// (ignoring case and accents).
     pub fn search(&self, query: &str) -> Result<Vec<MeetingSummary>> {
         let needle = fold(query.trim());
         let all = self.list()?;
@@ -356,7 +356,7 @@ impl MeetingStore {
             .collect())
     }
 
-    /// Mueve la carpeta de la reunión a la Papelera (se puede recuperar desde el Finder).
+    /// Moves the meeting folder to the Trash (it can be recovered from the Finder).
     pub fn delete(&self, id: &str) -> Result<()> {
         let dir = self.dir(id)?;
         if !dir.join("meeting.json").exists() {
@@ -376,7 +376,7 @@ impl MeetingStore {
         Ok(meta)
     }
 
-    /// Guarda la persona de cada frase tras separar las voces.
+    /// Saves the speaker of each line after separating the voices.
     pub fn save_speakers(&self, id: &str, speakers: &[(String, Option<u32>)]) -> Result<()> {
         let mut segments = self.load_transcript(id)?;
         for s in &mut segments {
@@ -387,7 +387,7 @@ impl MeetingStore {
         self.save_transcript(id, &segments)
     }
 
-    /// Conversación con la IA sobre la reunión (`preguntas.json`), vacía si no hay.
+    /// Conversation with the AI about the meeting (`preguntas.json`), empty if there is none.
     pub fn load_questions(&self, id: &str) -> Result<Vec<Question>> {
         match read_optional(&self.dir(id)?.join("preguntas.json"))? {
             Some(raw) => Ok(serde_json::from_str(&raw)?),
@@ -404,7 +404,7 @@ impl MeetingStore {
         write_atomic(&path, serde_json::to_string_pretty(questions)?.as_bytes())
     }
 
-    /// Elige la plantilla de notas de la reunión (`None`: la de por defecto).
+    /// Sets the meeting's notes template (`None`: the default one).
     pub fn set_template(&self, id: &str, template: Option<String>) -> Result<MeetingMeta> {
         let mut meta = self.load_meta(id)?;
         meta.template = template.filter(|t| !t.trim().is_empty());
@@ -412,8 +412,8 @@ impl MeetingStore {
         Ok(meta)
     }
 
-    /// Exporta la reunión a una carpeta (D38) y devuelve la ruta del fichero. Si cambió
-    /// el título, el fichero anterior se renombra al nuevo nombre antes de escribirlo.
+    /// Exports the meeting to a folder (D38) and returns the file path. If the title
+    /// changed, the previous file is renamed to the new name before writing it.
     pub fn export_to_folder(&self, id: &str, folder: &Path) -> Result<PathBuf> {
         if !folder.is_dir() {
             return Err(anyhow!("No existe la carpeta de exportación: {}", folder.display()));
@@ -422,7 +422,7 @@ impl MeetingStore {
         let mut meta = detail.meta;
         let mut name = export_file_name(&meta);
         if meta.exported_file.as_deref() != Some(name.as_str()) && folder.join(&name).exists() {
-            // Ya hay otra reunión con la misma fecha y título: se distingue por la hora.
+            // Another meeting already has the same date and title: tell them apart by the time.
             name = format!(
                 "{} ({}).md",
                 name.trim_end_matches(".md"),
@@ -445,7 +445,7 @@ impl MeetingStore {
         Ok(path)
     }
 
-    /// Apunta con qué plantilla se generaron las notas.
+    /// Records which template the notes were generated with.
     pub fn set_template_used(&self, id: &str, template: Option<String>) -> Result<MeetingMeta> {
         let mut meta = self.load_meta(id)?;
         meta.template_used = template;
@@ -453,8 +453,8 @@ impl MeetingStore {
         Ok(meta)
     }
 
-    /// Pone (o quita, con un nombre vacío) el nombre de una persona detectada. La
-    /// sugerencia de la IA para esa persona deja de tener sentido y se descarta.
+    /// Sets (or clears, with an empty name) the name of a detected person. The AI's
+    /// suggestion for that person no longer makes sense and is discarded.
     pub fn set_speaker_name(&self, id: &str, speaker: u32, name: &str) -> Result<MeetingMeta> {
         let mut meta = self.load_meta(id)?;
         meta.speaker_suggestions.remove(&speaker);
@@ -467,8 +467,8 @@ impl MeetingStore {
         Ok(meta)
     }
 
-    /// Guarda los nombres que sugiere la IA (D35), en lugar de los anteriores. Solo
-    /// para personas que aún no tienen nombre.
+    /// Saves the names the AI suggests (D35), replacing the previous ones. Only for
+    /// people who don't have a name yet.
     pub fn set_speaker_suggestions(
         &self,
         id: &str,
@@ -484,7 +484,7 @@ impl MeetingStore {
         Ok(meta)
     }
 
-    /// Acepta todas las sugerencias de nombre pendientes.
+    /// Accepts all pending name suggestions.
     pub fn accept_speaker_suggestions(&self, id: &str) -> Result<MeetingMeta> {
         let mut meta = self.load_meta(id)?;
         for (n, name) in std::mem::take(&mut meta.speaker_suggestions) {
@@ -494,7 +494,7 @@ impl MeetingStore {
         Ok(meta)
     }
 
-    /// Descarta la sugerencia de nombre de una persona.
+    /// Dismisses a person's name suggestion.
     pub fn dismiss_speaker_suggestion(&self, id: &str, speaker: u32) -> Result<MeetingMeta> {
         let mut meta = self.load_meta(id)?;
         meta.speaker_suggestions.remove(&speaker);
@@ -502,7 +502,7 @@ impl MeetingStore {
         Ok(meta)
     }
 
-    /// Cambia los participantes (sin vacíos ni repetidos).
+    /// Changes the participants (no blanks or duplicates).
     pub fn set_participants(&self, id: &str, participants: &[String]) -> Result<MeetingMeta> {
         let mut clean: Vec<String> = Vec::new();
         for p in participants.iter().map(|p| p.trim()) {
@@ -517,18 +517,18 @@ impl MeetingStore {
     }
 }
 
-/// Los ficheros de texto terminan en salto de línea, como espera cualquier editor.
+/// Text files end with a newline, as any editor expects.
 fn with_final_newline(text: &str) -> String {
     format!("{}\n", text.trim_end())
 }
 
-/// Formatea la transcripción para el LLM: `[mm:ss] Yo: texto`, sin ecos.
+/// Formats the transcript for the LLM: `[mm:ss] Yo: text`, without echoes.
 pub fn format_transcript(segments: &[Segment]) -> String {
     format_transcript_with_names(segments, &Default::default())
 }
 
-/// Nombre de quien dice una frase: «Yo», «Otros», el nombre asignado a una persona
-/// detectada o «Persona N».
+/// Name of whoever says a line: "Yo" (me), "Otros" (others), the name given to a
+/// detected person, or "Persona N".
 pub fn speaker_name(segment: &Segment, names: &std::collections::BTreeMap<u32, String>) -> String {
     match (segment.channel, segment.speaker) {
         (Channel::System, Some(n)) => names
@@ -540,7 +540,7 @@ pub fn speaker_name(segment: &Segment, names: &std::collections::BTreeMap<u32, S
     }
 }
 
-/// Como `format_transcript`, con las voces separadas y sus nombres.
+/// Like `format_transcript`, with the separated voices and their names.
 pub fn format_transcript_with_names(
     segments: &[Segment],
     names: &std::collections::BTreeMap<u32, String>,
@@ -562,8 +562,8 @@ pub fn format_transcript_with_names(
         .join("\n")
 }
 
-/// Reunión exportada a Markdown: cabecera YAML (fecha, duración, participantes, que
-/// Obsidian lee como propiedades), las notas y la transcripción.
+/// Meeting exported to Markdown: YAML front matter (date, duration, participants, which
+/// Obsidian reads as properties), the notes and the transcript.
 pub fn export_markdown(meta: &MeetingMeta, notes: Option<&str>, segments: &[Segment]) -> String {
     let mut out = String::from("---\n");
     out.push_str(&format!("titulo: \"{}\"\n", meta.title.replace('"', "'")));
@@ -588,8 +588,8 @@ pub fn export_markdown(meta: &MeetingMeta, notes: Option<&str>, segments: &[Segm
     out.trim_end().to_string() + "\n"
 }
 
-/// Nombre del fichero al exportar: «2026-12-04 Título.md», sin los caracteres que no
-/// admiten los sistemas de ficheros. El mismo que propone «Exportar» en la ventana.
+/// File name when exporting: "2026-12-04 Title.md", without the characters file systems
+/// don't allow. The same one the window's "Exportar" (Export) suggests.
 pub fn export_file_name(meta: &MeetingMeta) -> String {
     let raw = format!("{} {}", meta.started_at.format("%Y-%m-%d"), meta.title);
     let clean: String = raw
@@ -600,7 +600,7 @@ pub fn export_file_name(meta: &MeetingMeta) -> String {
     format!("{}.md", clean.trim())
 }
 
-/// Minúsculas y sin tildes, para buscar «reunion» y encontrar «Reunión».
+/// Lowercase and without accents, so searching "reunion" finds "Reunión".
 pub fn fold(text: &str) -> String {
     text.chars()
         .flat_map(char::to_lowercase)
@@ -623,7 +623,7 @@ fn read_optional(path: &Path) -> Result<Option<String>> {
     }
 }
 
-/// Escribe en un fichero temporal y lo renombra, para no dejar ficheros a medias.
+/// Writes to a temporary file and renames it, so no half-written files are left.
 fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
     let tmp = path.with_extension("tmp");
     {
@@ -640,8 +640,8 @@ mod tests {
     use super::*;
 
     fn temp_store() -> (MeetingStore, PathBuf) {
-        // Contador además de la hora: en macOS el reloj puede dar el mismo valor a dos
-        // tests que corren en paralelo.
+        // A counter as well as the time: on macOS the clock can give the same value to two
+        // tests running in parallel.
         static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         let root = std::env::temp_dir().join(format!(
@@ -704,7 +704,7 @@ mod tests {
                 [(0, "Otra".to_string()), (1, " Brais ".to_string()), (2, "Carla".into()), (3, " ".into())].into(),
             )
             .unwrap();
-        // Ana ya tenía nombre y el vacío no cuenta.
+        // Ana already had a name and the blank one doesn't count.
         assert_eq!(suggested.speaker_suggestions, [(1, "Brais".to_string()), (2, "Carla".to_string())].into());
 
         let typed = store.set_speaker_name(&meta.id, 2, "Carla Ruiz").unwrap();
@@ -723,9 +723,9 @@ mod tests {
     #[test]
     fn export_to_folder_follows_the_title() {
         let (store, root) = temp_store();
-        let folder = root.join("boveda");
+        let folder = root.join("vault");
         let (meta, _) = store.create(Local::now()).unwrap();
-        assert!(store.export_to_folder(&meta.id, &folder).is_err(), "la carpeta no existe");
+        assert!(store.export_to_folder(&meta.id, &folder).is_err(), "the folder does not exist");
         std::fs::create_dir_all(&folder).unwrap();
         store.save_transcript(&meta.id, &[seg(Channel::Mic, 0, "Hola", false)]).unwrap();
         store.save_notes(&meta.id, "# Daily: ¿bloqueos?").unwrap();
@@ -736,7 +736,7 @@ mod tests {
         assert_eq!(first, folder.join(format!("{date} Daily- ¿bloqueos-.md")));
         assert!(std::fs::read_to_string(&first).unwrap().contains("[00:00] Yo: Hola"));
 
-        // Otro título: el fichero anterior desaparece y el nuevo queda apuntado.
+        // A different title: the previous file disappears and the new one is recorded.
         store.rename(&meta.id, "Daily del equipo").unwrap();
         let second = store.export_to_folder(&meta.id, &folder).unwrap();
         assert!(!first.exists());
@@ -744,7 +744,7 @@ mod tests {
         let saved = store.load_meta(&meta.id).unwrap();
         assert_eq!(saved.exported_file.as_deref(), Some(format!("{date} Daily del equipo.md").as_str()));
 
-        // Otra reunión con la misma fecha y título no lo pisa.
+        // Another meeting with the same date and title doesn't overwrite it.
         let (other, _) = store.create(meta.started_at + chrono::Duration::hours(2)).unwrap();
         store.rename(&other.id, "Daily del equipo").unwrap();
         let third = store.export_to_folder(&other.id, &folder).unwrap();

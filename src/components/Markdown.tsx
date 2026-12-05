@@ -1,7 +1,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-/** Muestra notas en Markdown (con tablas). Los enlaces se abren fuera de la app. */
+/** Renders notes as Markdown (with tables). Links open outside the app. */
 export function Markdown({ text }: { text: string }) {
   return (
     <div className="markdown">

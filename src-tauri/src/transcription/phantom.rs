@@ -1,18 +1,18 @@
-//! Frases fantasma: en fragmentos muy cortos con ruido, risas o música, Parakeet a
-//! veces devuelve una muletilla en inglés («Yeah.», «Hey.», «I then», «Pop in the
-//! aid.») en mitad de una reunión en español. Ver D30.
+//! Phantom phrases: on very short fragments with noise, laughter or music, Parakeet
+//! sometimes returns an English filler ("Yeah.", "Hey.", "I then", "Pop in the aid.")
+//! in the middle of a Spanish meeting. See D30.
 //!
-//! Solo se descarta un fragmento si es muy corto, claramente inglés y el resto de la
-//! reunión está claramente en español: en una reunión en inglés no se toca nada.
+//! A fragment is only dropped if it is very short, clearly English, and the rest of
+//! the meeting is clearly in Spanish: nothing is touched in an English meeting.
 
 use crate::meetings::Segment;
 
 use super::echo::words;
 
-/// Más largo que esto ya no se considera un fragmento suelto.
+/// Anything longer than this is no longer considered a stray fragment.
 const MAX_PHANTOM_MS: u64 = 1_500;
 const MAX_PHANTOM_WORDS: usize = 4;
-/// Palabras funcionales del español necesarias para dar la reunión por española.
+/// Spanish function words needed to consider the meeting Spanish.
 const MIN_SPANISH_HITS: usize = 10;
 
 const SPANISH: &[&str] = &[
@@ -28,17 +28,17 @@ fn count(words: &[String], list: &[&str]) -> usize {
     words.iter().filter(|w| list.contains(&w.as_str())).count()
 }
 
-/// ¿La conversación (sin eco) está claramente en español?
+/// Is the conversation (without echo) clearly in Spanish?
 fn spanish_context(segments: &[Segment]) -> bool {
     let all: Vec<String> = segments.iter().filter(|s| !s.echo).flat_map(|s| words(&s.text)).collect();
     let es = count(&all, SPANISH);
     es >= MIN_SPANISH_HITS && es > 3 * count(&all, ENGLISH)
 }
 
-/// ¿Es `segment` un fragmento corto en inglés? (Sin mirar el contexto.)
+/// Is `segment` a short English fragment? (Without looking at the context.)
 fn looks_like_english_filler(segment: &Segment) -> bool {
     let duration = segment.end_ms.saturating_sub(segment.start_ms);
-    // Tildes, eñes o signos de apertura: es español.
+    // Accents, ñ or inverted opening marks: it is Spanish.
     let ascii = !segment.text.chars().any(|c| "áéíóúüñÁÉÍÓÚÜÑ¿¡".contains(c));
     let w = words(&segment.text);
     duration < MAX_PHANTOM_MS
@@ -49,13 +49,13 @@ fn looks_like_english_filler(segment: &Segment) -> bool {
         && count(&w, SPANISH) == 0
 }
 
-/// ¿Hay que descartar `segment`, dado lo que se lleva de reunión?
+/// Should `segment` be dropped, given the meeting so far?
 pub fn is_phantom(segment: &Segment, context: &[Segment]) -> bool {
     looks_like_english_filler(segment) && spanish_context(context)
 }
 
-/// Identificadores de las frases fantasma de una transcripción completa (al terminar,
-/// cuando ya se sabe el idioma de toda la reunión).
+/// IDs of the phantom phrases in a complete transcript (at the end, when the language
+/// of the whole meeting is known).
 pub fn phantom_ids(segments: &[Segment]) -> Vec<String> {
     if !spanish_context(segments) {
         return Vec::new();

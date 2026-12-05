@@ -1,29 +1,29 @@
-//! Detección de eco sin auriculares.
+//! Echo detection without headphones.
 //!
-//! Si no se usan auriculares, el micrófono recoge lo que suena por los altavoces y la
-//! frase de otra persona aparece dos veces: en «Otros» (sistema) y en «Yo» (micro).
+//! Without headphones, the microphone picks up what plays through the speakers and
+//! another person's phrase shows up twice: in "Others" (system) and in "Me" (mic).
 //!
-//! El micro suele captar solo un trozo de lo que suena (lo más bajo se pierde) y lo
-//! transcribe con más errores. Por eso no se comparan frase con frase: se buscan las
-//! palabras del segmento del micro, en orden, dentro del texto de todos los segmentos
-//! del sistema que se solapan con él en el tiempo. Ver D20 en `docs/decisiones.md`.
+//! The mic usually catches only part of what plays (the quietest bits get lost) and
+//! transcribes it with more errors. So phrases are not compared one to one: the words
+//! of the mic segment are searched for, in order, inside the text of all the system
+//! segments that overlap it in time. See D20 in `docs/decisions.md`.
 
 use crate::audio::Channel;
 use crate::meetings::{fold, Segment};
 
-/// Margen de tiempo para considerar que dos segmentos se solapan.
+/// Time margin for considering that two segments overlap.
 const TIME_TOLERANCE_MS: u64 = 1_500;
-/// Parecido mínimo para frases normales.
+/// Minimum similarity for normal phrases.
 const MIN_SCORE: f64 = 0.6;
-/// Con menos palabras que esto («sí», «vale, perfecto»…) hace falta casi el mismo
-/// texto, para no confundir una respuesta propia con el eco.
+/// With fewer words than this ("sí", "vale, perfecto"...) nearly the same text is
+/// needed, so that your own reply isn't mistaken for echo.
 const SHORT_WORDS: usize = 4;
 const MIN_SCORE_SHORT: f64 = 0.85;
-/// Dos palabras con este parecido de letras («fresa» y «presa») cuentan como medio
-/// acierto.
+/// Two words with this letter similarity ("fresa" and "presa") count as half a
+/// match.
 const SIMILAR_WORD: f64 = 0.7;
 
-/// Palabras en minúsculas y sin tildes.
+/// Words in lowercase and without accents.
 pub fn words(text: &str) -> Vec<String> {
     fold(text)
         .split(|c: char| !c.is_alphanumeric())
@@ -32,19 +32,18 @@ pub fn words(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// Cuánto se parece `needle` al tramo seguido de `haystack` que mejor encaja, de 0 a 1.
+/// How similar `needle` is to the best-matching contiguous stretch of `haystack`, from
+/// 0 to 1.
 ///
-/// Es la distancia de edición por palabras de `needle` contra cualquier tramo de
-/// `haystack` (alineamiento semiglobal: empezar y acabar en cualquier punto no cuesta
-/// nada), dividida entre las palabras de `needle`. Las palabras parecidas cuestan la
-/// mitad que las distintas.
+/// It is the word-level edit distance of `needle` against any stretch of `haystack`
+/// (semi-global alignment: starting and ending anywhere costs nothing), divided by the
+/// number of words in `needle`. Similar words cost half as much as different ones.
 pub fn contained_similarity(needle: &[String], haystack: &[String]) -> f64 {
     if needle.is_empty() || haystack.is_empty() {
         return 0.0;
     }
-    // prev[j]: coste de alinear las palabras de `needle` vistas hasta ahora acabando
-    // en la palabra j de `haystack`. La fila inicial es 0: se puede empezar en
-    // cualquier sitio.
+    // prev[j]: cost of aligning the words of `needle` seen so far, ending at word j
+    // of `haystack`. The initial row is 0: it can start anywhere.
     let mut prev = vec![0.0_f64; haystack.len() + 1];
     for (i, w) in needle.iter().enumerate() {
         let mut cur = vec![0.0_f64; haystack.len() + 1];
@@ -75,10 +74,10 @@ fn overlaps(a: &Segment, b: &Segment) -> bool {
     a.start_ms <= b.end_ms + TIME_TOLERANCE_MS && b.start_ms <= a.end_ms + TIME_TOLERANCE_MS
 }
 
-/// ¿Es `mic` el eco de lo que sonaba por el sistema?
+/// Is `mic` the echo of what was playing through the system?
 ///
-/// Se compara con el texto de los segmentos del sistema que se solapan con él, unidos
-/// en orden: el micro puede captar solo un trozo de una frase larga o juntar dos.
+/// It is compared with the text of the system segments that overlap it, joined in
+/// order: the mic may catch only part of a long phrase, or merge two.
 pub fn is_echo<'a>(mic: &Segment, system: impl IntoIterator<Item = &'a Segment>) -> bool {
     let mut around: Vec<&Segment> = system
         .into_iter()
@@ -127,7 +126,7 @@ mod tests {
     fn contained_similarity_finds_a_fragment() {
         let haystack = w("uno dos tres cuatro cinco seis siete");
         assert_eq!(contained_similarity(&w("tres cuatro cinco"), &haystack), 1.0);
-        // Falta una palabra en medio: 1 de 3.
+        // A word is missing in the middle: 1 of 3.
         let s = contained_similarity(&w("tres cinco seis"), &haystack);
         assert!((s - 2.0 / 3.0).abs() < 1e-9, "{s}");
         assert_eq!(contained_similarity(&w("ocho nueve"), &haystack), 0.0);
@@ -153,10 +152,10 @@ mod tests {
         assert!(is_echo(&mic, [&sys]));
     }
 
-    /// Caso de la primera prueba real: una frase larga del sistema (18 s) y el micro
-    /// solo capta la parte central, con errores. La comparación frase a frase anterior
-    /// dividía las palabras en común entre las de la frase más larga, no llegaba a 0,6 y
-    /// no se marcaba.
+    /// Case from the first real test: a long system phrase (18 s) of which the mic only
+    /// catches the middle part, with errors. The previous phrase-by-phrase comparison
+    /// divided the shared words by those of the longer phrase, didn't reach 0.6 and
+    /// didn't mark it.
     #[test]
     fn fragment_of_a_long_system_segment_is_echo() {
         let sys = seg(
@@ -211,8 +210,8 @@ mod tests {
         assert!(!is_echo(&mic, [&sys]));
     }
 
-    /// Hablar por encima de alguien: tu frase comparte palabras sueltas con la suya
-    /// («sí», «el», «lo»…), pero no un tramo seguido.
+    /// Talking over someone: your phrase shares loose words with theirs ("sí", "el",
+    /// "lo"...), but not a contiguous stretch.
     #[test]
     fn own_speech_over_a_long_system_segment_is_not_echo() {
         let sys = seg(

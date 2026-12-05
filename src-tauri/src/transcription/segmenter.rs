@@ -1,24 +1,24 @@
-//! Segmentación por frases con VAD («nivel 2,5», decisión D5).
+//! Phrase segmentation with VAD ("level 2.5", decision D5).
 //!
-//! Recibe audio a 16 kHz en bloques de cualquier tamaño, lo trocea en tramas de 30 ms
-//! y usa un VAD suavizado (arranque, cola y prellenado) para detectar frases:
+//! Takes 16 kHz audio in blocks of any size, splits it into 30 ms frames and uses a
+//! smoothed VAD (onset, hangover and prefill) to detect phrases:
 //!
-//! - Mientras dura una frase emite `Draft` cada `draft_interval_ms` con el audio
-//!   acumulado, para mostrar un borrador en vivo.
-//! - Cuando el VAD detecta el final emite `Final`.
+//! - While a phrase lasts, it emits `Draft` every `draft_interval_ms` with the audio
+//!   so far, to show a live draft.
+//! - When the VAD detects the end, it emits `Final`.
 //!
-//! Corte inteligente (D26), para conversaciones con pocas pausas largas:
+//! Smart cutting (D26), for conversations with few long pauses:
 //!
-//! - A partir de `long_segment_ms`, una pausa corta (`short_pause_frames`) marca un
-//!   posible corte. Solo se corta ahí si después se sigue hablando al menos
-//!   `min_tail_ms`: así no quedan trozos finales muy cortos, que Parakeet transcribe
-//!   mal sin contexto. Si la frase termina antes, se queda entera.
-//! - Si llega a `max_segment_ms`, se corta en la última pausa marcada o, si no hay,
-//!   en la trama más silenciosa de los últimos `cut_search_ms`. Lo que viene después
-//!   empieza la frase siguiente: no se parte una palabra ni se pierde audio.
+//! - From `long_segment_ms` on, a short pause (`short_pause_frames`) marks a possible
+//!   cut. The phrase is only cut there if speech then goes on for at least
+//!   `min_tail_ms`: that way there are no very short trailing pieces, which Parakeet
+//!   transcribes badly without context. If the phrase ends sooner, it stays whole.
+//! - If it reaches `max_segment_ms`, it is cut at the last marked pause or, if there
+//!   is none, at the quietest frame of the last `cut_search_ms`. What comes after
+//!   starts the next phrase: no word is split and no audio is lost.
 //!
-//! El VAD real es Silero (`transcribe_rs::vad::SileroVad`); en los tests se usa uno
-//! de energía para que sean deterministas.
+//! The real VAD is Silero (`transcribe_rs::vad::SileroVad`); tests use an energy VAD
+//! so they are deterministic.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -29,38 +29,38 @@ use transcribe_rs::TranscribeError;
 
 use crate::audio::TARGET_SAMPLE_RATE;
 
-/// Tamaño de trama de Silero: 30 ms a 16 kHz.
+/// Silero frame size: 30 ms at 16 kHz.
 pub const FRAME_SAMPLES: usize = 480;
 
 #[derive(Debug, Clone)]
 pub struct SegmenterConfig {
-    /// Tramas de voz seguidas necesarias para empezar una frase.
+    /// Consecutive voiced frames needed to start a phrase.
     pub onset_frames: usize,
-    /// Tramas de silencio que se esperan antes de cerrar la frase.
+    /// Silent frames to wait for before closing the phrase.
     pub hangover_frames: usize,
-    /// Tramas previas al arranque que se añaden al principio de la frase.
+    /// Frames before the onset that are added to the start of the phrase.
     pub prefill_frames: usize,
-    /// Las frases más cortas se descartan (ruidos, golpes).
+    /// Shorter phrases are dropped (noises, knocks).
     pub min_segment_ms: u64,
-    /// A partir de esta duración, una pausa corta marca un posible corte.
+    /// From this duration on, a short pause marks a possible cut.
     pub long_segment_ms: u64,
-    /// Tramas de silencio que cuentan como pausa corta.
+    /// Silent frames that count as a short pause.
     pub short_pause_frames: usize,
-    /// Voz necesaria después de una pausa corta para cortar en ella.
+    /// Speech needed after a short pause to cut there.
     pub min_tail_ms: u64,
-    /// Si alguien habla sin pausa, se corta aquí y se sigue en otra frase.
+    /// If someone speaks without pausing, the phrase is cut here and continues as a new
+    /// one.
     pub max_segment_ms: u64,
-    /// Al llegar al máximo, el corte se busca en la trama más silenciosa de este último
-    /// tramo.
+    /// When the maximum is reached, the cut is placed at the quietest frame within this
+    /// last stretch.
     pub cut_search_ms: u64,
-    /// Cada cuánto se emite un borrador de la frase en curso.
+    /// How often a draft of the current phrase is emitted.
     pub draft_interval_ms: u64,
-    /// A partir de esta duración, los borradores se espacian más: cada uno vuelve a
-    /// transcribir la frase entera, y en frases largas son la mayor parte del trabajo
-    /// del motor (D29).
+    /// From this duration on, drafts are spaced further apart: each one transcribes the
+    /// whole phrase again, and in long phrases drafts are most of the engine's work (D29).
     pub slow_draft_after_ms: u64,
     pub slow_draft_interval_ms: u64,
-    /// No se emiten borradores de frases más cortas que esto.
+    /// No drafts are emitted for phrases shorter than this.
     pub min_draft_ms: u64,
 }
 
@@ -100,21 +100,21 @@ pub enum SegmentEvent {
     },
 }
 
-/// Tramas de contexto que se añaden al empezar una frase sin el prellenado del VAD
-/// (después de un corte por pausa corta, el VAD sigue en «voz» y no lo da).
+/// Context frames added when a phrase starts without the VAD prefill (after a cut at
+/// a short pause, the VAD is still in "speech" and doesn't provide it).
 const CONTEXT_FRAMES: usize = 3;
 
 struct Current {
     seq: u64,
     start_sample: u64,
-    /// Siempre un número entero de tramas.
+    /// Always a whole number of frames.
     samples: Vec<f32>,
-    /// Energía y decisión del VAD sin suavizar de cada trama, para elegir dónde cortar.
+    /// Energy and unsmoothed VAD decision of each frame, to choose where to cut.
     energy: Vec<f32>,
     voiced: Vec<bool>,
-    /// Tramas seguidas sin voz al final (VAD sin suavizar).
+    /// Consecutive unvoiced frames at the end (unsmoothed VAD).
     silence_run: usize,
-    /// Trama en mitad de la última pausa corta, si la frase ya era larga.
+    /// Frame in the middle of the last short pause, if the phrase was already long.
     pause: Option<usize>,
     last_draft_len: usize,
 }
@@ -141,7 +141,7 @@ impl Current {
     }
 }
 
-/// Envuelve el VAD para conocer también su decisión sin suavizar.
+/// Wraps the VAD to also know its unsmoothed decision.
 struct RawTap {
     inner: Box<dyn Vad>,
     last: Arc<AtomicBool>,
@@ -170,7 +170,7 @@ pub struct Segmenter {
     pending: Vec<f32>,
     processed_samples: u64,
     current: Option<Current>,
-    /// Últimas tramas procesadas, para dar contexto al empezar sin prellenado.
+    /// Last processed frames, to give context when starting without prefill.
     recent: VecDeque<Vec<f32>>,
     next_seq: u64,
 }
@@ -203,12 +203,12 @@ impl Segmenter {
         }
     }
 
-    /// Duración de audio procesado hasta ahora, en milisegundos.
+    /// Duration of the audio processed so far, in milliseconds.
     pub fn elapsed_ms(&self) -> u64 {
         samples_to_ms(self.processed_samples)
     }
 
-    /// Añade audio a 16 kHz y devuelve los eventos que se hayan producido.
+    /// Adds 16 kHz audio and returns the events produced.
     pub fn push(&mut self, samples: &[f32]) -> Vec<SegmentEvent> {
         self.pending.extend_from_slice(samples);
         let mut events = Vec::new();
@@ -222,7 +222,7 @@ impl Segmenter {
         events
     }
 
-    /// Cierra la frase en curso (fin de la grabación).
+    /// Closes the current phrase (end of the recording).
     pub fn flush(&mut self) -> Vec<SegmentEvent> {
         let mut events = Vec::new();
         if let Some(mut cur) = self.current.take() {
@@ -242,7 +242,7 @@ impl Segmenter {
         let speech = match self.vad.is_speech(&frame) {
             Ok(v) => v,
             Err(e) => {
-                log::warn!("Error del VAD: {e}");
+                log::warn!("VAD error: {e}");
                 false
             }
         };
@@ -250,8 +250,8 @@ impl Segmenter {
 
         match self.current.as_mut() {
             None => {
-                // Para empezar hace falta voz de verdad: tras un corte por pausa corta, el
-                // VAD suavizado sigue en «voz» durante el silencio.
+                // Starting needs real speech: after a cut at a short pause, the smoothed
+                // VAD stays in "speech" during the silence.
                 if voiced {
                     let mut prefill = self.vad.drain_prefill();
                     if prefill.is_empty() {
@@ -281,16 +281,16 @@ impl Segmenter {
                     .unwrap_or(0);
 
                 if !speech {
-                    let cur = self.current.take().expect("frase en curso");
+                    let cur = self.current.take().expect("phrase in progress");
                     let trim = self.cfg.hangover_frames.saturating_sub(5);
                     self.finish(cur, trim, events);
                 } else if cur.pause.is_some() && voiced && tail_ms >= self.cfg.min_tail_ms {
-                    // Se sigue hablando tras la pausa: se corta en ella.
-                    let cur = self.current.take().expect("frase en curso");
-                    let at = cur.pause.expect("pausa marcada");
+                    // Speech goes on after the pause: cut there.
+                    let cur = self.current.take().expect("phrase in progress");
+                    let at = cur.pause.expect("marked pause");
                     self.split_at(cur, at, events);
                 } else if len_ms >= self.cfg.max_segment_ms {
-                    let cur = self.current.take().expect("frase en curso");
+                    let cur = self.current.take().expect("phrase in progress");
                     self.split(cur, events);
                 } else if len_ms >= self.cfg.min_draft_ms
                     && cur.samples.len() - cur.last_draft_len
@@ -318,8 +318,9 @@ impl Segmenter {
         }
     }
 
-    /// Frase que llega al máximo: se corta en la última pausa marcada o, si no hay, en
-    /// la trama más silenciosa del último tramo (mejor si el VAD la da por silencio).
+    /// Phrase that reaches the maximum: cut at the last marked pause or, if there is
+    /// none, at the quietest frame of the last stretch (preferably one the VAD considers
+    /// silence).
     fn split(&mut self, cur: Current, events: &mut Vec<SegmentEvent>) {
         let frames = cur.energy.len();
         if let Some(at) = cur.pause {
@@ -339,7 +340,7 @@ impl Segmenter {
         self.split_at(cur, cut, events);
     }
 
-    /// Emite la frase hasta la trama `cut` y deja el resto como frase siguiente.
+    /// Emits the phrase up to frame `cut` and keeps the rest as the next phrase.
     fn split_at(&mut self, cur: Current, cut: usize, events: &mut Vec<SegmentEvent>) {
         let cut_sample = cut * FRAME_SAMPLES;
 
@@ -357,7 +358,7 @@ impl Segmenter {
         self.current = Some(next);
     }
 
-    /// Emite la frase quitando `trim_frames` tramas de silencio del final.
+    /// Emits the phrase, removing `trim_frames` silent frames from the end.
     fn finish(&mut self, cur: Current, trim_frames: usize, events: &mut Vec<SegmentEvent>) {
         let mut samples = cur.samples;
         let trailing = trim_frames * FRAME_SAMPLES;
@@ -421,7 +422,7 @@ mod tests {
         let f = finals(&events);
         assert_eq!(f.len(), 1, "{f:?}");
         let (_, start, end) = f[0];
-        // Empieza poco antes del tono (prellenado) y termina poco después.
+        // Starts just before the tone (prefill) and ends just after it.
         assert!((600..=1_000).contains(&start), "start {start}");
         assert!((2_900..=3_400).contains(&end), "end {end}");
     }
@@ -457,13 +458,13 @@ mod tests {
         events.extend(s.push(&silence(1_500)));
         let f = finals(&events);
         assert!(f.len() >= 3, "{f:?}");
-        // Sin huecos grandes entre trozos consecutivos.
+        // No large gaps between consecutive pieces.
         for pair in f.windows(2) {
             assert!(pair[1].1 <= pair[0].2 + 600, "{pair:?}");
         }
     }
 
-    /// Tono con una caída de volumen que el VAD sigue considerando voz.
+    /// Tone with a volume dip that the VAD still considers speech.
     fn tone_with_dip(before_ms: u64, dip_ms: u64, after_ms: u64) -> Vec<f32> {
         let dip: Vec<f32> = tone(dip_ms).iter().map(|v| v * 0.25).collect();
         [tone(before_ms), dip, tone(after_ms)].concat()
@@ -478,8 +479,8 @@ mod tests {
         events.extend(s.push(&silence(1_500)));
         let f = finals(&events);
         assert_eq!(f.len(), 2, "{f:?}");
-        assert!((10_900..=11_400).contains(&f[0].2), "la primera acaba en la pausa: {f:?}");
-        assert_eq!(f[1].1, f[0].2, "sin huecos: {f:?}");
+        assert!((10_900..=11_400).contains(&f[0].2), "the first one ends at the pause: {f:?}");
+        assert_eq!(f[1].1, f[0].2, "no gaps: {f:?}");
     }
 
     #[test]
@@ -490,7 +491,7 @@ mod tests {
         events.extend(s.push(&tone(800)));
         events.extend(s.push(&silence(1_500)));
         let f = finals(&events);
-        assert_eq!(f.len(), 1, "un trozo final corto no se separa: {f:?}");
+        assert_eq!(f.len(), 1, "a short trailing piece is not split off: {f:?}");
     }
 
     #[test]
@@ -500,7 +501,7 @@ mod tests {
         events.extend(s.push(&silence(300)));
         events.extend(s.push(&tone(2_000)));
         events.extend(s.push(&silence(1_500)));
-        assert_eq!(finals(&events).len(), 1, "una pausa corta no corta una frase corta");
+        assert_eq!(finals(&events).len(), 1, "a short pause does not cut a short phrase");
     }
 
     #[test]
@@ -517,8 +518,8 @@ mod tests {
         events.extend(s.push(&silence(1_500)));
         let f = finals(&events);
         assert!(f.len() >= 2, "{f:?}");
-        // La caída está entre 2,3 y 2,45 s: el corte cae ahí y no a los 3 s.
-        assert!((2_250..=2_500).contains(&f[0].2), "corte en {f:?}");
+        // The dip is between 2.3 and 2.45 s: the cut lands there, not at 3 s.
+        assert!((2_250..=2_500).contains(&f[0].2), "cut at {f:?}");
     }
 
     #[test]
@@ -534,7 +535,7 @@ mod tests {
         let f = finals(&events);
         assert!(f.len() >= 3, "{f:?}");
         for pair in f.windows(2) {
-            assert_eq!(pair[1].1, pair[0].2, "sin huecos ni solapes: {pair:?}");
+            assert_eq!(pair[1].1, pair[0].2, "no gaps or overlaps: {pair:?}");
         }
     }
 
@@ -566,8 +567,8 @@ mod tests {
             })
             .collect();
         let gaps: Vec<u64> = ends.windows(2).map(|w| w[1] - w[0]).collect();
-        assert!(gaps.iter().take(3).all(|&g| g <= 750), "al principio, cada 0,7 s: {gaps:?}");
-        assert!(gaps.iter().rev().take(3).all(|&g| g >= 1_450), "en frases largas, cada 1,5 s: {gaps:?}");
+        assert!(gaps.iter().take(3).all(|&g| g <= 750), "at first, every 0.7 s: {gaps:?}");
+        assert!(gaps.iter().rev().take(3).all(|&g| g >= 1_450), "in long phrases, every 1.5 s: {gaps:?}");
     }
 
     #[test]

@@ -6,13 +6,13 @@ import { NotesSettings } from "./NotesSettings";
 import { StorageCard } from "./StorageCard";
 import { TranscriptionSettings } from "./TranscriptionSettings";
 
-/** Espera desde el último cambio hasta guardar. */
+/** Delay after the last change before saving. */
 const SAVE_DELAY_MS = 500;
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 
-/** Ajustes. Se guardan solos: cada cambio se envía al núcleo tras una pausa corta. */
+/** Settings. They save automatically: each change is sent to the core after a short pause. */
 export function SettingsView() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [secrets, setSecrets] = useState<SecretsStatus | null>(null);
@@ -30,7 +30,7 @@ export function SettingsView() {
       })
       .catch((e) => setError(String(e)));
     api.getSecretsStatus().then(setSecrets).catch(() => undefined);
-    // Al salir de la pestaña, guarda lo que quede pendiente.
+    // When leaving the tab, save anything still pending.
     return () => {
       if (timer.current !== null) {
         window.clearTimeout(timer.current);

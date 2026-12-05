@@ -178,7 +178,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   }
 
   const noProvider = settings !== null && !settings.notesEnabled;
-  // Con «Automática», la plantilla que eligió la IA para las notas actuales (D36).
+  // With "Automática" (automatic), the template the AI picked for the current notes (D36).
   const currentTemplate = settings ? (detail.meta.template ?? settings.defaultTemplate) : null;
   const chosenTemplate =
     currentTemplate === "automatica" && detail.notes && detail.meta.templateUsed
@@ -419,7 +419,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   );
 }
 
-/** Elegir modelo e idioma para volver a transcribir la reunión (D40). */
+/** Picks the model and language to re-transcribe the meeting with (D40). */
 function RetranscribePanel({
   onStart,
   onCancel,

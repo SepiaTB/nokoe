@@ -21,7 +21,7 @@ export const LOCAL_PRESETS: Preset[] = [
   { label: "LM Studio", url: "http://localhost:1234/v1" },
 ];
 
-/** Servicios con API compatible con la de OpenAI. */
+/** Services with an OpenAI-compatible API. */
 export const CLOUD_PRESETS: Preset[] = [
   { label: "Gemini", url: "https://generativelanguage.googleapis.com/v1beta/openai" },
   { label: "OpenRouter", url: "https://openrouter.ai/api/v1" },
@@ -29,7 +29,7 @@ export const CLOUD_PRESETS: Preset[] = [
   { label: "OpenAI", url: "https://api.openai.com/v1" },
 ];
 
-/** Campos que cambian el resultado de la comprobación de cada proveedor. */
+/** Fields that change the result of each provider's check. */
 function checkKey(s: Settings, secrets: SecretsStatus | null): string {
   const fields = {
     "claude-cli": [],
@@ -47,11 +47,11 @@ type Props = {
   onSecretsChange: (status: SecretsStatus) => void;
 };
 
-/** Tarjeta «Notas con IA»: interruptor, proveedor, cuándo generarlas y personalización. */
+/** "Notas con IA" (AI notes) card: on/off switch, provider, when to generate them, and customization. */
 export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: Props) {
   const [check, setCheck] = useState<ProviderCheck | null>(null);
   const [checking, setChecking] = useState(false);
-  // Plantillas de serie (las propias vienen de los ajustes, aún sin guardar).
+  // Built-in templates (custom ones come from the settings, which may not be saved yet).
   const [builtins, setBuiltins] = useState<TemplateInfo[]>([]);
   useEffect(() => {
     api
@@ -76,8 +76,8 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
     }
   }
 
-  // Comprueba solo al activar, al cambiar de proveedor o al tocar sus campos (con
-  // una pausa, para no lanzar una petición por tecla).
+  // Check only when turning notes on, switching provider or editing its fields (after
+  // a pause, so it doesn't fire one request per keystroke).
   const key = settings.notesEnabled ? checkKey(settings, secrets) : null;
   useEffect(() => {
     if (!key) return;
@@ -188,7 +188,7 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
             onChange={(customTemplates) =>
               onUpdate({
                 customTemplates,
-                // Si se borra la plantilla por defecto, vuelve a «Automática».
+                // If the default template is deleted, fall back to "Automática" (Automatic).
                 ...(builtins.some((t) => t.id === settings.defaultTemplate) ||
                 customTemplates.some((t) => t.id === settings.defaultTemplate)
                   ? {}
@@ -208,7 +208,7 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
   );
 }
 
-/** Campos propios del proveedor elegido. */
+/** Fields specific to the chosen provider. */
 function ProviderFields({
   settings,
   secrets,
@@ -285,7 +285,7 @@ function ProviderFields({
   }
 }
 
-/** Servidor: accesos directos a los conocidos y la URL editable. */
+/** Server: shortcuts to well-known servers plus the editable URL. */
 function ServerField({
   presets,
   value,
@@ -326,7 +326,7 @@ function ServerField({
   );
 }
 
-/** Modelo: lista desplegable si el proveedor ha devuelto sus modelos; si no, texto. */
+/** Model: a dropdown if the provider returned its models; otherwise a text field. */
 function ModelField({
   value,
   models,

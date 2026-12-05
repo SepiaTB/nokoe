@@ -2,13 +2,13 @@ import { useState } from "react";
 import type { CustomTemplate, TemplateInfo } from "../../types";
 
 type Props = {
-  /** Plantillas de serie, para crear una propia a partir de ellas. */
+  /** Built-in templates, used as a starting point for a custom one. */
   builtins: TemplateInfo[];
   custom: CustomTemplate[];
   onChange: (custom: CustomTemplate[]) => void;
 };
 
-/** Plantillas propias (D37): se crean duplicando una de serie y se editan aquí. */
+/** Custom templates (D37): created by duplicating a built-in one and edited here. */
 export function TemplatesEditor({ builtins, custom, onChange }: Props) {
   const sources = builtins.filter((t) => t.structure.trim());
   const [source, setSource] = useState("");

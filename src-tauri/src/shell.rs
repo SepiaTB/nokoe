@@ -1,5 +1,4 @@
-//! Integración con el sistema: icono de la barra de menús, atajos globales y
-//! comportamiento de la ventana.
+//! System integration: menu bar icon, global shortcuts and window behavior.
 
 use std::sync::Mutex;
 use std::time::Duration;
@@ -11,23 +10,23 @@ use tauri::{AppHandle, Emitter, Manager, Wry};
 use crate::events::{self, NavigateEvent};
 use crate::state;
 
-/// Etiqueta de la ventana principal (definida en `tauri.conf.json`).
+/// Label of the main window (defined in `tauri.conf.json`).
 pub const MAIN_WINDOW: &str = "main";
-/// Argumento con el que se abre al iniciar sesión: arranca sin mostrar la ventana.
+/// Argument passed when the app opens at login: it starts without showing the window.
 pub const START_HIDDEN_ARG: &str = "--oculta";
 const TRAY_ID: &str = "main-tray";
 
-/// Atajo para mostrar u ocultar la ventana: Ctrl+Option+N en macOS (Ctrl+Alt+N en el resto).
+/// Shortcut to show or hide the window: Ctrl+Option+N on macOS (Ctrl+Alt+N elsewhere).
 pub const TOGGLE_WINDOW_SHORTCUT_LABEL: &str = "Ctrl+⌥+N";
-/// Atajo para empezar o parar la grabación.
+/// Shortcut to start or stop recording.
 pub const TOGGLE_RECORDING_SHORTCUT_LABEL: &str = "Ctrl+⌥+R";
 
-/// Reuniones que se muestran en «Reuniones recientes».
+/// Meetings shown in Recent meetings ("Reuniones recientes").
 const RECENT_MEETINGS: usize = 5;
-/// Longitud máxima de un título en el menú.
+/// Maximum length of a title in the menu.
 const MAX_TITLE_CHARS: usize = 48;
 
-/// Línea de estado del menú, que se actualiza cada segundo mientras se graba.
+/// Status line of the menu, updated every second while recording.
 #[derive(Default)]
 pub struct TrayStatus(Mutex<Option<MenuItem<Wry>>>);
 
@@ -49,13 +48,13 @@ pub fn toggle_main_window(app: &AppHandle) {
     }
 }
 
-/// Muestra la ventana en una vista concreta.
+/// Shows the window on a specific view.
 fn navigate(app: &AppHandle, view: &'static str, meeting_id: Option<String>) {
     show_main_window(app);
     let _ = app.emit(events::NAVIGATE, NavigateEvent { view, meeting_id });
 }
 
-/// Empieza o para la grabación (desde el menú del icono o el atajo).
+/// Starts or stops recording (from the tray menu or the shortcut).
 pub fn toggle_recording(app: &AppHandle) {
     let app = app.clone();
     let recording = app.state::<state::AppState>().is_recording();
@@ -73,7 +72,7 @@ pub fn toggle_recording(app: &AppHandle) {
     });
 }
 
-/// Texto de la línea de estado y si se está grabando.
+/// Text of the status line, which says whether it is recording.
 fn status_line(app: &AppHandle) -> String {
     let state = app.state::<state::AppState>();
     let recording = state.recording_status();
@@ -104,7 +103,7 @@ fn short_title(title: &str) -> String {
     }
 }
 
-/// Construye el menú con el estado actual (versión, grabación y últimas reuniones).
+/// Builds the menu with the current state (version, recording and latest meetings).
 fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuItem<Wry>)> {
     let state = app.state::<state::AppState>();
     let recording = state.recording_status().state;
@@ -164,8 +163,8 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuItem<Wry>)> {
     Ok((menu, status_i))
 }
 
-/// Rehace el menú y el indicador de la barra con el estado actual. Se llama cuando
-/// cambia la grabación, el motor o la lista de reuniones.
+/// Rebuilds the menu and the menu bar indicator with the current state. Called when
+/// the recording, the engine or the meeting list changes.
 pub fn refresh_tray(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
@@ -182,11 +181,11 @@ pub fn refresh_tray(app: &AppHandle) {
             let _ = tray.set_menu(Some(menu));
             *app.state::<TrayStatus>().0.lock().unwrap() = Some(status);
         }
-        Err(e) => log::warn!("No se pudo rehacer el menú del icono: {e}"),
+        Err(e) => log::warn!("Could not rebuild the tray menu: {e}"),
     }
 }
 
-/// Mientras se graba, actualiza el tiempo de la línea de estado cada segundo.
+/// While recording, updates the elapsed time in the status line every second.
 fn start_status_ticker(app: &AppHandle) {
     let app = app.clone();
     let _ = std::thread::Builder::new().name("menu-estado".into()).spawn(move || loop {
@@ -204,7 +203,7 @@ fn start_status_ticker(app: &AppHandle) {
     });
 }
 
-/// Copia al portapapeles las notas de la última reunión que las tenga.
+/// Copies to the clipboard the notes of the latest meeting that has them.
 fn copy_last_notes(app: &AppHandle) {
     let state = app.state::<state::AppState>();
     let Some(last) = state.store.list().unwrap_or_default().into_iter().find(|m| m.has_notes) else {
@@ -218,7 +217,7 @@ fn copy_last_notes(app: &AppHandle) {
     };
     use tauri_plugin_clipboard_manager::ClipboardExt;
     if let Err(e) = app.clipboard().write_text(notes) {
-        log::warn!("No se pudieron copiar las notas: {e}");
+        log::warn!("Could not copy the notes: {e}");
     }
 }
 
@@ -237,7 +236,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip(format!("meeting-notes v{}", app.package_info().version))
         .menu(&menu)
-        // Clic izquierdo: mostrar/ocultar la ventana. Clic derecho: menú.
+        // Left click: show/hide the window. Right click: menu.
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main_window(app),
@@ -247,7 +246,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             "copy_notes" => copy_last_notes(app),
             "folder" => open_meetings_folder(app),
             "quit" => {
-                // Guarda la grabación en curso antes de salir.
+                // Save the recording in progress before quitting.
                 state::stop_recording_blocking(app);
                 app.exit(0);
             }
@@ -268,9 +267,9 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             }
         });
 
-    // En macOS, un icono plantilla que el sistema colorea según el tema. En Windows y
-    // Linux no existe ese concepto: el icono negro se perdería en una barra oscura, así
-    // que se usa el de la app, en color.
+    // On macOS, a template icon that the system tints to match the theme. Windows and
+    // Linux have no such concept: a black icon would get lost on a dark bar, so the
+    // app icon is used instead, in color.
     tray = match (cfg!(target_os = "macos"), tray_icon()) {
         (true, Some(icon)) => tray.icon_templated(icon),
         _ => match app.default_window_icon() {
@@ -284,7 +283,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Icono monocromo para la barra de menús (macOS lo colorea según el tema).
+/// Monochrome icon for the menu bar (macOS tints it to match the theme).
 fn tray_icon() -> Option<tauri::image::Image<'static>> {
     tauri::image::Image::from_bytes(include_bytes!("../icons/tray-template.png")).ok()
 }

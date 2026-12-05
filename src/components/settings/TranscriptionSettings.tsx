@@ -11,7 +11,7 @@ type Props = {
   onUpdate: (patch: Partial<Settings>) => void;
 };
 
-/** Tarjeta «Transcripción»: motor, cancelación de eco y separación de voces. */
+/** "Transcripción" (Transcription) card: engine, echo cancellation and voice separation. */
 export function TranscriptionSettings({ settings, onUpdate }: Props) {
   const [models, setModels] = useState<ModelStatus | null>(null);
   const [modelName, setModelName] = useState<string | null>(null);

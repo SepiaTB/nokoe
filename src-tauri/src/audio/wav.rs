@@ -1,7 +1,7 @@
-//! Grabación de seguridad en WAV (mono, 16 bits).
+//! Backup recording to WAV (mono, 16-bit).
 //!
-//! Se actualiza la cabecera cada pocos segundos, así que si la app se cierra de golpe
-//! el fichero sigue siendo legible hasta el último volcado.
+//! The header is updated every few seconds, so if the app quits abruptly the file is
+//! still readable up to the last flush.
 
 use std::fs::File;
 use std::io::BufWriter;
@@ -29,7 +29,7 @@ impl WavRecorder {
         Ok(Self {
             writer,
             since_flush: 0,
-            // Volcado cada ~5 segundos.
+            // Flush every ~5 seconds.
             flush_every: sample_rate as usize * 5,
         })
     }
@@ -53,7 +53,7 @@ impl WavRecorder {
     }
 }
 
-/// Lee un WAV mono y lo devuelve como `f32` en [-1, 1] junto con su frecuencia.
+/// Reads a mono WAV and returns it as `f32` in [-1, 1] along with its sample rate.
 pub fn read_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
     let mut reader =
         hound::WavReader::open(path).with_context(|| format!("No se pudo abrir {}", path.display()))?;

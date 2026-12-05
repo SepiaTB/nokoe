@@ -1,14 +1,13 @@
-//! Captura de audio con `cpal`.
+//! Audio capture with `cpal`.
 //!
-//! - Micrófono: stream de entrada sobre el dispositivo de entrada por defecto.
-//! - Sistema: stream de entrada sobre el dispositivo de *salida* por defecto. En macOS
-//!   (14.6+), cpal lo resuelve creando un Core Audio process tap y un dispositivo
-//!   agregado privado, de modo que recibimos lo que suena por los altavoces.
-//!   Requiere el permiso «Grabación de audio del sistema»; si se deniega, llegan
-//!   buffers de silencio sin error.
+//! - Microphone: input stream on the default input device.
+//! - System: input stream on the default *output* device. On macOS (14.6+), cpal handles
+//!   this by creating a Core Audio process tap and a private aggregate device, so we
+//!   receive whatever plays through the speakers. It requires the "System Audio
+//!   Recording" permission; if it is denied, silent buffers arrive with no error.
 //!
-//! Cada callback convierte a mono `f32` y envía el fragmento por un canal. El
-//! procesamiento pesado ocurre en otros hilos.
+//! Each callback converts to mono `f32` and sends the chunk over a channel. The heavy
+//! processing happens on other threads.
 
 use anyhow::{anyhow, Context, Result};
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
@@ -18,10 +17,10 @@ use serde::Serialize;
 
 use super::Channel;
 
-/// Fragmento de audio mono a la frecuencia nativa del dispositivo.
+/// Mono audio chunk at the device's native sample rate.
 pub type RawChunk = Vec<f32>;
 
-/// Datos de una fuente abierta, para mostrar en la interfaz y configurar el remuestreo.
+/// Details of an open source, to show in the UI and to configure resampling.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SourceInfo {
@@ -30,15 +29,15 @@ pub struct SourceInfo {
     pub device_name: String,
 }
 
-/// Una fuente de audio capturando. Al soltarla (`drop`) se detiene la captura.
+/// An audio source that is capturing. Dropping it (`drop`) stops the capture.
 pub struct OpenedSource {
     pub info: SourceInfo,
     _stream: Stream,
 }
 
-/// Abre la fuente de audio de `channel` y empieza a capturar.
+/// Opens the audio source for `channel` and starts capturing.
 ///
-/// `on_error` recibe los errores asíncronos del stream (desconexión del dispositivo, etc.).
+/// `on_error` receives the stream's asynchronous errors (device disconnected, etc.).
 pub fn open_source(
     channel: Channel,
     tx: Sender<RawChunk>,
@@ -83,7 +82,7 @@ pub fn open_source(
         .with_context(|| format!("No se pudo iniciar la captura de «{device_name}»"))?;
 
     log::info!(
-        "Captura {} iniciada: «{}» a {} Hz, {} canales",
+        "{} capture started: \"{}\" at {} Hz, {} channels",
         channel.as_str(),
         device_name,
         sample_rate,
@@ -114,7 +113,7 @@ where
     let stream = device.build_input_stream::<T, _, _>(
         config,
         move |data: &[T], _| {
-            // Si el receptor ya no existe (grabación parada) simplemente se descarta.
+            // If the receiver no longer exists (recording stopped), the chunk is dropped.
             let _ = tx.send(to_mono(data, channels));
         },
         err_fn,
@@ -123,7 +122,7 @@ where
     Ok(stream)
 }
 
-/// Convierte audio entrelazado de `channels` canales a mono promediando.
+/// Converts interleaved audio with `channels` channels to mono by averaging.
 pub fn to_mono<T>(data: &[T], channels: usize) -> Vec<f32>
 where
     T: Sample,

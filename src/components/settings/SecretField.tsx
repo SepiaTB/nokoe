@@ -9,7 +9,7 @@ type Props = {
   onChange: (status: SecretsStatus) => void;
 };
 
-/** Campo para una API key. Se guarda en el Llavero y nunca se vuelve a mostrar. */
+/** Field for an API key. It is stored in the Keychain and never shown again. */
 export function SecretField({ kind, label, saved, onChange }: Props) {
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);

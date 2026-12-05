@@ -12,8 +12,8 @@ function setup() {
   return { onOpen, user: userEvent.setup() };
 }
 
-describe("Importar audio", () => {
-  it("elige un fichero, enseña el progreso y abre la reunión nueva", async () => {
+describe("Import audio", () => {
+  it("picks a file, shows progress and opens the new meeting", async () => {
     const { user, onOpen } = setup();
     let finish: (id: string) => void = () => undefined;
     core
@@ -42,7 +42,7 @@ describe("Importar audio", () => {
     await waitFor(() => expect(onOpen).toHaveBeenCalledWith("2026-12-04_120000"));
   });
 
-  it("si el fichero no se puede leer, lo dice", async () => {
+  it("says so when the file cannot be read", async () => {
     const { user, onOpen } = setup();
     core
       .on("plugin:dialog|open", "/tmp/roto.m4a")
@@ -55,7 +55,7 @@ describe("Importar audio", () => {
     expect(screen.getByRole("button", { name: /Importar audio/ })).toBeEnabled();
   });
 
-  it("si se cierra el diálogo sin elegir, no importa nada", async () => {
+  it("imports nothing if the dialog is closed without choosing", async () => {
     const { user } = setup();
     core.on("plugin:dialog|open", null).on("import_audio", "x");
 

@@ -1,7 +1,7 @@
 /**
- * Núcleo falso para los tests de componentes: sustituye a `invoke` y `listen` de
- * `@tauri-apps/api` (ver `setup.ts`). Cada test declara los commands que necesita con
- * `core.on(...)` y lanza eventos con `core.emit(...)`.
+ * Fake core for the component tests: replaces `invoke` and `listen` from
+ * `@tauri-apps/api` (see `setup.ts`). Each test declares the commands it needs with
+ * `core.on(...)` and fires events with `core.emit(...)`.
  */
 import { act } from "@testing-library/react";
 
@@ -11,13 +11,13 @@ type Listener = (event: { event: string; id: number; payload: unknown }) => void
 class FakeCore {
   private handlers = new Map<string, Handler>();
   private listeners = new Map<string, Set<Listener>>();
-  /** Commands llamados, en orden, con sus argumentos. */
+  /** Commands called, in order, with their arguments. */
   calls: { cmd: string; args: Record<string, unknown> }[] = [];
 
   invoke = async (cmd: string, args: Record<string, unknown> = {}) => {
     this.calls.push({ cmd, args });
     const handler = this.handlers.get(cmd);
-    if (!handler) throw new Error(`Command sin simular en el test: ${cmd}`);
+    if (!handler) throw new Error(`Command not mocked in the test: ${cmd}`);
     return handler(args);
   };
 
@@ -28,7 +28,7 @@ class FakeCore {
     return () => set.delete(listener);
   };
 
-  /** Respuesta de un command: una función de sus argumentos o un valor fijo. */
+  /** A command's response: a function of its arguments or a fixed value. */
   on(cmd: string, handler: Handler): this;
   on(cmd: string, value: unknown): this;
   on(cmd: string, response: unknown) {

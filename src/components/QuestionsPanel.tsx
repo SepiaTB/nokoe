@@ -12,12 +12,12 @@ const SUGGESTIONS = [
 
 type Props = {
   meetingId: string;
-  /** No hay IA configurada: no se puede preguntar. */
+  /** No AI is configured: asking is not possible. */
   disabled: boolean;
   onOpenSettings: () => void;
 };
 
-/** Conversación con la IA sobre una reunión: transcripción y notas como contexto (D33). */
+/** Conversation with the AI about a meeting, with the transcript and notes as context (D33). */
 export function QuestionsPanel({ meetingId, disabled, onOpenSettings }: Props) {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [draft, setDraft] = useState("");

@@ -1,7 +1,7 @@
-# Prepara una release: comprueba la versión, pasa los tests, compila y crea una
-# release en BORRADOR con el tag vX.Y.Z y el .dmg. Publicarla es una decisión manual,
-# después de probar el .dmg (Releases → Edit → Publish release).
-# Ver docs/compilar-y-publicar.md.
+# Prepares a release: checks the version, runs the tests, builds and creates a
+# DRAFT release with the tag vX.Y.Z and the .dmg. Publishing it is a manual decision,
+# after testing the .dmg (Releases → Edit → Publish release).
+# See docs/releasing.md.
 name: Release
 run-name: Release v${{ inputs.version }}
 
@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Versión sin la v (por ejemplo 0.2.0). Tiene que coincidir con la de package.json, Cargo.toml y tauri.conf.json, y tener su sección en CHANGELOG.md."
+        description: "Version without the v (for example 0.2.0). It must match the one in package.json, Cargo.toml and tauri.conf.json, and have its section in CHANGELOG.md."
         required: true
         type: string
 
@@ -17,32 +17,32 @@ permissions:
   contents: read
 
 jobs:
-  comprobar:
-    name: Comprobar la versión
+  check:
+    name: Check the version
     runs-on: ubuntu-latest
     env:
       VERSION: ${{ inputs.version }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      - name: Versión, ficheros y CHANGELOG
+      - name: Version, files and CHANGELOG
         run: node scripts/version.mjs check "$VERSION"
-      - name: El tag y la release no existen todavía
+      - name: The tag and the release do not exist yet
         run: |
           if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
-            echo "::error::El tag v$VERSION ya existe"; exit 1
+            echo "::error::The tag v$VERSION already exists"; exit 1
           fi
           if gh release view "v$VERSION" >/dev/null 2>&1; then
-            echo "::error::Ya hay una release v$VERSION (quizá en borrador)"; exit 1
+            echo "::error::There is already a release v$VERSION (maybe a draft)"; exit 1
           fi
 
-  compilar:
-    needs: comprobar
+  build:
+    needs: check
     uses: ./.github/workflows/build.yml
 
-  borrador:
-    name: Release en borrador
-    needs: compilar
+  draft:
+    name: Draft release
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -54,12 +54,12 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: meeting-notes-macos
-          path: salida
-      - name: Crear la release en borrador
+          path: out
+      - name: Create the draft release
         run: |
-          node scripts/version.mjs notes "$VERSION" > notas.md
-          gh release create "v$VERSION" salida/* \
+          node scripts/version.mjs notes "$VERSION" > notes.md
+          gh release create "v$VERSION" out/* \
             --draft \
             --target "$GITHUB_SHA" \
             --title "meeting-notes $VERSION" \
-            --notes-file notas.md
+            --notes-file notes.md

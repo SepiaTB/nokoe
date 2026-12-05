@@ -1,6 +1,6 @@
-//! Transcripción de un audio ya grabado, sin la captura en vivo: «Importar audio»
-//! (D39) y, más adelante, «Volver a transcribir» (D40). Corta las frases igual que en
-//! vivo (VAD y segmentador), pero solo pide al motor las frases finales.
+//! Transcription of already recorded audio, without live capture: "Import audio"
+//! (D39) and, later, "Re-transcribe" (D40). It cuts phrases the same way as live (VAD
+//! and segmenter), but only asks the engine for the final phrases.
 
 use std::path::Path;
 use std::time::Duration;
@@ -14,20 +14,20 @@ use super::worker::{EngineHandle, Job, JobKind};
 use crate::audio::{Channel, TARGET_SAMPLE_RATE};
 use crate::meetings::Segment;
 
-/// Lo máximo que se espera al motor por una frase.
+/// Maximum time to wait for the engine on a single phrase.
 const REPLY_TIMEOUT: Duration = Duration::from_secs(120);
 
-/// Detector de voz Silero, el mismo que en las grabaciones.
+/// Silero voice detector, the same one used in recordings.
 pub fn silero_vad(models_dir: &Path) -> Result<Box<dyn Vad>> {
     let vad = SileroVad::new(crate::models::silero_path(models_dir), crate::session::VAD_THRESHOLD)
         .map_err(|e| anyhow!("No se pudo cargar el detector de voz: {e}"))?;
     Ok(Box::new(vad))
 }
 
-/// Vuelve a transcribir una reunión guardada (D40) a partir de sus WAV: el sistema
-/// como «Otros» y el micro como «Yo», quitándole antes el eco con el audio del sistema
-/// (en `mic.wav` se guarda sin procesar, D25). Marca como eco las frases del micro que
-/// repiten lo que dijo el sistema. `progress` va de 0 a 1 para toda la reunión.
+/// Re-transcribes a saved meeting (D40) from its WAVs: the system as "Others" and the
+/// mic as "Me", first removing the echo from the mic using the system audio
+/// (`mic.wav` is saved unprocessed, D25). Mic phrases that repeat what the system said
+/// are marked as echo. `progress` goes from 0 to 1 for the whole meeting.
 pub fn transcribe_meeting(
     engine: &EngineHandle,
     models_dir: &Path,
@@ -88,8 +88,8 @@ pub fn transcribe_meeting(
     Ok(segments)
 }
 
-/// Transcribe `samples` (mono, 16 kHz) como frases de un canal. `progress` recibe la
-/// fracción del audio ya transcrita, de 0 a 1.
+/// Transcribes `samples` (mono, 16 kHz) as the phrases of one channel. `progress`
+/// receives the fraction of the audio already transcribed, from 0 to 1.
 pub fn transcribe(
     engine: &EngineHandle,
     vad: Box<dyn Vad>,
@@ -101,8 +101,8 @@ pub fn transcribe(
     let mut segmenter = Segmenter::new(vad, SegmenterConfig::default());
     let (reply, replies) = crossbeam_channel::unbounded();
     let mut pending = 0usize;
-    // Las frases se mandan al motor según salen del segmentador, para que trabaje a
-    // la vez que el VAD recorre el resto del audio.
+    // Phrases are sent to the engine as they come out of the segmenter, so it works
+    // while the VAD goes through the rest of the audio.
     let mut submit = |events: Vec<SegmentEvent>| {
         for event in events {
             if let SegmentEvent::Final { seq, start_ms, end_ms, samples } = event {
@@ -131,7 +131,7 @@ pub fn transcribe(
             .map_err(|_| anyhow!("El motor de transcripción no responde"))?;
         progress((done.end_ms as f32 / total_ms as f32).min(1.0));
         if let Some(error) = done.error {
-            log::warn!("Frase {} sin transcribir: {error}", done.seq);
+            log::warn!("Phrase {} not transcribed: {error}", done.seq);
             continue;
         }
         let text = done.text.trim();
@@ -150,7 +150,7 @@ pub fn transcribe(
     segments.sort_by_key(|s| s.start_ms);
     let phantoms = phantom_ids(&segments);
     if !phantoms.is_empty() {
-        log::info!("Frases fantasma descartadas: {}", phantoms.len());
+        log::info!("Phantom phrases dropped: {}", phantoms.len());
         segments.retain(|s| !phantoms.contains(&s.id));
     }
     progress(1.0);
@@ -172,7 +172,7 @@ mod tests {
             "fake"
         }
         fn transcribe(&mut self, samples: &[f32]) -> Result<String> {
-            Ok(format!("frase de {} s", samples.len() / 16_000))
+            Ok(format!("phrase of {} s", samples.len() / 16_000))
         }
     }
 
@@ -198,7 +198,7 @@ mod tests {
         assert_eq!(segments.len(), 2, "{segments:?}");
         assert!(segments[0].start_ms < segments[1].start_ms);
         assert!(segments.iter().all(|s| s.channel == Channel::System && s.id.starts_with("system-")));
-        assert!(segments[1].text.starts_with("frase de 3"), "{}", segments[1].text);
+        assert!(segments[1].text.starts_with("phrase of 3"), "{}", segments[1].text);
         assert_eq!(seen.last(), Some(&1.0));
         assert!(seen.windows(2).all(|w| w[0] <= w[1]), "{seen:?}");
         engine.shutdown();
@@ -221,12 +221,12 @@ mod tests {
         mic.extend(vec![0.0; 16_000]);
         write("system.wav", &system);
         write("mic.wav", &mic);
-        // Sin modelos de verdad: el VAD Silero falla y se comprueba solo la lectura.
+        // No real models: the Silero VAD fails and only the reading is checked.
         let (engine, _thread) = worker::spawn(Box::new(FakeEngine));
-        let err = transcribe_meeting(&engine, &dir.join("no-hay-modelos"), &dir, |_| {}).unwrap_err();
+        let err = transcribe_meeting(&engine, &dir.join("no-models"), &dir, |_| {}).unwrap_err();
         assert!(err.to_string().contains("detector de voz"), "{err}");
-        // Una reunión sin audio lo dice claramente.
-        let empty = dir.join("vacia");
+        // A meeting without audio says so clearly.
+        let empty = dir.join("empty");
         std::fs::create_dir_all(&empty).unwrap();
         let err = transcribe_meeting(&engine, &dir, &empty, |_| {}).unwrap_err();
         assert!(err.to_string().contains("ya no tiene audio"), "{err}");

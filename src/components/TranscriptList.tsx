@@ -6,11 +6,11 @@ export type ViewSegment = Segment & { draft?: boolean };
 type Props = {
   segments: ViewSegment[];
   emptyText: string;
-  /** Nombres de las personas detectadas al separar las voces. */
+  /** Names of the people detected when separating voices. */
   speakerNames?: Record<string, string>;
 };
 
-/** Frases de la transcripción, sin el eco. El scroll lo lleva el contenedor. */
+/** Transcript segments, without echo. The container handles scrolling. */
 export function TranscriptList({ segments, emptyText, speakerNames = {} }: Props) {
   const visible = segments.filter((s) => !s.echo);
 

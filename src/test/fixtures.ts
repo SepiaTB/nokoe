@@ -1,4 +1,4 @@
-/** Datos de ejemplo para los tests de componentes. */
+/** Sample data for the component tests. */
 import type { MeetingDetail, Segment, SessionInfo, Settings } from "../types";
 
 export const settings: Settings = {

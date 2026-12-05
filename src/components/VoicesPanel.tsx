@@ -8,11 +8,11 @@ type Props = {
   segments: Segment[];
   meta: MeetingMeta;
   onMetaChange: (meta: MeetingMeta) => void;
-  /** Se han separado las voces: hay que recargar la reunión. */
+  /** Voices were separated: the meeting has to be reloaded. */
   onDiarized: () => void;
 };
 
-/** Personas detectadas dentro de «Otros» y su nombre (D31). */
+/** People detected within "Otros" (others) and their names (D31). */
 export function VoicesPanel({ meetingId, segments, meta, onMetaChange, onDiarized }: Props) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -112,7 +112,7 @@ function VoiceRow({
 }: {
   speaker: number;
   name: string;
-  /** Nombre que sugiere la IA, si la voz aún no tiene (D35). */
+  /** Name the AI suggests, if the voice doesn't have one yet (D35). */
   suggestion?: string;
   participants: string[];
   onSave: (name: string) => Promise<void>;

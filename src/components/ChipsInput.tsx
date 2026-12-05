@@ -1,7 +1,7 @@
 import { useState } from "react";
 
-/** Separa un texto en elementos (comas, punto y coma o saltos de línea), sin vacíos ni
- * repetidos (sin distinguir mayúsculas). */
+/** Splits text into items (on commas, semicolons or line breaks), without empty items or
+ * duplicates (case-insensitive). */
 export function splitItems(text: string): string[] {
   const items: string[] = [];
   for (const raw of text.split(/[,;\n]/)) {
@@ -20,8 +20,8 @@ type Props = {
   help?: string;
 };
 
-/** Lista de etiquetas editable: Intro o coma añade, la × quita y Retroceso con el
- * campo vacío quita la última. */
+/** Editable tag list: Enter or a comma adds, × removes, and Backspace on an empty
+ * field removes the last one. */
 export function ChipsInput({ id, label, values, onChange, placeholder, help }: Props) {
   const [draft, setDraft] = useState("");
 

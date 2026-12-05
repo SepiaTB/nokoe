@@ -1,7 +1,7 @@
 /**
- * Tipos compartidos con el núcleo (Rust). Deben coincidir con los `struct` de
- * `src-tauri/src` (serde en camelCase).
- * Contrato completo: docs/arquitectura.md
+ * Types shared with the core (Rust). They must match the `struct`s in
+ * `src-tauri/src` (serde in camelCase).
+ * Full contract: docs/architecture.md
  */
 
 export type Channel = "mic" | "system";
@@ -12,9 +12,9 @@ export type Segment = {
   startMs: number;
   endMs: number;
   text: string;
-  /** Eco del audio del sistema captado por el micro: no se muestra ni cuenta para las notas. */
+  /** System audio echo picked up by the mic: not shown and not used for the notes. */
   echo: boolean;
-  /** Persona que habla (frases del sistema con las voces separadas), desde 0. */
+  /** Person speaking (system lines once the voices are separated), from 0. */
   speaker?: number | null;
 };
 
@@ -24,13 +24,13 @@ export type AppInfo = {
   toggleShortcut: string;
   recordShortcut: string;
   meetingsDir: string;
-  /** Carpeta de los logs (Acerca de). */
+  /** Logs folder (shown in About). */
   logsDir: string;
 };
 
 export type ModelStatus = {
   ready: boolean;
-  /** Están los modelos de separación de voces (opcionales). */
+  /** Whether the (optional) voice separation models are present. */
   diarizationReady: boolean;
   totalBytes: number;
   missingBytes: number;
@@ -74,45 +74,45 @@ export type MeetingMeta = {
   startedAt: string;
   endedAt: string | null;
   durationMs: number;
-  /** Quienes participan, para que las notas usen sus nombres. */
+  /** Who takes part, so the notes use their names. */
   participants: string[];
-  /** Nombre asignado a cada persona detectada al separar las voces (clave: número). */
+  /** Name given to each person detected when separating the voices (key: number). */
   speakerNames: Record<string, string>;
-  /** Nombres que sugiere la IA para las voces sin nombre (D35), pendientes de aceptar. */
+  /** Names the AI suggests for unnamed voices (D35), pending acceptance. */
   speakerSuggestions?: Record<string, string>;
-  /** Plantilla de notas de esta reunión, si no es la de por defecto. */
+  /** Notes template for this meeting, if it is not the default one. */
   template?: string | null;
-  /** Plantilla con la que se generaron las notas; con «Automática», la que eligió la IA (D36). */
+  /** Template used for the notes; with "Automática" (automatic), the one the AI picked (D36). */
   templateUsed?: string | null;
-  /** Fichero de la última exportación automática a la carpeta de Ajustes (D38). */
+  /** File from the last automatic export to the folder set in Settings (D38). */
   exportedFile?: string | null;
 };
 
-/** Una pregunta hecha a la reunión y su respuesta. */
+/** A question asked to the meeting and its answer. */
 export type Question = { question: string; answer: string; askedAt: string };
 
-/** Plantilla de notas (`list_templates`). */
+/** Notes template (`list_templates`). */
 export type TemplateInfo = {
   id: string;
   name: string;
   description: string;
-  /** Lo que se pide a la IA; vacía en «Automática». */
+  /** What the AI is asked for; empty in "Automática". */
   structure: string;
-  /** Escrita por el usuario (D37). */
+  /** Written by the user (D37). */
   custom: boolean;
 };
 
-/** Plantilla escrita por el usuario en Ajustes (D37). */
+/** Template written by the user in Settings (D37). */
 export type CustomTemplate = { id: string; name: string; description: string; structure: string };
 
 export type MeetingSummary = MeetingMeta & {
   hasNotes: boolean;
   segmentCount: number;
-  /** Tamaño del audio guardado, en bytes. */
+  /** Size of the saved audio, in bytes. */
   audioBytes: number;
 };
 
-/** Espacio de las reuniones y los modelos (`get_storage`). */
+/** Disk space used by meetings and models (`get_storage`). */
 export type StorageInfo = {
   meetings: number;
   totalBytes: number;
@@ -128,56 +128,56 @@ export type MeetingDetail = {
   notes: string | null;
   liveNotes: string | null;
   dir: string;
-  /** Tamaño del audio guardado, en bytes (0 si se borró). */
+  /** Size of the saved audio, in bytes (0 if it was deleted). */
   audioBytes: number;
 };
 
 export type NotesProvider = "claude-cli" | "anthropic" | "local" | "openai-compatible";
 
 export type Settings = {
-  /** Generar notas con IA. Si está apagado, solo se transcribe. */
+  /** Generate notes with AI. When off, the app only transcribes. */
   notesEnabled: boolean;
   notesProvider: NotesProvider;
   anthropicModel: string;
-  /** Modelo local (Ollama, LM Studio…), sin clave. */
+  /** Local model (Ollama, LM Studio…), no key. */
   localBaseUrl: string;
   localModel: string;
-  /** Otro servicio compatible con OpenAI (Gemini, OpenRouter, Groq…), con API key. */
+  /** Another OpenAI-compatible service (Gemini, OpenRouter, Groq…), with an API key. */
   openaiBaseUrl: string;
   openaiModel: string;
   autoNotes: boolean;
   liveNotes: boolean;
   liveNotesIntervalMin: number;
   notesInstructions: string;
-  /** Nombres propios y términos habituales, para que la IA corrija la transcripción. */
+  /** Proper names and common terms, so the AI can fix the transcript. */
   vocabulary: string;
-  /** Nombre de quien usa la app, para que las notas lo usen en lugar de «Yo». */
+  /** Name of the person using the app, so the notes use it instead of "Yo" (me). */
   userName: string;
-  /** Separar las voces de «Otros» al terminar cada reunión. */
+  /** Separate the voices in "Otros" (others) when each meeting ends. */
   diarizationEnabled: boolean;
-  /** Plantilla de notas por defecto. */
+  /** Default notes template. */
   defaultTemplate: string;
-  /** Plantillas de notas escritas por el usuario (D37). */
+  /** Notes templates written by the user (D37). */
   customTemplates: CustomTemplate[];
-  /** Carpeta a la que se exporta cada reunión al generar sus notas (D38); vacía: no se exporta. */
+  /** Folder each meeting is exported to when its notes are generated (D38); empty: no export. */
   exportFolder: string;
-  /** Modelo de transcripción (D40). */
+  /** Transcription model (D40). */
   speechModel: string;
-  /** Idioma de la transcripción para Whisper («ca», «es»…); vacío: automático. */
+  /** Transcription language for Whisper ("ca", "es"…); empty: automatic. */
   transcriptionLanguage: string;
-  /** Idiomas que usa el usuario, para recomendar modelos. */
+  /** Languages the user speaks, used to recommend models. */
   languages: string[];
-  /** Versión del formato de los ajustes (la gestiona el núcleo). */
+  /** Settings format version (managed by the core). */
   version: number;
 };
 
 export type SecretKind = "anthropic-api-key" | "openai-api-key";
 
-/** Resultado de «Probar conexión» (`check_notes_provider`). */
+/** Result of "Probar conexión" (test connection, `check_notes_provider`). */
 export type ProviderCheck = {
   status: "ok" | "warning" | "error";
   message: string;
-  /** Modelos disponibles, para elegir (vacío si no aplica). */
+  /** Available models to choose from (empty if not applicable). */
   models: string[];
 };
 
@@ -186,7 +186,7 @@ export type SecretsStatus = {
   openaiApiKey: boolean;
 };
 
-// ── Eventos ──────────────────────────────────────────────────────────────────
+// ── Events ───────────────────────────────────────────────────────────────────
 
 export type AudioLevelEvent = { mic: number; system: number };
 
@@ -198,7 +198,7 @@ export type TranscriptSegmentEvent = {
 
 export type SegmentRemovedEvent = { meetingId: string; id: string };
 
-/** Mostrar una vista, desde el menú del icono de la barra. */
+/** Show a view, from the menu bar icon menu. */
 export type NavigateEvent = { view: "settings" | "meetings" | "meeting"; meetingId: string | null };
 
 export type LiveNotesEvent = { meetingId: string; markdown: string };
@@ -209,31 +209,31 @@ export type NotesStatusEvent = {
   error: string | null;
 };
 
-/** Progreso de «Importar audio» (D39). */
+/** Progress of "Importar audio" (import audio, D39). */
 export type ImportProgressEvent = {
   file: string;
   stage: "decoding" | "transcribing" | "done" | "error";
-  /** De 0 a 1 mientras se transcribe. */
+  /** From 0 to 1 while transcribing. */
   progress: number;
   meetingId: string | null;
   error: string | null;
 };
 
-/** Un modelo de transcripción del catálogo (D40). */
+/** A transcription model from the catalog (D40). */
 export type SpeechModelInfo = {
   id: string;
   name: string;
   description: string;
   engine: "parakeet" | "whisper";
-  /** Nota orientativa en castellano, inglés y catalán. */
+  /** Rough grade for Spanish, English and Catalan. */
   grades: { language: string; grade: string }[];
-  /** Idiomas que sabe entre los que se ofrecen como preferidos. */
+  /** Languages it handles among those offered as preferred. */
   languages: string[];
-  /** De 1 (lento) a 4 (muy rápido). */
+  /** From 1 (slow) to 4 (very fast). */
   speed: number;
   sizeBytes: number;
   downloaded: boolean;
-  /** Se puede usar en este sistema (Whisper, de momento, solo en Mac). */
+  /** Usable on this system (Whisper is Mac-only for now). */
   available: boolean;
   tag: string | null;
 };

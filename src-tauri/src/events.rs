@@ -1,47 +1,47 @@
-//! Eventos del núcleo hacia la interfaz (mitad «eventos» del contrato,
-//! ver `docs/arquitectura.md`). Los tipos equivalentes en
-//! TypeScript están en `src/types.ts`.
+//! Events from the core to the UI (the "events" half of the contract,
+//! see `docs/architecture.md`). The equivalent TypeScript types
+//! live in `src/types.ts`.
 
 use serde::Serialize;
 
 use crate::meetings::Segment;
 
-/// Estado de la grabación (`RecordingStatus`).
+/// Recording state (`RecordingStatus`).
 pub const RECORDING_STATE: &str = "recording-state";
-/// Niveles de audio de micro y sistema, ~10 veces por segundo (`AudioLevelEvent`).
+/// Mic and system audio levels, ~10 times per second (`AudioLevelEvent`).
 pub const AUDIO_LEVEL: &str = "audio-level";
-/// Frase nueva o actualizada: borrador o final (`TranscriptSegmentEvent`).
+/// New or updated sentence: draft or final (`TranscriptSegmentEvent`).
 pub const TRANSCRIPT_SEGMENT: &str = "transcript-segment";
-/// Un borrador cuya frase final resultó vacía (`SegmentRemovedEvent`).
+/// A draft whose final sentence turned out empty (`SegmentRemovedEvent`).
 pub const TRANSCRIPT_SEGMENT_REMOVED: &str = "transcript-segment-removed";
-/// Notas en vivo actualizadas (`LiveNotesEvent`).
+/// Live notes updated (`LiveNotesEvent`).
 pub const LIVE_NOTES: &str = "live-notes";
-/// Progreso de la generación de notas finales (`NotesStatusEvent`).
+/// Progress of the final notes generation (`NotesStatusEvent`).
 pub const NOTES_STATUS: &str = "notes-status";
-/// Progreso de la descarga de modelos (`models::DownloadProgress`).
+/// Model download progress (`models::DownloadProgress`).
 pub const MODEL_DOWNLOAD: &str = "model-download";
-/// Estado del motor de transcripción (`EngineStatus`).
+/// Transcription engine state (`EngineStatus`).
 pub const ENGINE_STATUS: &str = "engine-status";
-/// Aviso no bloqueante para mostrar al usuario (texto).
+/// Non-blocking warning to show the user (text).
 pub const APP_WARNING: &str = "app-warning";
-/// La lista de reuniones ha cambiado (sin datos).
+/// The meeting list has changed (no payload).
 pub const MEETINGS_CHANGED: &str = "meetings-changed";
-/// Mostrar una vista de la ventana, desde el menú del icono (`NavigateEvent`).
+/// Show a view of the window, from the tray menu (`NavigateEvent`).
 pub const NAVIGATE: &str = "navigate";
-/// Progreso de «Importar audio» (`ImportProgressEvent`, D39).
+/// Progress of Import audio ("Importar audio") (`ImportProgressEvent`, D39).
 pub const IMPORT_PROGRESS: &str = "import-progress";
-/// Progreso de «Volver a transcribir» (`ImportProgressEvent`, con el nombre del
-/// modelo en `file`, D40).
+/// Progress of Transcribe again ("Volver a transcribir") (`ImportProgressEvent`, with
+/// the model name in `file`, D40).
 pub const RETRANSCRIBE_PROGRESS: &str = "retranscribe-progress";
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportProgressEvent {
-    /// Nombre del fichero que se importa.
+    /// Name of the file being imported.
     pub file: String,
-    /// `decoding`, `transcribing`, `done` o `error`.
+    /// `decoding`, `transcribing`, `done` or `error`.
     pub stage: &'static str,
-    /// De 0 a 1 mientras se transcribe.
+    /// From 0 to 1 while transcribing.
     pub progress: f32,
     pub meeting_id: Option<String>,
     pub error: Option<String>,
@@ -50,7 +50,7 @@ pub struct ImportProgressEvent {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NavigateEvent {
-    /// `settings`, `meetings` o `meeting`.
+    /// `settings`, `meetings` or `meeting`.
     pub view: &'static str,
     pub meeting_id: Option<String>,
 }
@@ -88,7 +88,7 @@ pub struct LiveNotesEvent {
 #[serde(rename_all = "camelCase")]
 pub struct NotesStatusEvent {
     pub meeting_id: String,
-    /// `generating`, `ready` o `error`.
+    /// `generating`, `ready` or `error`.
     pub status: &'static str,
     pub error: Option<String>,
 }

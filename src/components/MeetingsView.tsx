@@ -23,7 +23,7 @@ export function MeetingsView({ onOpen }: Props) {
     if (e.stage === "error") setImportError(e.error);
   });
 
-  /** «Importar audio» (D39): una nota de voz del móvil u otra grabación pasa a ser una reunión. */
+  /** "Importar audio" (import audio, D39): a phone voice memo or any other recording becomes a meeting. */
   async function importAudio() {
     setImportError(null);
     try {
@@ -40,7 +40,7 @@ export function MeetingsView({ onOpen }: Props) {
     }
   }
 
-  // Busca con un pequeño retardo para no lanzar una búsqueda por cada tecla.
+  // Search after a short delay so we don't fire a search on every keystroke.
   useEffect(() => {
     let cancelled = false;
     const id = window.setTimeout(() => {

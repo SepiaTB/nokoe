@@ -1,12 +1,12 @@
-//! Cancelación de eco (AEC3 de WebRTC, crate `sonora`) sobre los WAV de una reunión:
-//! usa `system.wav` como referencia de lo que sonaba por los altavoces y escribe el
-//! micro sin eco. Sirve para medir la cancelación con grabaciones reales.
+//! Echo cancellation (WebRTC AEC3, `sonora` crate) on the WAV files of a meeting:
+//! uses `system.wav` as the reference for what was playing through the speakers and
+//! writes the mic without echo. Useful to measure cancellation on real recordings.
 //!
 //! ```sh
-//! cargo run --release --example aec_wav -- <carpeta de la reunión> [salida.wav]
+//! cargo run --release --example aec_wav -- <meeting folder> [output.wav]
 //! ```
 //!
-//! Por defecto escribe `mic-aec.wav` en la misma carpeta.
+//! By default it writes `mic-aec.wav` in the same folder.
 
 use std::path::PathBuf;
 
@@ -27,12 +27,12 @@ fn db(x: &[f32]) -> f32 {
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let dir = PathBuf::from(args.first().expect("falta la carpeta de la reunión"));
+    let dir = PathBuf::from(args.first().expect("missing meeting folder"));
     let out = args.get(1).map(PathBuf::from).unwrap_or_else(|| dir.join("mic-aec.wav"));
 
     let (mic, r1) = wav::read_mono(&dir.join("mic.wav"))?;
     let (sys, r2) = wav::read_mono(&dir.join("system.wav"))?;
-    anyhow::ensure!(r1 == RATE && r2 == RATE, "se esperaban WAV a 16 kHz");
+    anyhow::ensure!(r1 == RATE && r2 == RATE, "expected 16 kHz WAV files");
 
     let stream = StreamConfig::new(RATE, 1);
     let mut apm = AudioProcessing::builder()
@@ -63,13 +63,13 @@ fn main() -> anyhow::Result<()> {
 
     let stats = apm.statistics();
     println!(
-        "{:.0} s procesados en {} ms · retardo estimado {:?} ms · ERLE {:?} dB",
+        "{:.0} s processed in {} ms · estimated delay {:?} ms · ERLE {:?} dB",
         frames as f32 / 100.0,
         elapsed.as_millis(),
         stats.delay_median_ms,
         stats.echo_return_loss_enhancement.map(|v| v.round()),
     );
-    println!("seg  sistema  micro  sin_eco");
+    println!(" sec  system     mic  no_echo");
     let secs = frames / 100;
     let step = (secs / 40).max(1);
     for s in (0..secs).step_by(step) {
@@ -81,6 +81,6 @@ fn main() -> anyhow::Result<()> {
             db(&clean[r])
         );
     }
-    println!("Escrito {}", out.display());
+    println!("Wrote {}", out.display());
     Ok(())
 }

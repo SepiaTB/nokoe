@@ -25,8 +25,8 @@ function setup() {
   render(<App />);
 }
 
-describe("Menú del icono", () => {
-  it("«Ajustes…» abre la pestaña de ajustes", async () => {
+describe("Menu bar icon menu", () => {
+  it("\"Ajustes…\" opens the settings tab", async () => {
     setup();
     await screen.findByRole("button", { name: "Empezar a grabar" });
 
@@ -35,7 +35,7 @@ describe("Menú del icono", () => {
     expect(await screen.findByRole("switch", { name: "Generar notas con IA" })).toBeInTheDocument();
   });
 
-  it("una reunión reciente abre su detalle", async () => {
+  it("a recent meeting opens its detail view", async () => {
     setup();
     await screen.findByRole("button", { name: "Empezar a grabar" });
 
@@ -44,13 +44,13 @@ describe("Menú del icono", () => {
     expect(await screen.findByRole("heading", { name: "Reunión del 03/12/2026 10:00" })).toBeInTheDocument();
   });
 
-  it("la barra inferior muestra el modelo y la versión", async () => {
+  it("the status bar shows the model and the version", async () => {
     setup();
     expect(await screen.findByText("v0.3.0")).toBeInTheDocument();
     expect(await screen.findByRole("button", { name: /Parakeet v3/ })).toBeInTheDocument();
   });
 
-  it("la barra lateral lleva a cada sección, también a «Acerca de»", async () => {
+  it("the sidebar opens every section, including About", async () => {
     setup();
     core.on("plugin:autostart|is_enabled", false);
     const { default: userEvent } = await import("@testing-library/user-event");

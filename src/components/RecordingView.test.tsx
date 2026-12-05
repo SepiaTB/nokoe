@@ -30,13 +30,13 @@ async function startRecording(user: ReturnType<typeof userEvent.setup>) {
 
 const lines = () => within(screen.getByLabelText("Transcripción")).queryAllByRole("listitem");
 
-describe("Grabación", () => {
-  it("pide descargar el modelo si todavía no está", async () => {
+describe("Recording", () => {
+  it("asks to download the model if it is not there yet", async () => {
     setup({ modelReady: false });
     expect(await screen.findByRole("button", { name: "Descargar modelo" })).toBeInTheDocument();
   });
 
-  it("el borrador se sustituye por la frase final", async () => {
+  it("replaces the draft with the final segment", async () => {
     const { user } = setup();
     await startRecording(user);
 
@@ -50,7 +50,7 @@ describe("Grabación", () => {
     expect(lines()[0]).toHaveTextContent("Entonces el presupuesto se cierra el jueves.");
   });
 
-  it("no enseña el eco ni las frases de otra reunión", async () => {
+  it("does not show echo or segments from another meeting", async () => {
     const { user } = setup();
     await startRecording(user);
 
@@ -62,7 +62,7 @@ describe("Grabación", () => {
     expect(lines()[0]).toHaveTextContent("Otros");
   });
 
-  it("una frase que pasa a ser eco desaparece", async () => {
+  it("a segment that turns into echo disappears", async () => {
     const { user } = setup();
     await startRecording(user);
 
@@ -73,7 +73,7 @@ describe("Grabación", () => {
     expect(lines()).toHaveLength(0);
   });
 
-  it("al parar quita los borradores sin confirmar y permite abrir la reunión", async () => {
+  it("stopping removes unconfirmed drafts and lets you open the meeting", async () => {
     const { user, onOpenMeeting } = setup();
     await startRecording(user);
     sendSegment(segment("system-0", "Gracias a todos."), true);
@@ -87,7 +87,7 @@ describe("Grabación", () => {
     expect(onOpenMeeting).toHaveBeenCalledWith(session.meetingId);
   });
 
-  /** Simula el tamaño del contenedor de la transcripción (jsdom no calcula el layout). */
+  /** Fakes the transcript container's size (jsdom does not compute layout). */
   function layout(el: HTMLElement, { scrollTop }: { scrollTop: number }) {
     Object.defineProperty(el, "scrollHeight", { configurable: true, value: 1_000 });
     Object.defineProperty(el, "clientHeight", { configurable: true, value: 300 });
@@ -95,7 +95,7 @@ describe("Grabación", () => {
     fireEvent.scroll(el);
   }
 
-  it("abajo del todo, sigue lo último que llega", async () => {
+  it("at the bottom, follows the latest content", async () => {
     const { user } = setup();
     await startRecording(user);
     const box = screen.getByLabelText("Transcripción");
@@ -107,7 +107,7 @@ describe("Grabación", () => {
     expect(screen.queryByRole("button", { name: /Ver lo último/ })).not.toBeInTheDocument();
   });
 
-  it("si has subido a leer, no te mueve y ofrece «Ver lo último»", async () => {
+  it("if you scrolled up to read, stays put and offers \"Ver lo último\"", async () => {
     const { user } = setup();
     await startRecording(user);
     const box = screen.getByLabelText("Transcripción");
@@ -121,7 +121,7 @@ describe("Grabación", () => {
     expect(screen.queryByRole("button", { name: /Ver lo último/ })).not.toBeInTheDocument();
   });
 
-  it("mientras se graba se pueden añadir los participantes de la reunión", async () => {
+  it("lets you add the meeting participants while recording", async () => {
     const { user } = setup();
     core.on("set_participants", ({ participants }) => ({ participants }));
     expect(screen.queryByLabelText("Participantes (opcional)")).not.toBeInTheDocument();
@@ -132,7 +132,7 @@ describe("Grabación", () => {
     expect(core.callsTo("set_participants")).toEqual([{ id: session.meetingId, participants: ["Ana"] }]);
   });
 
-  it("una grabación empezada con el atajo limpia la vista anterior", async () => {
+  it("a recording started with the shortcut clears the previous view", async () => {
     const { user } = setup();
     await startRecording(user);
     sendSegment(segment("system-0", "Frase de la reunión anterior."), true);

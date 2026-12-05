@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-/** Distancia al final, en píxeles, que todavía cuenta como «abajo del todo». */
+/** Distance from the end, in pixels, that still counts as "at the bottom". */
 const BOTTOM_MARGIN = 48;
 
 type Props = {
-  /** Si es false, no sigue el final ni muestra el botón (por ejemplo, sin grabar). */
+  /** When false, it neither follows the end nor shows the button (for example, when not recording). */
   follow: boolean;
-  /** Cambia cuando llega contenido nuevo (una frase o un borrador). */
+  /** Changes when new content arrives (a segment or a draft). */
   changeKey: string;
   className?: string;
   label?: string;
@@ -14,13 +14,13 @@ type Props = {
 };
 
 /**
- * Contenedor con scroll que se comporta como un chat: mientras estás abajo del todo,
- * sigue lo último que llega. Si subes a leer, se queda donde estás y aparece «Ver lo
- * último» para volver abajo.
+ * Scrolling container that behaves like a chat: while you are at the bottom, it follows
+ * the latest content. If you scroll up to read, it stays where you are and shows "Ver lo
+ * último" (see latest) to jump back down.
  */
 export function FollowScroll({ follow, changeKey, className, label, children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  // Si el usuario estaba abajo antes de que llegara lo nuevo.
+  // Whether the user was at the bottom before the new content arrived.
   const stuck = useRef(true);
   const [unseen, setUnseen] = useState(false);
 

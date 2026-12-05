@@ -1,9 +1,9 @@
 import { api } from "../api";
-import icono from "../assets/icono.png";
+import icono from "../assets/icon.png";
 import type { AppInfo } from "../types";
 import { SettingRow, SettingsSection } from "./settings/SettingRow";
 
-/** Acerca de: versión, carpetas, atajos y créditos (D46). */
+/** About: version, folders, shortcuts and credits (D46). */
 export function AboutView({ info }: { info: AppInfo | null }) {
   return (
     <section className="panel scroll about">

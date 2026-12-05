@@ -1,0 +1,33 @@
+# FAQ
+
+## Does recording with meeting-notes leave Teams (or Meet, Zoom…) without a microphone?
+
+No. On macOS several apps can use the same microphone at once: Core Audio shares it, and meeting-notes doesn't ask for exclusive access. Teams can still hear you while you record. Windows works the same way: `cpal` opens the mic in WASAPI shared mode.
+
+Watch out for **Bluetooth headphones** (AirPods and similar): when any app uses their microphone, macOS switches them to a call mode with worse sound quality. If you listen over Bluetooth but speak into another mic (the Mac's or a USB one), choose that one as the input in System Settings → Sound. That way meeting-notes doesn't wake up the headphones' mic.
+
+## Do I need headphones?
+
+No. Without headphones, the mic picks up what plays through the speakers, but the app cancels it the way a video call does (D25). In tests with a podcast playing through the speakers, nothing slipped through as Me ("Yo"), and your own voice was transcribed correctly, even when talking over the podcast.
+
+## Does my audio leave my Mac?
+
+No. Transcription runs locally with Parakeet. Only the text is sent to the notes AI, and only if you turn notes on. With a local model (Ollama, LM Studio), nothing leaves your Mac.
+
+## How much disk space does it use?
+
+About 220 MB per hour of meeting, almost all of it the audio in the two WAV files. See [research/10-disk-space.md](research/10-disk-space.md).
+
+## Which languages does it understand?
+
+With Parakeet v3, the default model, the 25 European languages, including Spanish, English, French, German, Italian and Portuguese. Not Catalan.
+
+For Catalan, Basque, Galician and almost 100 other languages, download a Whisper model in the **Models ("Modelos")** section (the recommended one is Large v3 Turbo, 574 MB) and use it, or choose Transcribe again ("Volver a transcribir") on a meeting you already recorded. If the whole meeting is in one language, set it in Transcription language ("Idioma de la transcripción"): on short sentences, Whisper can mistake Catalan for Spanish. For now, Whisper is only available in the Mac version.
+
+## What about in-person meetings?
+
+Record with your phone's voice memo app and move the file to the Mac (AirDrop, iCloud…). In Meetings ("Reuniones"), Import audio ("Importar audio") transcribes it like any other meeting: it separates the voices, generates the notes and lets you ask questions about it. It reads m4a (iPhone voice memos), mp3, wav, aiff, caf, flac and ogg. Opus, the format some Android recorders use, isn't supported yet.
+
+## Why does the app version change so often?
+
+Every batch of changes bumps the version, even if it isn't released (D27). That way, the version shown at the bottom of the window tells you whether you have the latest build open.

@@ -7,13 +7,13 @@ import type { DownloadProgress, Settings, SpeechModelInfo } from "../types";
 import { ChipsInput } from "./ChipsInput";
 import { SettingRow, SettingsSection } from "./settings/SettingRow";
 
-/** Idiomas con nota en el catálogo; para los demás se indica si los sabe o no. */
+/** Languages graded in the catalog; for the rest it shows whether the model knows them or not. */
 const GRADED = ["es", "en", "ca"];
 
 /**
- * Modelos de transcripción (D40), como en Handy: eliges tus idiomas y la app separa
- * los modelos que ya tienes, los que valen para tus idiomas y a los que les falta
- * alguno.
+ * Transcription models (D40), as in Handy: you pick your languages and the app splits the
+ * models into the ones you already have, the ones that fit your languages and the ones
+ * missing some of them.
  */
 export function ModelsView() {
   const [models, setModels] = useState<SpeechModelInfo[] | null>(null);

@@ -1,0 +1,126 @@
+<p align="center">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Icono de meeting-notes">
+</p>
+
+<h1 align="center">meeting-notes</h1>
+
+<p align="center">
+  <strong>Transcribe tus reuniones en tu Mac y genera las notas con IA.</strong><br>
+  Teams, Meet, Slack, YouTube o cualquier audio. Sin bots en la llamada, desde la barra de menús.
+</p>
+
+<p align="center">
+  <img alt="macOS 14.6 o posterior" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
+  <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
+  <img alt="Transcripción en local" src="https://img.shields.io/badge/transcripci%C3%B3n-en%20local-2e8540">
+  <img alt="Versión 0.10.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.10.0%20(sin%20publicar)-8a4fd8">
+</p>
+
+<p align="center">
+  <a href="README.md">English</a> · <strong>Español</strong>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/meeting-dark.png">
+    <img src="docs/images/meeting-light.png" width="720" alt="Reunión guardada con sus notas: resumen, decisiones y tareas">
+  </picture>
+</p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/recording-dark.png">
+    <img src="docs/images/recording-light.png" width="356" alt="Grabación: frases de «Yo» y «Otros» apareciendo mientras se habla">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
+    <img src="docs/images/settings-light.png" width="356" alt="Ajustes: elegir la IA que genera las notas">
+  </picture>
+</p>
+
+> [!NOTE]
+> Proyecto en desarrollo y nombre provisional. Ya hay una primera versión de prueba en [Releases](../../releases), pero el repositorio es privado: solo la puede descargar quien tiene acceso. Si no, se [compila en tu Mac](#instalación). El resto de la documentación está en inglés.
+
+## Qué hace
+
+- 🎙️ **Separa quién habla sin configurar nada.** Graba tu micrófono («Yo») y el audio del ordenador («Otros») por separado, así que funciona con cualquier app de videollamadas, sin bots ni conectores.
+- ⚡ **Transcribe mientras se habla.** Ves cada frase en borrador y se fija en cuanto hay una pausa.
+- 🔒 **El audio no sale de tu Mac.** La transcripción la hace Parakeet v3 en local, unas 30 veces más rápido que el tiempo real, en 25 idiomas europeos. Para catalán y otros idiomas, descarga un modelo Whisper desde la propia app.
+- 📝 **Notas con la IA que prefieras.** Al terminar (o en vivo, cada pocos minutos): resumen, decisiones, tareas y preguntas abiertas. Con Claude Code, Claude por API, un modelo local (Ollama, LM Studio) o Gemini, OpenRouter, Groq u OpenAI.
+- 🔁 **Sin auriculares también.** Cancela el eco de los altavoces, como Teams o Meet, para que lo que dicen los demás no aparezca como tuyo.
+- 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
+- 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
+- 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
+- 🗂️ **Todas tus reuniones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, y una carpeta por reunión con la transcripción y el audio.
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+  mic["🎙️ Micrófono<br>«Yo»"] --> vad["Silero VAD<br>corta en frases"]
+  sys["🔊 Audio del sistema<br>«Otros»"] --> vad
+  vad --> asr["Parakeet v3<br>en tu Mac"]
+  asr --> tr["Transcripción<br>en vivo"]
+  tr --> ia["La IA que elijas<br>solo recibe texto"]
+  ia --> notas["Notas<br>resumen · decisiones · tareas"]
+```
+
+La app vive en la barra de menús. Ctrl+⌥+R empieza y para la grabación desde cualquier sitio, y Ctrl+⌥+N muestra u oculta la ventana.
+
+## Privacidad
+
+- **El audio nunca sale de tu Mac.** Se transcribe en local y se guarda en `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
+- **A la IA solo le llega el texto** de la transcripción, y solo si activas las notas. Con un modelo local, no sale nada.
+- **Las API keys se guardan en el Llavero** de macOS, nunca en ficheros.
+
+## Instalación
+
+Necesitas un Mac con Apple Silicon y macOS 14.6 o posterior.
+
+Si tienes acceso al repositorio, descarga el `.dmg` de la última versión desde [Releases](../../releases). Si no, se compila con Rust, Node.js, las Xcode Command Line Tools y `cmake` (`brew install cmake`):
+
+```bash
+npm ci
+npm run tauri build -- --bundles app,dmg
+open src-tauri/target/release/bundle/dmg/*.dmg
+```
+
+Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos, en [Compilar en macOS](docs/building-macos.md).
+
+## Primeros pasos
+
+1. **Abre meeting-notes** desde Aplicaciones o Spotlight. Aparece en la barra de menús, no en el Dock.
+2. **Descarga el modelo** de transcripción desde la propia app (unos 670 MB, solo la primera vez).
+3. **Pulsa «Empezar a grabar»** o Ctrl+⌥+R. macOS te pedirá permiso para el micrófono y para el audio del sistema.
+4. **Para generar notas**, activa «Notas con IA» en Ajustes y elige un proveedor. «Probar conexión» te dice si está listo.
+
+## Hoja de ruta
+
+- [x] Captura de micro y sistema, transcripción en vivo y cancelación de eco
+- [x] Notas con IA, proveedores intercambiables y vocabulario propio
+- [x] Historial con búsqueda, plantillas de notas, preguntar a una reunión y exportar a Markdown
+- [x] Separación de voces de «Otros»
+- [ ] Probarlo a fondo en llamadas reales (en marcha)
+- [x] Nombres de las voces sugeridos por la IA, plantilla automática, plantillas propias y exportar a una carpeta
+- [x] Nueva estética, con barra lateral
+- [x] Importar audio grabado con el móvil
+- [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac)
+- [ ] Windows, y firma y notarización de Apple
+- [ ] Repositorio público, con actualizaciones desde la app y página de descarga
+
+El estado completo está en la [hoja de ruta](docs/roadmap.md) y lo que ha cambiado, en el [CHANGELOG](CHANGELOG.md).
+
+## Desarrollo
+
+Comandos, estructura del código, tests y documentación: [docs/development.md](docs/development.md). Dudas de uso (micro compartido con Teams, auriculares, idiomas): [docs/faq.md](docs/faq.md). Las decisiones de diseño, con sus porqués, están en [docs/decisions.md](docs/decisions.md).
+
+Hecho con [Tauri](https://tauri.app) (núcleo en Rust, ventana en React + TypeScript), [`cpal`](https://github.com/RustAudio/cpal) para el audio y [`transcribe-rs`](https://docs.rs/crate/transcribe-rs) para Silero VAD y Parakeet.
+
+## Créditos
+
+- [Meetily](https://github.com/Zackriya-Solutions/meetily) y [Handy](https://github.com/cjpais/Handy) (MIT) sirvieron de referencia para la captura, el VAD y la transcripción. No se ha copiado código de ninguno de los dos.
+- Parakeet TDT v3 es de NVIDIA; la conversión a ONNX es de [istupakov](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx).
+- [Silero VAD](https://github.com/snakers4/silero-vad).
+
+## Licencia
+
+[MIT](LICENSE). De momento el repositorio es privado.

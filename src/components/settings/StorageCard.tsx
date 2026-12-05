@@ -6,7 +6,7 @@ import { SettingRow, SettingsSection } from "./SettingRow";
 
 const AGES = [7, 30, 90];
 
-/** Tarjeta «Datos»: dónde se guardan las reuniones, cuánto ocupan y liberar audio (D34). */
+/** "Datos" (Data) card: where meetings are stored, how much space they take, and freeing up audio (D34). */
 export function StorageCard() {
   const [days, setDays] = useState(30);
   const [storage, setStorage] = useState<StorageInfo | null>(null);

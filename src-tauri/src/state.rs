@@ -1,6 +1,6 @@
-//! Estado global de la app y las acciones que lo modifican (cargar el motor,
-//! empezar y parar grabaciones, generar notas). Los commands y el icono de la barra
-//! llaman a estas funciones.
+//! Global app state and the actions that change it (loading the engine,
+//! starting and stopping recordings, generating notes). The commands and the menu
+//! bar icon call these functions.
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -33,7 +33,7 @@ pub enum EngineState {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EngineStatus {
-    /// `not-loaded`, `loading`, `ready` o `error`.
+    /// `not-loaded`, `loading`, `ready` or `error`.
     pub state: &'static str,
     pub engine_name: Option<String>,
     pub error: Option<String>,
@@ -42,7 +42,7 @@ pub struct EngineStatus {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RecordingStatus {
-    /// `idle`, `recording` o `stopping`.
+    /// `idle`, `recording` or `stopping`.
     pub state: &'static str,
     pub session: Option<SessionInfo>,
 }
@@ -53,12 +53,12 @@ pub struct AppState {
     pub store: MeetingStore,
     pub settings: Mutex<Settings>,
     pub engine: Mutex<EngineState>,
-    /// Modelo e idioma del motor cargado (D40).
+    /// Model and language of the loaded engine (D40).
     pub loaded_model: Mutex<Option<(String, String)>>,
     pub recording: Mutex<Option<RecordingSession>>,
     pub stopping: Mutex<Option<SessionInfo>>,
     pub downloading: AtomicBool,
-    /// Hay una importación de audio en marcha (D39): una cada vez.
+    /// An audio import is in progress (D39): one at a time.
     pub importing: AtomicBool,
     pub notes_jobs: Mutex<HashSet<String>>,
 }
@@ -137,7 +137,7 @@ fn emit_engine_status(app: &AppHandle) {
     shell::refresh_tray(app);
 }
 
-/// Avisa a la ventana y al menú del icono de que la lista de reuniones ha cambiado.
+/// Tells the window and the menu bar icon's menu that the meeting list has changed.
 pub fn notify_meetings_changed(app: &AppHandle) {
     let _ = app.emit(events::MEETINGS_CHANGED, ());
     shell::refresh_tray(app);
@@ -150,11 +150,11 @@ fn emit_recording_status(app: &AppHandle) {
     shell::refresh_tray(app);
 }
 
-/// Carga Parakeet en segundo plano si los modelos están descargados y aún no se cargó.
+/// Loads Parakeet in the background if the models are downloaded and it is not loaded yet.
 pub fn ensure_engine(app: &AppHandle) {
     let state = app.state::<AppState>();
     let settings = state.settings.lock().unwrap().clone();
-    // Si el modelo elegido ya no está (se borró), se usa el de por defecto.
+    // If the chosen model is gone (it was deleted), fall back to the default one.
     let model = if models::speech_model_downloaded(&state.models_dir, &settings.speech_model) {
         settings.speech_model.clone()
     } else {
@@ -181,7 +181,7 @@ pub fn ensure_engine(app: &AppHandle) {
         let started = std::time::Instant::now();
         let new_state = match load_speech_engine(&state.models_dir, &model, &language) {
             Ok(engine) => {
-                log::info!("Modelo {model} cargado en {} ms", started.elapsed().as_millis());
+                log::info!("Model {model} loaded in {} ms", started.elapsed().as_millis());
                 let (handle, _thread) = worker::spawn(engine);
                 *state.loaded_model.lock().unwrap() = Some((model, language));
                 EngineState::Ready(handle)
@@ -196,7 +196,7 @@ pub fn ensure_engine(app: &AppHandle) {
     });
 }
 
-/// Carga el motor de un modelo del catálogo (D40). `language` solo cuenta en Whisper.
+/// Loads the engine for a catalog model (D40). `language` only matters for Whisper.
 pub fn load_speech_engine(
     models_dir: &std::path::Path,
     model: &str,
@@ -221,8 +221,8 @@ pub fn load_speech_engine(
     }
 }
 
-/// Vuelve a cargar el motor con el modelo y el idioma de los ajustes. No se puede
-/// durante una grabación.
+/// Reloads the engine with the model and language from the settings. Not allowed
+/// during a recording.
 pub fn reload_engine(app: &AppHandle) -> Result<()> {
     let state = app.state::<AppState>();
     if state.recording.lock().unwrap().is_some() {
@@ -243,7 +243,7 @@ pub fn reload_engine(app: &AppHandle) -> Result<()> {
     Ok(())
 }
 
-/// Descarga un modelo de transcripción del catálogo (D40).
+/// Downloads a transcription model from the catalog (D40).
 pub async fn download_speech_model(app: &AppHandle, id: &str) -> Result<()> {
     let state = app.state::<AppState>();
     if state.downloading.swap(true, Ordering::SeqCst) {
@@ -260,7 +260,7 @@ pub async fn download_speech_model(app: &AppHandle, id: &str) -> Result<()> {
     Ok(())
 }
 
-/// Descarga los modelos que falten y después carga el motor.
+/// Downloads any missing models and then loads the engine.
 pub async fn download_models(app: &AppHandle) -> Result<()> {
     let state = app.state::<AppState>();
     if state.downloading.swap(true, Ordering::SeqCst) {
@@ -309,8 +309,8 @@ pub fn start_recording(app: &AppHandle) -> Result<SessionInfo> {
     Ok(info)
 }
 
-/// Igual que `start_recording`, pero fuera del hilo principal: abrir los dispositivos
-/// de audio puede tardar (y la primera vez, macOS pide permisos).
+/// Same as `start_recording`, but off the main thread: opening the audio devices
+/// can take a while (and the first time, macOS asks for permissions).
 pub async fn start_recording_async(app: &AppHandle) -> Result<SessionInfo> {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || start_recording(&app))
@@ -340,8 +340,8 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
     Ok(meta)
 }
 
-/// Después de guardar una reunión (grabada o importada): separar las voces, si se
-/// puede, y luego las notas, que así ya saben quién dice cada cosa.
+/// After saving a meeting (recorded or imported): separate the voices, if possible,
+/// and then generate the notes, so they already know who said what.
 fn after_meeting(app: &AppHandle, meeting_id: &str) {
     let state = app.state::<AppState>();
     let settings = state.settings.lock().unwrap().clone();
@@ -355,23 +355,23 @@ fn after_meeting(app: &AppHandle, meeting_id: &str) {
     tauri::async_runtime::spawn(async move {
         if settings.diarization_enabled && has_system_audio {
             match diarize_meeting(&app, &id).await {
-                Ok(Some(n)) => log::info!("Voces de {id} separadas: {n} personas"),
+                Ok(Some(n)) => log::info!("Voices of {id} separated: {n} people"),
                 Ok(None) => {}
-                Err(e) => log::warn!("Separación de voces de {id}: {e:#}"),
+                Err(e) => log::warn!("Voice separation for {id}: {e:#}"),
             }
         }
         if settings.auto_notes && settings.notes_enabled {
             if let Err(e) = generate_notes(&app, &id).await {
-                log::warn!("Notas automáticas: {e:#}");
+                log::warn!("Automatic notes: {e:#}");
             }
         }
     });
 }
 
-/// Vuelve a transcribir una reunión guardada con otro modelo o idioma (D40), por
-/// ejemplo una reunión en catalán grabada con Parakeet. Guarda la transcripción
-/// anterior como `transcript.anterior.jsonl` y sigue como al parar una grabación
-/// (voces y notas). Devuelve el número de frases.
+/// Transcribes a saved meeting again with another model or language (D40), for
+/// example a Catalan meeting recorded with Parakeet. Saves the previous transcript
+/// as `transcript.anterior.jsonl` and then continues as when a recording stops
+/// (voices and notes). Returns the number of sentences.
 pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, language: &str) -> Result<usize> {
     let state = app.state::<AppState>();
     if state.recording.lock().unwrap().is_some() {
@@ -381,8 +381,8 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
         return Err(anyhow!("Ese modelo no está descargado: descárgalo en Modelos"));
     }
     let dir = state.store.dir(id)?;
-    // El motor cargado sirve si es el mismo modelo e idioma; si no, se carga otro solo
-    // para esta reunión.
+    // The loaded engine is reused if it has the same model and language; otherwise
+    // another one is loaded just for this meeting.
     let shared = match (&*state.engine.lock().unwrap(), &*state.loaded_model.lock().unwrap()) {
         (EngineState::Ready(handle), Some((m, l))) if m == model && l == language => Some(handle.clone()),
         _ => None,
@@ -440,7 +440,7 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
         }
         store.save_transcript(&meeting, &segments)?;
         log::info!(
-            "Reunión {meeting} transcrita de nuevo con {model} (idioma «{language}») en {:.0} s: {} frases",
+            "Meeting {meeting} transcribed again with {model} (language \"{language}\") in {:.0} s: {} sentences",
             started.elapsed().as_secs_f64(),
             segments.len()
         );
@@ -465,9 +465,10 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
     }
 }
 
-/// Importa un fichero de audio como una reunión nueva (D39): lo decodifica, lo guarda
-/// como `system.wav` (en persona todos hablan por el mismo canal, y así se separan
-/// las voces), lo transcribe y sigue como al parar una grabación. Devuelve el id.
+/// Imports an audio file as a new meeting (D39): decodes it, saves it as
+/// `system.wav` (in person everyone speaks on the same channel, and that way the
+/// voices can be separated), transcribes it and then continues as when a recording
+/// stops. Returns the id.
 pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<String> {
     let state = app.state::<AppState>();
     if state.recording.lock().unwrap().is_some() {
@@ -504,7 +505,7 @@ pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<Str
         let started = std::time::Instant::now();
         let audio = crate::audio::import::decode_16k(&path)?;
         let duration_ms = audio.len() as u64 * 1_000 / TARGET_SAMPLE_RATE as u64;
-        // La fecha de la reunión: la del fichero, que suele ser la de la grabación.
+        // The meeting date: the file's, which is usually when it was recorded.
         let started_at = std::fs::metadata(&path)
             .and_then(|m| m.created().or_else(|_| m.modified()))
             .map(chrono::DateTime::<Local>::from)
@@ -525,7 +526,7 @@ pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<Str
         })?;
         store.save_transcript(&meta.id, &segments)?;
         log::info!(
-            "Audio importado ({}): {:.0} s en {:.0} s, {} frases → {}",
+            "Audio imported ({}): {:.0} s in {:.0} s, {} sentences → {}",
             path.display(),
             duration_ms as f64 / 1_000.0,
             started.elapsed().as_secs_f64(),
@@ -553,8 +554,8 @@ pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<Str
     }
 }
 
-/// Pregunta a la IA configurada sobre una reunión, con la conversación previa, y
-/// guarda la respuesta en `preguntas.json` (D33).
+/// Asks the configured AI about a meeting, with the previous conversation, and
+/// saves the answer in `preguntas.json` (D33).
 pub async fn ask_meeting(app: &AppHandle, meeting_id: &str, question: &str) -> Result<Vec<crate::meetings::Question>> {
     let state = app.state::<AppState>();
     let question = question.trim();
@@ -574,7 +575,7 @@ pub async fn ask_meeting(app: &AppHandle, meeting_id: &str, question: &str) -> R
     let started = std::time::Instant::now();
     let answer = providers::complete(&settings, &system, &user).await?;
     log::info!(
-        "Pregunta sobre {meeting_id} respondida con {:?} en {:.0} s",
+        "Question about {meeting_id} answered with {:?} in {:.0} s",
         settings.notes_provider,
         started.elapsed().as_secs_f64()
     );
@@ -587,13 +588,13 @@ pub async fn ask_meeting(app: &AppHandle, meeting_id: &str, question: &str) -> R
     Ok(questions)
 }
 
-/// Separa las voces de «Otros» de una reunión guardada y asigna una persona a cada
-/// frase del sistema (D31). Devuelve cuántas personas hay, o `None` si no se puede
-/// (faltan los modelos o no hay audio del sistema).
+/// Separates the "Others" voices of a saved meeting and assigns a person to each
+/// system sentence (D31). Returns how many people there are, or `None` if it can't
+/// (the models are missing or there is no system audio).
 pub async fn diarize_meeting(app: &AppHandle, meeting_id: &str) -> Result<Option<usize>> {
     let state = app.state::<AppState>();
     if !models::status(&state.models_dir).diarization_ready {
-        log::info!("Sin modelos de separación de voces: no se separan las voces de {meeting_id}");
+        log::info!("No voice separation models: voices of {meeting_id} are not separated");
         return Ok(None);
     }
     let dir = state.store.dir(meeting_id)?;
@@ -614,19 +615,19 @@ pub async fn diarize_meeting(app: &AppHandle, meeting_id: &str) -> Result<Option
     Ok(Some(count))
 }
 
-/// Para la grabación en curso de forma síncrona (al salir de la app).
+/// Stops the recording in progress synchronously (when quitting the app).
 pub fn stop_recording_blocking(app: &AppHandle) {
     let state = app.state::<AppState>();
     let session = state.recording.lock().unwrap().take();
     if let Some(session) = session {
         if let Err(e) = session.stop() {
-            log::error!("Error al guardar la grabación al salir: {e:#}");
+            log::error!("Failed to save the recording on exit: {e:#}");
         }
     }
 }
 
-/// Exporta la reunión a la carpeta de Ajustes, si hay una (D38). Solo las reuniones con
-/// notas; un fallo se apunta en el log y no interrumpe lo demás.
+/// Exports the meeting to the folder set in Settings, if there is one (D38). Only
+/// meetings with notes; a failure is logged and does not interrupt anything else.
 pub fn auto_export(state: &AppState, id: &str) {
     let folder = state.settings.lock().unwrap().export_folder.trim().to_string();
     if folder.is_empty() {
@@ -636,12 +637,12 @@ pub fn auto_export(state: &AppState, id: &str) {
         return;
     }
     match state.store.export_to_folder(id, std::path::Path::new(&folder)) {
-        Ok(path) => log::info!("Reunión {id} exportada a {}", path.display()),
-        Err(e) => log::warn!("No se pudo exportar la reunión {id}: {e:#}"),
+        Ok(path) => log::info!("Meeting {id} exported to {}", path.display()),
+        Err(e) => log::warn!("Could not export meeting {id}: {e:#}"),
     }
 }
 
-/// Genera (o regenera) las notas finales de una reunión y las guarda en `notes.md`.
+/// Generates (or regenerates) the final notes of a meeting and saves them in `notes.md`.
 pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String> {
     let state = app.state::<AppState>();
     if !state.notes_jobs.lock().unwrap().insert(meeting_id.to_string()) {
@@ -679,7 +680,7 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
         let started = std::time::Instant::now();
         let markdown = providers::complete(&settings, &system, &user).await?;
         log::info!(
-            "Notas de {meeting_id} generadas con {:?} en {:.0} s ({} caracteres)",
+            "Notes for {meeting_id} generated with {:?} in {:.0} s ({} characters)",
             settings.notes_provider,
             started.elapsed().as_secs_f64(),
             markdown.chars().count()
@@ -688,21 +689,21 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
         let (markdown, chosen) = templates::split_used(&markdown, &settings.custom_templates);
         state.store.save_notes(meeting_id, &markdown)?;
         let used = if template == templates::AUTOMATIC {
-            log::info!("Plantilla elegida por la IA: {}", chosen.as_deref().unwrap_or("ninguna"));
+            log::info!("Template chosen by the AI: {}", chosen.as_deref().unwrap_or("none"));
             chosen
         } else {
             Some(template.clone())
         };
         state.store.set_template_used(meeting_id, used)?;
         if segments.iter().any(|s| s.speaker.is_some()) {
-            // Solo para las personas que salen en la transcripción (D35).
+            // Only for the people who appear in the transcript (D35).
             let suggestions = voice_names
                 .into_iter()
                 .filter(|(n, _)| segments.iter().any(|s| s.speaker == Some(*n)))
                 .collect();
             let meta = state.store.set_speaker_suggestions(meeting_id, suggestions)?;
             if !meta.speaker_suggestions.is_empty() {
-                log::info!("La IA sugiere {} nombres para las voces", meta.speaker_suggestions.len());
+                log::info!("The AI suggests {} names for the voices", meta.speaker_suggestions.len());
             }
         }
         if meta.title.starts_with("Reunión del ") {

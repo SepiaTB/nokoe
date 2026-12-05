@@ -1,11 +1,11 @@
 type Props = {
   checked: boolean;
   onChange: (checked: boolean) => void;
-  /** Texto para lectores de pantalla y tests. */
+  /** Text for screen readers and tests. */
   label: string;
 };
 
-/** Interruptor de encendido y apagado. */
+/** On/off switch. */
 export function Switch({ checked, onChange, label }: Props) {
   return (
     <button

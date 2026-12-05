@@ -1,0 +1,132 @@
+# Requirements and roadmap
+
+## Functional requirements
+
+| # | Requirement | Status |
+|---|---|---|
+| 1 | **Capture:** microphone and system audio separately (Me / Others). The app asks macOS for its own permissions | ✅ Implemented · ⏳ still to test with real permissions |
+| 2 | **Safety recording:** both WAVs written to disk for the whole meeting | ✅ |
+| 3 | **Sentence splitting:** Silero VAD, with smart splitting of long sentences (D26) | ✅ Tested with a 12-min podcast |
+| 4 | **Local transcription:** Parakeet v3, with a live draft and final text | ✅ Tested with a WAV (≈30× real time) |
+| 5 | **Echo:** remove duplicates when no headphones are used | ✅ AEC3 echo cancellation (D25), tested live with a podcast, also talking over it · ⏳ still needs a real call |
+| 6 | **AI notes:** final and live, with a toggle, four providers (Claude Code, Claude API, local model, other OpenAI-compatible ones) and "Test connection" (D21) | ✅ Tested with `claude -p` · ⏳ API key, Ollama and Gemini untested |
+| 7 | **Saving:** one folder per meeting with `transcript.jsonl`, `notes.md` and the audio | ✅ |
+| 8 | **Voice separation** within "Others" at the end of each meeting (D31) | ✅ Tested with synthetic voices and three podcasts · ⏳ still needs a real meeting |
+| 9 | **Later:** automatic meeting detection, calendar, asking past meetings, Windows | ⬜ |
+
+## Roadmap
+
+| Phase | Goal | Status |
+|---|---|---|
+| **0. Skeleton** | Tauri app in the menu bar, window, global shortcut | ✅ |
+| **1. Capture** | Microphone + system to two WAVs, Start/Stop, meters | ✅ · ⏳ real test |
+| **2. Sentence transcription** | VAD + Parakeet, sentences in the window and in `transcript.jsonl` | ✅ |
+| **3. Live draft and echo** | Drafts every 700 ms; echo detection | ✅ · ⏳ real echo test |
+| **4. AI notes** | Final and live notes, providers, API key in the Keychain, vocabulary | ✅ |
+| **5. History** | List, detail, rename, open folder, search and delete ✅ · export and ask meetings ⬜ | 🟡 Partial |
+| **Quality and release** | Component tests (D22), test workflows, build and release (D23), landing-style README, custom icon | ✅ · tests on every push turned off for now |
+| **Later** | See the backlog | ⬜ |
+
+## Improvements from real-world tests
+
+From the podcast test ([research/06-podcast-test.md](research/06-podcast-test.md)) and the user's feedback, not yet prioritized:
+
+- ✅ **Echo cancellation** with WebRTC's AEC3 (D25), instead of detecting it by level.
+- ✅ **Smart sentence splitting** (D26).
+- ✅ **Phantom sentences:** the microphone ones disappear with echo cancellation; short English ones from the system are discarded in Spanish meetings (D30).
+- ✅ **Engine load:** drafts spaced further apart in long sentences, 42% less work (D29).
+- ✅ **Logs:** local time and a summary of each recording (engine, drafts, echo, notes).
+- ✅ **Live transcript scrolling:** it doesn't jump to the bottom if you've scrolled up; a "Jump to latest" button, like in Slack.
+- ✅ **Settings:** no shortcuts card, vocabulary as tags and instructions with suggestions.
+- ✅ **Menu bar icon menu:** version, status with the recording time, recent meetings, copy notes, folder and settings, using Handy's as a reference.
+- ✅ **Participants per meeting** and **your name** for the notes (D28). Next: **diarization** of "Others" with `pyannote-rs`.
+- ✅ **Notes prompt:** fixes transcription errors without commenting on them.
+- **Meeting language:** dropped for now, because Parakeet doesn't support it (see the research).
+
+From a longer test, with no big decisions:
+
+- ✅ **Phantom sentences' channel in the log**, to know whether they come from the microphone or the system.
+- ✅ **Shorter answers in "Ask"**, unless the question asks for detail.
+
+## Backlog
+
+From the user's notes of December 4 (evening) and what was still pending. First, what doesn't need big decisions, in the order it's tackled:
+
+1. ✅ **Voice separation within "Others"** in pure Rust, without `cmake` (D31): at the end of each meeting, "Speaker 1, 2…" with an editable name.
+2. ✅ **Note templates** per meeting type (D32), as a default in Settings and per meeting.
+3. ✅ **Ask a meeting** (D33): an "Ask" tab with the configured AI; the conversation is saved.
+4. ✅ **Disk space** (D34): see how much space it takes and send the audio to the Trash, for one meeting or for those older than N days.
+5. ✅ **Windows portability in the code:** Claude Code with `cmd /C`, Tauri's clipboard and a color tray icon (see [08-windows.md](research/08-windows.md)).
+6. ✅ **Warn if the transcription engine fails** mid-recording: a warning in the window, at most once a minute.
+7. ✅ **Export** a meeting to Markdown (YAML header, notes and transcript) with the save dialog. Automatic export to a folder: decided (D38).
+8. **Test with real calls**, following [manual-testing.md](manual-testing.md). Includes checking that Teams keeps using the microphone while recording.
+
+## Decided on December 5
+
+The open topics, discussed in an interview with the user (D35–D46), together with their notes from the same day. Proposed order, from what improves every meeting right away to the biggest items:
+
+| # | What | Decision | Version |
+|---|---|---|---|
+| 1 | ✅ **First release** | 0.6.2 as a draft; the user tests the `.dmg` and it's published as a prerelease (D42). Same for 0.10.0 | 0.6.2 |
+| 2 | ✅ **License** | MIT in SepiaTB's name; the repository stays private (D43) | — |
+| 3 | ✅ **Voice names** | The AI suggests them in "People" and they're confirmed with one click (D35) | 0.7.0 |
+| 4 | ✅ **Template based on the meeting** | "Automatic" template by default: the AI picks the structure (D36) | 0.7.0 |
+| 5 | ✅ **Custom templates** | Duplicate and edit in Settings (D37) | 0.7.0 |
+| 6 | ✅ **Export to a folder** | Automatic when the notes are generated, if a folder is set in Settings (D38) | 0.7.0 |
+| 7 | ✅ **Windows** | Guide and script to build on a PC ([building-windows.md](building-windows.md)); someone with Windows still has to test it (D41) | — |
+| 8 | ✅ **Redesign** | Sidebar, settings in rows and its own accent color, like Handy; a mockup first (D46) | 0.8.0 |
+| 9 | ✅ **Local download page** | In `landing/` (`npm run landing`); it will be published on GitHub Pages when the repository is public (D45) | — |
+| 10 | ✅ **Mobile** | "Import audio" on the Mac (D39) | 0.9.0 |
+| 11 | ✅ **Catalan and models** | A models section like Handy's, Whisper with whisper.cpp and Metal, live, and "Re-transcribe with…" (D40). Needs `cmake` | 0.10.0 |
+| — | **Old audio** | Stays manual; review it after a couple of months of use (D34) | — |
+
+## Next stage: from 0.10.0
+
+From the user's notes of December 5 (afternoon), discussed in another interview (D47–D56). Each track goes in its own branch and worktree, with its own PR, and the version is set on merge (D56). Meanwhile, the user tries the app, and whatever comes up is fixed in short branches.
+
+```mermaid
+flowchart LR
+  E["0.1 Everything in English<br>D47 · D54"] --> S["0.2 Workflow skills<br>D53"]
+  E --> I["0.3 UI in English and Spanish<br>D48"]
+  E --> SEC["Security review"]
+  I --> A["A · AI connectors<br>D51"]
+  I --> B["B · Quick notes<br>D50"]
+  I --> C["C · Import from a URL<br>D52"]
+  A --> N["New name<br>D49"]
+  B --> N
+  C --> N
+  N --> P["Public repository<br>D45"]
+  SEC --> P
+```
+
+| Step | What | Depends on | In parallel with | Branch |
+|---|---|---|---|---|
+| **0.1** | ✅ **Everything in English** (D47): documentation (with English file names), code comments, CLAUDE.md and commit convention. `README.md` in English and `README.es.md`. `building.md` becomes an index with one guide per OS (D54) | — | Nothing: it touches almost every file, so it goes alone and first | `english` |
+| **0.2** | **Workflow skills** (D53): new version and CHANGELOG, build, tests, release, documentation and screenshots | 0.1 (they're written in English and with the new conventions) | 0.3 and the security review: it only touches `.claude/skills/` | `skills` |
+| **0.3** | **UI in English and Spanish** (D48), with a selector in Settings and the "Meetings" texts generalized | 0.1 | 0.2 and the security review | `i18n` |
+| **A** | **AI connectors** (D51): declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
+| **B** | **Quick notes** (D50): button and shortcut, list of notes, AI bullet points and a snippet of the ongoing recording | 0.3 | A and C | `quick-notes` |
+| **C** | **Import from a URL** (D52): yt-dlp downloaded by the app, then the "Import audio" flow | 0.3 | A and B | `url-import` |
+| — | **Security review**: CSP, permissions, `cargo audit` and `npm audit`, secrets in the history, no meeting data (see "Later") | 0.1 | 0.2, 0.3, A, B and C | `security` |
+| — | **New name** (D49) and migration of the data folder | A, B and C (once it's clear what the app is used for) | — | `rename` |
+
+**Files shared by tracks A, B and C:** `src/types.ts`, `src/api.ts`, `src/dev/mockCore.ts`, `src/App.tsx`, `src/App.css`, the translations and the CHANGELOG. The changes are additive, so merge conflicts are small; the version and the CHANGELOG are set on merge.
+
+## Later
+
+**Make the repository public** (D45), once the app is more advanced and tested, with the code in English (D47) and the new name (D49):
+
+- **Security review** before opening it. It includes:
+  - defining a CSP, which is currently `null` in `tauri.conf.json`;
+  - going over the `capabilities` permissions;
+  - `cargo audit` and `npm audit`;
+  - searching the whole git history for secrets;
+  - checking that there's no meeting data in the repository.
+- **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` in the release script and an "Update available" notice in the bottom bar.
+- **Download page** on GitHub Pages: the one in `landing/` (item 9), with a workflow that runs `npm run landing:build` and publishes `landing/dist`.
+- **Per-app audio** (D44): record only some apps, or all but some. See [12-per-app-audio.md](research/12-per-app-audio.md).
+- **Whisper on Windows**: building whisper.cpp there also needs LLVM (D40). Once the Windows version has been tested.
+
+- **Linux** (D55): build guide and checking that `cpal` captures system audio (PipeWire or PulseAudio).
+- **Automatic detection** of meetings (microphone in use by another app) and calendar.
+- **Signing and notarization** to distribute the app without warnings.

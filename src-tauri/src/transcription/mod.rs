@@ -1,4 +1,4 @@
-//! Transcripción: motor de voz, segmentación por frases y detección de eco.
+//! Transcription: speech engine, phrase segmentation and echo detection.
 
 pub mod echo;
 pub mod offline;
@@ -13,22 +13,22 @@ use transcribe_rs::onnx::parakeet::ParakeetModel;
 use transcribe_rs::onnx::Quantization;
 use transcribe_rs::{SpeechModel, TranscribeOptions};
 
-/// Motor de transcripción intercambiable (decisión D8).
+/// Swappable transcription engine (decision D8).
 ///
-/// Recibe audio mono a 16 kHz en `f32` y devuelve el texto.
+/// Takes mono 16 kHz `f32` audio and returns the text.
 pub trait SpeechEngine: Send {
     fn name(&self) -> &'static str;
     fn transcribe(&mut self, samples: &[f32]) -> Result<String>;
 }
 
-/// Parakeet TDT 0.6B v3 (int8, ONNX) a través de `transcribe-rs`.
+/// Parakeet TDT 0.6B v3 (int8, ONNX) through `transcribe-rs`.
 pub struct ParakeetEngine {
     model: ParakeetModel,
 }
 
 impl ParakeetEngine {
-    /// Carga el modelo desde un directorio con `encoder-model.int8.onnx`,
-    /// `decoder_joint-model.int8.onnx`, `nemo128.onnx` y `vocab.txt`.
+    /// Loads the model from a directory containing `encoder-model.int8.onnx`,
+    /// `decoder_joint-model.int8.onnx`, `nemo128.onnx` and `vocab.txt`.
     pub fn load(model_dir: &Path) -> Result<Self> {
         let model = ParakeetModel::load(model_dir, &Quantization::Int8)
             .map_err(|e| anyhow!("No se pudo cargar Parakeet: {e}"))?;
@@ -50,12 +50,12 @@ impl SpeechEngine for ParakeetEngine {
     }
 }
 
-/// Whisper con whisper.cpp y la GPU del Mac (D40), para catalán y otros idiomas que
-/// Parakeet no sabe. De momento solo en macOS.
+/// Whisper with whisper.cpp and the Mac's GPU (D40), for Catalan and other languages
+/// Parakeet doesn't know. macOS only for now.
 #[cfg(target_os = "macos")]
 pub struct WhisperSpeechEngine {
     engine: transcribe_rs::whisper_cpp::WhisperEngine,
-    /// Código del idioma («ca», «es»…) o `None` para que lo detecte.
+    /// Language code ("ca", "es"...) or `None` to auto-detect it.
     language: Option<String>,
 }
 
@@ -75,8 +75,8 @@ impl SpeechEngine for WhisperSpeechEngine {
     }
 
     fn transcribe(&mut self, samples: &[f32]) -> Result<String> {
-        // Whisper necesita al menos un segundo de audio: las frases más cortas se
-        // completan con silencio.
+        // Whisper needs at least one second of audio: shorter phrases are padded
+        // with silence.
         let padded;
         let input = if samples.len() < MIN_WHISPER_SAMPLES {
             padded = [samples, &vec![0.0; MIN_WHISPER_SAMPLES - samples.len()]].concat();
@@ -96,12 +96,12 @@ impl SpeechEngine for WhisperSpeechEngine {
     }
 }
 
-/// Un segundo y una décima a 16 kHz.
+/// 1.1 seconds at 16 kHz.
 #[cfg(target_os = "macos")]
 const MIN_WHISPER_SAMPLES: usize = 17_600;
 
-/// Frases que Whisper se inventa con silencio o ruido: créditos de subtítulos de sus
-/// datos de entrenamiento. Se comparan en minúsculas y sin puntuación final.
+/// Phrases Whisper makes up on silence or noise: subtitle credits from its training
+/// data. They are compared in lowercase and without trailing punctuation.
 const WHISPER_HALLUCINATIONS: &[&str] = &[
     "subtítulos realizados por la comunidad de amara.org",
     "subtítulos por la comunidad de amara.org",
@@ -116,8 +116,8 @@ const WHISPER_HALLUCINATIONS: &[&str] = &[
     "gràcies per veure el vídeo",
 ];
 
-/// Limpia lo que devuelve Whisper: quita las etiquetas de sonido («[Música]»,
-/// «(risas)») y las frases inventadas conocidas.
+/// Cleans up Whisper's output: removes sound tags ("[Música]", "(risas)") and the
+/// known made-up phrases.
 pub fn clean_whisper_text(text: &str) -> String {
     let mut out = String::new();
     let mut depth = 0usize;

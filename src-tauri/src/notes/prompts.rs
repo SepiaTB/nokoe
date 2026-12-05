@@ -1,4 +1,4 @@
-//! Prompts para generar las notas.
+//! Prompts for generating the notes.
 
 use super::templates;
 use crate::meetings::{format_transcript, format_transcript_with_names, MeetingMeta, Segment};
@@ -33,7 +33,7 @@ Devuelve las notas actualizadas en español y en Markdown, breves y fáciles de 
 Integra la información nueva, no repitas frases literales y no inventes nada. \
 Responde solo con las notas.";
 
-/// Quién es quién: el nombre de «Yo» y los participantes de la reunión.
+/// Who is who: the name behind "Yo" (me) and the meeting participants.
 fn push_speakers(system: &mut String, user_name: &str, participants: &[String]) {
     let user_name = user_name.trim();
     let others: Vec<&str> = participants
@@ -60,7 +60,7 @@ fn push_speakers(system: &mut String, user_name: &str, participants: &[String]) 
     }
 }
 
-/// Convierte el vocabulario del usuario (comas o saltos de línea) en una lista limpia.
+/// Turns the user's vocabulary (commas or line breaks) into a clean list.
 pub fn vocabulary_terms(vocabulary: &str) -> Vec<String> {
     let mut terms: Vec<String> = Vec::new();
     for term in vocabulary.split([',', '\n', ';']).map(str::trim) {
@@ -82,8 +82,8 @@ fn push_vocabulary(system: &mut String, vocabulary: &str) {
     }
 }
 
-/// Petición de los nombres de las voces sin nombre (D35). La línea va en un comentario
-/// HTML, que no se ve aunque se quedara en las notas, y la app la quita al guardarlas.
+/// Request for the names of unnamed voices (D35). The line goes in an HTML comment,
+/// which stays hidden even if left in the notes, and the app strips it when saving.
 const VOICE_NAMES_REQUEST: &str = "\n\nAdemás de las notas, si por el contexto queda claro cómo se \
 llama alguna «Persona N» (se presenta, alguien le da paso o le responde por su nombre), añade al \
 final una sola línea con este formato exacto: \
@@ -91,8 +91,8 @@ final una sola línea con este formato exacto: \
 Incluye solo los nombres de los que estés seguro, tal como aparecen en la transcripción. Si no \
 deduces ninguno, no añadas la línea.";
 
-/// Quita de las notas una línea de control `<!-- marca: contenido -->` que se pide a la
-/// IA (D35, D36) y devuelve el contenido, si estaba.
+/// Removes from the notes a `<!-- mark: content -->` control line requested from the
+/// AI (D35, D36) and returns its content, if present.
 pub fn take_comment(markdown: &str, mark: &str) -> (String, Option<String>) {
     let open = format!("<!-- {mark}:");
     let Some(start) = markdown.find(&open) else {
@@ -107,8 +107,9 @@ pub fn take_comment(markdown: &str, mark: &str) -> (String, Option<String>) {
     (notes.trim_end().to_string(), Some(content))
 }
 
-/// Separa de las notas la línea con los nombres que la IA deduce para las voces (D35).
-/// Devuelve las notas sin esa línea y los nombres por persona (`Persona 1` es la 0).
+/// Splits off from the notes the line with the names the AI infers for the voices
+/// (D35). Returns the notes without that line and the names by person (`Persona 1`
+/// is key 0).
 pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<u32, String>) {
     let mut names = std::collections::BTreeMap::new();
     let (notes, json) = take_comment(markdown, "voces");
@@ -127,7 +128,7 @@ pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<
     (notes, names)
 }
 
-/// Prompt para las notas finales de una reunión.
+/// Prompt for a meeting's final notes.
 pub fn final_notes(
     meta: &MeetingMeta,
     segments: &[Segment],
@@ -172,7 +173,7 @@ pub fn final_notes(
     (system, user)
 }
 
-/// Prompt para actualizar las notas en vivo con las frases nuevas.
+/// Prompt for updating the live notes with the new sentences.
 pub fn live_notes(
     previous: Option<&str>,
     new_segments: &[Segment],
@@ -208,7 +209,7 @@ corta. Si la pregunta es amplia (por ejemplo, qué dijo cada persona), una líne
 tema, con lo esencial. Extiéndete solo si la pregunta pide detalle.
 - Responde en español y en Markdown.";
 
-/// Prompt para una pregunta sobre una reunión, con la conversación previa (D33).
+/// Prompt for a question about a meeting, with the previous conversation (D33).
 pub fn ask(
     meta: &MeetingMeta,
     segments: &[Segment],
@@ -241,7 +242,7 @@ pub fn ask(
     (system, user)
 }
 
-/// Extrae el título del primer encabezado `# ...` de las notas.
+/// Extracts the title from the first `# ...` heading of the notes.
 pub fn extract_title(markdown: &str) -> Option<String> {
     markdown
         .lines()
@@ -327,7 +328,7 @@ mod tests {
         let (same, none) = split_voice_names("# Notas\n\nSin línea de voces.");
         assert_eq!(same, "# Notas\n\nSin línea de voces.");
         assert!(none.is_empty());
-        // Si el JSON viene mal, se quita la línea igualmente y no se sugiere nada.
+        // If the JSON is malformed, the line is still removed and nothing is suggested.
         let (notes, none) = split_voice_names("# Notas\n<!-- voces: {roto -->");
         assert_eq!(notes, "# Notas");
         assert!(none.is_empty());
@@ -368,7 +369,7 @@ mod tests {
         m.participants = vec!["Ana López".into(), "Laura".into(), " ".into()];
         let (system, _) = final_notes(&m, &[], "", "", "Laura", "reunion", &[]);
         assert!(system.contains("«Yo» es Laura"), "{system}");
-        // El usuario no se repite entre los demás participantes.
+        // The user is not repeated among the other participants.
         assert!(system.contains("Participan también: Ana López."), "{system}");
     }
 

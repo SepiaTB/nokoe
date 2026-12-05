@@ -1,7 +1,7 @@
 import { Cpu, Info, ListVideo, Mic, Settings as SettingsIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { api, EVENTS } from "./api";
-import icono from "./assets/icono.png";
+import icono from "./assets/icon.png";
 import { AboutView } from "./components/AboutView";
 import { MeetingDetailView } from "./components/MeetingDetailView";
 import { MeetingsView } from "./components/MeetingsView";
@@ -22,7 +22,7 @@ const SECTIONS: { id: View; label: string; icon: ReactNode }[] = [
   { id: "about", label: "Acerca de", icon: <Info size={18} /> },
 ];
 
-/** Ventana con barra lateral y barra inferior, tomando como referencia Handy (D46). */
+/** Window with a sidebar and a status bar, modeled on Handy (D46). */
 function App() {
   const [view, setView] = useState<View>("recording");
   const [openMeeting, setOpenMeeting] = useState<string | null>(null);
@@ -32,7 +32,7 @@ function App() {
   const [recording, setRecording] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
 
-  /** Modelo de transcripción en uso, para la barra inferior (D40). */
+  /** Transcription model in use, for the status bar (D40). */
   function refreshModel() {
     api.getModelStatus().then(setModel).catch(() => undefined);
     Promise.all([api.getSettings(), api.listSpeechModels()])
@@ -53,7 +53,7 @@ function App() {
     setWarnings((list) => (list.includes(message) ? list : [...list, message].slice(-3)));
   });
   useTauriEvent<RecordingStatus>(EVENTS.recordingState, (s) => setRecording(s.state === "recording"));
-  // Cuando el motor cambia de estado (por ejemplo, tras descargar el modelo).
+  // When the engine changes state (for example, after downloading the model).
   useTauriEvent(EVENTS.engineStatus, refreshModel);
 
   function go(next: View) {
@@ -66,7 +66,7 @@ function App() {
     setView("meetings");
   }
 
-  // Desde el menú del icono: «Ajustes…», «Ver todas» o una reunión reciente.
+  // From the menu bar icon menu: "Ajustes…" (settings), "Ver todas" (see all) or a recent meeting.
   useTauriEvent<NavigateEvent>(EVENTS.navigate, (e) => {
     if (e.view === "settings") setView("settings");
     if (e.view === "meetings") go("meetings");
@@ -112,7 +112,7 @@ function App() {
         )}
 
         <div className="content">
-          {/* La vista de grabación se mantiene montada para no perder la transcripción en vivo. */}
+          {/* The recording view stays mounted so the live transcript is not lost. */}
           <div className="view" hidden={view !== "recording"}>
             <RecordingView info={info} onOpenMeeting={showMeeting} />
           </div>

@@ -1,13 +1,13 @@
-//! Prueba de extremo a extremo del pipeline de transcripción sin la interfaz:
-//! WAV → remuestreo a 16 kHz → VAD Silero + segmentador → Parakeet.
+//! End-to-end test of the transcription pipeline without the UI:
+//! WAV → resample to 16 kHz → Silero VAD + segmenter → Parakeet.
 //!
-//! Uso:
-//!   cargo run --release --example transcribe_wav -- <fichero.wav> [--sin-vad] [--borradores] [--notes claude-cli] [--vocabulary "Parakeet, Tauri"]
+//! Usage:
+//!   cargo run --release --example transcribe_wav -- <file.wav> [--no-vad] [--drafts] [--notes claude-cli] [--vocabulary "Parakeet, Tauri"]
 //!
-//! Con `--sin-vad` transcribe el fichero entero de una vez, sin trocear.
+//! With `--no-vad` (no VAD) it transcribes the whole file at once, without splitting it.
 //!
-//! Con `--notes claude-cli` genera además las notas con Claude Code (`claude -p`).
-//! Busca los modelos donde los descarga la app:
+//! With `--notes claude-cli` it also generates the notes with Claude Code (`claude -p`).
+//! It looks for the models where the app downloads them:
 //!   ~/Library/Application Support/com.meetingnotes.desktop/models
 
 use std::path::PathBuf;
@@ -25,7 +25,7 @@ use transcribe_rs::vad::SileroVad;
 
 fn main() -> anyhow::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let wav_path = PathBuf::from(args.first().expect("falta el fichero WAV"));
+    let wav_path = PathBuf::from(args.first().expect("missing WAV file"));
     let notes_provider = args
         .iter()
         .position(|a| a == "--notes")
@@ -34,17 +34,17 @@ fn main() -> anyhow::Result<()> {
     let models = dirs_home().join("Library/Application Support/com.meetingnotes.desktop/models");
 
     let (audio, rate) = wav::read_mono(&wav_path)?;
-    println!("Audio: {:.1} s a {rate} Hz", audio.len() as f32 / rate as f32);
+    println!("Audio: {:.1} s at {rate} Hz", audio.len() as f32 / rate as f32);
 
     let mut resampler = Resampler::new(rate, TARGET_SAMPLE_RATE);
     let audio16 = resampler.process(&audio);
 
     let t = Instant::now();
     let mut engine = ParakeetEngine::load(&models.join("parakeet-tdt-0.6b-v3-int8"))?;
-    println!("Modelo cargado en {} ms", t.elapsed().as_millis());
+    println!("Model loaded in {} ms", t.elapsed().as_millis());
 
-    // --sin-vad: transcribe el fichero entero de una vez (para comparar trozos exactos).
-    if args.iter().any(|a| a == "--sin-vad") {
+    // --no-vad: transcribe the whole file at once (to compare exact chunks).
+    if args.iter().any(|a| a == "--no-vad") {
         let t = Instant::now();
         let text = engine.transcribe(&audio16)?;
         println!("[{:.1} s] ({} ms) {text}", audio16.len() as f32 / 16_000.0, t.elapsed().as_millis());
@@ -55,7 +55,7 @@ fn main() -> anyhow::Result<()> {
         .map_err(|e| anyhow::anyhow!("{e}"))?;
     let mut segmenter = Segmenter::new(Box::new(vad), SegmenterConfig::default());
 
-    // Simula la llegada de audio en bloques de 100 ms.
+    // Simulate audio arriving in 100 ms blocks.
     let mut events = Vec::new();
     for chunk in audio16.chunks(1_600) {
         events.extend(segmenter.push(chunk));
@@ -63,7 +63,7 @@ fn main() -> anyhow::Result<()> {
     events.extend(segmenter.flush());
 
     let mut drafts = 0;
-    let with_drafts = args.iter().any(|a| a == "--borradores");
+    let with_drafts = args.iter().any(|a| a == "--drafts");
     let mut draft_ms: u128 = 0;
     let mut draft_audio_ms: u128 = 0;
     let mut total_audio_ms = 0;
@@ -73,8 +73,8 @@ fn main() -> anyhow::Result<()> {
         match event {
             SegmentEvent::Draft { samples, .. } => {
                 drafts += 1;
-                // --borradores: transcribe también los borradores, como en vivo, para medir
-                // la carga real del motor.
+                // --drafts (drafts): also transcribe the drafts, as in live mode, to
+                // measure the real engine load.
                 if with_drafts {
                     let t_draft = Instant::now();
                     engine.transcribe(&samples)?;
@@ -97,7 +97,7 @@ fn main() -> anyhow::Result<()> {
                     end_ms as f32 / 1000.0,
                     t_seg.elapsed().as_millis()
                 );
-                // Alterna hablantes para simular una conversación.
+                // Alternate speakers to simulate a conversation.
                 let channel = if seq % 2 == 0 { Channel::Mic } else { Channel::System };
                 segments.push(Segment {
                     id: format!("{}-{seq}", channel.as_str()),
@@ -119,22 +119,22 @@ fn main() -> anyhow::Result<()> {
         / 1000.0;
     if with_drafts {
         let audio_s = audio16.len() as f64 / 16_000.0;
-        // `elapsed` ya incluye el tiempo de los borradores (se transcriben en el mismo bucle).
+        // `elapsed` already includes the drafts' time (they are transcribed in the same loop).
         let busy_s = elapsed as f64 / 1000.0;
         println!(
-            "Borradores: {:.0} s de audio transcritos en {:.1} s. Motor ocupado {busy_s:.1} s de {audio_s:.0} s de grabación ({:.0} %)",
+            "Drafts: {:.0} s of audio transcribed in {:.1} s. Engine busy {busy_s:.1} s out of {audio_s:.0} s of recording ({:.0} %)",
             draft_audio_ms as f64 / 1000.0,
             draft_ms as f64 / 1000.0,
             100.0 * busy_s / audio_s
         );
     }
     println!(
-        "{} frases; {forced} llegan al máximo de {} s; duración media {mean_s:.1} s",
+        "{} phrases; {forced} reach the {} s maximum; mean duration {mean_s:.1} s",
         segments.len(),
         max_ms / 1000
     );
     println!(
-        "{drafts} borradores generados; {total_audio_ms} ms de voz transcritos en {elapsed} ms ({:.0}× tiempo real)",
+        "{drafts} drafts generated; {total_audio_ms} ms of speech transcribed in {elapsed} ms ({:.0}× real time)",
         total_audio_ms as f32 / elapsed as f32
     );
 
@@ -146,7 +146,7 @@ fn main() -> anyhow::Result<()> {
                 "anthropic" => NotesProvider::Anthropic,
                 "local" => NotesProvider::Local,
                 "openai-compatible" => NotesProvider::OpenaiCompatible,
-                other => anyhow::bail!("Proveedor desconocido: {other}"),
+                other => anyhow::bail!("Unknown provider: {other}"),
             },
             ..Default::default()
         };
@@ -173,8 +173,8 @@ fn main() -> anyhow::Result<()> {
         let t = Instant::now();
         let notes = tokio::runtime::Runtime::new()?
             .block_on(providers::complete(&settings, &system, &user))?;
-        println!("\n--- Notas ({} ms) ---\n{notes}", t.elapsed().as_millis());
-        println!("--- Título extraído: {:?}", prompts::extract_title(&notes));
+        println!("\n--- Notes ({} ms) ---\n{notes}", t.elapsed().as_millis());
+        println!("--- Extracted title: {:?}", prompts::extract_title(&notes));
     }
     Ok(())
 }
