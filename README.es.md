@@ -89,6 +89,16 @@ Si la app está abierta, lo hace sin mostrar la ventana; si no, se abre y lo hac
 - **A la IA solo le llega el texto** de la transcripción, y solo si activas las notas. Con un modelo local, no sale nada.
 - **Las API keys se guardan en el Llavero** de macOS, nunca en ficheros.
 
+## Uso responsable
+
+meeting-notes es una herramienta, y cómo se usa depende de quien la usa:
+
+- **Grabar a otras personas.** En muchos sitios hay que avisar a quienes están en una llamada, o pedirles permiso, antes de grabarla. Mira qué se aplica donde estáis y avísales.
+- **Servicios de IA.** Las notas las escribe el servicio que conectes, con tu cuenta, sus costes y sus condiciones. Vigila el uso si es de pago.
+- **Contenido descargado.** Importar desde una URL está sujeto a las condiciones de cada sitio y a los derechos de autor.
+
+El software se ofrece «tal cual», sin garantía, como dice la [licencia](LICENSE). Los detalles de privacidad están en [PRIVACY.md](PRIVACY.md) (en inglés).
+
 ## Instalación
 
 Necesitas un Mac con Apple Silicon y macOS 14.6 o posterior.
@@ -143,6 +153,7 @@ Hecho con [Tauri](https://tauri.app) (núcleo en Rust, ventana en React + TypeSc
 - [Meetily](https://github.com/Zackriya-Solutions/meetily) y [Handy](https://github.com/cjpais/Handy) (MIT) sirvieron de referencia para la captura, el VAD y la transcripción. No se ha copiado código de ninguno de los dos.
 - Parakeet TDT v3 es de NVIDIA; la conversión a ONNX es de [istupakov](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx).
 - [Silero VAD](https://github.com/snakers4/silero-vad).
+- Las librerías, modelos y herramientas que usa, con sus licencias: [THIRD_PARTY.md](THIRD_PARTY.md) (en inglés).
 
 ## Licencia
 

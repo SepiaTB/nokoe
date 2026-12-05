@@ -109,6 +109,7 @@ When a workflow changes, update its skill in the same commit as the script or th
 | [releasing.md](releasing.md) | Versions during development, GitHub workflows and publishing releases |
 | [manual-testing.md](manual-testing.md) | Checklist for testing with real audio |
 | [to-test.md](to-test.md) | What is built but still needs a real try, with links to its steps |
+| [going-public.md](going-public.md) | The plan to open the repository: legal notes, what is ready, what to decide and the steps on the day |
 | [research/01-how-it-works.md](research/01-how-it-works.md) | How note takers work, the flow and the costs |
 | [research/02-audio-capture.md](research/02-audio-capture.md) | System and mic capture on macOS, Windows and Linux |
 | [research/03-existing-solutions.md](research/03-existing-solutions.md) | Meetily, ownscribe and friends: a comparison |

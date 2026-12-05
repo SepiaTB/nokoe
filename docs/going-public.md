@@ -1,0 +1,89 @@
+# Going public
+
+The plan to open the repository (D45), started on December 5, 2026. It collects what has to be decided, what is ready, and what to do on the day. It is not legal advice: for certainty on a specific risk, ask a lawyer.
+
+## Legal: what protects whom
+
+### The license already limits liability
+
+The MIT license (D43, [LICENSE](../LICENSE)) gives the software "as is", without warranty, and says the authors are not liable for any claim or damages arising from its use. That is the standard protection of open source projects, and most rely on it alone. It covers, for example:
+
+- someone whose API account runs up costs because they connected it to the app;
+- someone who loses recordings or notes;
+- an AI that writes something wrong in the notes.
+
+It does not make anyone immune to a lawsuit, but it makes clear that whoever uses the app does so at their own risk.
+
+### What is the user's responsibility, said clearly
+
+Besides the license, the README and the app should say plainly who is responsible for what (drafts in the "Responsible use" section of both READMEs):
+
+- **Recording consent.** Whether people must be told, or must agree, before a call is recorded depends on the country: some only need one party's consent, others need everyone's. The app records what the user decides to record; telling the others and asking for consent is the user's job.
+- **AI costs and terms.** The notes go to the AI service the user configures, with their own account, costs and terms. The app sends text only when notes are on, and the user chooses the service.
+- **Downloaded content.** Importing from a URL uses yt-dlp; the app already says that downloading content is the user's responsibility under each site's terms.
+
+### Names of other products
+
+Mentioning Claude, Teams, YouTube, Zoom or Whisper to say what the app works with is fine (descriptive use). Their logos should not be used, and nothing should suggest that those companies endorse the app.
+
+### Dependencies
+
+Checked on December 5 (`cargo metadata` and `package-lock.json`):
+
+- **No GPL or AGPL** code in the app.
+- **MPL-2.0** in a few libraries used as they are: `symphonia` (audio decoding), `cssparser`, `selectors` and `dtoa-short` (through Tauri's HTML parsing), and `option-ext`. The MPL only asks that changes to those files be shared, and that their license be noted; their source is public on crates.io. `lightningcss` is MPL too, but only a build tool and not in the app.
+- **Everything else** is MIT, Apache-2.0, BSD, ISC, Zlib, Unicode or similar permissive licenses.
+- [THIRD_PARTY.md](../THIRD_PARTY.md) lists them, with the models.
+
+### Models and tools downloaded at runtime
+
+The app does not include them: it downloads them from their sources when the user asks.
+
+| What | Source | License |
+|---|---|---|
+| Parakeet TDT 0.6B v3 (NVIDIA), ONNX by istupakov | Hugging Face | CC-BY-4.0: needs attribution, given in About and in THIRD_PARTY.md |
+| Silero VAD | GitHub (snakers4) | MIT |
+| pyannote segmentation 3.0 | pyannote-rs releases | MIT |
+| WeSpeaker CAM++ (VoxCeleb) | pyannote-rs releases | To verify before going public |
+| Whisper (ggml) | Hugging Face (ggerganov) | MIT |
+| yt-dlp | GitHub releases | Unlicense |
+
+### Privacy
+
+[PRIVACY.md](../PRIVACY.md) says what the app does with data: everything stays on the computer, nothing is collected by the authors, and only the transcript text goes to the AI service the user chooses, when notes are on.
+
+## Checklist
+
+**Waiting for the user:**
+
+- [ ] The name (D49): candidates in the roadmap, recommended "Acta". It decides the repository name, the identifier, the data folder (with a migration), the logo and the About.
+- [ ] The logo, once the name is chosen.
+- [ ] The authors' email addresses in the git history (security review S12): rewriting the history needs the other contributor's agreement; or leave it as it is.
+- [ ] Whether to add a README in Catalan, now that the app is in Catalan.
+- [ ] Whether to turn on GitHub Discussions for questions and ideas.
+
+**Ready or in progress:**
+
+- [x] License (MIT), code of conduct, CONTRIBUTING, SECURITY, issue and pull request templates (D67).
+- [x] English for code, docs and commits; READMEs in English and Spanish (D47, D48).
+- [x] Security review, with the audits rerun on December 5 (no vulnerabilities, no leaks).
+- [x] Build and release workflows for macOS, Windows and Linux, ready to run (D65).
+- [x] "Responsible use" in the READMEs, PRIVACY.md and THIRD_PARTY.md (drafts to review).
+- [ ] The landing page polished and reviewed on localhost (`npm run landing`).
+
+**On the day (in this order):**
+
+1. Rename, if the name is decided, and migrate the data folder.
+2. Rewrite the history's email addresses, if agreed.
+3. Run the audits again: `cargo audit`, `npm audit`, `gitleaks git --log-opts=--all`.
+4. Make the repository public (Settings → General → Danger Zone).
+5. Repository settings:
+   - description and topics (proposed in a pull request);
+   - private vulnerability reporting, secret scanning with push protection, and Dependabot alerts and security updates (Settings → Code security);
+   - "Automatically delete head branches";
+   - a rule on `main` that blocks force pushes;
+   - a social preview image (Settings → General);
+   - the wiki off, Discussions as decided.
+6. Run the Build workflow and fix what fails (D65), then publish the first release from Actions.
+7. Publish the landing page on GitHub Pages (D45).
+8. Turn on the tests on every push (`CI_ON_PUSH`, D23), now that minutes are free.

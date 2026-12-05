@@ -198,7 +198,7 @@ Decided on December 5 (D63): the command line connectors run without tools; Anti
 
 ## Later
 
-**Make the repository public** (D45), once the app is more advanced and tested, with the code in English (D47) and the new name (D49):
+**Make the repository public** (D45), once the app is more advanced and tested, with the code in English (D47) and the new name (D49): the plan, with the legal notes and the steps on the day, is in [going-public.md](going-public.md).
 
 - ✅ **Security review** before opening it ([15-security-review.md](research/15-security-review.md)): a strict CSP, the window's permissions narrowed, `cargo audit` and `npm audit` clean, no secrets or meeting data in the history, and `claude -p` without tools. The model downloads are pinned to a commit and checked against their SHA-256, and the export dialog is opened by the core (D61). Still to do before opening it:
   - decide about the authors' email addresses in the history;

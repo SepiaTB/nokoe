@@ -89,6 +89,18 @@ If the app is open, it does it without showing the window; if not, it opens and 
 - **The AI only gets the transcript text**, and only if you turn notes on. With a local model, nothing leaves your Mac.
 - **API keys are stored in the macOS Keychain**, never in files.
 
+The details are in [PRIVACY.md](PRIVACY.md).
+
+## Responsible use
+
+meeting-notes is a tool, and how it is used is up to whoever uses it:
+
+- **Recording other people.** In many places the people in a call must be told, or must agree, before it is recorded. Check what applies where you and they are, and tell them.
+- **AI services.** The notes are written by the service you connect, with your own account, its costs and its terms. Watch your usage if it is paid.
+- **Downloaded content.** Importing from a URL is subject to each site's terms and to copyright.
+
+The software is provided "as is", without warranty, as the [license](LICENSE) says.
+
 ## Installation
 
 You need an Apple Silicon Mac with macOS 14.6 or later.
@@ -143,6 +155,7 @@ Built with [Tauri](https://tauri.app) (Rust core, React + TypeScript window), [`
 - [Meetily](https://github.com/Zackriya-Solutions/meetily) and [Handy](https://github.com/cjpais/Handy) (MIT) were the reference for capture, VAD and transcription. No code was copied from either.
 - Parakeet TDT v3 is by NVIDIA; the ONNX conversion is by [istupakov](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx).
 - [Silero VAD](https://github.com/snakers4/silero-vad).
+- The libraries, models and tools it uses, with their licenses: [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## License
 

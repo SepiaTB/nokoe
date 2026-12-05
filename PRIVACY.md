@@ -1,0 +1,24 @@
+# Privacy
+
+meeting-notes runs on your computer. Its authors do not run any server for it and collect nothing: no accounts, no analytics, no crash reports.
+
+## What stays on your computer
+
+- **Audio.** The microphone and the system audio are recorded to two WAV files in the app's data folder (on macOS, `~/Library/Application Support/com.meetingnotes.desktop/meetings/`). Transcription, voice separation and echo cancellation run locally.
+- **Transcripts, notes and the questions you ask about them,** in the same folder, as plain files you can open, back up or delete.
+- **Settings,** in the app's configuration folder. **API keys** are stored in the system keychain, never in files.
+- **Logs,** in the system's logs folder. They describe what the app did (devices, timings, errors) and contain no meeting content.
+
+## What leaves your computer, and when
+
+- **The transcript text, to the AI service you choose,** only if AI notes are on: when notes are generated, live notes are updated, a quick note is cleaned up, or you ask a question. It goes with your own account to that service (Claude, OpenAI, Gemini…) under its own terms. With a local model (Ollama, LM Studio), nothing leaves the computer. The audio is never sent.
+- **Downloads you ask for:** transcription and voice separation models (from Hugging Face and GitHub), yt-dlp (from its GitHub releases), and the audio of a URL you import (from that site, through yt-dlp).
+- **Meeting detection,** if you turn it on, asks the operating system which apps are using the microphone. That stays on the computer.
+
+## Other people in your recordings
+
+Recordings and transcripts contain other people's voices and words. Telling them, and asking for their consent where the law requires it, is up to you: see "Responsible use" in the [README](README.md#responsible-use).
+
+## Deleting your data
+
+Delete a transcript from the app (it goes to the Trash), or delete its audio only. Everything else is in the folders above; removing them leaves nothing behind.

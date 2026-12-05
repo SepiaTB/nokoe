@@ -2,6 +2,7 @@
   "name": "meeting-notes",
   "private": true,
   "version": "0.20.0",
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",
