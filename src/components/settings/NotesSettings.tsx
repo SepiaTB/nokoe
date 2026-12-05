@@ -17,15 +17,16 @@ type Props = {
 
 /** "AI notes" card: on/off switch, connector, when to generate them, and customization. */
 export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Built-in templates (custom ones come from the settings, which may not be saved yet).
+  // Their structure comes in the app language, which "New from" copies (D62).
   const [builtins, setBuiltins] = useState<TemplateInfo[]>([]);
   useEffect(() => {
     api
-      .listTemplates()
+      .listTemplates(i18n.language)
       .then((all) => setBuiltins(all.filter((t) => !t.custom)))
       .catch(() => undefined);
-  }, []);
+  }, [i18n.language]);
 
   return (
     <SettingsSection title={t("settings.notes.title")}>

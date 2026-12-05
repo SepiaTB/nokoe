@@ -86,6 +86,11 @@ pub fn language_name(lang: &str) -> String {
     lookup(lang, "language.name").unwrap_or_else(|| lang.to_string())
 }
 
+/// Whether `lang` has its own text for `key` (without falling back to English).
+pub fn has(lang: &str, key: &str) -> bool {
+    lookup(lang, key).is_some()
+}
+
 fn lookup(lang: &str, key: &str) -> Option<String> {
     let mut value = tables().get(lang)?;
     for part in key.split('.') {

@@ -546,15 +546,15 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - **Library:** `i18next` with `react-i18next`, the same as Handy. One JSON file per language in `src/i18n/locales/` (`en.json`, `es.json`), loaded with `import.meta.glob`, so adding a language means adding a file (plus one line in the core, see below). The keys are typed from `en.json`, and a test checks that every file has the same keys, `{{variables}}` and tags as English, and the plural forms its language needs. English is the fallback.
   - **Language:** the `appLanguage` setting, empty by default, which means the system's: the first of the system's preferred languages that the app has, or English. The core resolves it (`sys-locale`) and passes it to the window in `get_app_info` (`systemLanguage`), so the window and the menu agree. Settings → General has an "App language" selector, as Handy does; the window switches right away and the core when it saves.
   - **Core:** `i18n.rs` builds the same JSON files into the binary and translates with `tr!("key", name = value)`. It covers the menu bar menu, the default title of new recordings ("Recording 2026-12-04 10:00", "Grabación del 04/12/2026 10:00"; old "Reunión del …" titles are still recognized so the notes can rename them), the provider messages ("Test connection") and every error and warning that reaches the window.
-  - **The AI writes in the app language:** notes, live notes and answers. The prompts and the templates are still in Spanish; when the language is not Spanish, the prompt asks the AI to translate the section titles too. Writing in the meeting's language is a suggestion in the instructions field ("Write the notes in the language of the recording"), because Parakeet does not tell which language it heard.
+  - **The AI writes in the app language:** notes, live notes and answers. ~~The prompts and the templates are still in Spanish; when the language is not Spanish, the prompt asks the AI to translate the section titles too.~~ Replaced by D62: the prompts are in English and the templates come in the app language. Writing in the meeting's language is a suggestion in the instructions field ("Write the notes in the language of the recording"), because Parakeet does not tell which language it heard.
   - **"Transcripts":** the "Meetings" section and its texts become "Transcripts" / "Transcripciones" in the UI (D48), because the list also holds imported audio and, later, videos (D52). Quick notes (D50) will have their own list. The code, the commands and the data folder still say "meetings" (D49).
-  - **Built-in template and model names** are translated in the window by their id (`templates.<id>`, `speechModels.<id>`); the core keeps the Spanish ones, which the prompts use.
+  - **Built-in template and model names** are translated in the window by their id (`templates.<id>`, `speechModels.<id>`); ~~the core keeps the Spanish ones, which the prompts use.~~ Replaced by D62: the names and structures come from the locale files in the core too.
   - **Tests** run in English (`src/test/setup.ts`), and some switch to Spanish to check the change. The README screenshots come out in each README's language (`node scripts/screenshots.mjs`, `docs/images/es/` for Spanish), with sample data in that language in the mock core.
 - **Rejected:**
   - A small typed hook of our own: no dependencies, but plurals, interpolation and text with embedded components (`<Trans>`) would have to be rewritten, and translation tools already read i18next's JSON.
   - TypeScript translation files: the compiler would check the keys, but the core could not read them; a test checks the JSON files instead.
   - Separate files for the core's texts: two files per language.
-- **Pending** (in the roadmap): English prompts and templates, and the exported Markdown and the transcript sent to the AI, which still say "## Transcripción" and "Yo"/"Otros"/"Persona N".
+- **Pending** (in the roadmap): ~~English prompts and templates~~ (done, D62), and the exported Markdown and the transcript sent to the AI, which still say "## Transcripción" and "Yo"/"Otros"/"Persona N".
 
 ## D58 · Import from a URL: how yt-dlp is fetched and run (how D52 is built)
 
@@ -627,3 +627,17 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - Hashing the installed files on every start: slow for little gain, since the threat is the download.
   - Bundling the models in the app: 650 MB or more per release.
   - Trusting a Hugging Face `ETag` instead of a hash in the catalog: it would move with the repository.
+
+## D62 · Prompts in English, templates in the app language (finishes D57)
+
+- **Date:** December 5, 2026.
+- **Decision:**
+  - **The prompts are in English**, the single source (`notes/prompts.rs`): final notes, live notes, Ask, quick notes, voice names and the automatic template. They say "write in {language}" with the language's English name (Spanish, English, Catalan…). The part of the transcript the AI reads keeps its labels.
+  - **One structure per language, in the locale files.** The built-in templates' structure sits next to their name and description (`templates.<id>.structure` in `src/i18n/locales/<code>.json`, D57), so the section titles come out already in the language of the notes and the AI does not have to translate them. Spanish keeps what it had; English is a translation of it. A language without its own structure falls back to English, and the prompt then adds "translate its section titles"; so Catalan needs `ca.json` and one line in `i18n.rs` and works from the first day.
+  - **`list_templates(lang)`** returns names, descriptions and structures in that language (the window's, which can be ahead of the core while the settings are saved; empty: the app's). "New from" therefore copies the structure in the app language. The core no longer has Spanish names of its own: `StaticInfo` is gone.
+  - **Custom templates are sent as the user wrote them**, with "keep its section titles exactly as written", in any language. Before, in English the AI translated them too; now what the user wrote is what comes out. If a custom template lacks the title line, an English placeholder is added.
+  - **What does not change**, because it is a file format and goes with the rename (D49): the line `<!-- voces: {"Persona 1": "Name"} -->` (the keys stay "Persona N", and the prompt says so), the line `<!-- plantilla: id -->`, the template ids (`reunion`, `uno-a-uno`…, saved in settings and meetings), the `# Title` heading, the transcript labels "Yo", "Otros" and "Persona N" and the exported Markdown.
+- **Rejected:**
+  - English structures plus "translate the headings": it works, but the AI decides each title on each run, so the same template gives different headings from one meeting to the next, and "New from" would still copy English.
+  - Structures in `templates.rs`, one `const` per language: a new language would then touch Rust code and the locale files, and the names and descriptions would be in two places.
+- **Replaces** the parts of D57 that say the prompts and templates are still in Spanish and that the AI translates the section titles; and that the core keeps the Spanish template names.

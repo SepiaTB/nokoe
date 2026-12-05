@@ -233,27 +233,33 @@
     },
     "reunion": {
       "name": "Reunión",
-      "description": "Resumen, decisiones, tareas, preguntas abiertas y temas"
+      "description": "Resumen, decisiones, tareas, preguntas abiertas y temas",
+      "structure": "# <Título breve y descriptivo de la reunión>\n\n## Resumen\nDos a cinco frases con lo esencial.\n\n## Decisiones\nLista de lo que se decidió. Si no hubo decisiones, escribe «Ninguna».\n\n## Tareas\nTabla con columnas Tarea | Responsable | Fecha. Usa «—» cuando no se sepa. Si no hubo tareas, escribe «Ninguna».\n\n## Preguntas abiertas\nLo que quedó pendiente de resolver o de confirmar. Omite la sección si no hay.\n\n## Temas tratados\nLista de los temas en orden, con los detalles importantes de cada uno."
     },
     "daily": {
       "name": "Daily o seguimiento",
-      "description": "Por persona: qué hizo, qué hará y bloqueos"
+      "description": "Por persona: qué hizo, qué hará y bloqueos",
+      "structure": "# <Daily: fecha o tema principal>\n\n## Por persona\nUna subsección `### Nombre` por cada persona que habló, con tres listas breves: **Hecho**, **Siguiente** y **Bloqueos** (escribe «Ninguno» si no hay).\n\n## Acuerdos\nLo que se acordó entre todos. Omite la sección si no hay.\n\n## Tareas\nTabla con columnas Tarea | Responsable | Fecha. Usa «—» cuando no se sepa."
     },
     "uno-a-uno": {
       "name": "1:1",
-      "description": "Temas, feedback, acuerdos y próximos temas"
+      "description": "Temas, feedback, acuerdos y próximos temas",
+      "structure": "# <1:1: tema principal>\n\n## Resumen\nDos a cuatro frases con lo esencial.\n\n## Temas\nLista de los temas hablados, con lo importante de cada uno.\n\n## Feedback\nEl feedback que se dio en cada dirección, si lo hubo. Omite la sección si no hay.\n\n## Acuerdos y tareas\nTabla con columnas Acuerdo o tarea | Responsable | Fecha. Usa «—» cuando no se sepa.\n\n## Para la próxima\nTemas que quedaron para la siguiente conversación. Omite la sección si no hay."
     },
     "entrevista": {
       "name": "Entrevista",
-      "description": "Con un candidato, cliente o usuario: puntos clave y siguientes pasos"
+      "description": "Con un candidato, cliente o usuario: puntos clave y siguientes pasos",
+      "structure": "# <Entrevista con … (quién o sobre qué)>\n\n## Resumen\nTres a cinco frases: con quién, para qué y conclusión principal.\n\n## Puntos clave\nLo más relevante que contó la persona entrevistada, en una lista.\n\n## Preguntas y respuestas\nLas preguntas importantes que se hicieron, cada una con un resumen de la respuesta.\n\n## Señales\nPuntos fuertes, dudas o alertas que surgieron. Omite la sección si no hay.\n\n## Siguientes pasos\nLo que se acordó hacer después, con responsable si se sabe."
     },
     "charla": {
       "name": "Charla, clase o podcast",
-      "description": "Ideas clave, datos destacados y para profundizar"
+      "description": "Ideas clave, datos destacados y para profundizar",
+      "structure": "# <Título que describa la charla>\n\n## Resumen\nTres a cinco frases con la idea central y quién habla.\n\n## Ideas clave\nLas ideas principales, una por punto, explicadas en una o dos frases.\n\n## Datos y ejemplos destacados\nCifras, ejemplos o anécdotas que apoyan las ideas. Omite la sección si no hay.\n\n## Temas en orden\nLista de los temas tal como se fueron tratando.\n\n## Para profundizar\nLibros, herramientas, personas o conceptos mencionados que valga la pena buscar. Omite la sección si no hay."
     },
     "preguntas": {
       "name": "Preguntas frecuentes",
-      "description": "Las preguntas que surgieron, con su respuesta"
+      "description": "Las preguntas que surgieron, con su respuesta",
+      "structure": "# <Preguntas sobre … (tema)>\n\n## Resumen\nDos a tres frases con el contexto.\n\n## Preguntas y respuestas\nCada pregunta que surgió como `### Pregunta`, seguida de la respuesta que se dio. Agrupa las que se repiten.\n\n## Sin respuesta\nLas preguntas que quedaron sin responder. Omite la sección si no hay."
     }
   },
   "about": {
