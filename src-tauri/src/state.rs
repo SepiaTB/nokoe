@@ -14,7 +14,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::events::{self, NotesStatusEvent};
 use crate::meetings::{MeetingMeta, MeetingStore};
 use crate::models;
-use crate::notes::{prompts, providers};
+use crate::notes::{prompts, providers, templates};
 use crate::session::{RecordingSession, SessionInfo};
 use crate::settings::Settings;
 use crate::shell;
@@ -378,13 +378,14 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
         if segments.iter().all(|s| s.echo) {
             return Err(anyhow!("La reunión no tiene transcripción"));
         }
+        let template = meta.template.clone().unwrap_or_else(|| settings.default_template.clone());
         let (system, user) = prompts::final_notes(
             &meta,
             &segments,
             &settings.notes_instructions,
             &settings.vocabulary,
             &settings.user_name,
-            meta.template.as_deref().unwrap_or(&settings.default_template),
+            &template,
         );
         let started = std::time::Instant::now();
         let markdown = providers::complete(&settings, &system, &user).await?;
@@ -395,7 +396,15 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
             markdown.chars().count()
         );
         let (markdown, voice_names) = prompts::split_voice_names(&markdown);
+        let (markdown, chosen) = templates::split_used(&markdown);
         state.store.save_notes(meeting_id, &markdown)?;
+        let used = if template == templates::AUTOMATIC {
+            log::info!("Plantilla elegida por la IA: {}", chosen.as_deref().unwrap_or("ninguna"));
+            chosen
+        } else {
+            Some(template.clone())
+        };
+        state.store.set_template_used(meeting_id, used)?;
         if segments.iter().any(|s| s.speaker.is_some()) {
             // Solo para las personas que salen en la transcripción (D35).
             let suggestions = voice_names

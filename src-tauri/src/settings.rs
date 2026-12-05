@@ -52,7 +52,12 @@ pub struct Settings {
     pub diarization_enabled: bool,
     /// Plantilla de notas por defecto (D32).
     pub default_template: String,
+    /// Versión del formato de los ajustes, para migrar los antiguos (ver `migrate`).
+    pub version: u32,
 }
+
+/// Versión actual del formato de los ajustes.
+const SETTINGS_VERSION: u32 = 1;
 
 impl Default for Settings {
     fn default() -> Self {
@@ -72,6 +77,7 @@ impl Default for Settings {
             user_name: String::new(),
             diarization_enabled: true,
             default_template: crate::notes::templates::DEFAULT_TEMPLATE.to_string(),
+            version: SETTINGS_VERSION,
         }
     }
 }
@@ -109,10 +115,17 @@ impl Settings {
     }
 }
 
-/// Ajustes de versiones anteriores: «none» era un proveedor más y ahora es
-/// `notesEnabled: false` (D21).
+/// Ajustes de versiones anteriores:
+/// - «none» era un proveedor más y ahora es `notesEnabled: false` (D21).
+/// - Versión 1 (0.7.0): la plantilla por defecto pasa de «Reunión» a «Automática» (D36).
+///   Hasta entonces nadie la había elegido a propósito: era la única por defecto.
 fn migrate(mut value: Value) -> Value {
     if let Some(obj) = value.as_object_mut() {
+        let version = obj.get("version").and_then(Value::as_u64).unwrap_or(0);
+        if version < 1 && obj.get("defaultTemplate").and_then(Value::as_str) == Some("reunion") {
+            obj.insert("defaultTemplate".into(), Value::from(crate::notes::templates::AUTOMATIC));
+        }
+        obj.insert("version".into(), Value::from(SETTINGS_VERSION));
         if !obj.contains_key("notesEnabled") {
             let provider = obj.get("notesProvider").and_then(Value::as_str).unwrap_or("none");
             let enabled = provider != "none";
@@ -207,6 +220,17 @@ mod tests {
             serde_json::from_value(migrate(serde_json::json!({ "notesProvider": "anthropic" }))).unwrap();
         assert!(s.notes_enabled);
         assert_eq!(s.notes_provider, NotesProvider::Anthropic);
+    }
+
+    #[test]
+    fn old_meeting_template_default_becomes_automatic_once() {
+        let old = migrate(serde_json::json!({ "defaultTemplate": "reunion" }));
+        assert_eq!(old["defaultTemplate"], "automatica");
+        assert_eq!(old["version"], 1);
+        let chosen = migrate(serde_json::json!({ "defaultTemplate": "reunion", "version": 1 }));
+        assert_eq!(chosen["defaultTemplate"], "reunion");
+        let daily = migrate(serde_json::json!({ "defaultTemplate": "daily" }));
+        assert_eq!(daily["defaultTemplate"], "daily");
     }
 
     #[test]

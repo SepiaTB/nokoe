@@ -61,6 +61,10 @@ pub struct MeetingMeta {
     /// Plantilla de notas de esta reunión, si no es la de por defecto (D32).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template: Option<String>,
+    /// Plantilla con la que se generaron las notas actuales. Con «Automática» (D36) es
+    /// la que eligió la IA.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub template_used: Option<String>,
 }
 
 /// Una pregunta hecha a la reunión y su respuesta (D33).
@@ -151,6 +155,7 @@ impl MeetingStore {
             participants: Vec::new(),
             speaker_names: Default::default(),
             speaker_suggestions: Default::default(),
+            template_used: None,
             template: None,
         };
         self.save_meta(&meta)?;
@@ -398,6 +403,14 @@ impl MeetingStore {
     pub fn set_template(&self, id: &str, template: Option<String>) -> Result<MeetingMeta> {
         let mut meta = self.load_meta(id)?;
         meta.template = template.filter(|t| !t.trim().is_empty());
+        self.save_meta(&meta)?;
+        Ok(meta)
+    }
+
+    /// Apunta con qué plantilla se generaron las notas.
+    pub fn set_template_used(&self, id: &str, template: Option<String>) -> Result<MeetingMeta> {
+        let mut meta = self.load_meta(id)?;
+        meta.template_used = template;
         self.save_meta(&meta)?;
         Ok(meta)
     }

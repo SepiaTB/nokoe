@@ -172,6 +172,12 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   }
 
   const noProvider = settings !== null && !settings.notesEnabled;
+  // Con «Automática», la plantilla que eligió la IA para las notas actuales (D36).
+  const currentTemplate = settings ? (detail.meta.template ?? settings.defaultTemplate) : null;
+  const chosenTemplate =
+    currentTemplate === "automatica" && detail.notes && detail.meta.templateUsed
+      ? templates.find((t) => t.id === detail.meta.templateUsed)?.name
+      : undefined;
   const voices = new Set(detail.segments.filter((s) => s.speaker != null).map((s) => s.speaker)).size;
   const unnamed = [...new Set(detail.segments.map((s) => s.speaker).filter((s) => s != null))].filter(
     (s) => !detail.meta.speakerNames[String(s)],
@@ -271,7 +277,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           >
             {templates.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name}
+                {t.id === "automatica" && chosenTemplate ? `Automática (${chosenTemplate})` : t.name}
               </option>
             ))}
           </select>

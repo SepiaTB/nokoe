@@ -71,10 +71,12 @@ let settings: Settings = {
   vocabulary: "",
   userName: "",
   diarizationEnabled: true,
-  defaultTemplate: "reunion",
+  defaultTemplate: "automatica",
+  version: 1,
 };
 
 const TEMPLATES = [
+  { id: "automatica", name: "Automática", description: "La IA elige la estructura que encaja con cada reunión" },
   { id: "reunion", name: "Reunión", description: "Resumen, decisiones, tareas, preguntas abiertas y temas" },
   { id: "daily", name: "Daily o seguimiento", description: "Por persona: qué hizo, qué hará y bloqueos" },
   { id: "uno-a-uno", name: "1:1", description: "Temas, feedback, acuerdos y próximos temas" },
@@ -319,6 +321,9 @@ const handlers: Record<string, Handler> = {
     await new Promise((r) => setTimeout(r, 1_500));
     const m = meetings.get(id as string)!;
     m.notes = NOTES;
+    // Con «Automática», la IA elige la plantilla (D36); la de ejemplo es una de reunión.
+    const template = m.meta.template ?? settings.defaultTemplate;
+    m.meta.templateUsed = template === "automatica" ? "reunion" : template;
     // Como la IA real: sugiere nombres para las voces que no tienen (D35).
     const names = ["Laura", "Iker", "Carla", "Dani"];
     const voices = [...new Set(m.segments.map((s) => s.speaker).filter((s): s is number => s != null))];

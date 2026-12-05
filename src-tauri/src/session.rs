@@ -940,6 +940,7 @@ mod tests {
             participants: Vec::new(),
             speaker_names: Default::default(),
             speaker_suggestions: Default::default(),
+            template_used: None,
             template: None,
             duration_ms: 100_000,
         };

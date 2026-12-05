@@ -80,6 +80,8 @@ export type MeetingMeta = {
   speakerSuggestions?: Record<string, string>;
   /** Plantilla de notas de esta reunión, si no es la de por defecto. */
   template?: string | null;
+  /** Plantilla con la que se generaron las notas; con «Automática», la que eligió la IA (D36). */
+  templateUsed?: string | null;
 };
 
 /** Una pregunta hecha a la reunión y su respuesta. */
@@ -140,6 +142,8 @@ export type Settings = {
   diarizationEnabled: boolean;
   /** Plantilla de notas por defecto. */
   defaultTemplate: string;
+  /** Versión del formato de los ajustes (la gestiona el núcleo). */
+  version: number;
 };
 
 export type SecretKind = "anthropic-api-key" | "openai-api-key";

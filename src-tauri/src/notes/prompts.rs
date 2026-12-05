@@ -14,9 +14,7 @@ deduce quién habla, puedes nombrarlo; si no, no lo inventes.
 y términos técnicos. Corrige directamente en las notas los errores evidentes, sin comentar cómo \
 los escribía la transcripción. Menciona una duda solo si cambia el sentido de lo que se dijo.
 
-Escribe las notas en español y en Markdown, con esta estructura:
-
-";
+Escribe las notas en español y en Markdown. ";
 
 const FINAL_CLOSING: &str = "\n\nNo añadas nada que no aparezca en la transcripción. Responde solo con las notas.";
 
@@ -93,21 +91,31 @@ final una sola línea con este formato exacto: \
 Incluye solo los nombres de los que estés seguro, tal como aparecen en la transcripción. Si no \
 deduces ninguno, no añadas la línea.";
 
-const VOICE_NAMES_MARK: &str = "<!-- voces:";
+/// Quita de las notas una línea de control `<!-- marca: contenido -->` que se pide a la
+/// IA (D35, D36) y devuelve el contenido, si estaba.
+pub fn take_comment(markdown: &str, mark: &str) -> (String, Option<String>) {
+    let open = format!("<!-- {mark}:");
+    let Some(start) = markdown.find(&open) else {
+        return (markdown.to_string(), None);
+    };
+    let Some(len) = markdown[start..].find("-->") else {
+        return (markdown.to_string(), None);
+    };
+    let content = markdown[start + open.len()..start + len].trim().to_string();
+    let rest = &markdown[start + len + "-->".len()..];
+    let notes = format!("{}{}", markdown[..start].trim_end(), rest);
+    (notes.trim_end().to_string(), Some(content))
+}
 
 /// Separa de las notas la línea con los nombres que la IA deduce para las voces (D35).
 /// Devuelve las notas sin esa línea y los nombres por persona (`Persona 1` es la 0).
 pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<u32, String>) {
     let mut names = std::collections::BTreeMap::new();
-    let Some(start) = markdown.find(VOICE_NAMES_MARK) else {
-        return (markdown.to_string(), names);
+    let (notes, json) = take_comment(markdown, "voces");
+    let Some(json) = json else {
+        return (notes, names);
     };
-    let Some(len) = markdown[start..].find("-->") else {
-        return (markdown.to_string(), names);
-    };
-    let end = start + len + "-->".len();
-    let json = markdown[start + VOICE_NAMES_MARK.len()..start + len].trim();
-    if let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(json) {
+    if let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(&json) {
         for (key, value) in map {
             let number = key.trim().trim_start_matches("Persona").trim().parse::<u32>().ok();
             let name = value.as_str().map(str::trim).unwrap_or_default();
@@ -116,8 +124,7 @@ pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<
             }
         }
     }
-    let notes = format!("{}{}", markdown[..start].trim_end(), &markdown[end..]);
-    (notes.trim_end().to_string(), names)
+    (notes, names)
 }
 
 /// Prompt para las notas finales de una reunión.
@@ -130,7 +137,7 @@ pub fn final_notes(
     template: &str,
 ) -> (String, String) {
     let mut system = FINAL_SYSTEM.to_string();
-    system.push_str(templates::structure(template));
+    system.push_str(&templates::structure(template));
     system.push_str(FINAL_CLOSING);
     push_speakers(&mut system, user_name, &meta.participants);
     if segments.iter().any(|s| s.speaker.is_some()) {
@@ -258,6 +265,7 @@ mod tests {
             participants: Vec::new(),
             speaker_names: Default::default(),
             speaker_suggestions: Default::default(),
+            template_used: None,
             template: None,
             duration_ms: 125_000,
         }

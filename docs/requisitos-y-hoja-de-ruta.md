@@ -70,7 +70,7 @@ Los temas que estaban para decidir, hablados en una entrevista con el usuario (D
 | 1 | **Primera release** | La 0.6.2 en borrador; el usuario prueba el `.dmg` y se publica como prerelease (D42) | 0.6.2 |
 | 2 | **Licencia** | MIT a nombre de SepiaTB; el repositorio sigue privado (D43) | — |
 | 3 | ✅ **Nombres de las voces** | La IA los sugiere en «Personas» y se confirman con un clic (D35) | 0.7.0 |
-| 4 | **Plantilla según la reunión** | Plantilla «Automática» por defecto: la IA elige la estructura (D36) | 0.7.0 |
+| 4 | ✅ **Plantilla según la reunión** | Plantilla «Automática» por defecto: la IA elige la estructura (D36) | 0.7.0 |
 | 5 | **Plantillas propias** | Duplicar y editar en Ajustes (D37) | 0.7.0 |
 | 6 | **Exportar a una carpeta** | Automático al generar las notas, si hay carpeta en Ajustes (D38) | 0.7.0 |
 | 7 | **Windows** | Guía y script para compilar en un PC; lo prueba alguien con Windows (D41) | — |

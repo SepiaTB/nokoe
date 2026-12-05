@@ -33,7 +33,7 @@
 | `meetings.rs` | Almacenamiento: una carpeta por reunión |
 | `models.rs` | Descarga de Parakeet v3 y Silero VAD |
 | `notes/prompts.rs` | Prompts de notas finales y en vivo, vocabulario, extracción del título |
-| `notes/templates.rs` | Plantillas de notas por tipo de reunión (D32) |
+| `notes/templates.rs` | Plantillas de notas por tipo de reunión (D32) y la «Automática», en la que la IA elige (D36) |
 | `notes/providers.rs` | API de Claude (HTTP), modelo local y otros servicios compatibles con OpenAI, y Claude Code (`claude -p`). `check` comprueba el proveedor sin generar nada (D21) |
 | `settings.rs` | Ajustes en JSON; API keys en el Llavero (`keyring`) |
 | `state.rs` | Estado global y acciones: cargar el motor, empezar y parar, generar notas |

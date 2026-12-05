@@ -9,6 +9,7 @@ Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión
 ### Añadido
 
 - Nombres sugeridos para las voces: al generar las notas, la IA deduce por el contexto cómo se llama cada «Persona N» y lo sugiere en «Personas». Se acepta con un clic, todos a la vez o se descarta.
+- Plantilla «Automática», la nueva por defecto: la IA elige la estructura que encaja con cada reunión (daily, 1:1, entrevista…) y el selector de la reunión muestra cuál usó. Si tenías «Reunión» por defecto, pasa a «Automática»; puedes volver a elegirla en Ajustes.
 
 ### Cambiado
 

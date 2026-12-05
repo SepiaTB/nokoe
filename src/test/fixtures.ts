@@ -17,9 +17,11 @@ export const settings: Settings = {
   userName: "",
   diarizationEnabled: true,
   defaultTemplate: "reunion",
+  version: 1,
 };
 
 export const templates = [
+  { id: "automatica", name: "Automática", description: "La IA elige la estructura que encaja con cada reunión" },
   { id: "reunion", name: "Reunión", description: "Resumen, decisiones y tareas" },
   { id: "daily", name: "Daily o seguimiento", description: "Por persona" },
 ];

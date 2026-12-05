@@ -174,6 +174,18 @@ describe("Detalle de reunión", () => {
     expect(core.callsTo("set_meeting_template")[1]).toEqual({ id: "2026-12-03_100000", template: null });
   });
 
+  it("con la plantilla «Automática» muestra la que eligió la IA", async () => {
+    const detail = meeting();
+    detail.notes = "# Daily\n\n## Por persona";
+    detail.meta.template = "automatica";
+    detail.meta.templateUsed = "daily";
+    setup({ detail });
+
+    const select = await screen.findByRole("combobox", { name: "Plantilla de las notas" });
+    expect(select).toHaveValue("automatica");
+    expect(screen.getByRole("option", { name: "Automática (Daily o seguimiento)" })).toBeInTheDocument();
+  });
+
   it("se puede preguntar a la reunión y la conversación se conserva", async () => {
     const { user } = setup();
     core.on("get_questions", []);

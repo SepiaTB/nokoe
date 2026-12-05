@@ -159,6 +159,7 @@ fn main() -> anyhow::Result<()> {
             participants: Vec::new(),
             speaker_names: Default::default(),
             speaker_suggestions: Default::default(),
+            template_used: None,
             template: None,
         };
         let vocabulary = args
