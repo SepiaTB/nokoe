@@ -133,8 +133,7 @@ Tracks A, B and C are merged (0.12.0 to 0.14.0) but still marked 🟡 until they
 
 **Make the repository public** (D45), once the app is more advanced and tested, with the code in English (D47) and the new name (D49):
 
-- ✅ **Security review** before opening it ([15-security-review.md](research/15-security-review.md)): a strict CSP, the window's permissions narrowed, `cargo audit` and `npm audit` clean, no secrets or meeting data in the history, and `claude -p` without tools. Still to do before opening it:
-  - pin the model downloads to a commit and check their SHA-256;
+- ✅ **Security review** before opening it ([15-security-review.md](research/15-security-review.md)): a strict CSP, the window's permissions narrowed, `cargo audit` and `npm audit` clean, no secrets or meeting data in the history, and `claude -p` without tools. The model downloads are pinned to a commit and checked against their SHA-256, and the export dialog is opened by the core (D61). Still to do before opening it:
   - decide about the authors' email addresses in the history;
   - run `cargo audit`, `npm audit` and `gitleaks` again.
 - **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` in the release script and an "Update available" notice in the bottom bar.

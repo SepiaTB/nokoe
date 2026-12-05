@@ -613,3 +613,16 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - A trait with one implementation per provider: the programs differ only in arguments, input and output, so a declarative `CliSpec` is shorter and easier to test.
   - Keeping one field per provider in `Settings`: each new connector would touch the type, the migration, the window and the mock.
 
+
+## D61 · Pinned and verified model downloads; the export dialog in the core (security review S7 and S3)
+
+- **Date:** December 5, 2026.
+- **Decision:**
+  - **Models.** Every file in the catalog (`models.rs`) has a fixed source (a Hugging Face commit, a GitHub commit for Silero, the `v0.1.0` release tag for the voice models) and its SHA-256. The download computes the hash while writing the `.part`, renames it only if it matches and otherwise deletes it with the translated error `errors.downloadHash`. The revisions and hashes are in [15-security-review.md](research/15-security-review.md) (S7). Updating a model is a deliberate change of revision and hashes.
+  - **Installed files.** A file already present with the right size counts as installed, without hashing it again (status is read often and the encoder is 650 MB). The copies on the developer's Mac matched the pinned hashes.
+  - **Export.** `export_meeting(id)` opens the save dialog from Rust, proposes the same name as before and returns the path or `null`. `check_export_path` stays as a second line of defence. `dialog:allow-save` is removed from the window's capability.
+- **Why:** a branch or a release asset can change after the fact, and the models are parsed by native code. And a compromised window should not choose where the app writes.
+- **Rejected:**
+  - Hashing the installed files on every start: slow for little gain, since the threat is the download.
+  - Bundling the models in the app: 650 MB or more per release.
+  - Trusting a Hugging Face `ETag` instead of a hash in the catalog: it would move with the repository.
