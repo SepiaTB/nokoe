@@ -575,6 +575,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - Converting with ffmpeg (for example `-x --audio-format`): the user has none.
   - Checking the latest version with the GitHub API: rate-limited and it needs parsing; comparing hashes needs neither.
 - **Not verified here:** Windows (`yt-dlp.exe`) was not run, and sites other than YouTube were not tried.
+- **Changed on December 5, 2026 (user's decision):** the transcript is dated when it is imported, not when the video was published, so it appears at the top of the list like any new recording. The title and the address still come from the video.
 
 ## D59 · Quick notes are meetings of kind `note` (builds D50)
 
