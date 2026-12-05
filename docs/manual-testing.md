@@ -48,6 +48,8 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] With a YouTube video playing, the Others meter moves and lines appear as "Others".
 - [ ] When you speak into the mic, the Me meter moves and lines appear as "Me".
 - [ ] The draft (in italics) appears while someone is speaking and becomes final at the next pause.
+- [ ] Settings → Transcription → Microphone lists the input devices, with "System default (…)" first. Choose another one (for example the MacBook's when a USB mic is the default): a new recording records it (the log's "mic capture started" line names it). Disconnect it and record again: the recording warns that it is not connected and records the system's default.
+
 
 ## 4. Real meeting
 

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../../api";
 import { formatBytes, formatPercent } from "../../format";
 import { useTauriEvent } from "../../hooks";
-import type { DownloadProgress, ModelStatus, Settings } from "../../types";
+import type { DownloadProgress, Microphone, ModelStatus, Settings } from "../../types";
 import { Switch } from "../Switch";
 import { SettingRow, SettingsSection } from "./SettingRow";
 
@@ -19,6 +19,11 @@ export function TranscriptionSettings({ settings, onUpdate }: Props) {
   const [modelName, setModelName] = useState<string | null>(null);
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [microphones, setMicrophones] = useState<Microphone[]>([]);
+
+  useEffect(() => {
+    api.listMicrophones().then(setMicrophones).catch(() => setMicrophones([]));
+  }, []);
 
   useEffect(() => {
     api.getModelStatus().then(setModels).catch(() => undefined);
@@ -47,6 +52,25 @@ export function TranscriptionSettings({ settings, onUpdate }: Props) {
     <SettingsSection title={t("settings.transcription.title")}>
       <SettingRow label={t("settings.transcription.model")} info={t("settings.transcription.modelInfo")}>
         <span className="help">{t("settings.transcription.modelValue", { name: modelName ?? "…" })}</span>
+      </SettingRow>
+      <SettingRow label={t("settings.transcription.microphone")} htmlFor="microfono" info={t("settings.transcription.microphoneInfo")}>
+        <select id="microfono" value={settings.microphone} onChange={(e) => onUpdate({ microphone: e.target.value })}>
+          <option value="">
+            {t("settings.transcription.systemMicrophone", {
+              name: microphones.find((m) => m.isDefault)?.name ?? "…",
+            })}
+          </option>
+          {microphones.map((m) => (
+            <option key={m.name} value={m.name}>
+              {m.name}
+            </option>
+          ))}
+          {settings.microphone && !microphones.some((m) => m.name === settings.microphone) && (
+            <option value={settings.microphone}>
+              {t("settings.transcription.microphoneNotConnected", { name: settings.microphone })}
+            </option>
+          )}
+        </select>
       </SettingRow>
       <SettingRow label={t("settings.transcription.echo")} info={t("settings.transcription.echoInfo")}>
         <span className="help">{t("settings.transcription.echoValue")}</span>

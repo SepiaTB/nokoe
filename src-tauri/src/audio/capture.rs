@@ -35,28 +35,77 @@ pub struct OpenedSource {
     _stream: Stream,
 }
 
-/// Opens the audio source for `channel` and starts capturing.
+fn name_of(device: &cpal::Device) -> String {
+    device.description().map(|d| d.name().to_string()).unwrap_or_else(|_| "desconocido".to_string())
+}
+
+/// A microphone the user can choose in Settings.
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Microphone {
+    pub name: String,
+    /// The system's default input right now.
+    pub is_default: bool,
+}
+
+/// The input devices, by name, with the system's default marked.
+pub fn microphones() -> Vec<Microphone> {
+    let host = cpal::default_host();
+    let default = host.default_input_device().map(|d| name_of(&d));
+    let mut list: Vec<Microphone> = host
+        .input_devices()
+        .map(|devices| devices.map(|d| name_of(&d)).collect::<Vec<_>>())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|name| Microphone { is_default: Some(&name) == default.as_ref(), name })
+        .collect();
+    list.dedup_by(|a, b| a.name == b.name);
+    list
+}
+
+/// Which of `names` to open for the microphone: the preferred one if it is there,
+/// else none (the system's default).
+pub fn pick_device(names: &[String], preferred: &str) -> Option<usize> {
+    let preferred = preferred.trim();
+    if preferred.is_empty() {
+        return None;
+    }
+    names.iter().position(|n| n == preferred)
+}
+
+/// The microphone to open: the one chosen in Settings if it is connected, otherwise
+/// the system's default (logged, so a missing one can be told apart).
+fn input_device(host: &cpal::Host, preferred: &str) -> Result<cpal::Device> {
+    if !preferred.trim().is_empty() {
+        let devices: Vec<cpal::Device> = host.input_devices().map(|d| d.collect()).unwrap_or_default();
+        let names: Vec<String> = devices.iter().map(name_of).collect();
+        match pick_device(&names, preferred) {
+            Some(i) => return Ok(devices.into_iter().nth(i).expect("index from the same list")),
+            None => log::warn!("Microphone \"{preferred}\" is not connected: using the system's default"),
+        }
+    }
+    host.default_input_device().ok_or_else(|| anyhow!(tr!("errors.noMicrophone")))
+}
+
+/// Opens the audio source for `channel` and starts capturing. For the microphone,
+/// `microphone` is the device chosen in Settings (empty: the system's default).
 ///
 /// `on_error` receives the stream's asynchronous errors (device disconnected, etc.).
 pub fn open_source(
     channel: Channel,
+    microphone: &str,
     tx: Sender<RawChunk>,
     on_error: impl Fn(String) + Send + 'static,
 ) -> Result<OpenedSource> {
     let host = cpal::default_host();
     let device = match channel {
-        Channel::Mic => host
-            .default_input_device()
-            .ok_or_else(|| anyhow!(tr!("errors.noMicrophone")))?,
+        Channel::Mic => input_device(&host, microphone)?,
         Channel::System => host
             .default_output_device()
             .ok_or_else(|| anyhow!(tr!("errors.noOutputDevice")))?,
     };
 
-    let device_name = device
-        .description()
-        .map(|d| d.name().to_string())
-        .unwrap_or_else(|_| "desconocido".to_string());
+    let device_name = name_of(&device);
 
     let supported = match channel {
         Channel::Mic => device.default_input_config(),
@@ -139,6 +188,16 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_chosen_microphone_is_found_by_name() {
+        let names = vec!["MacBook Pro Microphone".to_string(), "AirPods Pro".to_string()];
+        assert_eq!(pick_device(&names, "AirPods Pro"), Some(1));
+        assert_eq!(pick_device(&names, " AirPods Pro "), Some(1));
+        // Not connected, or nothing chosen: the system's default.
+        assert_eq!(pick_device(&names, "Jabra Evolve"), None);
+        assert_eq!(pick_device(&names, ""), None);
+    }
 
     #[test]
     fn mono_passthrough() {

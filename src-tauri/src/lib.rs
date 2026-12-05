@@ -148,6 +148,7 @@ pub fn run() {
             commands::list_meeting_apps,
             commands::get_detection_panel,
             commands::detection_action,
+            commands::list_microphones,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start meeting-notes")
