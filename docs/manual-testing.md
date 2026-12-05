@@ -108,7 +108,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] In Models, add Catalan ("Català") to your languages: its column appears, with "—" for Parakeet.
 - [ ] Download Whisper Large v3 Turbo (574 MB) and press Use. The bottom bar changes to "Whisper Large v3 Turbo" once it has finished loading.
 - [ ] With Transcription language set to "Català", record a video in Catalan: it is transcribed in Catalan, live, and no made-up lines appear during silences.
-- [ ] In a recording that is already saved, Re-transcribe with Whisper and "Català": the transcript changes, the voices are separated again and `transcript.anterior.jsonl` is left in the folder.
+- [ ] In a recording that is already saved, Transcript tab → Re-transcribe with Whisper and "Català": the transcript changes, the voices are separated again and `transcript.anterior.jsonl` is left in the folder.
 - [ ] Switch back to Parakeet. Deleting Whisper asks for confirmation, and the model in use can't be deleted.
 
 ## 9. Language
