@@ -158,6 +158,7 @@ export function ModelsView() {
                     {m.tag && <span className="model-tag">{catalogText(`speechModels.${m.id}.tag`, m.tag)}</span>}
                   </div>
                   <span className="help">{catalogText(`speechModels.${m.id}.description`, m.description)}</span>
+                  {m.cpuOnly && <span className="help">{t("models.cpuOnly")}</span>}
                 </div>
                 <div className="model-grades">
                   {mine.map((l) => {
@@ -189,7 +190,7 @@ export function ModelsView() {
                 <span className="model-size">{formatBytes(m.sizeBytes)}</span>
                 <div className="model-action">
                   {!m.available ? (
-                    <span className="help">{t("models.macOnly")}</span>
+                    <span className="help">{t("models.unavailable")}</span>
                   ) : m.id === active.id ? (
                     <span className="help">{t("models.inUse")}</span>
                   ) : m.downloaded ? (

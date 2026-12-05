@@ -8,7 +8,7 @@
 //   node scripts/build-windows.mjs --check  only check the requirements
 
 import { spawnSync } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -17,9 +17,10 @@ const args = process.argv.slice(2);
 const onlyCheck = args.includes("--check");
 const withTests = args.includes("--with-tests");
 
-function run(cmd, cmdArgs, { cwd = root, capture = false } = {}) {
+function run(cmd, cmdArgs, { cwd = root, capture = false, env = process.env } = {}) {
   const result = spawnSync(cmd, cmdArgs, {
     cwd,
+    env,
     encoding: "utf8",
     shell: process.platform === "win32",
     stdio: capture ? ["ignore", "pipe", "pipe"] : "inherit",
@@ -73,6 +74,25 @@ if (process.platform === "win32") {
     );
 }
 
+// Whisper (D40) is built from source: whisper.cpp needs CMake, and its Rust bindings need
+// libclang, which comes with LLVM.
+let libclangDir = "";
+if (process.platform === "win32") {
+  const cmake = run("cmake", ["--version"], { capture: true });
+  if (cmake.ok) ok(cmake.out.split("\n")[0]);
+  else problems.push('CMake is missing (it builds whisper.cpp): run "winget install Kitware.CMake" and open a new terminal.');
+
+  libclangDir =
+    [process.env.LIBCLANG_PATH, join(process.env.ProgramFiles ?? "C:\\Program Files", "LLVM", "bin")].find(
+      (dir) => dir && existsSync(join(dir, "libclang.dll")),
+    ) ?? "";
+  if (libclangDir) ok(`LLVM (libclang in ${libclangDir})`);
+  else
+    problems.push(
+      'LLVM is missing (the Whisper bindings need its libclang): run "winget install LLVM.LLVM" and open a new terminal. If it is installed elsewhere, set LIBCLANG_PATH to its bin folder.',
+    );
+}
+
 if (problems.length > 0) {
   console.error("\nSomething is missing:");
   for (const p of problems) console.error(`  ✗ ${p}`);
@@ -92,11 +112,37 @@ if (withTests) {
   step("UI tests");
   if (!run("npx", ["tsc", "--noEmit"]).ok || !run("npm", ["test"]).ok) fail("the UI tests fail");
   step("Core tests");
-  if (!run("cargo", ["test"], { cwd: join(root, "src-tauri") }).ok) fail("the core tests fail");
+  // The core tests build the Whisper bindings too, so they need libclang as well.
+  const testEnv = { ...process.env, ...(libclangDir ? { LIBCLANG_PATH: libclangDir } : {}) };
+  if (!run("cargo", ["test"], { cwd: join(root, "src-tauri"), env: testEnv }).ok) fail("the core tests fail");
+}
+
+// whisper.cpp is built by CMake with the Visual Studio generator. There `cmake-rs` (which
+// the whisper-rs-sys crate uses) replaces CMAKE_*_FLAGS_RELEASE and drops /O2, so
+// whisper.cpp would be built with no optimization and run about ten times slower. Defining
+// the variables here keeps the flag. They are written with "-" so no shell changes them.
+const whisperEnv = {
+  CMAKE_C_FLAGS_RELEASE: "-O2 -Ob2 -DNDEBUG -nologo -MD -Brepro -W0",
+  CMAKE_CXX_FLAGS_RELEASE: "-O2 -Ob2 -DNDEBUG -utf-8 -nologo -MD -Brepro -W0",
+};
+
+// Cargo does not notice that those variables changed, so a whisper.cpp built without them
+// would stay in `target/`. A stamp records the flags it was built with; when they differ,
+// its cached build is removed.
+const stamp = join(root, "src-tauri", "target", ".whisper-flags");
+const flags = JSON.stringify(whisperEnv);
+if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== flags) {
+  step("Whisper: removing the cached whisper.cpp build so it is built with the compiler flags");
+  if (!run("cargo", ["clean", "--release", "-p", "whisper-rs-sys"], { cwd: join(root, "src-tauri") }).ok)
+    fail("cargo clean failed");
 }
 
 step("Build the installer (the first time takes quite a while)");
-if (!run("npm", ["run", "tauri", "build", "--", "--bundles", "nsis"]).ok) fail("the build failed");
+const buildEnv = { ...process.env, ...whisperEnv, ...(libclangDir ? { LIBCLANG_PATH: libclangDir } : {}) };
+if (!run("npm", ["run", "tauri", "build", "--", "--bundles", "nsis"], { env: buildEnv }).ok) fail("the build failed");
+// Only now is it known that whisper.cpp was built with these flags.
+mkdirSync(dirname(stamp), { recursive: true });
+writeFileSync(stamp, flags);
 
 const dir = join(root, "src-tauri", "target", "release", "bundle", "nsis");
 const installer = existsSync(dir) ? readdirSync(dir).find((f) => f.endsWith("-setup.exe")) : undefined;

@@ -18,6 +18,7 @@ const model = (overrides: Partial<SpeechModelInfo>): SpeechModelInfo => ({
   sizeBytes: 500_000_000,
   downloaded: false,
   available: true,
+  cpuOnly: false,
   tag: null,
   ...overrides,
 });
@@ -92,6 +93,28 @@ describe("Models", () => {
     expect(core.callsTo("delete_speech_model")).toHaveLength(0);
     await user.click(screen.getByRole("button", { name: "Yes, delete Whisper Large v3 Turbo" }));
     expect(core.callsTo("delete_speech_model")).toEqual([{ id: "whisper-large-v3-turbo" }]);
+  });
+
+  it("warns that Whisper runs on the CPU only when the core says so", async () => {
+    setup({}, [PARAKEET, { ...TURBO, cpuOnly: true }]);
+
+    expect(await screen.findAllByText("Runs on the CPU here: slow, especially for live recording")).toHaveLength(1);
+    // Parakeet (not CPU-only) gets no warning.
+    expect(within(screen.getByRole("region", { name: "On this Mac" })).queryByText(/Runs on the CPU/)).not.toBeInTheDocument();
+  });
+
+  it("shows no CPU warning where Whisper is not CPU-only (Mac)", async () => {
+    setup({}, [PARAKEET, TURBO]);
+
+    await screen.findByText("Whisper Large v3 Turbo");
+    expect(screen.queryByText(/Runs on the CPU/)).not.toBeInTheDocument();
+  });
+
+  it("says a model is not available on this system instead of offering to download it", async () => {
+    setup({}, [PARAKEET, { ...TURBO, available: false }]);
+
+    expect(await screen.findByText("Not available on this system yet")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Download Whisper Large v3 Turbo" })).not.toBeInTheDocument();
   });
 
   it("adding a language saves it to the settings", async () => {

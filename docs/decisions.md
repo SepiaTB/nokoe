@@ -425,7 +425,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - A Models section with your languages and, for each model, a grade per language, its speed and its size, like Handy. Catalog: Parakeet v3 and Whisper Large v3 Turbo (recommended), Small and Large v3, in whisper.cpp's `ggml` format.
   - Switching models reloads the engine (not during a recording). With Whisper the language can be pinned.
   - "Re-transcribe with…" in each meeting: it removes the mic echo as in live mode, keeps the previous transcript and separates the voices again.
-  - Whisper, for now, only on macOS: on Windows it would also need LLVM.
+  - ~~Whisper, for now, only on macOS: on Windows it would also need LLVM.~~ Replaced by D71: it also runs on Windows, on the CPU.
   - Whisper's typical hallucinations on silence ("Subtítulos realizados por la comunidad de Amara.org") and sound tags are removed.
 - **Rejected:**
   - Whisper on ONNX, written by us: no `cmake`, but CPU-only, slower, and with the decoding still to write.
@@ -734,7 +734,10 @@ Decisions D12–D18 were made during the autonomous development session on the a
 
 ## D70 · The name: Nekoe (decided with the user; settles D49)
 
+**Replaced by D72** (Nokoe).
+
 - **Date:** December 5, 2026 (night).
+- **Status:** chosen for now. The user is still thinking it over, so the rename is mapped ([renaming.md](renaming.md)) and its code part waits on the `rename` branch; nothing changes on `main` until the name is final.
 - **Decision:** the app will be called **Nekoe**, from Japanese *neko* (cat) and *koe* (voice), which share the "ko": a cat that listens. It is a pun, not a Japanese word.
 - **Why:**
   - Nothing found with the name on GitHub, the App Store or the web, in this field or any other; nekoe.app, nekoe.dev and nekoe.io were available, and so was the Homebrew name.
@@ -742,3 +745,26 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - A cat gives the logo and the look something to work with. Rita Skeeter's Quick-Quotes Quill from Harry Potter, which writes as people speak, can be a nod in the logo (a cat with a quill), never in the name.
 - **What follows:** the rename (the bundle identifier, the data folder with a migration, the repository as `SepiaTB/nekoe`, since `github.com/nekoe` is someone's account, the texts and the READMEs) and then the logo. Registering the domains is up to the user.
 - **Rejected:** every other candidate, with the reasons, in [research/18-naming.md](research/18-naming.md). The closest were Hakoe and Akasha, which did not convince the user and the friends they asked, and Vuelapluma as a name (a great idea, but it sounds clumsy and belongs to Harry Potter).
+## D71 · Whisper also runs on Windows, on the CPU (replaces the macOS-only part of D40)
+
+- **Date:** December 5, 2026. Found while using the Windows build (D41) with a video in Catalan, which Parakeet does not know.
+- **Decision:**
+  - **Whisper is built and offered on Windows as well as on macOS**, with whisper.cpp on the CPU (no Metal). On macOS nothing changes: it still uses `whisper-metal`. The Models screen shows "Runs on the CPU here: slow, especially for live recording" on those rows, and so does "Re-transcribe with…" when the chosen model is CPU-only. Parakeet stays the default.
+  - **Building it needs CMake and LLVM** (its Rust bindings need `libclang`). `scripts/build-windows.mjs` checks both.
+  - **`scripts/build-windows.mjs` sets `CMAKE_C_FLAGS_RELEASE` and `CMAKE_CXX_FLAGS_RELEASE` itself.** With the Visual Studio generator, `cmake-rs` drops the optimization flag (`/O2`) from those variables unless they are already defined, so whisper.cpp was built unoptimized and was about ten times slower (about 330 s per sentence instead of about 30 s), and re-transcribing failed with "the transcription engine does not respond" after 120 s. The flags are written with `-` (`-O2`) because a shell can turn `/O2` into a path.
+  - **A stamp file records the flags** whisper.cpp was built with, because `whisper-rs-sys` does not tell Cargo that those variables matter. When the flags change, the script runs `cargo clean --release -p whisper-rs-sys`. The stamp is written only after a successful build.
+- **Measured** on one laptop (Core i7-1355U, 4 threads), so only as an order of magnitude: Large v3 Turbo takes about 30 s per sentence and Whisper Small transcribed a 13-minute video in about 13 minutes. Turning AVX2 on (`GGML_AVX2=ON`), flash attention or changing the thread count made little or no difference.
+- **Rejected:**
+  - Leaving Whisper macOS-only: Catalan users on Windows would have no engine for their language.
+  - Putting the compiler flags in `.cargo/config.toml`: it is not scoped to one platform, so it would also feed them to the macOS build.
+- **Not verified:** macOS (this change touches no macOS path, but it was not run there), Windows on ARM64, live transcription with Whisper on the CPU (re-transcribing and importing audio were tested), and whether quitting the app after using Whisper crashes on Windows as it does on the Mac ([to-test.md](to-test.md)). A plain `npm run tauri build` still builds a slow whisper.cpp.
+- **Later:** group sentences into 30-second windows, or a GPU backend (Vulkan), to make it faster (roadmap).
+
+## D72 · The name: Nokoe (decided with the user; replaces D70)
+
+- **Date:** December 5, 2026 (night).
+- **Decision:** the app will be called **Nokoe**, from Japanese 残す *nokosu* (to keep) and 声 *koe* (voice): the voice that is kept. In Japanese, の声 *no koe* also means "the voice of…", so it reads almost like a phrase. The identifier is `app.nokoe` and the repository `SepiaTB/nokoe` (`github.com/nokoe` is someone's empty account).
+- **Why:** the user prefers its meaning, keeping the voice, which is what the app does; the pun; and that it is easy to say in English, Spanish and Catalan.
+- **Checked** ([research/18-naming.md](research/18-naming.md)): no app, package or project with the name; nokoe.app, .dev, .io, .ai, .org, .eu and .jp were available, .com and .net registered without a site. A Spanish-speaking voice actress already makes ASMR anime audio as "Nokoe", with the same meaning, so searches and social handles will be shared; the user accepts it. Trademark registries were not checked.
+- **What follows:** the rename, mapped in [renaming.md](renaming.md), with its code part on the `rename` branch; registering nokoe.app, up to the user; and the logo.
+- **Rejected:** Nekoe (D70), Inkoe (the cleanest name and a triple pun, parakeet, voice and ink, but the user prefers Nokoe's meaning), and the rest in the research.

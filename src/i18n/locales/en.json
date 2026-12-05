@@ -156,6 +156,7 @@
     "language": "Audio language",
     "autoLanguage": "Automatic language",
     "start": "Transcribe",
+    "cpuOnly": "This model runs on the CPU here, so it can take much longer than the recording itself.",
     "help": "The previous transcript is kept aside. Then the voices are separated again and, if automatic notes are on, the notes are regenerated. For more models, go to Models."
   },
   "questions": {
@@ -203,7 +204,8 @@
     "grade": "{{language}}: {{grade}}",
     "unknownLanguage": "doesn't know it",
     "speed": "Speed: {{speed}} of 4",
-    "macOnly": "Mac only for now",
+    "unavailable": "Not available on this system yet",
+    "cpuOnly": "Runs on the CPU here: slow, especially for live recording",
     "inUse": "In use",
     "use": "Use",
     "delete": "Delete {{name}}",

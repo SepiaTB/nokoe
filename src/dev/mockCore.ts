@@ -367,6 +367,7 @@ const SPEECH_MODELS = [
     sizeBytes: 670_384_103,
     downloaded: true,
     available: true,
+    cpuOnly: false,
     tag: null,
   },
   {
@@ -380,6 +381,7 @@ const SPEECH_MODELS = [
     sizeBytes: 574_041_195,
     downloaded: false,
     available: true,
+    cpuOnly: false,
     tag: "Recomendado",
   },
   {
@@ -393,6 +395,7 @@ const SPEECH_MODELS = [
     sizeBytes: 264_464_607,
     downloaded: false,
     available: true,
+    cpuOnly: false,
     tag: null,
   },
   {
@@ -406,6 +409,7 @@ const SPEECH_MODELS = [
     sizeBytes: 1_081_140_203,
     downloaded: false,
     available: true,
+    cpuOnly: false,
     tag: "Más preciso",
   },
 ];

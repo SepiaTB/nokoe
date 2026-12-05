@@ -29,7 +29,7 @@
 | `audio/aec.rs` | Echo cancellation (WebRTC AEC3 via `sonora`): cleans the mic using the system audio as the reference (D25) |
 | `transcription/segmenter.rs` | Smoothed Silero VAD and sentence splitting: emits a `Draft` every 700 ms and a `Final` when the sentence closes |
 | `transcription/offline.rs` | Transcribes audio that is already recorded: VAD and segmenter as in live mode, but only final sentences, with progress. Used by "Import audio" (D39) and, later, by "Re-transcribe" (D40) |
-| `transcription/mod.rs` | `SpeechEngine` trait with Parakeet (Parakeet TDT v3 int8 via `transcribe-rs`) and, on macOS, Whisper (whisper.cpp with Metal, D40), which also cleans up its typical hallucinations |
+| `transcription/mod.rs` | `SpeechEngine` trait with Parakeet (Parakeet TDT v3 int8 via `transcribe-rs`) and Whisper (whisper.cpp: Metal on macOS, CPU on Windows, D40, D71), which also cleans up its typical hallucinations |
 | `transcription/worker.rs` | Single thread that owns the model. Drops stale drafts and processes finals first. If a final sentence fails, it reports it and the session shows a warning in the window (at most once a minute) |
 | `transcription/echo.rs` | Echo detection: a mic segment whose words appear in the system audio at that same moment (D20) |
 | `transcription/corrections.rs` | The user's corrections (`corrections` in the settings, one `wrong = right` per line), applied to each sentence of new recordings, imports and re-transcriptions: whole words, ignoring case, the longest rule first |

@@ -33,6 +33,7 @@ Everything about meeting-notes, by who it is for. The documents are in English (
 | [decisions.md](decisions.md) | What was decided, why, and what was ruled out, numbered D1, D2… |
 | [going-public.md](going-public.md) | The plan to open the repository: legal notes, what is ready and the steps on the day |
 | [to-test.md](to-test.md) | What is built but still needs a real try |
+| [renaming.md](renaming.md) | Every place the app's name lives, and what moves on the user's computer when it changes |
 | [references.md](references.md) | Reference projects, models and articles |
 
 ## Research

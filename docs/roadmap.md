@@ -12,7 +12,7 @@ Version 0.20.0, unpublished. It is used every day on macOS with Apple Silicon. W
 |---|---|
 | **Capture:** microphone and system audio as two channels, two WAV files always on disk (D12) | ✅ |
 | **Echo cancellation** without headphones, with AEC3 (D25) | ✅ · ⏳ in a real call |
-| **Live transcription:** Parakeet v3 in 25 European languages; Whisper for Catalan and almost 100 more, macOS only (D40) | ✅ · ⏳ Whisper in Catalan with a real meeting |
+| **Live transcription:** Parakeet v3 in 25 European languages; Whisper for Catalan and almost 100 more, with Metal on the Mac and on the CPU on Windows (D40, D71) | ✅ · ⏳ Whisper in Catalan with a real meeting |
 | **Voices in "Others"** separated after the meeting, with names suggested by the AI (D31, D35, D66) | ✅ |
 | **AI notes:** templates for each kind of content, live notes, connectors for Claude, Codex, Antigravity, API keys and local models (D51, D60, D66, D67) | ✅ with Claude Code · ⏳ Codex notes, API keys, Ollama and Gemini |
 | **Ask, export, subtitles and transcript corrections** (D33, D38, D67) | ✅ · ⏳ subtitles in a video player |
@@ -28,8 +28,8 @@ Version 0.20.0, unpublished. It is used every day on macOS with Apple Silicon. W
 
 The plan, with the legal notes and the steps on the day, is in [going-public.md](going-public.md) (D45, D68). Left before the day:
 
-- ✅ **The name: Nekoe** (D70). Next, the rename: the identifier, the data folder (with a migration), the repository and the texts.
-- ⬜ **The logo:** a cat, maybe with a quill as a nod to the Quick-Quotes Quill (D70); app icon, menu bar icon and landing page, with proposals to choose from.
+- ✅ **The name: Nokoe** (D72). The rename is mapped in [renaming.md](renaming.md) and its code part, with the migration, is ready on the `rename` branch, not merged.
+- ⬜ **The logo:** to design around Nokoe, the voice that is kept (D72); app icon, menu bar icon and landing page, with proposals to choose from.
 - ⬜ **The history rewrite:** the authors' email addresses (D68).
 - 🟡 **Presentation:** community files, three READMEs and the landing page are done (D67, D68); the GitHub About, the topics and a social preview image wait for the name.
 
@@ -37,13 +37,13 @@ Then, on the day: make it public, run the Build workflow for every system and fi
 
 ### The name
 
-✅ **Nekoe** (D70): Japanese *neko* (cat) + *koe* (voice), a cat that listens. How it was chosen, and every candidate checked, in [18-naming.md](research/18-naming.md).
+✅ **Nokoe** (D72): Japanese *noko(su)* (keep) + *koe* (voice), the voice that is kept; *no koe* is also "the voice of…". How it was chosen, and every candidate checked, in [18-naming.md](research/18-naming.md); what the rename changes, in [renaming.md](renaming.md).
 
 ## Next
 
 - ⬜ **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` from the release script and an "Update available" notice in the bottom bar ([research](research/13-updates-and-downloads.md)).
 - ⬜ **Signing and notarization**, so macOS opens the app without warnings.
-- ⬜ **Windows, tested:** a full pass with [manual-testing.md](manual-testing.md); then Whisper there (building whisper.cpp needs LLVM, D40) and meeting detection with WASAPI audio sessions (D64).
+- ⬜ **Windows, tested:** a full pass with [manual-testing.md](manual-testing.md); Whisper already runs there, on the CPU (D71); meeting detection with WASAPI audio sessions is still to do (D64).
 - ⬜ **The export format and the transcript sent to the AI in English:** the YAML keys (`titulo`, `fecha`…), "## Transcripción" and the "Yo", "Otros" and "Persona N" labels are still Spanish. They are a file format, and reading the voice names the AI suggests depends on "Persona N", so it goes with the rename (D57).
 - ⬜ **Whisper crashes when the process exits:** after the real-model tests pass, whisper.cpp's Metal backend aborts while it is freed (`ggml_metal_device_free` → `ggml_abort`). Check whether quitting the app after using Whisper crashes too, and free the Whisper context before exit.
 - ⬜ **Hiding personal data before a cloud AI**, an idea from Handy's forks ([research](research/17-ideas-from-handy-and-forks.md)): to discuss.
@@ -51,6 +51,7 @@ Then, on the day: make it public, run the Build workflow for every system and fi
 ## Later
 
 - ⬜ **Per-app audio** (D44): record only some apps, or all but some ([research](research/12-per-app-audio.md)).
+- ⬜ **Faster Whisper on Windows** (D71): it runs on the CPU and the app gives it every sentence as its own 30-second window, so Large v3 Turbo takes about 30 s per sentence on a laptop. Grouping sentences into 30-second windows, or a GPU backend (Vulkan), would speed it up.
 - ⬜ **Linux** (D55): a build guide and checking that `cpal` captures system audio with PipeWire or PulseAudio.
 - ⬜ **Old audio:** cleanup stays manual; review it after a few months of use (D34, [research](research/10-disk-space.md)).
 

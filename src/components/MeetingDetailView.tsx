@@ -554,6 +554,7 @@ function RetranscribePanel({
         </button>
         <button onClick={onCancel}>{t("common.cancel")}</button>
       </div>
+      {chosen?.cpuOnly && <span className="help">{t("retranscribe.cpuOnly")}</span>}
       <span className="help">{t("retranscribe.help")}</span>
     </div>
   );

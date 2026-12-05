@@ -133,7 +133,7 @@ La app usa el idioma del sistema (español, catalán o inglés; si es otro, ingl
 - [x] Nueva estética, con barra lateral
 - [x] Importar audio grabado con el móvil
 - [x] Importar desde una URL (YouTube, Vimeo, podcasts…) con yt-dlp
-- [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac)
+- [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac y Windows)
 - [x] Interfaz en español, catalán e inglés
 - [x] Notas rápidas, con su propia lista
 - [x] Detección de reuniones: ofrece grabar cuando Teams abre el micrófono (en Mac)

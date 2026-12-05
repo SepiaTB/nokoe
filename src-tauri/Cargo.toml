@@ -67,10 +67,13 @@ opt-level = 3
 panic = "abort"
 strip = true
 
-# Whisper (Catalan and other languages, D40) with whisper.cpp and the Mac GPU. macOS
-# only for now: building it needs cmake, and on Windows LLVM as well.
+# Whisper (Catalan and other languages, D40) with whisper.cpp. On macOS it uses the Mac
+# GPU; on Windows it runs on the CPU. Building it needs cmake, and on Windows LLVM as well.
 [target.'cfg(target_os = "macos")'.dependencies]
 transcribe-rs = { version = "0.3.12", features = ["whisper-cpp", "whisper-metal"] }
 # Which apps use the microphone, for meeting detection (D64). Already compiled by cpal.
 objc2-core-audio = { version = "0.3.2", default-features = false, features = ["std", "AudioHardware"] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFString"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+transcribe-rs = { version = "0.3.12", features = ["whisper-cpp"] }

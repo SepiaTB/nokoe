@@ -156,6 +156,7 @@
     "language": "Idioma de l'àudio",
     "autoLanguage": "Idioma automàtic",
     "start": "Transcriure",
+    "cpuOnly": "Aquest model funciona aquí amb la CPU, així que pot trigar molt més que la gravació mateixa.",
     "help": "La transcripció anterior es desa a part. Després es tornen a separar les veus i, si les notes automàtiques estan activades, es regeneren. Per a més models, ves a Models."
   },
   "questions": {
@@ -203,7 +204,8 @@
     "grade": "{{language}}: {{grade}}",
     "unknownLanguage": "no el sap",
     "speed": "Velocitat: {{speed}} de 4",
-    "macOnly": "De moment, només en Mac",
+    "unavailable": "Encara no disponible en aquest sistema",
+    "cpuOnly": "Aquí funciona amb la CPU: lent, sobretot gravant en directe",
     "inUse": "En ús",
     "use": "Fer servir",
     "delete": "Esborrar {{name}}",

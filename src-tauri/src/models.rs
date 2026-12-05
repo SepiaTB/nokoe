@@ -487,8 +487,10 @@ pub struct SpeechModelInfo {
     pub speed: u8,
     pub size_bytes: u64,
     pub downloaded: bool,
-    /// Usable on this system (Whisper is macOS-only for now).
+    /// Usable on this system (Whisper needs macOS or Windows).
     pub available: bool,
+    /// Runs on the CPU only on this system (Whisper on Windows): slow, above all live.
+    pub cpu_only: bool,
     pub tag: Option<&'static str>,
 }
 
@@ -549,7 +551,8 @@ pub fn speech_models(models_dir: &Path) -> Vec<SpeechModelInfo> {
             speed: spec.speed,
             size_bytes: spec_files(spec).iter().map(|f| f.size).sum(),
             downloaded: speech_model_downloaded(models_dir, spec.id),
-            available: spec.engine == EngineKind::Parakeet || cfg!(target_os = "macos"),
+            available: spec.engine == EngineKind::Parakeet || cfg!(any(target_os = "macos", target_os = "windows")),
+            cpu_only: spec.engine == EngineKind::Whisper && cfg!(target_os = "windows"),
             tag: spec.tag,
         })
         .collect()
@@ -587,6 +590,22 @@ mod catalog_tests {
         let mut ids: Vec<_> = models.iter().map(|m| m.id).collect();
         ids.dedup();
         assert_eq!(ids.len(), SPEECH_MODELS.len());
+    }
+
+    #[test]
+    fn whisper_is_available_on_mac_and_windows_and_only_warns_on_windows() {
+        let dir = std::env::temp_dir().join(format!("mn-avail-{}", std::process::id()));
+        let supported = cfg!(any(target_os = "macos", target_os = "windows"));
+        for m in speech_models(&dir) {
+            match m.engine {
+                // Parakeet works everywhere and never gets the CPU warning.
+                EngineKind::Parakeet => assert!(m.available && !m.cpu_only, "{}", m.id),
+                EngineKind::Whisper => {
+                    assert_eq!(m.available, supported, "{}", m.id);
+                    assert_eq!(m.cpu_only, cfg!(target_os = "windows"), "{}", m.id);
+                }
+            }
+        }
     }
 
     #[test]

@@ -41,7 +41,7 @@ jobs:
             bundles: app,dmg
             artifact: nekoe-macos
           - name: Windows installer (x64)
-            # Whisper is Mac-only (D40), so Windows needs neither cmake nor LLVM.
+            # Whisper also runs on Windows (D71): the runner already has cmake and LLVM.
             os: windows-latest
             bundles: nsis
             artifact: nekoe-windows
@@ -83,6 +83,18 @@ jobs:
       # APPLE_SIGNING_IDENTITY, plus APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID to
       # notarize; a signing service for Windows (for example Azure Trusted Signing);
       # and TAURI_SIGNING_PRIVATE_KEY with its password for in-app updates.
+
+      # With the Visual Studio generator, cmake-rs drops /O2 and whisper.cpp would be built
+      # unoptimized, about ten times slower (D71). The same flags as scripts/build-windows.mjs.
+      # Written in bash so no other shell touches them; macOS and Linux do not need them.
+      - name: Optimize whisper.cpp (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          echo "CMAKE_C_FLAGS_RELEASE=-O2 -Ob2 -DNDEBUG -nologo -MD -Brepro -W0" >> "$GITHUB_ENV"
+          echo "CMAKE_CXX_FLAGS_RELEASE=-O2 -Ob2 -DNDEBUG -utf-8 -nologo -MD -Brepro -W0" >> "$GITHUB_ENV"
+
+      # Signing, once there are certificates, goes in this step's `env` (see above).
       - name: Build (${{ matrix.bundles }})
         env:
           # linuxdeploy (for the AppImage) runs without FUSE.

@@ -51,16 +51,16 @@ impl SpeechEngine for ParakeetEngine {
     }
 }
 
-/// Whisper with whisper.cpp and the Mac's GPU (D40), for Catalan and other languages
-/// Parakeet doesn't know. macOS only for now.
-#[cfg(target_os = "macos")]
+/// Whisper with whisper.cpp (D40), for Catalan and other languages Parakeet doesn't
+/// know. It uses the GPU (Metal) on macOS and the CPU on Windows.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 pub struct WhisperSpeechEngine {
     engine: transcribe_rs::whisper_cpp::WhisperEngine,
     /// Language code ("ca", "es"...) or `None` to auto-detect it.
     language: Option<String>,
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 impl WhisperSpeechEngine {
     pub fn load(model_file: &Path, language: Option<String>) -> Result<Self> {
         let engine = transcribe_rs::whisper_cpp::WhisperEngine::load(model_file)
@@ -69,7 +69,7 @@ impl WhisperSpeechEngine {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 impl SpeechEngine for WhisperSpeechEngine {
     fn name(&self) -> &'static str {
         "Whisper"
@@ -98,7 +98,7 @@ impl SpeechEngine for WhisperSpeechEngine {
 }
 
 /// 1.1 seconds at 16 kHz.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 const MIN_WHISPER_SAMPLES: usize = 17_600;
 
 /// Phrases Whisper makes up on silence or noise: subtitle credits from its training
