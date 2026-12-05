@@ -29,6 +29,8 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] The waveform icon appears in the menu bar and there is no Dock icon.
 - [ ] Left-clicking the icon shows and hides the window. Right-clicking opens the menu: the version and status ("Listo para grabar"), Start recording ("Empezar a grabar"), Recent meetings ("Reuniones recientes"), Copy the notes of the last meeting ("Copiar las notas de la última reunión"), Open the meetings folder ("Abrir la carpeta de reuniones"), Open meeting-notes ("Abrir meeting-notes"), Settings… ("Ajustes…") and Quit ("Salir").
 - [ ] Ctrl+⌥+N shows and hides the window.
+- [ ] **Single instance:** with the app running (also with the window closed, so it is only in the tray), open it again from the Start menu, Finder or Spotlight: no second process appears and the window comes to the front.
+- [ ] With Ctrl+⌥+N already taken by another app, the app still starts and the log has a "Could not register the global shortcut" warning.
 
 - [ ] The window has a sidebar with Recording ("Grabación"), Meetings ("Reuniones"), Models ("Modelos"), Settings ("Ajustes") and About ("Acerca de"), and the model and version at the bottom. When you make the window narrower, the sidebar shrinks to icons.
 - [ ] **Open at login ("Abrir al iniciar sesión"):** turn it on in Settings → General, log out and log back in. The app appears in the menu bar without opening the window. Turn it off and check that it no longer starts on its own.
