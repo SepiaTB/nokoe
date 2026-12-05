@@ -92,7 +92,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 
 - [ ] In Transcripts, Import from URL: the field says that yt-dlp is downloaded the first time and that downloading content is your responsibility.
 - [ ] Paste a short video with a free license, for example `https://www.youtube.com/watch?v=aqz-KE-bpKQ` (Big Buck Bunny, CC BY). The first time you see downloading yt-dlp N%, then downloading the audio N%, reading the audio and transcribing N%.
-- [ ] The transcript opens titled with the video's title, dated with its publication date, with the address as a link under the date (it opens in the browser). Export it: the front matter has `fuente`.
+- [ ] The transcript opens titled with the video's title, dated with the time of the import, with the address as a link under the date (it opens in the browser). Export it: the front matter has `fuente`.
 - [ ] `models/yt-dlp/` has the executable and `checked`; the temporary `meeting-notes-url-*` folder is gone.
 - [ ] Import another URL: yt-dlp is not downloaded again (it is checked again after a week: change the date of `checked` to test it).
 - [ ] Offline: with yt-dlp installed, the import still starts; without it, you get a clear error.
