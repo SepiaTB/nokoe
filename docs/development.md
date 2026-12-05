@@ -120,5 +120,6 @@ When a workflow changes, update its skill in the same commit as the script or th
 | [research/10-disk-space.md](research/10-disk-space.md) | How much space meetings take and cleanup options |
 | [research/15-security-review.md](research/15-security-review.md) | Security review before going public: CSP, permissions, commands, dependencies, history and keys |
 | [research/16-meeting-detection.md](research/16-meeting-detection.md) | Detecting that a call starts and ends from which app uses the microphone |
+| [research/17-ideas-from-handy-and-forks.md](research/17-ideas-from-handy-and-forks.md) | How Handy builds and publishes for every system, ideas from its forks, and detecting laughter |
 | [faq.md](faq.md) | Mic shared with Teams, headphones, privacy, languages |
 | [references.md](references.md) | All the links |
