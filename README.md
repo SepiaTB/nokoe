@@ -54,6 +54,7 @@
 - 👥 **Who said what.** When the meeting ends, it tells the other voices apart as Person 1, Person 2… and the AI suggests their names from context.
 - 💬 **Ask the meeting.** "Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and notes, citing the minute.
 - 🗒️ **Quick notes.** To capture just one moment (a brainstorm, some feedback, someone explaining how to write a prompt) without transcribing the whole meeting: press Ctrl+⌥+K, speak, press it again. You get a note with a title and a few bullet points, in its own list. During a recording, it takes only that fragment.
+- 🔔 **Notices your meetings.** Turn on Meeting detection in Settings: when Teams (or Zoom, Slack, Webex, FaceTime or your browser, the ones you tick) starts using the microphone, a small panel offers to record, and when the call ends the recording stops on its own. It only looks at which app uses the microphone, never records without your click, and doesn't show up when you share your screen. On Mac.
 - 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
 - 🔗 **Videos and podcasts too.** Paste a URL (YouTube, Vimeo, podcasts and hundreds of sites): the app downloads the audio with yt-dlp, which it fetches and updates by itself, and transcribes it. Downloading content is your responsibility, under each site's terms.
 - 🗂️ **All your transcripts at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per transcript with the audio.
@@ -117,6 +118,7 @@ The app speaks your system's language (English or Spanish, otherwise English). T
 - [x] Choose the transcription model, with Whisper for Catalan (on Mac)
 - [x] Interface in English and Spanish
 - [x] Quick notes, with their own list
+- [x] Meeting detection: offers to record when Teams opens the microphone (on Mac)
 - [ ] Windows, and Apple signing and notarization
 - [ ] Public repository, with in-app updates and a download page
 

@@ -131,7 +131,19 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] Finish a fragment with nothing said in it: an error says there was no speech and no note is created.
 - [ ] Press the shortcut while the model is still loading: a clear warning, no crash.
 
-## 11. What to write down if something fails
+## 11. Meeting detection (macOS)
+
+- [ ] In Settings, Meeting detection → Offer to record meetings is off by default. Turn it on: the apps appear, with only Microsoft Teams ticked.
+- [ ] Join a Teams call (or open Teams' device test). A few seconds after Teams opens the microphone, a panel under the menu bar icon says "Looks like you're in a Teams meeting", without taking the focus from Teams. Write down whether it already appears on the pre-join screen.
+- [ ] The log (`~/Library/Logs/com.meetingnotes.desktop/`) has "Watched apps on the microphone: [...]" with the Teams process that opened it (`com.microsoft.teams2`, `.helper` or `.modulehost`): write down which one.
+- [ ] Not now hides it, and it doesn't come back during that call. Leave it alone instead: it hides on its own after a minute.
+- [ ] Record starts the recording. Mute yourself in Teams for a while: the recording goes on.
+- [ ] Hang up: the panel says "The Teams call has ended" and counts down from about 20 seconds; at 0 the recording stops and the notes are generated as usual. In another call, Keep recording cancels the stop.
+- [ ] Start a recording by hand during a call: it also stops on its own when the call ends. A recording with no call (in person) never stops on its own.
+- [ ] Share your screen in Teams while the panel is up: the others don't see it.
+- [ ] Untick Teams, or turn the switch off: no panel in the next call.
+
+## 12. What to write down if something fails
 
 - Logs: `~/Library/Logs/com.meetingnotes.desktop/`, in local time. When each recording stops there is a summary line with the lines per channel, the ones flagged as echo and the engine's workload. If the share of recording time spent computing gets close to 100 %, the engine is saturated and drafts will arrive late. When notes are generated, the provider and how long it took are logged.
 - If the transcript lags behind or lines are cut off, write down how long the meeting was and whether there was music or noise.

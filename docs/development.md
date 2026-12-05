@@ -22,6 +22,8 @@ Everything you need to work on the code. To build the app, see [building.md](bui
 | `cd src-tauri && cargo test --test voice_separation -- --ignored` | End-to-end voice separation with two `say` voices (needs the voice models) |
 | `cd src-tauri && cargo run --release --example diarize_wav -- <meeting folder>` | Separates the voices of a meeting and shows who says each sentence (`--threshold`, `--speakers`, `--turns` for diagnostics) |
 | `cd src-tauri && cargo run --release --example transcribe_wav -- audio.wav [--notes claude-cli]` | The real pipeline on a WAV and, optionally, the notes. Useful to reproduce problems with a meeting's WAV files |
+| `cd src-tauri && cargo test --lib detection::macos -- --ignored --nocapture` | Meeting detection against the real system: lists Core Audio's audio processes and which use the microphone (D64) |
+| `npm run dev` and open http://localhost:1420/panel.html | The meeting detection panel with the mock core: the offer, or the countdown with `?panel=ending` |
 | `node scripts/screenshots.mjs [--lang en\|es]` | Regenerates the README screenshots in English (`docs/images/`) and Spanish (`docs/images/es/`), with `npm run dev` running and Chrome installed |
 | `swift scripts/icon.swift src-tauri/icons/app-icon.png` and `npx tauri icon src-tauri/icons/app-icon.png` | Regenerates the app icon |
 | `node scripts/version.mjs` | The app version in each file |
@@ -117,5 +119,6 @@ When a workflow changes, update its skill in the same commit as the script or th
 | [research/09-catalan-and-other-models.md](research/09-catalan-and-other-models.md) | Catalan and the transcription model picker |
 | [research/10-disk-space.md](research/10-disk-space.md) | How much space meetings take and cleanup options |
 | [research/15-security-review.md](research/15-security-review.md) | Security review before going public: CSP, permissions, commands, dependencies, history and keys |
+| [research/16-meeting-detection.md](research/16-meeting-detection.md) | Detecting that a call starts and ends from which app uses the microphone |
 | [faq.md](faq.md) | Mic shared with Teams, headphones, privacy, languages |
 | [references.md](references.md) | All the links |

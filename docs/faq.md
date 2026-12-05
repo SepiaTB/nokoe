@@ -14,6 +14,10 @@ No. Without headphones, the mic picks up what plays through the speakers, but th
 
 No. Transcription runs locally with Parakeet. Only the text is sent to the notes AI, and only if you turn notes on. With a local model (Ollama, LM Studio), nothing leaves your Mac. The only thing the app downloads on its own besides the models is yt-dlp, if you import from a URL, and what that sends is the address you typed to the site you chose.
 
+## Does meeting detection listen to my microphone?
+
+No. When it is on (Settings → Meeting detection, off by default, macOS only), the app asks macOS every second and a half which apps are using the microphone, by their identifier (Teams is `com.microsoft.teams2`), not what they hear. It needs no permission and records nothing: if Teams opens the microphone, a small panel offers to record, and nothing is recorded unless you click Record. When the call ends, the recording stops on its own about 20 seconds later, and Keep recording cancels that. The panel does not show up when you share your screen (D64).
+
 ## How much disk space does it use?
 
 About 220 MB per hour of meeting, almost all of it the audio in the two WAV files. See [research/10-disk-space.md](research/10-disk-space.md).
