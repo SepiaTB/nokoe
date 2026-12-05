@@ -9,6 +9,11 @@
 //! They are downloaded the first time into `<app data>/models/`. Each file is
 //! written as `.part` and renamed when it finishes, so an interrupted download
 //! never leaves a corrupt model behind.
+//!
+//! Every file comes from a fixed revision (a commit of the Hugging Face
+//! repository, a commit of the Silero repository or a release tag) and has its
+//! SHA-256 in the catalog (S7). The hash is computed while the `.part` is
+//! written and the file is renamed only if it matches; otherwise it is deleted.
 
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
@@ -16,20 +21,28 @@ use std::time::{Duration, Instant};
 use anyhow::{anyhow, Context, Result};
 use futures_util::StreamExt;
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 
 pub const PARAKEET_DIR: &str = "parakeet-tdt-0.6b-v3-int8";
 pub const SILERO_FILE: &str = "silero_vad_v4.onnx";
 
+/// Commit of `istupakov/parakeet-tdt-0.6b-v3-onnx` the files are downloaded from.
+pub const PARAKEET_REVISION: &str = "8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce";
 const PARAKEET_BASE: &str =
-    "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/main";
-const SILERO_URL: &str = "https://github.com/snakers4/silero-vad/raw/v4.0/files/silero_vad.onnx";
+    "https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/resolve/8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce";
+/// Commit the `v4.0` tag of `snakers4/silero-vad` points to.
+pub const SILERO_REVISION: &str = "915dd3d639b8333a52e001af095f87c5b7f1e0ac";
+const SILERO_URL: &str =
+    "https://github.com/snakers4/silero-vad/raw/915dd3d639b8333a52e001af095f87c5b7f1e0ac/files/silero_vad.onnx";
 
 struct ModelFile {
     /// Relative path inside the models folder.
     path: String,
     url: String,
     size: u64,
+    /// Expected SHA-256, in lowercase hexadecimal.
+    sha256: &'static str,
     /// Required for recording (transcription).
     required: bool,
 }
@@ -42,18 +55,27 @@ fn files() -> Vec<ModelFile> {
 
 fn files_base() -> Vec<ModelFile> {
     let parakeet = [
-        ("config.json", 97),
-        ("vocab.txt", 93_939),
-        ("nemo128.onnx", 139_764),
-        ("decoder_joint-model.int8.onnx", 18_202_004),
-        ("encoder-model.int8.onnx", 652_183_999),
+        ("config.json", 97, "666903c76b9798caf2c210afd4f6cd60b08a8dbf9800ec8d7a3bc0d2148ac466"),
+        ("vocab.txt", 93_939, "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"),
+        ("nemo128.onnx", 139_764, "a9fde1486ebfcc08f328d75ad4610c67835fea58c73ba57e3209a6f6cf019e9f"),
+        (
+            "decoder_joint-model.int8.onnx",
+            18_202_004,
+            "eea7483ee3d1a30375daedc8ed83e3960c91b098812127a0d99d1c8977667a70",
+        ),
+        (
+            "encoder-model.int8.onnx",
+            652_183_999,
+            "6139d2fa7e1b086097b277c7149725edbab89cc7c7ae64b23c741be4055aff09",
+        ),
     ];
     let mut out: Vec<ModelFile> = parakeet
         .iter()
-        .map(|(name, size)| ModelFile {
+        .map(|(name, size, sha256)| ModelFile {
             path: format!("{PARAKEET_DIR}/{name}"),
             url: format!("{PARAKEET_BASE}/{name}"),
             size: *size,
+            sha256,
             required: true,
         })
         .collect();
@@ -61,16 +83,28 @@ fn files_base() -> Vec<ModelFile> {
         path: SILERO_FILE.to_string(),
         url: SILERO_URL.to_string(),
         size: 1_807_522,
+        sha256: "a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28",
         required: true,
     });
-    for (name, url_name, size) in [
-        (crate::diarization::SEGMENTATION_MODEL, "segmentation-3.0.onnx", 5_983_836),
-        (crate::diarization::EMBEDDING_MODEL, "wespeaker_en_voxceleb_CAM%2B%2B.onnx", 29_292_684),
+    for (name, url_name, size, sha256) in [
+        (
+            crate::diarization::SEGMENTATION_MODEL,
+            "segmentation-3.0.onnx",
+            5_983_836,
+            "b78fc48113bb46fd247ae6a9aea737079550c647638db961df7e0e1e9f4ba62e",
+        ),
+        (
+            crate::diarization::EMBEDDING_MODEL,
+            "wespeaker_en_voxceleb_CAM%2B%2B.onnx",
+            29_292_684,
+            "c46fad10b5f81e1aa4a60c162714208577093655076c5450f8c469e522ec54ef",
+        ),
     ] {
         out.push(ModelFile {
             path: format!("diarizacion/{name}"),
             url: format!("{DIARIZATION_BASE}/{url_name}"),
             size,
+            sha256,
             required: false,
         });
     }
@@ -146,6 +180,37 @@ pub async fn download_speech_model(
     download_files(models_dir, files, on_progress).await
 }
 
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// Fails with a translated error if the hash of the downloaded file is not the
+/// one in the catalog.
+fn check_hash(file: &ModelFile, actual: &str) -> Result<()> {
+    if actual.eq_ignore_ascii_case(file.sha256) {
+        Ok(())
+    } else {
+        Err(anyhow!(tr!("errors.downloadHash", file = file.path)))
+    }
+}
+
+/// SHA-256 of a file on disk, in lowercase hexadecimal.
+#[cfg(test)]
+fn sha256_file(path: &Path) -> Result<String> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(hex(&hasher.finalize()))
+}
+
 /// Downloads the missing files. `on_progress` is called at most every 250 ms.
 async fn download_files(
     models_dir: &Path,
@@ -182,11 +247,13 @@ async fn download_files(
         }
 
         let mut out = tokio::fs::File::create(&part).await?;
+        let mut hasher = Sha256::new();
         let mut written: u64 = 0;
         let mut stream = response.bytes_stream();
         while let Some(chunk) = stream.next().await {
             let chunk = chunk.with_context(|| tr!("errors.downloadCut", file = file.path))?;
             out.write_all(&chunk).await?;
+            hasher.update(&chunk);
             written += chunk.len() as u64;
             if last_emit.elapsed() >= Duration::from_millis(250) {
                 last_emit = Instant::now();
@@ -203,6 +270,11 @@ async fn download_files(
         if written != file.size {
             let _ = tokio::fs::remove_file(&part).await;
             return Err(anyhow!(tr!("errors.downloadSize", file = file.path, written = written, size = file.size)));
+        }
+        let actual = hex(&hasher.finalize());
+        if let Err(err) = check_hash(file, &actual) {
+            let _ = tokio::fs::remove_file(&part).await;
+            return Err(err);
         }
         tokio::fs::rename(&part, &dest).await?;
         done += file.size;
@@ -237,12 +309,77 @@ mod tests {
     }
 
     #[test]
+    fn every_file_has_a_sha256_and_a_pinned_url() {
+        let mut all = files_base();
+        all.extend(SPEECH_MODELS.iter().flat_map(spec_files));
+        assert!(all.len() >= 9);
+        for f in &all {
+            assert_eq!(f.sha256.len(), 64, "{}", f.path);
+            assert!(f.sha256.chars().all(|c| matches!(c, '0'..='9' | 'a'..='f')), "{}", f.path);
+            assert!(f.url.starts_with("https://"), "{}", f.url);
+            assert!(!f.url.contains("resolve/main"), "moving branch: {}", f.url);
+            let pinned = f.url.contains(PARAKEET_REVISION)
+                || f.url.contains(SILERO_REVISION)
+                || f.url.contains(WHISPER_REVISION)
+                || f.url.contains("/releases/download/v");
+            assert!(pinned, "not pinned: {}", f.url);
+        }
+    }
+
+    #[test]
+    fn hash_of_a_known_content_matches_and_a_corrupt_one_is_rejected() {
+        let dir = std::env::temp_dir().join(format!("mn-hash-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("x.bin");
+        std::fs::write(&path, b"abc").unwrap();
+        let actual = sha256_file(&path).unwrap();
+        assert_eq!(actual, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+        let mut file = files_base().remove(0);
+        file.sha256 = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert!(check_hash(&file, &actual).is_ok());
+        std::fs::write(&path, b"abd").unwrap();
+        let corrupt = sha256_file(&path).unwrap();
+        assert!(check_hash(&file, &corrupt).is_err());
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
     fn empty_dir_is_not_ready() {
         let dir = std::env::temp_dir().join("mn-models-empty-does-not-exist");
         let s = status(&dir);
         assert!(!s.ready);
         assert_eq!(s.total_bytes, s.missing_bytes);
         assert!(s.total_bytes > 600_000_000);
+    }
+
+    /// Real download of the smallest file (Silero, 1.8 MB) through the new code.
+    /// Run with `cargo test --lib models::tests::downloads_silero -- --ignored`.
+    #[tokio::test]
+    #[ignore = "needs network"]
+    async fn downloads_silero_and_verifies_it() {
+        let dir = std::env::temp_dir().join(format!("mn-real-dl-{}", std::process::id()));
+        let silero: Vec<_> = files_base().into_iter().filter(|f| f.path == SILERO_FILE).collect();
+        download_files(&dir, silero, |_| {}).await.unwrap();
+        let path = silero_path(&dir);
+        assert_eq!(
+            sha256_file(&path).unwrap(),
+            "a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28"
+        );
+        assert!(!path.with_extension("part").exists());
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    /// A catalog entry with a wrong hash must leave no file behind.
+    #[tokio::test]
+    #[ignore = "needs network"]
+    async fn download_with_wrong_hash_is_deleted() {
+        let dir = std::env::temp_dir().join(format!("mn-real-bad-{}", std::process::id()));
+        let mut silero: Vec<_> = files_base().into_iter().filter(|f| f.path == SILERO_FILE).collect();
+        silero[0].sha256 = "0000000000000000000000000000000000000000000000000000000000000000";
+        assert!(download_files(&dir, silero, |_| {}).await.is_err());
+        assert!(!silero_path(&dir).exists());
+        assert!(!silero_path(&dir).with_extension("part").exists());
+        std::fs::remove_dir_all(dir).ok();
     }
 }
 
@@ -251,7 +388,10 @@ mod tests {
 /// Default model: fast and accurate in Spanish and English.
 pub const DEFAULT_SPEECH_MODEL: &str = "parakeet-v3";
 
-const WHISPER_BASE: &str = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main";
+/// Commit of `ggerganov/whisper.cpp` the ggml files are downloaded from.
+pub const WHISPER_REVISION: &str = "5359861c739e955e79d9a303bcbc70fb988958b1";
+const WHISPER_BASE: &str =
+    "https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -286,7 +426,7 @@ struct SpeechModelSpec {
     /// From 1 (slow) to 4 (very fast) on an Apple Silicon Mac.
     speed: u8,
     /// Whisper `ggml` file (Parakeet has several fixed files).
-    whisper_file: Option<(&'static str, u64)>,
+    whisper_file: Option<(&'static str, u64, &'static str)>,
     tag: Option<&'static str>,
 }
 
@@ -308,7 +448,7 @@ const SPEECH_MODELS: &[SpeechModelSpec] = &[
         engine: EngineKind::Whisper,
         grades: &[("es", "A+"), ("en", "A-"), ("ca", "B+")],
         speed: 3,
-        whisper_file: Some(("ggml-large-v3-turbo-q5_0.bin", 574_041_195)),
+        whisper_file: Some(("ggml-large-v3-turbo-q5_0.bin", 574_041_195, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2")),
         tag: Some("Recomendado"),
     },
     SpeechModelSpec {
@@ -318,7 +458,7 @@ const SPEECH_MODELS: &[SpeechModelSpec] = &[
         engine: EngineKind::Whisper,
         grades: &[("es", "B+"), ("en", "B"), ("ca", "C")],
         speed: 3,
-        whisper_file: Some(("ggml-small-q8_0.bin", 264_464_607)),
+        whisper_file: Some(("ggml-small-q8_0.bin", 264_464_607, "49c8fb02b65e6049d5fa6c04f81f53b867b5ec9540406812c643f177317f779f")),
         tag: None,
     },
     SpeechModelSpec {
@@ -328,7 +468,7 @@ const SPEECH_MODELS: &[SpeechModelSpec] = &[
         engine: EngineKind::Whisper,
         grades: &[("es", "A+"), ("en", "A-"), ("ca", "A-")],
         speed: 1,
-        whisper_file: Some(("ggml-large-v3-q5_0.bin", 1_081_140_203)),
+        whisper_file: Some(("ggml-large-v3-q5_0.bin", 1_081_140_203, "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1")),
         tag: Some("Más preciso"),
     },
 ];
@@ -370,16 +510,17 @@ pub fn speech_model_engine(id: &str) -> Option<EngineKind> {
 
 /// File of a Whisper model from the catalog.
 pub fn whisper_model_path(models_dir: &Path, id: &str) -> Option<PathBuf> {
-    let (file, _) = speech_model(id)?.whisper_file?;
+    let (file, _, _) = speech_model(id)?.whisper_file?;
     Some(models_dir.join("whisper").join(file))
 }
 
 fn spec_files(spec: &SpeechModelSpec) -> Vec<ModelFile> {
     match spec.whisper_file {
-        Some((file, size)) => vec![ModelFile {
+        Some((file, size, sha256)) => vec![ModelFile {
             path: format!("whisper/{file}"),
             url: format!("{WHISPER_BASE}/{file}"),
             size,
+            sha256,
             required: false,
         }],
         None => files_base().into_iter().filter(|f| f.path.starts_with(PARAKEET_DIR)).collect(),

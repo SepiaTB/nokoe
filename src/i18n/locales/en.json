@@ -496,6 +496,7 @@
     "downloadStatus": "The download of {{file}} failed with status {{status}}",
     "downloadCut": "The download of {{file}} was cut off",
     "downloadSize": "Unexpected size for {{file}}: {{written}} bytes instead of {{size}}",
+    "downloadHash": "The downloaded {{file}} does not match the expected checksum and was discarded",
     "parakeetLoad": "Could not load Parakeet: {{error}}",
     "whisperLoad": "Could not load Whisper: {{error}}",
     "transcriptionError": "Transcription error: {{error}}",

@@ -496,6 +496,7 @@
     "downloadStatus": "La descarga de {{file}} falló con estado {{status}}",
     "downloadCut": "Se cortó la descarga de {{file}}",
     "downloadSize": "Tamaño inesperado en {{file}}: {{written}} bytes en lugar de {{size}}",
+    "downloadHash": "El archivo descargado {{file}} no coincide con la suma de comprobación esperada y se ha descartado",
     "parakeetLoad": "No se pudo cargar Parakeet: {{error}}",
     "whisperLoad": "No se pudo cargar Whisper: {{error}}",
     "transcriptionError": "Error de transcripción: {{error}}",
