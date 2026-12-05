@@ -1,6 +1,7 @@
-# Prepares a release: checks the version, runs the tests, builds and creates a
-# DRAFT release with the tag vX.Y.Z and the .dmg. Publishing it is a manual decision,
-# after testing the .dmg (Releases → Edit → Publish release).
+# Prepares a release: checks the version, runs the tests, builds for macOS, Windows and
+# Linux (D65) and creates a DRAFT release with the tag vX.Y.Z and every installer.
+# Publishing it is a manual decision, after testing them (Releases → Edit → Publish
+# release). Not run while the repository is private (see build.yml).
 # See docs/releasing.md.
 name: Release
 run-name: Release v${{ inputs.version }}
@@ -39,6 +40,9 @@ jobs:
   build:
     needs: check
     uses: ./.github/workflows/build.yml
+    with:
+      # From scratch: no stale cached library in a published file.
+      use-cache: false
 
   draft:
     name: Draft release
@@ -51,10 +55,13 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+      # The files of every system (meeting-notes-macos, -windows and -linux), in one folder.
       - uses: actions/download-artifact@v8
         with:
-          name: meeting-notes-macos
+          pattern: meeting-notes-*
+          merge-multiple: true
           path: out
+      - run: ls -lh out
       - name: Create the draft release
         run: |
           node scripts/version.mjs notes "$VERSION" > notes.md

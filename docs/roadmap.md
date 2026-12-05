@@ -131,13 +131,35 @@ Ideas and problems the user found while testing, with the research in [17-ideas-
 | 1 | ✅ **Notes "in progress" when a transcript opens** (done). Before: After a URL import, the detail view opens while the notes are already being generated, but the button says "Generate notes", as if nothing had started: the view only learns from the `notes-status` event, which came before it opened. The core already knows (`notes_jobs`): send it with the transcript (`MeetingDetail`) | The user clicked thinking it had not started | S | No | — |
 | 2 | 🟡 **Notes for any kind of transcript.** First part done (D66): the prompts say what the transcript is and "Automatic" decides the kind of content first; a YouTube explainer now gets "Talk, class or podcast". Still to decide: the new templates. Before: The prompts call everything a meeting ("You are an assistant that writes the notes of a meeting", "Meeting: <title>"), and the transcript of a YouTube video looks like a call ("Otros: …"). So "Automatic" gave a YouTube class the Meeting structure, with decisions and tasks, although "Talk, class or podcast" exists. Tell the AI what the transcript is (a call, an imported file, a video with its title and site, a quick note). Have "Automatic" first decide what kind of content it is, then the structure. Add templates for content that is not a meeting: a class or training, a podcast or interview with guests, a talk, a tutorial | The notes of imports fit badly | M | Yes: the list of templates and their sections | — |
 | 3 | ⬜ **Clearer actions in a transcript.** The ↻ icon at the top is "Re-transcribe" (the transcript, from the audio), and "Regenerate notes" with the template is a button further down: it is not clear what each one redoes. A distinct icon with its label, and each action next to what it changes (transcript or notes). A mockup first, as with the redesign (D46) | Confusing | S–M | Yes: the mockup | — |
-| 4 | ⬜ **macOS, Windows and Linux built in GitHub Actions** (D65), like Handy: a matrix in the Build and Release workflows (`tauri-action`; no cmake on Windows and Linux because Whisper is Mac-only, D40), and every installer in the draft release. Started by hand and **not run while the repository is private**; running and fixing them is one of the first things to do when it is public. The Linux build can be checked locally in Docker | Build every system without other computers | M | Decided (D65) | — |
+| 4 | ✅ **macOS, Windows and Linux built in GitHub Actions** (D65, ready, not run yet), like Handy: a matrix in the Build and Release workflows (`tauri-action`; no cmake on Windows and Linux because Whisper is Mac-only, D40), and every installer in the draft release. Started by hand and **not run while the repository is private**; running and fixing them is one of the first things to do when it is public. Done: the matrix is written and linted (`actionlint`), and the Linux core builds in Docker on Ubuntu 24.04 (22.04 is too old for ONNX Runtime) | Build every system without other computers | M | Decided (D65) | — |
 | 5 | ~~**Laughter, and the jokes it explains.**~~ Dropped by the user (D65): it would complicate the core. The research stays in the note | — | — | — | — |
 | 6 | ⬜ **Open source presentation**, before opening the repository (D45): the GitHub About and topics; README structure, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT and issue and PR templates, after looking at how well-known projects do it (Handy, Meetily…). The license is already there (MIT, D43) | First impression of the public repository | M | Yes: what to include | The new name (D49) for the texts |
 | 7 | ⬜ **A nicer logo**: app icon, menu bar icon and landing, with proposals to choose from | The current one is provisional | M | Yes | Better with the new name (D49) |
 | 8 | ⬜ **Ideas from Handy's forks**, to discuss one by one: custom words fixed in the transcript itself (fuzzy find and replace), choosing the microphone, starting and stopping from Shortcuts or Raycast (a URL scheme or CLI), subtitles (SRT/VTT) for imported videos, hiding personal data before it reaches a cloud AI. Cloud transcription is not pursued (the audio would leave the Mac) | Ideas other users wanted | S each | Yes | — |
 
 Still pending from before, small and without decisions: the yt-dlp GPG signature (D58). Done: the notes name each person the same way (D66), and the UI in Catalan (0.19.0).
+
+## Proposals waiting for the user's decision
+
+Prepared on December 5 (evening) while the user was away, so each one is a quick choice.
+
+**1. Templates for content that is not a meeting** (item 2). Today there are seven: Automatic, Meeting, Daily or check-in, 1:1, Interview (a candidate, client or user), Talk, class or podcast, and FAQ. Proposal, keeping the ids so custom settings keep working:
+
+| Template | For | Sections |
+|---|---|---|
+| **Class or training** (new, `clase`) | Courses, classes, tutorials, explainer videos | Summary · Key concepts (each one explained) · Examples · Steps (for a tutorial) · Tips and common mistakes · To review (a few questions to check what you learned) · Resources mentioned |
+| **Podcast or conversation** (new, `podcast`) | Podcasts and conversations with guests | Summary · Who takes part · Topics, with what each person says · Notable quotes · Points of agreement and disagreement · Resources mentioned |
+| **Talk or presentation** (narrows `charla`) | Talks, keynotes, webinars | Summary · Main message · Key ideas · Data and examples · Conclusions or call to action · Questions from the audience |
+| **Voice memo** (new, `nota-de-voz`) | Your own recordings imported from the phone | Summary · Ideas · To do |
+
+**2. Clearer actions in a transcript** (item 3). Option A, each action next to what it changes: the header keeps Copy, Export, Folder and Delete; the Notes tab gets its toolbar with the template and "Regenerate notes"; the Transcript tab gets "Re-transcribe…" with the model. Option B, minimal: the same layout, with the ↻ icon swapped for an audio icon with its label "Re-transcribe", and the notes button saying "Regenerate notes only".
+
+**3. yt-dlp's signature** (from the security review). The `SHA2-256SUMS.sig` of each release is an OpenPGP signature (RSA 4096, SHA-512) by yt-dlp's signing key; it verified with `gpg` on December 5. Checking it in the app needs a new crypto dependency, since the project has none today:
+- `pgp` (rPGP, pure Rust): a complete, maintained implementation, but about forty more crates.
+- A minimal check of this one format with the `rsa` crate: much less code pulled in, but parsing that we write and must get right.
+- Leave it as it is: the checksum from the same release, over HTTPS from GitHub. It catches corrupt downloads, not a compromised release.
+
+Either library makes `cargo audit` report RUSTSEC-2023-0071 for `rsa`, which concerns private-key operations, not checking signatures. Recommendation: `pgp`, before going public.
 
 ## Waiting for the user
 

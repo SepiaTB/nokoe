@@ -1,12 +1,25 @@
-# Builds the app for macOS (Apple Silicon): .dmg and zipped .app.
-# Run by hand (Actions → Build → Run workflow); it publishes nothing: the files
-# stay as an artifact of the run for 14 days. The release workflow reuses it.
+# Builds the app for macOS (Apple Silicon), Windows (x64) and Linux (x64) (D65).
+# Run by hand (Actions → Build → Run workflow); it publishes nothing: each system's
+# files stay as an artifact of the run for 14 days. The release workflow reuses it.
+#
+# While the repository is private it is not run: a private repository spends Actions
+# minutes (macOS counts ×10 and Windows ×2). Running it and fixing what comes up is one
+# of the first things to do once the repository is public, where minutes are free.
 # See docs/releasing.md.
 name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      use-cache:
+        description: "Restore the Rust cache (faster). Releases build from scratch."
+        type: boolean
+        default: true
   workflow_call:
+    inputs:
+      use-cache:
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -15,24 +28,69 @@ jobs:
   tests:
     uses: ./.github/workflows/tests.yml
 
-  macos:
-    name: macOS app
+  app:
+    name: ${{ matrix.name }}
     needs: tests
-    runs-on: macos-latest
+    strategy:
+      # One system failing does not cancel the others.
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS app (Apple Silicon)
+            os: macos-latest
+            bundles: app,dmg
+            artifact: meeting-notes-macos
+          - name: Windows installer (x64)
+            # Whisper is Mac-only (D40), so Windows needs neither cmake nor LLVM.
+            os: windows-latest
+            bundles: nsis
+            artifact: meeting-notes-windows
+          - name: Linux packages (x64)
+            # Ubuntu 24.04: on 22.04 the link fails, because the ONNX Runtime that `ort`
+            # downloads needs a newer C++ runtime (`__cxa_call_terminate`); checked in
+            # Docker. The build exists, but system audio capture on Linux is unchecked (D55).
+            os: ubuntu-24.04
+            bundles: deb,appimage
+            artifact: meeting-notes-linux
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Linux packages for Tauri and audio
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf libasound2-dev libssl-dev libxdo-dev libfuse2t64
+
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
       - run: npm ci
+
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
+        # A release never restores the cache, so a stale native library cannot end up
+        # in a published file (as Handy does).
+        if: inputs.use-cache
         with:
           workspaces: src-tauri
-      - name: Build (.app and .dmg, ad hoc signing)
-        run: npm run tauri build -- --bundles app,dmg
-      - name: Gather the files
+
+      # Signing, once there are certificates (not yet: macOS is signed ad hoc and the
+      # Windows installer is unsigned). They would go as repository secrets in this
+      # step's `env`: APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD and
+      # APPLE_SIGNING_IDENTITY, plus APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID to
+      # notarize; a signing service for Windows (for example Azure Trusted Signing);
+      # and TAURI_SIGNING_PRIVATE_KEY with its password for in-app updates.
+      - name: Build (${{ matrix.bundles }})
+        env:
+          # linuxdeploy (for the AppImage) runs without FUSE.
+          APPIMAGE_EXTRACT_AND_RUN: 1
+        run: npm run tauri build -- --bundles ${{ matrix.bundles }}
+
+      - name: Gather the files (macOS)
+        if: runner.os == 'macOS'
         run: |
           version=$(node -p 'require("./package.json").version')
           mkdir out
@@ -40,9 +98,23 @@ jobs:
           ditto -c -k --keepParent src-tauri/target/release/bundle/macos/meeting-notes.app \
             "out/meeting-notes_${version}_aarch64.app.zip"
           ls -lh out
+      - name: Gather the files (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          mkdir out
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe out/
+          ls -lh out
+      - name: Gather the files (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir out
+          cp src-tauri/target/release/bundle/deb/*.deb src-tauri/target/release/bundle/appimage/*.AppImage out/
+          ls -lh out
+
       - uses: actions/upload-artifact@v7
         with:
-          name: meeting-notes-macos
+          name: ${{ matrix.artifact }}
           path: out/*
           retention-days: 14
           if-no-files-found: error

@@ -32,13 +32,13 @@ node scripts/version.mjs check 0.2.0
 
 ## GitHub workflows
 
-They live in `.github/workflows/`. Building publishes nothing; the release workflow builds and creates a draft.
+They live in `.github/workflows/`. Building publishes nothing; the release workflow builds and creates a draft. Build and Release cover macOS, Windows and Linux (D65), but **they are not run while the repository is private**: there, Actions minutes cost money, and macOS minutes count ×10 and Windows ×2. Once it is public, minutes are free, and running them is one of the first things to do (see [When the repository is public](#when-the-repository-is-public)).
 
 | Workflow | When it runs | What it does | Runner |
 |---|---|---|---|
 | **Tests** (`tests.yml`) | On every push to `main` and every pull request, **only if enabled** (see below). Always when started by hand or from the other two | UI: `tsc`, `npm test` and `npm run build`. Core: `cargo test` with warnings as errors | Linux (UI) and macOS (core) |
-| **Build** (`build.yml`) | By hand | Tests, then the `.dmg` and a zipped `.app`. They can be downloaded from the run for 14 days | macOS |
-| **Release** (`release.yml`) | By hand, with the version | Checks the version and the CHANGELOG, builds with the previous workflow and creates a **draft release** tagged `vX.Y.Z` | Linux + macOS |
+| **Build** (`build.yml`) | By hand | Tests, then, one job per system: the `.dmg` and a zipped `.app` (macOS, Apple Silicon), the `-setup.exe` installer (Windows x64), and the `.deb` and the AppImage (Linux x64, built on Ubuntu 24.04). Artifacts `meeting-notes-macos`, `-windows` and `-linux`, kept 14 days. One system failing does not stop the others | macOS, Windows and Linux |
+| **Release** (`release.yml`) | By hand, with the version | Checks the version and the CHANGELOG, builds with the previous workflow **without the Rust cache** (no stale library in a published file) and creates a **draft release** tagged `vX.Y.Z` with every system's files | Linux, macOS and Windows |
 
 > [!WARNING]
 > GitHub's macOS arm64 runners may not be available. In the first test (December 4, 2026), the core job waited 15 minutes twice and GitHub cancelled it before it even started. That is why, for now, releases are made from the Mac (D24).
@@ -63,11 +63,23 @@ In the Actions tab → Build (`build.yml`) → Run workflow. Or from the termina
 gh workflow run build.yml
 ```
 
-Then download the files from the run:
+Then download the files from the run, one system or all of them:
 
 ```bash
-gh run download --name meeting-notes-macos
+gh run download --name meeting-notes-windows
+gh run download --pattern 'meeting-notes-*'
 ```
+
+### When the repository is public
+
+The three-system build is ready but has never run (D65). The first time:
+
+1. Run Build by hand (`gh workflow run build.yml`) and follow it in the Actions tab.
+2. Fix what fails, system by system. The Linux core has been built in Docker on Ubuntu 24.04 (on 22.04 the link fails: the ONNX Runtime that `ort` downloads needs a newer C++ runtime), but not bundled into a `.deb` or an AppImage there; Windows has been built by hand on a PC before (D41) but never on GitHub, and GitHub's macOS runners did not start on December 4 (D24).
+3. Install each file on its system and go through [manual-testing.md](manual-testing.md). On Linux, check first that system audio is captured at all (D55).
+4. Then a release can come from Actions (Release workflow) instead of the Mac.
+
+Signing is not set up yet (macOS is signed ad hoc and Windows is unsigned): `build.yml` says which secrets each system would need.
 
 ## Publishing a release
 
