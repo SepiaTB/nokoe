@@ -20,7 +20,7 @@ const REPLY_TIMEOUT: Duration = Duration::from_secs(120);
 /// Silero voice detector, the same one used in recordings.
 pub fn silero_vad(models_dir: &Path) -> Result<Box<dyn Vad>> {
     let vad = SileroVad::new(crate::models::silero_path(models_dir), crate::session::VAD_THRESHOLD)
-        .map_err(|e| anyhow!("No se pudo cargar el detector de voz: {e}"))?;
+        .map_err(|e| anyhow!(tr!("errors.vadLoad", error = e)))?;
     Ok(Box::new(vad))
 }
 
@@ -61,7 +61,7 @@ pub fn transcribe_meeting(
     };
     let total = system.as_ref().map_or(0, Vec::len) + mic.as_ref().map_or(0, Vec::len);
     if total == 0 {
-        return Err(anyhow!("La reunión ya no tiene audio: no se puede volver a transcribir"));
+        return Err(anyhow!(tr!("errors.noAudioToRetranscribe")));
     }
 
     let mut segments = Vec::new();
@@ -128,7 +128,7 @@ pub fn transcribe(
     for _ in 0..pending {
         let done = replies
             .recv_timeout(REPLY_TIMEOUT)
-            .map_err(|_| anyhow!("El motor de transcripción no responde"))?;
+            .map_err(|_| anyhow!(tr!("errors.engineNotResponding")))?;
         progress((done.end_ms as f32 / total_ms as f32).min(1.0));
         if let Some(error) = done.error {
             log::warn!("Phrase {} not transcribed: {error}", done.seq);
@@ -224,12 +224,12 @@ mod tests {
         // No real models: the Silero VAD fails and only the reading is checked.
         let (engine, _thread) = worker::spawn(Box::new(FakeEngine));
         let err = transcribe_meeting(&engine, &dir.join("no-models"), &dir, |_| {}).unwrap_err();
-        assert!(err.to_string().contains("detector de voz"), "{err}");
+        assert!(err.to_string().contains("voice detector"), "{err}");
         // A meeting without audio says so clearly.
         let empty = dir.join("empty");
         std::fs::create_dir_all(&empty).unwrap();
         let err = transcribe_meeting(&engine, &dir, &empty, |_| {}).unwrap_err();
-        assert!(err.to_string().contains("ya no tiene audio"), "{err}");
+        assert!(err.to_string().contains("audio is gone"), "{err}");
         engine.shutdown();
         std::fs::remove_dir_all(dir).ok();
     }

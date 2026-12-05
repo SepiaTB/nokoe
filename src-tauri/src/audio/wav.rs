@@ -25,7 +25,7 @@ impl WavRecorder {
             sample_format: SampleFormat::Int,
         };
         let writer = WavWriter::create(path, spec)
-            .with_context(|| format!("No se pudo crear {}", path.display()))?;
+            .with_context(|| tr!("errors.createFile", path = path.display()))?;
         Ok(Self {
             writer,
             since_flush: 0,
@@ -56,7 +56,7 @@ impl WavRecorder {
 /// Reads a mono WAV and returns it as `f32` in [-1, 1] along with its sample rate.
 pub fn read_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
     let mut reader =
-        hound::WavReader::open(path).with_context(|| format!("No se pudo abrir {}", path.display()))?;
+        hound::WavReader::open(path).with_context(|| tr!("errors.openFile", path = path.display()))?;
     let spec = reader.spec();
     let channels = spec.channels as usize;
     let interleaved: Vec<f32> = match spec.sample_format {

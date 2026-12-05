@@ -28,12 +28,12 @@ const FALLBACK_BETA: &str = "server-side-fallback-2026-07-01";
 /// Asks the configured provider for a response.
 pub async fn complete(settings: &Settings, system: &str, user: &str) -> Result<String> {
     if !settings.notes_enabled {
-        return Err(anyhow!("Las notas con IA están desactivadas. Actívalas en Ajustes."));
+        return Err(anyhow!(tr!("providers.notesDisabled")));
     }
     let text = match settings.notes_provider {
         NotesProvider::Anthropic => {
             let key = get_secret(SecretKind::AnthropicApiKey)
-                .ok_or_else(|| anyhow!("Falta la API key de Anthropic. Añádela en Ajustes."))?;
+                .ok_or_else(|| anyhow!(tr!("providers.anthropicKeyMissing")))?;
             anthropic(&key, settings.anthropic_model.trim(), system, user).await?
         }
         NotesProvider::Local => {
@@ -61,7 +61,7 @@ pub async fn complete(settings: &Settings, system: &str, user: &str) -> Result<S
     };
     let text = strip_think_blocks(&text).trim().to_string();
     if text.is_empty() {
-        return Err(anyhow!("El proveedor de IA devolvió una respuesta vacía"));
+        return Err(anyhow!(tr!("providers.emptyResponse")));
     }
     Ok(text)
 }
@@ -108,7 +108,7 @@ fn anthropic_body(model: &str, system: &str, user: &str) -> Value {
 
 fn parse_anthropic_response(value: &Value) -> Result<String> {
     if value["stop_reason"] == "refusal" {
-        return Err(anyhow!("Claude no ha podido generar las notas para esta transcripción"));
+        return Err(anyhow!(tr!("providers.refusal")));
     }
     let text: Vec<&str> = value["content"]
         .as_array()
@@ -121,7 +121,7 @@ fn parse_anthropic_response(value: &Value) -> Result<String> {
         })
         .unwrap_or_default();
     if text.is_empty() {
-        return Err(anyhow!("La respuesta de Claude no contiene texto"));
+        return Err(anyhow!(tr!("providers.noText")));
     }
     if value["stop_reason"] == "max_tokens" {
         log::warn!("The notes were cut off at the maximum length");
@@ -145,13 +145,18 @@ async fn anthropic(api_key: &str, model: &str, system: &str, user: &str) -> Resu
         .json(&anthropic_body(model, system, user))
         .send()
         .await
-        .context("No se pudo conectar con la API de Anthropic")?;
+        .with_context(|| tr!("providers.connect", target = tr!("providers.anthropicApi")))?;
 
     let status = response.status();
     let value: Value = response.json().await.unwrap_or(Value::Null);
     if !status.is_success() {
-        let message = value["error"]["message"].as_str().unwrap_or("error desconocido");
-        return Err(anyhow!("La API de Anthropic respondió {status}: {message}"));
+        let message = value["error"]["message"].as_str().map(str::to_string).unwrap_or_else(|| tr!("providers.unknownError"));
+        return Err(anyhow!(tr!(
+            "providers.answered",
+            target = tr!("providers.anthropicApi"),
+            status = status,
+            message = message
+        )));
     }
     parse_anthropic_response(&value)
 }
@@ -164,7 +169,7 @@ async fn openai_compatible(
     user: &str,
 ) -> Result<String> {
     if base_url.is_empty() || model.is_empty() {
-        return Err(anyhow!("Configura la URL y el modelo del servidor en Ajustes"));
+        return Err(anyhow!(tr!("providers.serverNotConfigured")));
     }
     let url = format!("{}/chat/completions", base_url.trim_end_matches('/'));
     let client = reqwest::Client::builder()
@@ -185,20 +190,30 @@ async fn openai_compatible(
     let response = request
         .send()
         .await
-        .with_context(|| format!("No se pudo conectar con {url}"))?;
+        .with_context(|| tr!("providers.connect", target = url))?;
     let status = response.status();
     let value: Value = response.json().await.unwrap_or(Value::Null);
     if !status.is_success() {
-        let message = value["error"]["message"]
-            .as_str()
-            .or_else(|| value["error"].as_str())
-            .unwrap_or("error desconocido");
-        return Err(anyhow!("El servidor respondió {status}: {message}"));
+        return Err(anyhow!(tr!(
+            "providers.answered",
+            target = tr!("providers.theServer"),
+            status = status,
+            message = error_message(&value)
+        )));
     }
     value["choices"][0]["message"]["content"]
         .as_str()
         .map(str::to_string)
-        .ok_or_else(|| anyhow!("Respuesta inesperada del servidor"))
+        .ok_or_else(|| anyhow!(tr!("providers.unexpectedResponse")))
+}
+
+/// The error message in an OpenAI-style response, or "unknown error".
+fn error_message(value: &Value) -> String {
+    value["error"]["message"]
+        .as_str()
+        .or_else(|| value["error"].as_str())
+        .map(str::to_string)
+        .unwrap_or_else(|| tr!("providers.unknownError"))
 }
 
 /// System shell command. On macOS, a login shell, so it finds `claude` even when
@@ -225,7 +240,7 @@ async fn claude_cli(system: &str, user: &str) -> Result<String> {
         .stderr(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
-        .context("No se pudo ejecutar Claude Code (`claude`)")?;
+        .with_context(|| tr!("providers.claudeRun"))?;
 
     let mut stdin = child.stdin.take().expect("stdin");
     stdin.write_all(prompt.as_bytes()).await?;
@@ -233,19 +248,15 @@ async fn claude_cli(system: &str, user: &str) -> Result<String> {
 
     let output = tokio::time::timeout(Duration::from_secs(900), child.wait_with_output())
         .await
-        .map_err(|_| anyhow!("Claude Code tardó demasiado en responder"))??;
+        .map_err(|_| anyhow!(tr!("providers.claudeTimeout")))??;
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        let hint = if stderr.contains("command not found") {
-            " ¿Está instalado Claude Code?"
+        let details = if stderr.contains("command not found") {
+            format!("{} {}", tr!("providers.claudeNotInstalled"), stderr.trim())
         } else {
-            ""
+            stderr.trim().to_string()
         };
-        return Err(anyhow!(
-            "Claude Code terminó con error ({}).{hint} {}",
-            output.status,
-            stderr.trim()
-        ));
+        return Err(anyhow!(tr!("providers.claudeFailed", status = output.status, details = details)));
     }
     Ok(String::from_utf8_lossy(&output.stdout).to_string())
 }
@@ -260,7 +271,7 @@ pub enum CheckStatus {
     Error,
 }
 
-/// Result of the "Test connection" button ("Probar conexión").
+/// Result of the "Test connection" button.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderCheck {
@@ -286,14 +297,14 @@ pub async fn check(settings: &Settings) -> ProviderCheck {
         NotesProvider::ClaudeCli => match claude_cli_version().await {
             Ok(version) => ProviderCheck {
                 status: CheckStatus::Ok,
-                message: format!("Claude Code {version} instalado. Usará la sesión que tengas iniciada."),
+                message: tr!("providers.claudeInstalled", version = version),
                 models: Vec::new(),
             },
             Err(e) => ProviderCheck::error(e),
         },
         NotesProvider::Anthropic => {
             let Some(key) = get_secret(SecretKind::AnthropicApiKey) else {
-                return ProviderCheck::error(anyhow!("Falta la API key de Anthropic."));
+                return ProviderCheck::error(anyhow!(tr!("providers.anthropicKeyMissingShort")));
             };
             match anthropic_models(&key).await {
                 Ok(models) => models_check(models, settings.anthropic_model.trim()),
@@ -304,14 +315,12 @@ pub async fn check(settings: &Settings) -> ProviderCheck {
             let base = settings.local_base_url.trim();
             match openai_models(base, None).await {
                 Ok(models) => models_check(models, settings.local_model.trim()),
-                Err(e) => ProviderCheck::error(e.context(format!(
-                    "No responde {base}. ¿Está abierto Ollama o LM Studio?"
-                ))),
+                Err(e) => ProviderCheck::error(e.context(tr!("providers.localNotResponding", url = base))),
             }
         }
         NotesProvider::OpenaiCompatible => {
             let Some(key) = get_secret(SecretKind::OpenaiApiKey) else {
-                return ProviderCheck::error(anyhow!("Falta la API key del servicio."));
+                return ProviderCheck::error(anyhow!(tr!("providers.serviceKeyMissing")));
             };
             match openai_models(settings.openai_base_url.trim(), Some(&key)).await {
                 Ok(models) => models_check(models, settings.openai_model.trim()),
@@ -323,19 +332,13 @@ pub async fn check(settings: &Settings) -> ProviderCheck {
 
 /// Successful connection: warns if the chosen model is not among the available ones.
 fn models_check(models: Vec<String>, model: &str) -> ProviderCheck {
-    let count = match models.len() {
-        1 => "1 modelo disponible".to_string(),
-        n => format!("{n} modelos disponibles"),
-    };
+    let count = tr!("providers.models", count = models.len());
     let (status, message) = if model.is_empty() {
-        (CheckStatus::Warning, format!("Conectado ({count}). Elige un modelo."))
+        (CheckStatus::Warning, tr!("providers.connectedChooseModel", models = count))
     } else if !models.is_empty() && !models.iter().any(|m| m == model) {
-        (
-            CheckStatus::Warning,
-            format!("Conectado ({count}), pero «{model}» no está en la lista."),
-        )
+        (CheckStatus::Warning, tr!("providers.connectedNotListed", models = count, model = model))
     } else {
-        (CheckStatus::Ok, format!("Conectado ({count})."))
+        (CheckStatus::Ok, tr!("providers.connected", models = count))
     };
     ProviderCheck {
         status,
@@ -367,18 +370,19 @@ async fn get_json(request: reqwest::RequestBuilder, what: &str) -> Result<Value>
         .timeout(CHECK_TIMEOUT)
         .send()
         .await
-        .with_context(|| format!("No se pudo conectar con {what}"))?;
+        .with_context(|| tr!("providers.connect", target = what))?;
     let status = response.status();
     let value: Value = response.json().await.unwrap_or(Value::Null);
     if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
-        return Err(anyhow!("{what} rechaza la API key ({status})"));
+        return Err(anyhow!(tr!("providers.rejectsKey", target = what, status = status)));
     }
     if !status.is_success() {
-        let message = value["error"]["message"]
-            .as_str()
-            .or_else(|| value["error"].as_str())
-            .unwrap_or("error desconocido");
-        return Err(anyhow!("{what} respondió {status}: {message}"));
+        return Err(anyhow!(tr!(
+            "providers.answered",
+            target = what,
+            status = status,
+            message = error_message(&value)
+        )));
     }
     Ok(value)
 }
@@ -388,12 +392,12 @@ async fn anthropic_models(api_key: &str) -> Result<Vec<String>> {
         .get(ANTHROPIC_MODELS_URL)
         .header("x-api-key", api_key)
         .header("anthropic-version", ANTHROPIC_VERSION);
-    Ok(parse_model_ids(&get_json(request, "La API de Anthropic").await?))
+    Ok(parse_model_ids(&get_json(request, &tr!("providers.anthropicApi")).await?))
 }
 
 async fn openai_models(base_url: &str, api_key: Option<&str>) -> Result<Vec<String>> {
     if base_url.is_empty() {
-        return Err(anyhow!("Falta la URL del servidor"));
+        return Err(anyhow!(tr!("providers.serverUrlMissing")));
     }
     let url = format!("{}/models", base_url.trim_end_matches('/'));
     let mut request = reqwest::Client::new().get(&url);
@@ -411,12 +415,10 @@ async fn claude_cli_version() -> Result<String> {
             .output(),
     )
     .await
-    .map_err(|_| anyhow!("Claude Code no respondió"))??;
+    .map_err(|_| anyhow!(tr!("providers.claudeNoAnswer")))??;
     let version = String::from_utf8_lossy(&output.stdout).trim().to_string();
     if !output.status.success() || version.is_empty() {
-        return Err(anyhow!(
-            "No se encuentra Claude Code. Instálalo desde claude.com/claude-code y abre `claude` una vez para iniciar sesión."
-        ));
+        return Err(anyhow!(tr!("providers.claudeNotFound")));
     }
     Ok(version.trim_end_matches("(Claude Code)").trim().to_string())
 }
@@ -503,7 +505,7 @@ mod tests {
         assert_eq!(models_check(models(), "").status, CheckStatus::Warning);
         let unknown = models_check(models(), "c");
         assert_eq!(unknown.status, CheckStatus::Warning);
-        assert!(unknown.message.contains("«c»"));
+        assert!(unknown.message.contains("“c”"), "{}", unknown.message);
         // If the server does not list models, there is no way to tell: accept it.
         assert_eq!(models_check(Vec::new(), "c").status, CheckStatus::Ok);
     }
@@ -512,7 +514,7 @@ mod tests {
     async fn disabled_notes_are_an_error() {
         let settings = Settings::default();
         let err = complete(&settings, "sys", "hola").await.unwrap_err();
-        assert!(err.to_string().contains("desactivadas"));
+        assert!(err.to_string().contains("turned off"), "{err}");
     }
 
     #[test]

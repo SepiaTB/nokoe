@@ -47,10 +47,10 @@ pub fn open_source(
     let device = match channel {
         Channel::Mic => host
             .default_input_device()
-            .ok_or_else(|| anyhow!("No hay ningún micrófono disponible"))?,
+            .ok_or_else(|| anyhow!(tr!("errors.noMicrophone")))?,
         Channel::System => host
             .default_output_device()
-            .ok_or_else(|| anyhow!("No hay ningún dispositivo de salida de audio"))?,
+            .ok_or_else(|| anyhow!(tr!("errors.noOutputDevice")))?,
     };
 
     let device_name = device
@@ -62,7 +62,7 @@ pub fn open_source(
         Channel::Mic => device.default_input_config(),
         Channel::System => device.default_output_config(),
     }
-    .with_context(|| format!("No se pudo leer la configuración de «{device_name}»"))?;
+    .with_context(|| tr!("errors.deviceConfig", device = device_name))?;
 
     let config: StreamConfig = supported.config();
     let channels = config.channels as usize;
@@ -74,12 +74,12 @@ pub fn open_source(
         SampleFormat::I16 => build::<i16>(&device, config, channels, tx, err_fn)?,
         SampleFormat::I32 => build::<i32>(&device, config, channels, tx, err_fn)?,
         SampleFormat::U16 => build::<u16>(&device, config, channels, tx, err_fn)?,
-        other => return Err(anyhow!("Formato de muestra no soportado: {other:?}")),
+        other => return Err(anyhow!(tr!("errors.sampleFormat", format = format!("{other:?}")))),
     };
 
     stream
         .play()
-        .with_context(|| format!("No se pudo iniciar la captura de «{device_name}»"))?;
+        .with_context(|| tr!("errors.captureStart", device = device_name))?;
 
     log::info!(
         "{} capture started: \"{}\" at {} Hz, {} channels",

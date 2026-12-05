@@ -99,7 +99,7 @@ fn session(path: &Path) -> Result<Session> {
             .commit_from_file(path)
             .map_err(|e| e.to_string())
     };
-    load().map_err(|e| anyhow!("No se pudo cargar {}: {e}", path.display()))
+    load().map_err(|e| anyhow!(tr!("errors.modelLoad", path = path.display(), error = e)))
 }
 
 impl Diarizer {
@@ -179,7 +179,7 @@ impl Diarizer {
             let outputs = self.segmentation.run(ort::inputs![input])?;
             let (shape, data) = outputs
                 .get("output")
-                .ok_or_else(|| anyhow!("La segmentación no devolvió «output»"))?
+                .ok_or_else(|| anyhow!(tr!("errors.segmentationOutput")))?
                 .try_extract_tensor::<f32>()?;
             let (frames, classes) = (shape[1] as usize, shape[2] as usize);
 
@@ -256,7 +256,7 @@ impl Diarizer {
         let outputs = self.embedding.run(ort::inputs!["feats" => input])?;
         let (_, data) = outputs
             .get("embs")
-            .ok_or_else(|| anyhow!("El modelo de voz no devolvió «embs»"))?
+            .ok_or_else(|| anyhow!(tr!("errors.embeddingOutput")))?
             .try_extract_tensor::<f32>()?;
         Ok(normalize(data))
     }

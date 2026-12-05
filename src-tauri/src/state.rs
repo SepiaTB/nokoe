@@ -67,6 +67,7 @@ impl AppState {
     pub fn new(data_dir: PathBuf, config_dir: PathBuf) -> Self {
         let settings_path = crate::settings::settings_path(&config_dir);
         let settings = Settings::load(&settings_path);
+        crate::i18n::set_language(&settings.app_language);
         Self {
             models_dir: data_dir.join("models"),
             settings_path,
@@ -207,14 +208,14 @@ pub fn load_speech_engine(
             #[cfg(target_os = "macos")]
             {
                 let path = models::whisper_model_path(models_dir, model)
-                    .ok_or_else(|| anyhow!("Modelo desconocido: {model}"))?;
+                    .ok_or_else(|| anyhow!(tr!("errors.unknownModel", model = model)))?;
                 let language = (!language.trim().is_empty()).then(|| language.trim().to_string());
                 Ok(Box::new(crate::transcription::WhisperSpeechEngine::load(&path, language)?))
             }
             #[cfg(not(target_os = "macos"))]
             {
                 let _ = language;
-                Err(anyhow!("Whisper todavía no está disponible en este sistema"))
+                Err(anyhow!(tr!("errors.whisperUnavailable")))
             }
         }
         _ => Ok(Box::new(ParakeetEngine::load(&models::parakeet_dir(models_dir))?)),
@@ -226,12 +227,12 @@ pub fn load_speech_engine(
 pub fn reload_engine(app: &AppHandle) -> Result<()> {
     let state = app.state::<AppState>();
     if state.recording.lock().unwrap().is_some() {
-        return Err(anyhow!("No se puede cambiar de modelo mientras se graba"));
+        return Err(anyhow!(tr!("errors.changeModelWhileRecording")));
     }
     {
         let mut engine = state.engine.lock().unwrap();
         if matches!(*engine, EngineState::Loading) {
-            return Err(anyhow!("El modelo todavía se está cargando: inténtalo en unos segundos"));
+            return Err(anyhow!(tr!("errors.modelStillLoading")));
         }
         if let EngineState::Ready(handle) = &*engine {
             handle.shutdown();
@@ -247,7 +248,7 @@ pub fn reload_engine(app: &AppHandle) -> Result<()> {
 pub async fn download_speech_model(app: &AppHandle, id: &str) -> Result<()> {
     let state = app.state::<AppState>();
     if state.downloading.swap(true, Ordering::SeqCst) {
-        return Err(anyhow!("Ya hay una descarga en marcha"));
+        return Err(anyhow!(tr!("errors.downloadInProgress")));
     }
     let app_for_progress = app.clone();
     let result = models::download_speech_model(&state.models_dir, id, move |p| {
@@ -264,7 +265,7 @@ pub async fn download_speech_model(app: &AppHandle, id: &str) -> Result<()> {
 pub async fn download_models(app: &AppHandle) -> Result<()> {
     let state = app.state::<AppState>();
     if state.downloading.swap(true, Ordering::SeqCst) {
-        return Err(anyhow!("La descarga ya está en marcha"));
+        return Err(anyhow!(tr!("errors.downloadInProgress")));
     }
     let app_for_progress = app.clone();
     let result = models::download_missing(&state.models_dir, move |p| {
@@ -280,21 +281,21 @@ pub async fn download_models(app: &AppHandle) -> Result<()> {
 pub fn start_recording(app: &AppHandle) -> Result<SessionInfo> {
     let state = app.state::<AppState>();
     if state.stopping.lock().unwrap().is_some() {
-        return Err(anyhow!("Todavía se está guardando la grabación anterior"));
+        return Err(anyhow!(tr!("errors.previousStillSaving")));
     }
     let info = {
         let mut slot = state.recording.lock().unwrap();
         if slot.is_some() {
-            return Err(anyhow!("Ya hay una grabación en curso"));
+            return Err(anyhow!(tr!("errors.alreadyRecording")));
         }
         let engine = match &*state.engine.lock().unwrap() {
             EngineState::Ready(h) => h.clone(),
             EngineState::Loading => {
-                return Err(anyhow!("El modelo de transcripción se está cargando; espera unos segundos"))
+                return Err(anyhow!(tr!("errors.engineLoading")))
             }
-            EngineState::Failed(e) => return Err(anyhow!("El modelo no se pudo cargar: {e}")),
+            EngineState::Failed(e) => return Err(anyhow!(tr!("errors.engineFailed", error = e))),
             EngineState::NotLoaded => {
-                return Err(anyhow!("Primero descarga el modelo de transcripción"))
+                return Err(anyhow!(tr!("errors.downloadModelFirst")))
             }
         };
         let settings = state.settings.lock().unwrap().clone();
@@ -315,7 +316,7 @@ pub async fn start_recording_async(app: &AppHandle) -> Result<SessionInfo> {
     let app = app.clone();
     tauri::async_runtime::spawn_blocking(move || start_recording(&app))
         .await
-        .map_err(|e| anyhow!("Error al empezar la grabación: {e}"))?
+        .map_err(|e| anyhow!(tr!("errors.startFailed", error = e)))?
 }
 
 pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
@@ -325,7 +326,7 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
         .lock()
         .unwrap()
         .take()
-        .ok_or_else(|| anyhow!("No hay ninguna grabación en curso"))?;
+        .ok_or_else(|| anyhow!(tr!("errors.notRecording")))?;
     *state.stopping.lock().unwrap() = Some(session.info.clone());
     emit_recording_status(app);
 
@@ -334,7 +335,7 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
     emit_recording_status(app);
     notify_meetings_changed(app);
 
-    let meta = result.map_err(|e| anyhow!("Error al parar la grabación: {e}"))??;
+    let meta = result.map_err(|e| anyhow!(tr!("errors.stopFailed", error = e)))??;
 
     after_meeting(app, &meta.id);
     Ok(meta)
@@ -375,10 +376,10 @@ fn after_meeting(app: &AppHandle, meeting_id: &str) {
 pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, language: &str) -> Result<usize> {
     let state = app.state::<AppState>();
     if state.recording.lock().unwrap().is_some() {
-        return Err(anyhow!("Para volver a transcribir, para antes la grabación"));
+        return Err(anyhow!(tr!("errors.stopBeforeRetranscribe")));
     }
     if !models::speech_model_downloaded(&state.models_dir, model) {
-        return Err(anyhow!("Ese modelo no está descargado: descárgalo en Modelos"));
+        return Err(anyhow!(tr!("errors.modelNotDownloaded")));
     }
     let dir = state.store.dir(id)?;
     // The loaded engine is reused if it has the same model and language; otherwise
@@ -388,7 +389,7 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
         _ => None,
     };
     if state.importing.swap(true, Ordering::SeqCst) {
-        return Err(anyhow!("Ya hay otra transcripción en marcha"));
+        return Err(anyhow!(tr!("errors.transcriptionInProgress")));
     }
     let name = models::speech_models(&state.models_dir)
         .into_iter()
@@ -447,7 +448,7 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
         Ok(segments.len())
     })
     .await
-    .map_err(|e| anyhow!("Error al volver a transcribir: {e}"))
+    .map_err(|e| anyhow!(tr!("errors.retranscribeFailed", error = e)))
     .and_then(|r| r);
     state.importing.store(false, Ordering::SeqCst);
     notify_meetings_changed(app);
@@ -472,14 +473,14 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
 pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<String> {
     let state = app.state::<AppState>();
     if state.recording.lock().unwrap().is_some() {
-        return Err(anyhow!("Para importar audio, para antes la grabación"));
+        return Err(anyhow!(tr!("errors.stopBeforeImport")));
     }
     let engine = match &*state.engine.lock().unwrap() {
         EngineState::Ready(handle) => handle.clone(),
-        _ => return Err(anyhow!("El motor de transcripción no está listo: descarga el modelo o espera a que cargue")),
+        _ => return Err(anyhow!(tr!("errors.engineNotReady"))),
     };
     if state.importing.swap(true, Ordering::SeqCst) {
-        return Err(anyhow!("Ya se está importando otro audio"));
+        return Err(anyhow!(tr!("errors.importInProgress")));
     }
     let file = path
         .file_name()
@@ -536,7 +537,7 @@ pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<Str
         Ok(meta.id)
     })
     .await
-    .map_err(|e| anyhow!("Error al importar el audio: {e}"))
+    .map_err(|e| anyhow!(tr!("errors.importFailed", error = e)))
     .and_then(|r| r);
     state.importing.store(false, Ordering::SeqCst);
     notify_meetings_changed(app);
@@ -560,18 +561,26 @@ pub async fn ask_meeting(app: &AppHandle, meeting_id: &str, question: &str) -> R
     let state = app.state::<AppState>();
     let question = question.trim();
     if question.is_empty() {
-        return Err(anyhow!("Escribe una pregunta"));
+        return Err(anyhow!(tr!("errors.emptyQuestion")));
     }
     let settings = state.settings.lock().unwrap().clone();
     let meta = state.store.load_meta(meeting_id)?;
     let segments = state.store.load_transcript(meeting_id)?;
     if segments.iter().all(|s| s.echo) {
-        return Err(anyhow!("La reunión no tiene transcripción"));
+        return Err(anyhow!(tr!("errors.noTranscript")));
     }
     let notes = state.store.load_notes(meeting_id)?;
     let mut questions = state.store.load_questions(meeting_id)?;
     let history: Vec<(String, String)> = questions.iter().map(|q| (q.question.clone(), q.answer.clone())).collect();
-    let (system, user) = prompts::ask(&meta, &segments, notes.as_deref(), &history, question, &settings.user_name);
+    let (system, user) = prompts::ask(
+        &meta,
+        &segments,
+        notes.as_deref(),
+        &history,
+        question,
+        &settings.user_name,
+        crate::i18n::current(),
+    );
     let started = std::time::Instant::now();
     let answer = providers::complete(&settings, &system, &user).await?;
     log::info!(
@@ -599,7 +608,7 @@ pub async fn diarize_meeting(app: &AppHandle, meeting_id: &str) -> Result<Option
     }
     let dir = state.store.dir(meeting_id)?;
     if !dir.join("system.wav").exists() {
-        return Err(anyhow!("La reunión ya no tiene el audio del sistema: no se pueden separar las voces"));
+        return Err(anyhow!(tr!("errors.noSystemAudio")));
     }
     let models_dir = state.models_dir.clone();
     let store = state.store.clone();
@@ -609,7 +618,7 @@ pub async fn diarize_meeting(app: &AppHandle, meeting_id: &str) -> Result<Option
         crate::diarization::diarize_saved(&store, &models_dir, &id, &user_name)
     })
     .await
-    .map_err(|e| anyhow!("Error al separar las voces: {e}"))??;
+    .map_err(|e| anyhow!(tr!("errors.diarizationFailed", error = e)))??;
     auto_export(&state, meeting_id);
     notify_meetings_changed(app);
     Ok(Some(count))
@@ -646,7 +655,7 @@ pub fn auto_export(state: &AppState, id: &str) {
 pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String> {
     let state = app.state::<AppState>();
     if !state.notes_jobs.lock().unwrap().insert(meeting_id.to_string()) {
-        return Err(anyhow!("Ya se están generando las notas de esta reunión"));
+        return Err(anyhow!(tr!("errors.notesInProgress")));
     }
     let emit = |status: &'static str, error: Option<String>| {
         let _ = app.emit(
@@ -665,7 +674,7 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
         let meta = state.store.load_meta(meeting_id)?;
         let segments = state.store.load_transcript(meeting_id)?;
         if segments.iter().all(|s| s.echo) {
-            return Err(anyhow!("La reunión no tiene transcripción"));
+            return Err(anyhow!(tr!("errors.noTranscript")));
         }
         let template = meta.template.clone().unwrap_or_else(|| settings.default_template.clone());
         let (system, user) = prompts::final_notes(
@@ -676,6 +685,7 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
             &settings.user_name,
             &template,
             &settings.custom_templates,
+            crate::i18n::current(),
         );
         let started = std::time::Instant::now();
         let markdown = providers::complete(&settings, &system, &user).await?;
@@ -706,7 +716,7 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
                 log::info!("The AI suggests {} names for the voices", meta.speaker_suggestions.len());
             }
         }
-        if meta.title.starts_with("Reunión del ") {
+        if crate::i18n::is_default_title(&meta.title, meta.started_at) {
             if let Some(title) = prompts::extract_title(&markdown) {
                 state.store.rename(meeting_id, &title)?;
             }

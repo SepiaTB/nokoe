@@ -12,7 +12,11 @@
 //! - `settings`: settings and keys in the Keychain.
 //! - `state`: global state and actions; `commands`: the API for the UI;
 //!   `events`: events sent to the UI; `shell`: menu bar and shortcuts.
+//! - `i18n`: the app language for the core's texts (menu, titles, messages).
 
+// First, so that every module can use `tr!`.
+#[macro_use]
+pub mod i18n;
 pub mod audio;
 pub mod commands;
 pub mod diarization;

@@ -169,7 +169,9 @@ fn main() -> anyhow::Result<()> {
             .and_then(|i| args.get(i + 1))
             .cloned()
             .unwrap_or_default();
-        let (system, user) = prompts::final_notes(&meta, &segments, "", &vocabulary, "", "reunion", &[]);
+        // In the system language, like the app with its default settings.
+        let language = meeting_notes_lib::i18n::system_language();
+        let (system, user) = prompts::final_notes(&meta, &segments, "", &vocabulary, "", "reunion", &[], language);
         let t = Instant::now();
         let notes = tokio::runtime::Runtime::new()?
             .block_on(providers::complete(&settings, &system, &user))?;
