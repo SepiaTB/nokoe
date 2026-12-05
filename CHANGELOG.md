@@ -4,6 +4,18 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.13.0] - 2026-12-05
+
+### Added
+
+- Quick notes (D50, D59): capture a specific moment (a brainstorm, some feedback, an explanation) without transcribing the whole meeting. Press Quick note in the Recording view or in Notes, in the menu bar menu, or Ctrl+⌥+K; speak and press it again. You get a note with a title and a few AI bullet points, in the app language, in the new Notes section.
+- During a recording, Quick note does not start a second capture: it marks where the note starts and, when pressed again, saves what was said in between as a note.
+- A note can be copied, exported to Markdown, searched, asked about and deleted like a transcript. The menu bar menu has Quick note and a Recent notes submenu.
+
+### Changed
+
+- Transcripts no longer lists quick notes.
+
 ## [0.12.0] - 2026-12-05
 
 ### Added
