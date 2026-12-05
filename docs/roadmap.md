@@ -153,6 +153,7 @@ Built on December 5 (evening) while the user was away, each in its own branch, *
 | #19 | Drive the app from Shortcuts, Raycast or a script (command-line actions; no URL scheme, so no web page can start a recording) | Item 8 |
 | #20 | Community files: CONTRIBUTING, SECURITY, code of conduct, issue and pull request templates (no app change) | Item 6 |
 | #21 | Find CLI connectors installed with npm under nvm (found while setting up Codex) | Testing, December 5 |
+| #22 | Corrections (`wrong = right`) that fix the transcript itself, not only the notes | Item 8 |
 
 #14 and #18 both touch the transcript header: whichever is merged second needs a small merge.
 
