@@ -44,8 +44,13 @@ pub fn run() {
     // this, the second instance would try to register the global shortcuts again and fail
     // at startup. It has to be the first plugin.
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-        shell::show_main_window(app);
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+        // `meeting-notes --toggle-recording` and friends (Shortcuts, Raycast): do it
+        // without showing the window. Otherwise, opening the app again shows it.
+        match shell::cli_action(&args) {
+            Some(action) => shell::run_cli_action(app, action),
+            None => shell::show_main_window(app),
+        }
     }));
 
     builder
@@ -78,7 +83,10 @@ pub fn run() {
 
             shell::setup_tray(handle)?;
             detection::start(handle);
-            if std::env::args().any(|a| a == shell::START_HIDDEN_ARG) {
+            // Opened by a command-line action: do it, and keep the window hidden.
+            let launch_args: Vec<String> = std::env::args().collect();
+            let launch_action = shell::cli_action(&launch_args);
+            if std::env::args().any(|a| a == shell::START_HIDDEN_ARG) || launch_action.is_some_and(|a| a != shell::CliAction::Show) {
                 if let Some(window) = app.get_webview_window(shell::MAIN_WINDOW) {
                     let _ = window.hide();
                 }
@@ -88,6 +96,12 @@ pub fn run() {
 
             // If the models are already downloaded, Parakeet loads in the background.
             state::ensure_engine(handle);
+            // Nothing is recording yet, so toggling means starting (once the model loads).
+            match launch_action {
+                Some(shell::CliAction::ToggleRecording) => shell::run_cli_action(handle, shell::CliAction::StartRecording),
+                Some(action) => shell::run_cli_action(handle, action),
+                None => {}
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

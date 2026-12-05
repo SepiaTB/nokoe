@@ -58,6 +58,67 @@ fn navigate(app: &AppHandle, view: &'static str, meeting_id: Option<String>) {
     let _ = app.emit(events::NAVIGATE, NavigateEvent { view, meeting_id });
 }
 
+/// What the app can be asked to do from the command line, so Shortcuts, Raycast or a
+/// script can drive it: `meeting-notes --toggle-recording`. Run while the app is open,
+/// the single-instance plugin hands the arguments to it. Only flags: a URL scheme
+/// would let any web page start a recording.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CliAction {
+    ToggleRecording,
+    StartRecording,
+    StopRecording,
+    QuickNote,
+    Show,
+}
+
+pub const CLI_FLAGS: &[(&str, CliAction)] = &[
+    ("--toggle-recording", CliAction::ToggleRecording),
+    ("--start-recording", CliAction::StartRecording),
+    ("--stop-recording", CliAction::StopRecording),
+    ("--quick-note", CliAction::QuickNote),
+    ("--show", CliAction::Show),
+];
+
+/// The first action flag among the arguments, if any.
+pub fn cli_action(args: &[String]) -> Option<CliAction> {
+    args.iter().find_map(|arg| CLI_FLAGS.iter().find(|(flag, _)| flag == arg).map(|(_, action)| *action))
+}
+
+/// Does what a command-line flag asks. Starting waits for the transcription model
+/// when the app has just been opened by the same command (up to a minute).
+pub fn run_cli_action(app: &AppHandle, action: CliAction) {
+    log::info!("Command line: {action:?}");
+    let recording = || app.state::<state::AppState>().is_recording();
+    match action {
+        CliAction::Show => show_main_window(app),
+        CliAction::QuickNote => when_engine_ready(app, toggle_quick_note),
+        CliAction::ToggleRecording => toggle_recording(app),
+        CliAction::StopRecording if recording() => toggle_recording(app),
+        CliAction::StartRecording if !recording() => when_engine_ready(app, |app| {
+            if !app.state::<state::AppState>().is_recording() {
+                toggle_recording(app);
+            }
+        }),
+        // Already in the state asked for.
+        CliAction::StopRecording | CliAction::StartRecording => {}
+    }
+}
+
+/// Runs `action` once the transcription model is no longer loading (at most a
+/// minute), for a command that has just opened the app.
+fn when_engine_ready(app: &AppHandle, action: fn(&AppHandle)) {
+    let app = app.clone();
+    let _ = std::thread::Builder::new().name("cli-accion".into()).spawn(move || {
+        for _ in 0..120 {
+            if app.state::<state::AppState>().engine_status().state != "loading" {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        }
+        action(&app);
+    });
+}
+
 /// Starts or stops recording (from the tray menu or the shortcut).
 pub fn toggle_recording(app: &AppHandle) {
     let app = app.clone();
@@ -386,4 +447,24 @@ pub fn setup_global_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error:
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(list: &[&str]) -> Vec<String> {
+        list.iter().map(|a| a.to_string()).collect()
+    }
+
+    #[test]
+    fn reads_the_command_line_action() {
+        assert_eq!(cli_action(&args(&["meeting-notes", "--toggle-recording"])), Some(CliAction::ToggleRecording));
+        assert_eq!(cli_action(&args(&["meeting-notes", "--oculta", "--stop-recording"])), Some(CliAction::StopRecording));
+        assert_eq!(cli_action(&args(&["meeting-notes", "--quick-note"])), Some(CliAction::QuickNote));
+        // Opening the app again, or at login: no action.
+        assert_eq!(cli_action(&args(&["meeting-notes"])), None);
+        assert_eq!(cli_action(&args(&["meeting-notes", START_HIDDEN_ARG])), None);
+        assert_eq!(cli_action(&args(&["meeting-notes", "--record"])), None);
+    }
 }
