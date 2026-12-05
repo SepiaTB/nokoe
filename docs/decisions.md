@@ -670,3 +670,15 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - `kAudioDevicePropertyDeviceIsRunningSomewhere`: it only says that someone uses the microphone, which includes this app while it records.
 - **Later:** Windows, with WASAPI audio sessions (D41).
 - **Built in 0.17.0** (`src-tauri/src/detection/`): the microphone is checked every 1.5 s; a call is confirmed after 3 s on it and over 20 s after the app lets go; the offer hides after a minute without an answer, which counts as "Not now"; recording or stopping by hand during a call also answers the offer. The panel is a page of its own (`panel.html`).
+
+## D65 · Builds for macOS, Windows and Linux in GitHub Actions, ready before going public (changes D24, D41 and D55; decided with the user)
+
+- **Date:** December 5, 2026, from the user's notes of the evening. Research: [17-ideas-from-handy-and-forks.md](research/17-ideas-from-handy-and-forks.md).
+- **Decision:**
+  - The Build and Release workflows build **macOS, Windows and Linux** in a matrix, as Handy does, and the release puts every installer in the draft. They are started by hand, as now (D23).
+  - **They are not run while the repository is private**, so they spend no Actions minutes. When it goes public (D45), where minutes are free, running and fixing them is one of the first things to do.
+  - Until then, macOS releases keep being made from the Mac (D24) and Windows can still be built on a PC (D41).
+  - Linux joins the build even though system audio capture there has not been checked yet (D55): the build being ready does not mean Linux is supported.
+- **Why:** the user does not want to depend on other computers to build each system, and wants the workflows ready so they can be tried as soon as the repository is public. The cost question comes later.
+- **Rejected:** building only Windows in Actions now. It would spend minutes while the repository is private, and the user prefers to have every system ready and run them all once it is public.
+- **Also decided:** laughter detection is dropped (December 5, evening). It would complicate the core for little gain, in the user's words.
