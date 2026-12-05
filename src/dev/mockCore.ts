@@ -208,9 +208,92 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
     codexNotFound: "No se encuentra Codex CLI. Instálalo con `brew install --cask codex` en el Mac o `npm i -g @openai/codex` en Windows, y ejecuta `codex` una vez para iniciar sesión.",
     notFound: "No se encontró la transcripción",
   },
+  ca: {
+    script: [
+      { channel: "mic", text: "Bon dia a tothom, comencem amb l'estat del projecte." },
+      { channel: "system", text: "Perfecte. Jo m'encarrego de la captura d'àudio i la tindré llesta dijous." },
+      { channel: "mic", text: "Genial. Algú ha pogut revisar el pressupost del segon trimestre?" },
+      { channel: "system", text: "Sí, el vaig revisar ahir. Ens falta confirmar el cost de les llicències." },
+      { channel: "mic", text: "D'acord, doncs ho deixem pendent per a la setmana que ve." },
+    ],
+    notes: `# Estat del projecte de notes
+
+## Resum
+Es va repassar l'estat del projecte i el pressupost del segon trimestre.
+
+## Decisions
+- Deixar la confirmació del cost de les llicències per a la setmana que ve.
+
+## Tasques
+| Tasca | Responsable | Data |
+| --- | --- | --- |
+| Acabar la captura d'àudio | Altres | Dijous |
+| Confirmar el cost de les llicències | — | Setmana que ve |
+
+## Temes tractats
+- Captura d'àudio
+- Pressupost del segon trimestre
+`,
+    meetingTitle: "Daily de l'equip",
+    quickNotes: [
+      {
+        title: "Com escriure un bon prompt",
+        minutesAgo: 90,
+        notes: `# Com escriure un bon prompt
+
+- Comença pel rol i l'objectiu, i després les restriccions.
+- Dona dos o tres exemples del resultat que esperes.
+- Digues què ha de fer quan falta informació, en lloc que endevini.
+`,
+        script: [
+          { channel: "system", text: "Per escriure un bon prompt, comença dient qui és el model i què vols d'ell." },
+          { channel: "system", text: "Després afegeix dos o tres exemples i digues què ha de fer si falta alguna cosa." },
+        ],
+      },
+      {
+        title: "Comentaris sobre l'onboarding",
+        minutesAgo: 60 * 26,
+        notes: `# Comentaris sobre l'onboarding
+
+- Massa passos abans del primer resultat.
+- La pantalla de permisos necessita una explicació curta.
+- Oferir una gravació d'exemple per provar.
+`,
+        script: [
+          { channel: "system", text: "M'ha agradat la idea, però hi ha massa passos abans de veure res." },
+          { channel: "mic", text: "Anotat. I la pantalla de permisos?" },
+          { channel: "system", text: "Aquesta necessita una explicació curta de per què demanes el micròfon." },
+        ],
+      },
+    ],
+    quickNoteTitle: (date: string) => `Nota ràpida del ${date}`,
+    quickNoteResult: {
+      title: "Nota ràpida: següents passos",
+      notes: `# Següents passos
+
+- Acabar la captura d'àudio dijous.
+- Confirmar el cost de les llicències la setmana que ve.
+`,
+    },
+    recordingTitle: (date: string) => `Gravació del ${date}`,
+    importedTitle: (file: string) => `Àudio importat: ${file}`,
+    urlTitle: "Big Buck Bunny - Curtmetratge oficial de la Fundació Blender",
+    invalidUrl: "No és una adreça web vàlida",
+    mic: "Micròfon del MacBook Pro",
+    speakers: "Altaveus del MacBook Pro",
+    answer: "Segons la transcripció, **la captura d'àudio** estarà llesta dijous [00:06]. No es va parlar de dates per a la resta.",
+    names: ["Laura", "Iker", "Carla", "Dani"],
+    cliInstalled: (name: string) => `${name} 2.1.334 instal·lat. Farà servir la sessió que tinguis iniciada.`,
+    connected: (n: number) => `Connectat (${n} models disponibles).`,
+    notListed: (n: number, model: string) => `Connectat (${n} models disponibles), però «${model}» no és a la llista.`,
+    chooseModel: (n: number) => `Connectat (${n} models disponibles). Tria un model.`,
+    keyMissing: (name: string) => `Falta l'API key de ${name}. Afegeix-la a Configuració.`,
+    localNotResponding: (url: string) => `No respon ${url}. Està obert Ollama o LM Studio?`,
+    codexNotFound: "No es troba Codex CLI. Instal·la'l amb `brew install --cask codex` al Mac o `npm i -g @openai/codex` a Windows, i executa `codex` una vegada per iniciar sessió.",
+    notFound: "No s'ha trobat la transcripció",
+  },
 };
-// Catalan gets the Spanish sample meeting: closer than the English one.
-const sample = (lang: string) => (lang === "es" || lang === "ca" ? SAMPLES.es : SAMPLES.en);
+const sample = (lang: string) => (lang === "es" || lang === "ca" ? SAMPLES[lang] : SAMPLES.en);
 const SAMPLE = sample(SYSTEM_LANGUAGE);
 /** Texts of the core in the app language, which can change in Settings. */
 const messages = () => sample(effectiveLanguage(settings.appLanguage, SYSTEM_LANGUAGE));

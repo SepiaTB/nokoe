@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // App version. It lives in five files that must match:
 // package.json, package-lock.json, src-tauri/Cargo.toml, src-tauri/Cargo.lock and
-// src-tauri/tauri.conf.json. The badge in both READMEs is updated too.
+// src-tauri/tauri.conf.json. The badge in the three READMEs is updated too.
 // See docs/releasing.md.
 //
 //   node scripts/version.mjs              shows the version in each file
@@ -62,6 +62,14 @@ const FILES = [
       t
         .replace(/(badge\/versi%C3%B3n-)[^%]+(%20)/, `$1${v}$2`)
         .replace(/(alt="Versión )[^,]+(,)/, `$1${v}$2`),
+  },
+  {
+    file: "README.ca.md",
+    get: (t) => t.match(/badge\/versi%C3%B3-([^%]+)%20/)?.[1],
+    set: (t, v) =>
+      t
+        .replace(/(badge\/versi%C3%B3-)[^%]+(%20)/, `$1${v}$2`)
+        .replace(/(alt="Versió )[^,]+(,)/, `$1${v}$2`),
   },
   {
     file: "README.md",

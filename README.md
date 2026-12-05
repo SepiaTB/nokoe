@@ -5,8 +5,8 @@
 <h1 align="center">meeting-notes</h1>
 
 <p align="center">
-  <strong>Transcribe your meetings on your Mac and get AI-written notes.</strong><br>
-  Teams, Meet, Slack, YouTube or any audio. No bots in the call, right from the menu bar.
+  <strong>Meetings, videos and voice notes, transcribed on your Mac, with the notes already written.</strong><br>
+  Teams, Meet, Zoom, a YouTube link or a voice memo. No bots in the call, right from the menu bar.
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <strong>English</strong> · <a href="README.es.md">Español</a>
+  <strong>English</strong> · <a href="README.es.md">Español</a> · <a href="README.ca.md">Català</a>
 </p>
 
 <p align="center">
@@ -85,7 +85,7 @@ If the app is open, it does it without showing the window; if not, it opens and 
 ## Privacy
 
 - **Audio never leaves your Mac.** It is transcribed locally and stored in `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
-- **Import from a URL downloads yt-dlp** from its GitHub releases the first time, checks it against the release's checksums and runs it only on the address you type. Nothing of your audio is sent anywhere.
+- **Import from a URL downloads yt-dlp** from its GitHub releases the first time, checks it against the release's checksums and their signature, and runs it only on the address you type. Nothing of your audio is sent anywhere.
 - **The AI only gets the transcript text**, and only if you turn notes on. With a local model, nothing leaves your Mac.
 - **API keys are stored in the macOS Keychain**, never in files.
 

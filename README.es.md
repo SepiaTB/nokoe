@@ -5,8 +5,8 @@
 <h1 align="center">meeting-notes</h1>
 
 <p align="center">
-  <strong>Transcribe tus reuniones en tu Mac y genera las notas con IA.</strong><br>
-  Teams, Meet, Slack, YouTube o cualquier audio. Sin bots en la llamada, desde la barra de menús.
+  <strong>Reuniones, vídeos y notas de voz, transcritos en tu Mac y con las notas ya escritas.</strong><br>
+  Teams, Meet, Zoom, un enlace de YouTube o una nota de voz. Sin bots en la llamada, desde la barra de menús.
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <strong>Español</strong>
+  <a href="README.md">English</a> · <strong>Español</strong> · <a href="README.ca.md">Català</a>
 </p>
 
 <p align="center">
@@ -85,7 +85,7 @@ Si la app está abierta, lo hace sin mostrar la ventana; si no, se abre y lo hac
 ## Privacidad
 
 - **El audio nunca sale de tu Mac.** Se transcribe en local y se guarda en `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
-- **Importar desde una URL descarga yt-dlp** de sus versiones en GitHub la primera vez, lo comprueba con las sumas de la versión y solo lo ejecuta con la dirección que escribes. Nada de tu audio se envía a ningún sitio.
+- **Importar desde una URL descarga yt-dlp** de sus versiones en GitHub la primera vez, lo comprueba con las sumas y la firma de la versión y solo lo ejecuta con la dirección que escribes. Nada de tu audio se envía a ningún sitio.
 - **A la IA solo le llega el texto** de la transcripción, y solo si activas las notas. Con un modelo local, no sale nada.
 - **Las API keys se guardan en el Llavero** de macOS, nunca en ficheros.
 

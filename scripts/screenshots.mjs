@@ -4,9 +4,10 @@
 // the DevTools protocol, with no dependencies.
 //
 //   npm run dev                                (in another terminal)
-//   node scripts/screenshots.mjs               → English and Spanish
+//   node scripts/screenshots.mjs               → English, Spanish and Catalan
 //   node scripts/screenshots.mjs --lang en     → docs/images/<view>-<light|dark>.png (README.md)
 //   node scripts/screenshots.mjs --lang es     → docs/images/es/<view>-<light|dark>.png (README.es.md)
+//   node scripts/screenshots.mjs --lang ca     → docs/images/ca/<view>-<light|dark>.png (README.ca.md)
 //
 // The browser's language is set to the README's, so the app (whose language follows
 // the system's) and the mock core's sample data come out in it.
@@ -27,6 +28,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const LANGUAGES = {
   en: { locale: "en-US", out: join(ROOT, "docs", "images") },
   es: { locale: "es-ES", out: join(ROOT, "docs", "images", "es") },
+  ca: { locale: "ca-ES", out: join(ROOT, "docs", "images", "ca") },
 };
 // Default size of the app window (tauri.conf.json).
 const VIEWPORT = { width: 820, height: 640, deviceScaleFactor: 2, mobile: false };
