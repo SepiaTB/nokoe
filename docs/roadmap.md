@@ -151,6 +151,7 @@ Built on December 5 (evening) while the user was away, each in its own branch, *
 | #17 | Choose the microphone in Settings | Item 8 |
 | #18 | Export a transcript as subtitles (.srt or .vtt) | Item 8 |
 | #19 | Drive the app from Shortcuts, Raycast or a script (command-line actions; no URL scheme, so no web page can start a recording) | Item 8 |
+| #20 | Community files: CONTRIBUTING, SECURITY, code of conduct, issue and pull request templates (no app change) | Item 6 |
 
 #14 and #18 both touch the transcript header: whichever is merged second needs a small merge.
 
