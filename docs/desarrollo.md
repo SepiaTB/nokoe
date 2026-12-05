@@ -1,6 +1,6 @@
 # Desarrollo
 
-Todo lo necesario para trabajar en el código. Para compilar la app y publicar versiones, ver [compilar-y-publicar.md](compilar-y-publicar.md).
+Todo lo necesario para trabajar en el código. Para compilar la app y publicar versiones, ver [compilar-y-publicar.md](compilar-y-publicar.md); en Windows, [compilar-en-windows.md](compilar-en-windows.md).
 
 ## Requisitos
 
@@ -26,6 +26,7 @@ Todo lo necesario para trabajar en el código. Para compilar la app y publicar v
 | `swift scripts/icono.swift src-tauri/icons/app-icon.png` y `npx tauri icon src-tauri/icons/app-icon.png` | Regenera el icono de la app |
 | `node scripts/version.mjs` | Versión de la app en cada fichero |
 | `npm run release -- X.Y.Z [--ensayo]` | Release desde tu Mac: comprueba, pasa los tests, compila y sube un borrador a GitHub (ver [compilar-y-publicar.md](compilar-y-publicar.md)) |
+| `node scripts/compilar-windows.mjs [--comprobar] [--con-tests]` | En un PC con Windows: comprueba los requisitos y compila el instalador `.exe` (ver [compilar-en-windows.md](compilar-en-windows.md)) |
 
 Para generar audio de prueba en español:
 

@@ -33,3 +33,5 @@ Cerca. No es un cambio de dirección: todas las piezas del núcleo funcionan en 
 - ¿Firmamos el instalador o asumimos el aviso de SmartScreen?
 
 **Decidido (5 de diciembre, D41):** una guía y un script para compilar en un PC con Windows. Lo prueba alguien con un PC con Windows. De momento, ni workflow ni firma: SmartScreen avisará la primera vez.
+
+**Hecho (5 de diciembre):** guía y script en [compilar-en-windows.md](../compilar-en-windows.md). Falta compilarlo y probarlo en un PC.

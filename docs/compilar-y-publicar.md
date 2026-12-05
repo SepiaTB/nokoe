@@ -6,6 +6,8 @@ Cómo se compila la app, qué hacen los workflows de GitHub y los pasos para pub
 
 Necesitas macOS 14.6 o posterior con Apple Silicon, Rust (stable), Node.js 22 y las Xcode Command Line Tools (`xcode-select --install`). No hace falta Xcode completo.
 
+> Para compilar y probar en un PC con Windows, ver [compilar-en-windows.md](compilar-en-windows.md).
+
 ```bash
 npm ci
 npm run tauri build -- --bundles app,dmg
