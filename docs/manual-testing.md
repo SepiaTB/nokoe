@@ -74,6 +74,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] **Another service:** for example Gemini with a Google AI Studio API key. Without a key, the check says it is missing.
 - [ ] **Live notes:** turn them on with a 1-minute interval and check that they appear during the recording.
 - [ ] **Vocabulary:** add names that get transcribed wrong and regenerate the notes.
+- [ ] **Corrections:** in Settings → Transcription → Corrections, add `Ikker = Iker` (or a name your meetings get wrong). In a new recording, the transcript, the export and Ask use the right spelling; re-transcribing an old meeting applies them too.
 - [ ] **Automatic template:** with it as the default, the notes of a daily come out with the daily structure and the transcript's selector says Automatic (Daily or check-in). The notes don't show the `<!-- plantilla: … -->` line.
 - [ ] **Custom templates:** in Settings, New from Daily → change the name and one section → Save template. It appears in a transcript's selector; when you regenerate with it, the notes follow your structure.
 - [ ] **Export to a folder:** choose a folder in Settings. When the notes are generated, "YYYY-MM-DD Title.md" appears; when you change the title, the file is renamed (the old one doesn't stay behind).

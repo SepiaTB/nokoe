@@ -236,6 +236,7 @@ let settings: Settings = {
   languages: ["es", "en"],
   appLanguage: "",
   microphone: "",
+  corrections: "",
   meetingDetection: false,
   detectionApps: ["teams"],
   version: 1,

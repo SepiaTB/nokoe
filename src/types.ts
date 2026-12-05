@@ -208,6 +208,8 @@ export type Settings = {
   appLanguage: string;
   /** The microphone to record, by device name; empty: the system's default. */
   microphone: string;
+  /** Fixes for words the transcription gets wrong, one `wrong = right` per line, applied to the transcript itself. */
+  corrections: string;
   /** Offer to record when a watched app opens the microphone, and stop when the call ends (D64). */
   meetingDetection: boolean;
   /** The apps that count as a meeting (ids from `list_meeting_apps`). */

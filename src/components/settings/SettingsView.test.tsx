@@ -76,6 +76,15 @@ describe("Microphone", () => {
   });
 });
 
+describe("Corrections", () => {
+  it("saves one rule per line", async () => {
+    const { user, saved } = setup();
+    const box = await screen.findByRole("textbox", { name: "Corrections" });
+    await user.type(box, "Ikker = Iker{enter}parakit = Parakeet");
+    await waitFor(() => expect(saved().corrections).toBe("Ikker = Iker\nparakit = Parakeet"));
+  });
+});
+
 describe("Meeting detection settings", () => {
   const APPS = [
     { id: "teams", name: "Microsoft Teams" },
