@@ -313,7 +313,11 @@ pub fn setup_global_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error:
             .build(),
     )?;
     let shortcuts = app.global_shortcut();
-    shortcuts.register(toggle_window)?;
-    shortcuts.register(toggle_recording_shortcut)?;
+    // A shortcut taken by another app must not stop the app from starting: log it instead.
+    for shortcut in [toggle_window, toggle_recording_shortcut] {
+        if let Err(error) = shortcuts.register(shortcut) {
+            log::warn!("Could not register the global shortcut {shortcut:?}: {error}");
+        }
+    }
     Ok(())
 }

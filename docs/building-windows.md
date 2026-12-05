@@ -72,6 +72,8 @@ If something fails, the log is the most useful thing: note the version (it shows
 
 ## Known issues
 
+- **Build from a short path.** If the repository is in a deeply nested folder, the build can fail with `LINK : fatal error LNK1104: cannot open file '...\build_script_build.exe'`: Windows' 260-character path limit is exceeded inside `src-tauri\target`. Clone it somewhere short, such as `C:\dev\meeting-notes`.
+
 - **Whisper (Catalan) is not on Windows yet.** The Models section ("Modelos") shows it as "Mac only for now" ("Solo en Mac por ahora"). Building it on Windows would also need LLVM; it will be added once the Windows version has been tested.
 
 - **Building for Windows from the Mac** (`cargo check --target x86_64-pc-windows-msvc`) stops when compiling the Windows resources: it needs `llvm-rc` or `rc.exe`. You have to build on Windows.

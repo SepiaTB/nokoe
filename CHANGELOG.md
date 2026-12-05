@@ -6,6 +6,13 @@ Every batch of changes bumps the version, even if it isn't released (D27): the v
 
 The app interface is still in Spanish, so its labels appear in parentheses after their English meaning.
 
+## [0.10.2] - 2026-12-05
+
+### Fixed
+
+- On Windows, opening the app while it was already running in the tray (closing the window only hides it) made it crash at startup, because the second instance could not register the global shortcuts. There is now a single instance: opening the app again shows the window of the one that is already running.
+- If another app already holds a global shortcut (Ctrl+Alt+N or Ctrl+Alt+R), the app now starts anyway and logs a warning, instead of crashing.
+
 ## [0.10.1] - 2026-12-05
 
 ### Changed
