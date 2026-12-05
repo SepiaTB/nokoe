@@ -796,6 +796,7 @@ const handlers: Record<string, Handler> = {
     { name: "MacBook Pro Microphone", isDefault: true },
     { name: "AirPods Pro", isDefault: false },
   ],
+  export_subtitles: () => "/Users/demo/Downloads/2026-12-03 Daily del equipo.srt",
   get_detection_panel: () => mockDetectionPanel(),
   detection_action: ({ action }) => {
     console.info(`[mock] detection: ${action as string}`);

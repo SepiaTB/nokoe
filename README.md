@@ -57,7 +57,7 @@
 - 🔔 **Notices your meetings.** Turn on Meeting detection in Settings: when Teams (or Zoom, Slack, Webex, FaceTime or your browser, the ones you tick) starts using the microphone, a small panel offers to record, and when the call ends the recording stops on its own. It only looks at which app uses the microphone, never records without your click, and doesn't show up when you share your screen. On Mac.
 - 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
 - 🔗 **Videos and podcasts too.** Paste a URL (YouTube, Vimeo, podcasts and hundreds of sites): the app downloads the audio with yt-dlp, which it fetches and updates by itself, and transcribes it. Downloading content is your responsibility, under each site's terms.
-- 🗂️ **All your transcripts at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per transcript with the audio.
+- 🗂️ **All your transcripts at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, subtitles (.srt or .vtt) for videos, and one folder per transcript with the audio.
 - 🌍 **In English, Spanish or Catalan.** The app follows your system's language, or the one you pick in Settings, and the AI writes the notes in it.
 
 ## How it works

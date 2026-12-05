@@ -658,21 +658,140 @@ fn is_valid_id(id: &str) -> bool {
 /// second line of defence: an absolute path to a `.md` (or `.markdown`) file whose folder exists. That
 /// keeps a compromised webview from writing shell profiles, launch agents and the like.
 pub fn check_export_path(path: &Path) -> Result<()> {
-    let is_markdown = path
+    check_written_path(path, &["md", "markdown"], || tr!("errors.exportNotMarkdown"))
+}
+
+/// The same check for `export_subtitles`: an `.srt` or `.vtt` file.
+pub fn check_subtitles_path(path: &Path) -> Result<()> {
+    check_written_path(path, &["srt", "vtt"], || tr!("errors.exportNotSubtitles"))
+}
+
+/// An absolute path to a visible file with one of `extensions`, in a folder that exists.
+fn check_written_path(path: &Path, extensions: &[&str], refused: impl Fn() -> String) -> Result<()> {
+    let allowed = path
         .extension()
         .and_then(|e| e.to_str())
-        .is_some_and(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("markdown"));
+        .is_some_and(|e| extensions.iter().any(|x| e.eq_ignore_ascii_case(x)));
     let hidden = path
         .file_name()
         .and_then(|n| n.to_str())
         .is_none_or(|n| n.starts_with('.'));
-    if !path.is_absolute() || !is_markdown || hidden {
-        return Err(anyhow!(tr!("errors.exportNotMarkdown")));
+    if !path.is_absolute() || !allowed || hidden {
+        return Err(anyhow!(refused()));
     }
     if !path.parent().is_some_and(Path::is_dir) {
         return Err(anyhow!(tr!("errors.folderMissing", folder = path.parent().unwrap_or(path).display())));
     }
     Ok(())
+}
+
+/// Subtitle formats for `export_subtitles`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SubtitleFormat {
+    /// SubRip: `00:00:01,500 --> …`, numbered cues.
+    Srt,
+    /// WebVTT: a `WEBVTT` header and `00:00:01.500 --> …`.
+    Vtt,
+}
+
+impl SubtitleFormat {
+    /// The format of a file name, by its extension.
+    pub fn of(path: &Path) -> Option<Self> {
+        match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+            "srt" => Some(Self::Srt),
+            "vtt" => Some(Self::Vtt),
+            _ => None,
+        }
+    }
+}
+
+/// Characters per subtitle line, and lines per cue: the usual limits, so a cue can be
+/// read while it is on screen.
+const SUBTITLE_LINE: usize = 42;
+const SUBTITLE_LINES: usize = 2;
+
+/// Splits a sentence into cues of at most two lines, breaking between words (after a
+/// punctuation mark when it can), and shares its time out by the length of each one.
+fn subtitle_cues(text: &str, start_ms: u64, end_ms: u64) -> Vec<(u64, u64, String)> {
+    let max = SUBTITLE_LINE * SUBTITLE_LINES;
+    let mut chunks: Vec<String> = Vec::new();
+    let mut current = String::new();
+    for word in text.split_whitespace() {
+        let ends_phrase = current.ends_with(['.', ',', ';', ':', '?', '!']);
+        let too_long = current.chars().count() + 1 + word.chars().count() > max;
+        if !current.is_empty() && (too_long || (ends_phrase && current.chars().count() > SUBTITLE_LINE)) {
+            chunks.push(std::mem::take(&mut current));
+        }
+        if !current.is_empty() {
+            current.push(' ');
+        }
+        current.push_str(word);
+    }
+    if !current.is_empty() {
+        chunks.push(current);
+    }
+    let total: usize = chunks.iter().map(|c| c.chars().count()).sum::<usize>().max(1);
+    let span = end_ms.saturating_sub(start_ms);
+    let mut at = start_ms;
+    let mut done = 0usize;
+    chunks
+        .into_iter()
+        .map(|chunk| {
+            done += chunk.chars().count();
+            let until = start_ms + span * done as u64 / total as u64;
+            let cue = (at, until, two_lines(&chunk));
+            at = until;
+            cue
+        })
+        .collect()
+}
+
+/// A cue longer than one line, broken at the space nearest its middle.
+fn two_lines(text: &str) -> String {
+    if text.chars().count() <= SUBTITLE_LINE {
+        return text.to_string();
+    }
+    let middle = text.len() / 2;
+    let split = text
+        .match_indices(' ')
+        .map(|(i, _)| i)
+        .min_by_key(|i| i.abs_diff(middle))
+        .unwrap_or(middle);
+    format!("{}\n{}", &text[..split], text[split..].trim_start())
+}
+
+/// The transcript as subtitles, in order and without echoes: each sentence in cues of
+/// at most two short lines. Who speaks goes first ("Ana: …") only when there is more
+/// than one voice; a video imported from a URL usually has just one.
+pub fn export_subtitles(meta: &MeetingMeta, segments: &[Segment], format: SubtitleFormat) -> String {
+    let mut sorted: Vec<&Segment> = segments.iter().filter(|s| !s.echo && !s.text.trim().is_empty()).collect();
+    sorted.sort_by_key(|s| s.start_ms);
+    let voices: std::collections::BTreeSet<String> =
+        sorted.iter().map(|s| speaker_name(s, &meta.speaker_names)).collect();
+    let stamp = |ms: u64| {
+        let (h, m, s, millis) = (ms / 3_600_000, (ms / 60_000) % 60, (ms / 1000) % 60, ms % 1000);
+        let sep = if format == SubtitleFormat::Srt { ',' } else { '.' };
+        format!("{h:02}:{m:02}:{s:02}{sep}{millis:03}")
+    };
+    let mut out = String::new();
+    if format == SubtitleFormat::Vtt {
+        out.push_str("WEBVTT\n\n");
+    }
+    let mut number = 0;
+    for s in sorted {
+        // A cue must end after it starts.
+        let end = s.end_ms.max(s.start_ms + 500);
+        let text = s.text.trim();
+        let line = if voices.len() > 1 { format!("{}: {text}", speaker_name(s, &meta.speaker_names)) } else { text.to_string() };
+        for (from, until, cue) in subtitle_cues(&line, s.start_ms, end) {
+            number += 1;
+            if format == SubtitleFormat::Srt {
+                out.push_str(&format!("{number}\n"));
+            }
+            out.push_str(&format!("{} --> {}\n{cue}\n\n", stamp(from), stamp(until)));
+        }
+    }
+    with_final_newline(&out)
 }
 
 /// Text files end with a newline, as any editor expects.
@@ -1101,6 +1220,74 @@ mod tests {
         let (b, _) = store.create(now).unwrap();
         assert!(store.dir(&a.id).is_ok() && store.dir(&b.id).is_ok(), "{} {}", a.id, b.id);
         fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn subtitles_have_one_cue_per_sentence_in_both_formats() {
+        let (store, _) = temp_store();
+        let (mut meta, _) = store.create(chrono::Local::now()).unwrap();
+        let mut late = seg(Channel::System, 3_725_250, "Y para terminar.", false);
+        late.end_ms = late.start_ms; // a cue must still end after it starts
+        let segments = vec![
+            seg(Channel::System, 1_500, "Hola a todos.", false),
+            seg(Channel::Mic, 1_600, "eco", true),
+            late,
+            seg(Channel::System, 62_000, "Hoy hablamos del presupuesto.", false),
+        ];
+        // One voice: no names.
+        let srt = export_subtitles(&meta, &segments, SubtitleFormat::Srt);
+        assert_eq!(
+            srt,
+            "1\n00:00:01,500 --> 00:00:02,500\nHola a todos.\n\n\
+             2\n00:01:02,000 --> 00:01:03,000\nHoy hablamos del presupuesto.\n\n\
+             3\n01:02:05,250 --> 01:02:05,750\nY para terminar.\n"
+        );
+        let vtt = export_subtitles(&meta, &segments, SubtitleFormat::Vtt);
+        assert!(vtt.starts_with("WEBVTT\n\n00:00:01.500 --> 00:00:02.500\nHola a todos.\n"));
+        assert!(!vtt.contains("eco"));
+
+        // More than one voice: who speaks goes first, with the names given.
+        let mut a = seg(Channel::System, 0, "¿Empezamos?", false);
+        a.speaker = Some(0);
+        meta.speaker_names.insert(0, "Ana".into());
+        let b = seg(Channel::Mic, 2_000, "Sí.", false);
+        let srt = export_subtitles(&meta, &[a, b], SubtitleFormat::Srt);
+        assert!(srt.contains("Ana: ¿Empezamos?") && srt.contains("Yo: Sí."), "{srt}");
+    }
+
+    #[test]
+    fn a_long_sentence_becomes_several_short_cues() {
+        let text = "Hola a todos y bienvenidos a la reunión de hoy. Vamos a repasar el presupuesto del \
+                    trimestre, pero no tanto las cifras, sino lo que haremos después.";
+        let cues = subtitle_cues(text, 0, 10_000);
+        assert!(cues.len() >= 2, "{cues:?}");
+        // They cover the sentence's time, in order, without gaps.
+        assert_eq!(cues.first().unwrap().0, 0);
+        assert_eq!(cues.last().unwrap().1, 10_000);
+        assert!(cues.windows(2).all(|w| w[0].1 == w[1].0));
+        for (_, _, cue) in &cues {
+            assert!(cue.lines().count() <= SUBTITLE_LINES, "{cue}");
+            assert!(cue.chars().count() <= SUBTITLE_LINE * SUBTITLE_LINES + 1, "{cue}");
+        }
+        // No word lost or cut.
+        let joined: Vec<String> = cues.iter().flat_map(|(_, _, c)| c.split_whitespace().map(String::from)).collect();
+        assert_eq!(joined, text.split_whitespace().map(String::from).collect::<Vec<_>>());
+        // A short one stays as it is.
+        assert_eq!(subtitle_cues("Sí.", 5, 9), vec![(5, 9, "Sí.".to_string())]);
+    }
+
+    #[test]
+    fn subtitles_go_only_to_srt_or_vtt_files() {
+        let (_, root) = temp_store();
+        fs::create_dir_all(&root).unwrap();
+        assert!(check_subtitles_path(&root.join("2026-12-04 Charla.srt")).is_ok());
+        assert!(check_subtitles_path(&root.join("charla.VTT")).is_ok());
+        for bad in [root.join(".srt"), root.join("charla.md"), root.join("charla.srt.sh"), PathBuf::from("rel.srt")] {
+            assert!(check_subtitles_path(&bad).is_err(), "{bad:?}");
+        }
+        assert_eq!(SubtitleFormat::of(Path::new("a.srt")), Some(SubtitleFormat::Srt));
+        assert_eq!(SubtitleFormat::of(Path::new("a.Vtt")), Some(SubtitleFormat::Vtt));
+        assert_eq!(SubtitleFormat::of(Path::new("a.md")), None);
     }
 
     #[test]
