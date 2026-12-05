@@ -67,8 +67,8 @@ Los temas que estaban para decidir, hablados en una entrevista con el usuario (D
 
 | # | Qué | Decisión | Versión |
 |---|---|---|---|
-| 1 | **Primera release** | La 0.6.2 en borrador; el usuario prueba el `.dmg` y se publica como prerelease (D42) | 0.6.2 |
-| 2 | **Licencia** | MIT a nombre de SepiaTB; el repositorio sigue privado (D43) | — |
+| 1 | ✅ **Primera release** | La 0.6.2 en borrador; el usuario prueba el `.dmg` y se publica como prerelease (D42). La 0.10.0, igual | 0.6.2 |
+| 2 | ✅ **Licencia** | MIT a nombre de SepiaTB; el repositorio sigue privado (D43) | — |
 | 3 | ✅ **Nombres de las voces** | La IA los sugiere en «Personas» y se confirman con un clic (D35) | 0.7.0 |
 | 4 | ✅ **Plantilla según la reunión** | Plantilla «Automática» por defecto: la IA elige la estructura (D36) | 0.7.0 |
 | 5 | ✅ **Plantillas propias** | Duplicar y editar en Ajustes (D37) | 0.7.0 |
@@ -93,6 +93,7 @@ Los temas que estaban para decidir, hablados en una entrevista con el usuario (D
 - **Actualizaciones desde la app** con el plugin `updater` de Tauri: clave de firma propia, `latest.json` en el script de release y aviso «Actualización disponible» en la barra inferior.
 - **Página de descarga** en GitHub Pages: la de `landing/` (punto 9), con un workflow que haga `npm run landing:build` y publique `landing/dist`.
 - **Audio por aplicación** (D44): grabar solo algunas apps o todas menos algunas. Ver [12-audio-por-aplicacion.md](investigacion/12-audio-por-aplicacion.md).
+- **Whisper en Windows**: compilar whisper.cpp allí necesita además LLVM (D40). Cuando la versión de Windows esté probada.
 
 - **Detección automática** de reuniones (micro en uso por otra app) y calendario.
 - **Firma y notarización** para distribuir la app sin avisos.
