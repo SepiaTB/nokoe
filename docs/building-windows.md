@@ -23,8 +23,8 @@ After installing Rust, Node, CMake or LLVM, **open a new terminal** so they are 
 In PowerShell:
 
 ```powershell
-git clone https://github.com/SepiaTB/meeting-notes.git
-cd meeting-notes
+git clone https://github.com/SepiaTB/nokoe.git
+cd nokoe
 node scripts/build-windows.mjs
 ```
 

@@ -2,7 +2,7 @@
 
 Every place the app's name lives, what changes when it is renamed and what moves on the user's computer. It is written for any name: `<Name>` is the name people see (for example `Nokoe`), `<name>` the lowercase one for files and packages (`nokoe`) and `<identifier>` the app identifier (`app.nokoe`). The old ones are `meeting-notes` and `com.meetingnotes.desktop`.
 
-Status: renamed to Nokoe in 0.21.0 (D72): sections 1 to 3 are done. What is left is section 4, on the day the repository goes public.
+Status: renamed to Nokoe in 0.21.0 (D72), and the repository to `SepiaTB/nokoe` on December 5: what is left of section 4 is GitHub Pages, the About and the domains, on the day it goes public.
 
 ## 1. What the user's computer keeps under the old name
 
@@ -57,7 +57,7 @@ Moving the models (about 670 MB, more with Whisper) is instant on the same disk.
 | README screenshots (`node scripts/screenshots.mjs`) | The sidebar shows the name |
 | `docs/decisions.md`, `docs/research/`, older CHANGELOG sections | Left as they are: they are history |
 
-## 4. GitHub and outside the repository (on the day)
+## 4. GitHub and outside the repository
 
 | What | What changes |
 |---|---|

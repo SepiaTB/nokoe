@@ -5,7 +5,7 @@ description: Work on a feature in its own branch and worktree with a PR to main 
 
 # Feature branch and PR
 
-Each feature goes in its own branch and worktree, usually one Claude session per track, with its own PR on GitHub. The version is set when merging, so `main` always builds and each version says what it contains (D56). The repository is `SepiaTB/meeting-notes` and its main branch is `main`.
+Each feature goes in its own branch and worktree, usually one Claude session per track, with its own PR on GitHub. The version is set when merging, so `main` always builds and each version says what it contains (D56). The repository is `SepiaTB/nokoe` and its main branch is `main`.
 
 ## 1. Start the branch
 

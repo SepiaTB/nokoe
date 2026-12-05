@@ -3,7 +3,7 @@
 // release workflow builds (D65). A system with no file in the release keeps "coming
 // soon". The visitor's system goes first. If GitHub does not answer (for example,
 // while the repository is private), the buttons stay as they are.
-const REPO = "SepiaTB/meeting-notes";
+const REPO = "SepiaTB/nokoe";
 
 // The page is in English, Spanish or Catalan (D68): its lang attribute picks the texts.
 const TEXTS = {
