@@ -33,7 +33,7 @@ export function TemplatesEditor({ builtins, custom, onChange }: Props) {
   }
 
   return (
-    <div className="field">
+    <div className="field setting-block">
       <span className="field-label">Tus plantillas</span>
       {custom.length === 0 ? (
         <span className="help">Todavía no tienes plantillas propias.</span>

@@ -24,6 +24,8 @@ export type AppInfo = {
   toggleShortcut: string;
   recordShortcut: string;
   meetingsDir: string;
+  /** Carpeta de los logs (Acerca de). */
+  logsDir: string;
 };
 
 export type ModelStatus = {

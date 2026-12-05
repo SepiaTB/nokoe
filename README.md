@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 o posterior" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripción en local" src="https://img.shields.io/badge/transcripci%C3%B3n-en%20local-2e8540">
-  <img alt="Versión 0.7.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.7.0%20(sin%20publicar)-8a4fd8">
+  <img alt="Versión 0.8.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.8.0%20(sin%20publicar)-8a4fd8">
 </p>
 
 <p align="center">
@@ -22,16 +22,18 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/grabacion-oscuro.png">
-    <img src="docs/imagenes/grabacion-claro.png" width="260" alt="Grabación: frases de «Yo» y «Otros» apareciendo mientras se habla">
-  </picture>
-  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/reunion-oscuro.png">
-    <img src="docs/imagenes/reunion-claro.png" width="260" alt="Reunión guardada con sus notas: resumen, decisiones y tareas">
+    <img src="docs/imagenes/reunion-claro.png" width="720" alt="Reunión guardada con sus notas: resumen, decisiones y tareas">
+  </picture>
+</p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/grabacion-oscuro.png">
+    <img src="docs/imagenes/grabacion-claro.png" width="356" alt="Grabación: frases de «Yo» y «Otros» apareciendo mientras se habla">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/ajustes-oscuro.png">
-    <img src="docs/imagenes/ajustes-claro.png" width="260" alt="Ajustes: elegir la IA que genera las notas">
+    <img src="docs/imagenes/ajustes-claro.png" width="356" alt="Ajustes: elegir la IA que genera las notas">
   </picture>
 </p>
 
@@ -98,7 +100,7 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 - [x] Separación de voces de «Otros»
 - [ ] Probarlo a fondo en llamadas reales (en marcha)
 - [x] Nombres de las voces sugeridos por la IA, plantilla automática, plantillas propias y exportar a una carpeta
-- [ ] Nueva estética, con barra lateral
+- [x] Nueva estética, con barra lateral
 - [ ] Importar audio grabado con el móvil
 - [ ] Elegir el modelo de transcripción, con Whisper para catalán
 - [ ] Windows, y firma y notarización de Apple

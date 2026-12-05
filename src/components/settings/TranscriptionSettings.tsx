@@ -4,6 +4,7 @@ import { formatBytes } from "../../format";
 import { useTauriEvent } from "../../hooks";
 import type { DownloadProgress, ModelStatus, Settings } from "../../types";
 import { Switch } from "../Switch";
+import { SettingRow, SettingsSection } from "./SettingRow";
 
 type Props = {
   settings: Settings;
@@ -36,47 +37,45 @@ export function TranscriptionSettings({ settings, onUpdate }: Props) {
   }
 
   return (
-    <div className="card">
-      <h2>Transcripción</h2>
-      <p className="help">
-        Parakeet v3 en local: el audio nunca sale de tu Mac. Detecta el idioma automáticamente entre 25
-        idiomas europeos (español, inglés, francés, alemán…).
-      </p>
-      <p className="help">
-        Sin auriculares, el eco de los altavoces se cancela automáticamente, como en una videollamada: lo
-        que dicen los demás no aparece como tuyo.
-      </p>
-
-      <div className="card-header">
-        <div>
-          <span className="field-label">Separar las voces de «Otros»</span>
-          <p className="help">
-            Al terminar cada reunión, distingue a las personas que hablan por el ordenador («Persona 1»,
-            «Persona 2»…). Después les puedes poner nombre en la reunión.
-          </p>
-        </div>
+    <SettingsSection title="Transcripción">
+      <SettingRow
+        label="Modelo"
+        info="Parakeet v3 en local: el audio nunca sale de tu Mac. Detecta el idioma automáticamente entre 25 idiomas europeos (español, inglés, francés, alemán…)."
+      >
+        <span className="help">Parakeet v3 · en local</span>
+      </SettingRow>
+      <SettingRow
+        label="Cancelación de eco"
+        info="Sin auriculares, el eco de los altavoces se cancela automáticamente, como en una videollamada: lo que dicen los demás no aparece como tuyo."
+      >
+        <span className="help">Automática</span>
+      </SettingRow>
+      <SettingRow
+        label="Separar las voces de «Otros»"
+        info="Al terminar cada reunión, distingue a las personas que hablan por el ordenador («Persona 1», «Persona 2»…). Después les puedes poner nombre en la reunión."
+      >
         <Switch
           label="Separar las voces de «Otros»"
           checked={settings.diarizationEnabled}
           onChange={(diarizationEnabled) => onUpdate({ diarizationEnabled })}
         />
-      </div>
+      </SettingRow>
 
       {settings.diarizationEnabled && models && !models.diarizationReady && (
-        <div className="actions">
+        <SettingRow label="Modelos de voces" info="Hacen falta para separar las voces. Se descargan una sola vez.">
           {progress ? (
             <span className="help">
               Descargando… {Math.round((100 * progress.downloadedBytes) / Math.max(progress.totalBytes, 1))} %
             </span>
           ) : (
             <>
-              <button onClick={download}>Descargar los modelos de voces</button>
               <span className="help">{formatBytes(models.missingBytes)}, solo una vez</span>
+              <button onClick={download}>Descargar los modelos de voces</button>
             </>
           )}
-        </div>
+        </SettingRow>
       )}
-      {error && <p className="error">{error}</p>}
-    </div>
+      {error && <p className="error row-note">{error}</p>}
+    </SettingsSection>
   );
 }

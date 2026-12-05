@@ -43,6 +43,11 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
+        // «Abrir al iniciar sesión» (D46): arranca con la ventana oculta.
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![shell::START_HIDDEN_ARG]),
+        ))
         .setup(|app| {
             // App de barra de menús: sin icono en el Dock.
             #[cfg(target_os = "macos")]
@@ -54,6 +59,11 @@ pub fn run() {
             app.manage(state::AppState::new(data_dir, config_dir));
 
             shell::setup_tray(handle)?;
+            if std::env::args().any(|a| a == shell::START_HIDDEN_ARG) {
+                if let Some(window) = app.get_webview_window(shell::MAIN_WINDOW) {
+                    let _ = window.hide();
+                }
+            }
             #[cfg(desktop)]
             shell::setup_global_shortcuts(handle)?;
 
@@ -104,6 +114,7 @@ pub fn run() {
             commands::clear_questions,
             commands::set_meeting_template,
             commands::open_meetings_folder,
+            commands::open_logs_folder,
         ])
         .build(tauri::generate_context!())
         .expect("error al arrancar meeting-notes")

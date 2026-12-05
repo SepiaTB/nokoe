@@ -1,3 +1,4 @@
+import { Copy, FileDown, FolderOpen, Trash2 } from "lucide-react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
 import { api, EVENTS } from "../api";
@@ -199,7 +200,41 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
 
   return (
     <section className="panel">
-      <button className="link" onClick={onBack}>← Reuniones</button>
+      <div className="detail-top">
+        <button className="link" onClick={onBack}>← Reuniones</button>
+        <div className="icon-actions">
+          {detail.notes && (
+            <button className="icon-button" onClick={copyNotes} aria-label={copied ? "Copiadas" : "Copiar notas"} title="Copiar notas">
+              <Copy size={16} aria-hidden />
+            </button>
+          )}
+          <button
+            className="icon-button"
+            onClick={exportMarkdown}
+            aria-label={exported ? "Exportada" : "Exportar"}
+            title="Exportar a Markdown (notas y transcripción), por ejemplo a Obsidian"
+          >
+            <FileDown size={16} aria-hidden />
+          </button>
+          <button
+            className="icon-button"
+            onClick={() => api.openMeetingFolder(id)}
+            aria-label="Abrir carpeta"
+            title="Abrir la carpeta de la reunión"
+          >
+            <FolderOpen size={16} aria-hidden />
+          </button>
+          <button
+            className={confirmDelete ? "icon-button danger-outline with-text" : "icon-button"}
+            onClick={remove}
+            aria-label={confirmDelete ? "Sí, borrar" : "Borrar"}
+            title="Mueve la reunión (audio, transcripción y notas) a la Papelera"
+          >
+            <Trash2 size={16} aria-hidden />
+            {confirmDelete && <span>Sí, borrar</span>}
+          </button>
+        </div>
+      </div>
 
       <div className="detail-header">
         {editingTitle ? (
@@ -289,18 +324,6 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           title={noProvider ? "Activa las notas con IA en Ajustes" : undefined}
         >
           {generating ? "Generando notas…" : detail.notes ? "Regenerar notas" : "Generar notas"}
-        </button>
-        {detail.notes && <button onClick={copyNotes}>{copied ? "Copiadas" : "Copiar notas"}</button>}
-        <button onClick={exportMarkdown} title="Guarda las notas y la transcripción en un fichero Markdown (por ejemplo, en Obsidian)">
-          {exported ? "Exportada" : "Exportar"}
-        </button>
-        <button onClick={() => api.openMeetingFolder(id)}>Abrir carpeta</button>
-        <button
-          className={confirmDelete ? "danger-outline" : undefined}
-          onClick={remove}
-          title="Mueve la reunión (audio, transcripción y notas) a la Papelera"
-        >
-          {confirmDelete ? "Sí, borrar" : "Borrar"}
         </button>
       </div>
       {noProvider && (

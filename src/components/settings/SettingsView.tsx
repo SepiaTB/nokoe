@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
-import type { AppInfo, SecretsStatus, Settings } from "../../types";
+import type { SecretsStatus, Settings } from "../../types";
+import { GeneralSettings } from "./GeneralSettings";
 import { NotesSettings } from "./NotesSettings";
 import { StorageCard } from "./StorageCard";
 import { TranscriptionSettings } from "./TranscriptionSettings";
@@ -10,10 +11,9 @@ const SAVE_DELAY_MS = 500;
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
-type Props = { info: AppInfo | null };
 
 /** Ajustes. Se guardan solos: cada cambio se envía al núcleo tras una pausa corta. */
-export function SettingsView({ info }: Props) {
+export function SettingsView() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [secrets, setSecrets] = useState<SecretsStatus | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -82,6 +82,8 @@ export function SettingsView({ info }: Props) {
               : "Los cambios se guardan automáticamente."}
       </p>
 
+      <GeneralSettings settings={settings} onUpdate={update} />
+
       <NotesSettings
         settings={settings}
         secrets={secrets}
@@ -91,7 +93,7 @@ export function SettingsView({ info }: Props) {
 
       <TranscriptionSettings settings={settings} onUpdate={update} />
 
-      {info && <StorageCard info={info} />}
+      <StorageCard />
     </section>
   );
 }

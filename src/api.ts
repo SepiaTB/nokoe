@@ -59,6 +59,7 @@ export const api = {
   generateNotes: (id: string) => invoke<string>("generate_notes", { id }),
   openMeetingFolder: (id: string) => invoke<void>("open_meeting_folder", { id }),
   openMeetingsFolder: () => invoke<void>("open_meetings_folder"),
+  openLogsFolder: () => invoke<void>("open_logs_folder"),
 
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import App from "./App";
 import { EVENTS } from "./api";
@@ -13,6 +13,7 @@ function setup() {
       toggleShortcut: "Ctrl+⌥+N",
       recordShortcut: "Ctrl+⌥+R",
       meetingsDir: "/tmp/reuniones",
+      logsDir: "/tmp/logs",
     })
     .on("get_model_status", { ready: true, totalBytes: 1, missingBytes: 0, dir: "/m" })
     .on("get_engine_status", { state: "ready", engineName: "Parakeet", error: null })
@@ -43,8 +44,24 @@ describe("Menú del icono", () => {
     expect(await screen.findByRole("heading", { name: "Reunión del 03/12/2026 10:00" })).toBeInTheDocument();
   });
 
-  it("el pie muestra la versión", async () => {
+  it("la barra inferior muestra el modelo y la versión", async () => {
     setup();
-    expect(await screen.findByText(/^v0\.3\.0 ·/)).toBeInTheDocument();
+    expect(await screen.findByText("v0.3.0")).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: /Parakeet v3/ })).toBeInTheDocument();
+  });
+
+  it("la barra lateral lleva a cada sección, también a «Acerca de»", async () => {
+    setup();
+    core.on("plugin:autostart|is_enabled", false);
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup();
+    const nav = await screen.findByRole("navigation", { name: "Secciones" });
+
+    await user.click(within(nav).getByRole("button", { name: "Acerca de" }));
+    expect(await screen.findByText("/tmp/logs")).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Acerca de" })).toHaveAttribute("aria-current", "page");
+
+    await user.click(within(nav).getByRole("button", { name: "Reuniones" }));
+    expect(await screen.findByText(/Todavía no hay reuniones/)).toBeInTheDocument();
   });
 });

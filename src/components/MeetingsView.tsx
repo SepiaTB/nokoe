@@ -51,7 +51,7 @@ export function MeetingsView({ onOpen }: Props) {
         <p className="placeholder">
           {query
             ? "Ninguna reunión coincide con la búsqueda."
-            : "Todavía no hay reuniones. Graba la primera desde la pestaña Grabación."}
+            : "Todavía no hay reuniones. Graba la primera desde Grabación."}
         </p>
       ) : (
         <ul className="meeting-list">

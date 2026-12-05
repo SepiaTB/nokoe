@@ -4,6 +4,20 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.8.0] - 2026-12-05
+
+### Cambiado
+
+- Ventana nueva, tomando como referencia Handy: barra lateral con Grabación, Reuniones, Ajustes y Acerca de, y barra inferior con el modelo y la versión. Es más ancha; si la estrechas, la barra lateral se queda en iconos.
+- Ajustes en filas, agrupados en General, Notas con IA, Transcripción y Datos. Las explicaciones largas pasan a un ⓘ.
+- En el detalle de una reunión, copiar, exportar, abrir la carpeta y borrar son iconos arriba a la derecha.
+- Color de acento sacado del icono de la app.
+
+### Añadido
+
+- «Abrir al iniciar sesión» en Ajustes → General: la app arranca sola al encender el Mac, sin mostrar la ventana.
+- Sección «Acerca de», con la versión, las carpetas de reuniones y de registros, los atajos y los créditos.
+
 ## [0.7.0] - 2026-12-05
 
 ### Añadido

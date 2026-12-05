@@ -5,7 +5,8 @@
   --text: #1d1d1f;
   --muted: #6e6e73;
   --border: #e3e3e0;
-  --accent: #2f6fde;
+  --accent: #5b5fe0;
+  --accent-soft: #ecebfd;
   --accent-text: #ffffff;
   --danger: #d93a32;
   --warning-bg: #fff4d6;
@@ -15,6 +16,7 @@
   --idle: #a1a1a6;
   --mic: #2f6fde;
   --system: #8a4fd8;
+  --sidebar: #efeff3;
 
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
   font-size: 14px;
@@ -32,7 +34,8 @@
     --text: #f5f5f7;
     --muted: #a1a1a6;
     --border: #3a3a3c;
-    --accent: #4c8bf5;
+    --accent: #8b8ff7;
+    --accent-soft: #34335a;
     --danger: #ff5f57;
     --warning-bg: #3d3216;
     --warning-text: #f4d27a;
@@ -41,6 +44,7 @@
     --idle: #6e6e73;
     --mic: #5b9cff;
     --system: #b388ff;
+    --sidebar: #232326;
   }
 }
 
@@ -52,21 +56,172 @@ body {
   margin: 0;
 }
 
-/* ── Estructura ─────────────────────────────────────────────────────────── */
+/* ── Estructura: barra lateral, contenido y barra inferior (D46) ─────────── */
 
 .app {
   display: flex;
-  flex-direction: column;
   height: 100vh;
-  padding: 14px 16px 10px;
-  gap: 12px;
 }
 
-header {
+.sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 14px;
+  width: 196px;
+  padding: 16px 10px;
+  border-right: 1px solid var(--border);
+  background: var(--sidebar);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.brand img {
+  flex: none;
+  border-radius: 7px;
+}
+
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0;
+  background: none;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 9px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+.nav-item svg {
+  flex: none;
+  color: var(--muted);
+}
+
+.nav-item:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.nav-item.active svg {
+  color: var(--accent);
+}
+
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--danger);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 18px 22px 14px;
+}
+
+.statusbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.model-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+.model-status:hover {
+  color: var(--text);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dot.ok {
+  background: var(--ok);
+}
+
+.dot.pending {
+  background: #e0a400;
+}
+
+/* Ventana estrecha: la barra lateral se queda en iconos. */
+@media (max-width: 680px) {
+  .sidebar {
+    width: 58px;
+    padding: 14px 8px;
+  }
+
+  .brand span,
+  .nav-label {
+    display: none;
+  }
+
+  .brand {
+    justify-content: center;
+    padding: 0 0 12px;
+  }
+
+  .nav-item {
+    justify-content: center;
+    position: relative;
+  }
+
+  .rec-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+  }
+
+  .content {
+    padding: 14px 14px 10px;
+  }
 }
 
 h1 {
@@ -102,11 +257,6 @@ h2 {
 .panel.scroll {
   overflow-y: auto;
   padding-right: 4px;
-}
-
-footer {
-  font-size: 11px;
-  color: var(--muted);
 }
 
 /* ── Controles ──────────────────────────────────────────────────────────── */
@@ -159,7 +309,7 @@ button.link.inline {
   display: inline;
 }
 
-nav {
+nav.subtabs {
   display: flex;
   gap: 2px;
   padding: 3px;
@@ -233,6 +383,7 @@ textarea {
   display: flex;
   flex-direction: column;
   gap: 6px;
+  padding: 10px 22px 0;
 }
 
 .toast {
@@ -972,24 +1123,216 @@ textarea.mono {
   font-size: 12px;
 }
 
-/* ── Exportar a una carpeta (D38) ────────────────────────────────────────── */
+/* ── Ajustes en filas, como Handy (D46) ──────────────────────────────────── */
 
-.export-folder {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.settings {
+  gap: 18px;
 }
 
-.export-folder .path,
-.export-folder .help {
-  flex: 1;
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.section-title {
+  margin: 0 0 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.settings-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.settings-card > * + * {
+  border-top: 1px solid var(--border);
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 52px;
+  padding: 10px 16px;
+}
+
+.setting-row.stacked {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.setting-label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.setting-control {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
   min-width: 0;
+}
+
+.setting-control select,
+.setting-control input:not([type="number"]) {
+  width: 240px;
+  max-width: 100%;
+}
+
+.setting-control .error {
+  flex-basis: 100%;
+  text-align: right;
+}
+
+.setting-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+}
+
+.row-note {
+  padding: 10px 16px;
+}
+
+.block-title {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+}
+
+.inline-field input.small {
+  width: 56px;
+  padding: 3px 6px;
+}
+
+.path {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: right;
   overflow: hidden;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.export-folder .path {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  color: var(--muted);
+  cursor: help;
+}
+
+.info-tip:hover::after,
+.info-tip:focus::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: -10px;
+  z-index: 20;
+  width: max-content;
+  max-width: 300px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  white-space: normal;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+}
+
+/* ── Detalle de reunión: acciones como iconos ────────────────────────────── */
+
+.detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.icon-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  color: var(--muted);
+}
+
+.icon-button:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.icon-button.danger-outline {
+  color: var(--danger);
+}
+
+/* ── Acerca de ───────────────────────────────────────────────────────────── */
+
+.about-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.about-header img {
+  border-radius: 12px;
+}
+
+.credits {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.credits p {
+  margin: 0;
+}
+
+kbd {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-family: inherit;
   font-size: 12px;
 }

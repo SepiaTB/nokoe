@@ -2,11 +2,13 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { useState } from "react";
 import type { TemplateInfo } from "../../types";
 import { ChipsInput, splitItems } from "../ChipsInput";
+import { SettingRow } from "./SettingRow";
 
 /** Vocabulario como etiquetas. Se guarda separado por comas, como lo lee el núcleo
  * (`vocabulary_terms` en `notes/prompts.rs`). */
 export function VocabularyField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
+    <div className="setting-block">
     <ChipsInput
       id="vocabulario"
       label="Vocabulario"
@@ -15,6 +17,7 @@ export function VocabularyField({ value, onChange }: { value: string; onChange: 
       placeholder="Ana López, Parakeet, Tauri…"
       help="Nombres de personas, proyectos o productos que suelen salir. La transcripción se equivoca sobre todo con ellos, y la IA los corrige al redactar las notas."
     />
+    </div>
   );
 }
 
@@ -31,30 +34,28 @@ export function TemplateField({
   const current = templates.find((t) => t.id === value);
   if (templates.length === 0) return null;
   return (
-    <label className="field">
-      <span className="field-label">Plantilla por defecto</span>
-      <select value={value} onChange={(e) => onChange(e.target.value)}>
+    <SettingRow
+      label="Plantilla por defecto"
+      htmlFor="plantilla-defecto"
+      info={`${current ? `${current.description}. ` : ""}Cada reunión puede usar otra al generar sus notas.`}
+    >
+      <select id="plantilla-defecto" value={value} onChange={(e) => onChange(e.target.value)}>
         {templates.map((t) => (
           <option key={t.id} value={t.id}>
             {t.name}
           </option>
         ))}
       </select>
-      <span className="help">
-        {current ? `${current.description}. ` : ""}Cada reunión puede usar otra al generar sus notas.
-      </span>
-    </label>
+    </SettingRow>
   );
 }
 
 /** Nombre de quien usa la app, para que las notas no digan «Yo». */
 export function UserNameField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
   return (
-    <label className="field">
-      <span className="field-label">Tu nombre</span>
-      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder="Por ejemplo: Laura" />
-      <span className="help">Para que las notas digan tu nombre en lugar de «Yo».</span>
-    </label>
+    <SettingRow label="Tu nombre" htmlFor="tu-nombre" info="Para que las notas digan tu nombre en lugar de «Yo».">
+      <input id="tu-nombre" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Por ejemplo: Laura" />
+    </SettingRow>
   );
 }
 
@@ -75,7 +76,7 @@ export function InstructionsField({ value, onChange }: { value: string; onChange
   }
 
   return (
-    <div className="field">
+    <div className="field setting-block">
       <label className="field-label" htmlFor="instrucciones">
         Instrucciones para la IA
       </label>
@@ -114,25 +115,20 @@ export function ExportFolderField({ value, onChange }: { value: string; onChange
   }
 
   return (
-    <div className="field">
-      <span className="field-label">Exportar a una carpeta</span>
-      <div className="export-folder">
-        <span className={value ? "path" : "help"} title={value || undefined}>
-          {value || "Sin carpeta: solo se exporta a mano"}
-        </span>
-        <button onClick={choose}>{value ? "Cambiar…" : "Elegir carpeta…"}</button>
-        {value && (
-          <button className="link inline" onClick={() => onChange("")}>
-            Quitar
-          </button>
-        )}
-      </div>
-      <span className="help">
-        Cada reunión se guarda ahí en Markdown (por ejemplo, en tu bóveda de Obsidian) al generar sus notas, y se
-        actualiza al regenerarlas o al poner nombre a las voces. Si editas el fichero, se sobrescribe en la siguiente
-        actualización.
+    <SettingRow
+      label="Exportar a una carpeta"
+      info="Cada reunión se guarda ahí en Markdown (por ejemplo, en tu bóveda de Obsidian) al generar sus notas, y se actualiza al regenerarlas o al poner nombre a las voces. Si editas el fichero, se sobrescribe en la siguiente actualización."
+    >
+      <span className={value ? "path" : "help"} title={value || undefined}>
+        {value || "Sin carpeta: solo se exporta a mano"}
       </span>
+      <button onClick={choose}>{value ? "Cambiar…" : "Elegir carpeta…"}</button>
+      {value && (
+        <button className="link inline" onClick={() => onChange("")}>
+          Quitar
+        </button>
+      )}
       {error && <p className="error">{error}</p>}
-    </div>
+    </SettingRow>
   );
 }

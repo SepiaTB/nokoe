@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 or later" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
-  <img alt="Version 0.7.0, unreleased" src="https://img.shields.io/badge/version-0.7.0%20(unreleased)-8a4fd8">
+  <img alt="Version 0.8.0, unreleased" src="https://img.shields.io/badge/version-0.8.0%20(unreleased)-8a4fd8">
 </p>
 
 <p align="center">
@@ -22,16 +22,18 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/grabacion-oscuro.png">
-    <img src="docs/imagenes/grabacion-claro.png" width="260" alt="Recording: phrases from “Yo” (me) and “Otros” (others) appearing as people speak">
-  </picture>
-  <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/reunion-oscuro.png">
-    <img src="docs/imagenes/reunion-claro.png" width="260" alt="Saved meeting with its notes: summary, decisions and tasks">
+    <img src="docs/imagenes/reunion-claro.png" width="720" alt="Saved meeting with its notes: summary, decisions and tasks">
+  </picture>
+</p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/grabacion-oscuro.png">
+    <img src="docs/imagenes/grabacion-claro.png" width="356" alt="Recording: phrases from “Yo” (me) and “Otros” (others) appearing as people speak">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/imagenes/ajustes-oscuro.png">
-    <img src="docs/imagenes/ajustes-claro.png" width="260" alt="Settings: choosing the AI that writes the notes">
+    <img src="docs/imagenes/ajustes-claro.png" width="356" alt="Settings: choosing the AI that writes the notes">
   </picture>
 </p>
 
@@ -98,7 +100,7 @@ Drag the app to Applications. Signing and permissions are covered in [Compilar y
 - [x] Telling apart the voices in “Otros” (others)
 - [ ] Thorough testing in real calls (under way)
 - [x] AI-suggested names for the voices, automatic template, your own templates and export to a folder
-- [ ] New look, with a sidebar
+- [x] New look, with a sidebar
 - [ ] Import audio recorded on your phone
 - [ ] Choose the transcription model, with Whisper for Catalan
 - [ ] Windows, and Apple signing and notarization

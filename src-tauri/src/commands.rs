@@ -29,6 +29,7 @@ pub struct AppInfo {
     toggle_shortcut: String,
     record_shortcut: String,
     meetings_dir: String,
+    logs_dir: String,
 }
 
 #[tauri::command]
@@ -40,6 +41,11 @@ pub fn get_app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
         toggle_shortcut: shell::TOGGLE_WINDOW_SHORTCUT_LABEL.to_string(),
         record_shortcut: shell::TOGGLE_RECORDING_SHORTCUT_LABEL.to_string(),
         meetings_dir: state.store.root().to_string_lossy().to_string(),
+        logs_dir: app
+            .path()
+            .app_log_dir()
+            .map(|d| d.to_string_lossy().to_string())
+            .unwrap_or_default(),
     }
 }
 
@@ -275,6 +281,16 @@ pub fn open_meetings_folder(app: AppHandle) -> CmdResult<()> {
     std::fs::create_dir_all(&root).map_err(|e| e.to_string())?;
     app.opener()
         .open_path(root.to_string_lossy(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+/// Abre la carpeta de los logs (Acerca de).
+#[tauri::command]
+pub fn open_logs_folder(app: AppHandle) -> CmdResult<()> {
+    let dir = app.path().app_log_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(dir.to_string_lossy(), None::<&str>)
         .map_err(|e| e.to_string())
 }
 

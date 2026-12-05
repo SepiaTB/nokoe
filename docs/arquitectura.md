@@ -38,6 +38,7 @@
 | `settings.rs` | Ajustes en JSON; API keys en el Llavero (`keyring`) |
 | `state.rs` | Estado global y acciones: cargar el motor, empezar y parar, generar notas |
 | `commands.rs` / `events.rs` | El contrato con la interfaz |
+| `lib.rs` | Arranque: plugins (log, opener, portapapeles, diálogos e inicio automático con `--oculta`, que abre la app sin mostrar la ventana), estado y commands |
 | `shell.rs` | Icono de la barra (con «● REC»), su menú y los atajos globales. El menú muestra la versión, el estado (con el tiempo de grabación), grabar o parar, las reuniones recientes, copiar las últimas notas, la carpeta, abrir la ventana, ajustes y salir; se rehace cuando cambian la grabación, el motor o las reuniones |
 
 ## Hilos durante una grabación
@@ -60,6 +61,12 @@
 **Parar** une todos los hilos en orden: suelta los streams, los canales vacían el segmentador (la última frase se cierra como final), el colector espera a que se transcriba lo pendiente y se guarda `meeting.json` con la duración. Después, si está activado, se generan las notas en segundo plano.
 
 **Alineación de canales.** Cada canal cuenta sus muestras. Si un dispositivo deja de enviar audio más de 1 s, se rellena con silencio para que las marcas de tiempo de micro y sistema sigan alineadas con el reloj. Así funciona la detección de eco y los WAV tienen la misma duración.
+
+## Ventana (`src/`)
+
+- `App.tsx`: barra lateral con las secciones (Grabación, Reuniones, Ajustes, Acerca de), el contenido y una barra inferior con el modelo y la versión (D46). Con la ventana estrecha, la barra lateral se queda en iconos.
+- `components/settings/SettingRow.tsx`: `SettingsSection` (título en mayúsculas y tarjeta) y `SettingRow` (nombre, explicación en un ⓘ y control a la derecha), con los que se montan Ajustes y «Acerca de».
+- «Abrir al iniciar sesión» usa el plugin `autostart` de Tauri desde la propia ventana (`GeneralSettings.tsx`); no se guarda en `settings.json`, sino en el sistema.
 
 ## Contrato interfaz ↔ núcleo
 
@@ -86,6 +93,7 @@
 | `delete_meeting(id)` | Mueve la carpeta de la reunión a la Papelera (no deja borrar la que se está grabando) |
 | `generate_notes(id)` | Markdown de las notas |
 | `open_meeting_folder(id)` / `open_meetings_folder` | Abre la carpeta de una reunión / la de todas en el Finder |
+| `open_logs_folder` | Abre la carpeta de los logs («Acerca de»). La ruta llega en `get_app_info` (`logsDir`) |
 | `get_settings` / `save_settings(settings)` | `Settings` |
 | `get_secrets_status` / `set_secret({kind, value})` | Qué claves hay en el Llavero (nunca su valor) |
 | `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` o `error`, un mensaje y los modelos disponibles. No genera nada (D21) |

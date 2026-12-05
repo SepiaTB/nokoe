@@ -19,7 +19,7 @@ const APP_URL = process.env.APP_URL ?? "http://localhost:1420";
 const PORT = 9333;
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "docs", "imagenes");
 // Tamaño por defecto de la ventana de la app (tauri.conf.json).
-const VIEWPORT = { width: 520, height: 720, deviceScaleFactor: 2, mobile: false };
+const VIEWPORT = { width: 820, height: 640, deviceScaleFactor: 2, mobile: false };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 

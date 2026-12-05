@@ -2,14 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { NotesProvider, ProviderCheck, SecretsStatus, Settings, TemplateInfo } from "../../types";
 import { Switch } from "../Switch";
-import {
-  ExportFolderField,
-  InstructionsField,
-  TemplateField,
-  UserNameField,
-  VocabularyField,
-} from "./PersonalizeFields";
+import { ExportFolderField, InstructionsField, TemplateField, VocabularyField } from "./PersonalizeFields";
 import { SecretField } from "./SecretField";
+import { SettingRow, SettingsSection } from "./SettingRow";
 import { TemplatesEditor } from "./TemplatesEditor";
 
 const PROVIDERS: { value: NotesProvider; title: string; subtitle: string }[] = [
@@ -101,27 +96,24 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
   }
 
   return (
-    <div className="card">
-      <div className="card-header">
-        <div>
-          <h2>Notas con IA</h2>
-          <p className="help">Resumen, decisiones y tareas de cada reunión.</p>
-        </div>
+    <SettingsSection title="Notas con IA">
+      <SettingRow label="Generar notas con IA" info="Resumen, decisiones y tareas de cada reunión. Solo se envía el texto de la transcripción, nunca el audio.">
         <Switch
           label="Generar notas con IA"
           checked={settings.notesEnabled}
           onChange={(notesEnabled) => onUpdate({ notesEnabled })}
         />
-      </div>
+      </SettingRow>
 
       {!settings.notesEnabled ? (
-        <p className="help">
+        <p className="help row-note">
           Desactivado: solo se guarda la transcripción. Actívalo para elegir con qué IA se generan las
           notas.
         </p>
       ) : (
         <>
-          <h3>Proveedor</h3>
+          <div className="setting-block">
+          <span className="block-title">Proveedor</span>
           <div className="provider-grid" role="radiogroup" aria-label="Proveedor de IA">
             {PROVIDERS.map((p) => (
               <button
@@ -154,37 +146,37 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
               Probar conexión
             </button>
           </div>
+          </div>
 
-          <h3>Cuándo</h3>
-          <label className="check">
-            <input
-              type="checkbox"
+          <SettingRow label="Al parar la grabación" info="Genera las notas en cuanto termina la reunión.">
+            <Switch
+              label="Generar las notas al parar la grabación"
               checked={settings.autoNotes}
-              onChange={(e) => onUpdate({ autoNotes: e.target.checked })}
+              onChange={(autoNotes) => onUpdate({ autoNotes })}
             />
-            Al parar la grabación
-          </label>
-          <label className="check">
-            <input
-              type="checkbox"
+          </SettingRow>
+          <SettingRow label="En vivo durante la reunión" info="Unas notas parciales que se actualizan mientras se graba.">
+            <span className="inline-field">
+              cada
+              <input
+                className="small"
+                type="number"
+                min={1}
+                max={60}
+                aria-label="Minutos entre notas en vivo"
+                value={settings.liveNotesIntervalMin}
+                onChange={(e) => onUpdate({ liveNotesIntervalMin: Number(e.target.value) })}
+                disabled={!settings.liveNotes}
+              />
+              min
+            </span>
+            <Switch
+              label="Notas en vivo durante la reunión"
               checked={settings.liveNotes}
-              onChange={(e) => onUpdate({ liveNotes: e.target.checked })}
+              onChange={(liveNotes) => onUpdate({ liveNotes })}
             />
-            En vivo durante la reunión, cada
-            <input
-              className="small"
-              type="number"
-              min={1}
-              max={60}
-              aria-label="Minutos entre notas en vivo"
-              value={settings.liveNotesIntervalMin}
-              onChange={(e) => onUpdate({ liveNotesIntervalMin: Number(e.target.value) })}
-              disabled={!settings.liveNotes}
-            />
-            min
-          </label>
+          </SettingRow>
 
-          <h3>Personalizar</h3>
           <TemplateField
             value={settings.defaultTemplate}
             templates={[...builtins, ...settings.customTemplates.map((t) => ({ ...t, custom: true }))]}
@@ -204,18 +196,15 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
               })
             }
           />
-          <UserNameField value={settings.userName} onChange={(userName) => onUpdate({ userName })} />
           <VocabularyField value={settings.vocabulary} onChange={(vocabulary) => onUpdate({ vocabulary })} />
           <InstructionsField
             value={settings.notesInstructions}
             onChange={(notesInstructions) => onUpdate({ notesInstructions })}
           />
-
-          <h3>Exportar</h3>
           <ExportFolderField value={settings.exportFolder} onChange={(exportFolder) => onUpdate({ exportFolder })} />
         </>
       )}
-    </div>
+    </SettingsSection>
   );
 }
 

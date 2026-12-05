@@ -18,11 +18,12 @@ function setup(
     .on("get_settings", () => saved)
     .on("get_secrets_status", { anthropicApiKey: false, openaiApiKey: false })
     .on("list_templates", templates)
+    .on("plugin:autostart|is_enabled", false)
     .on("save_settings", ({ settings }) => (saved = settings as Settings))
     .on("check_notes_provider", ({ settings }) =>
       typeof check === "function" ? check(settings as Settings) : check,
     );
-  const view = render(<SettingsView info={null} />);
+  const view = render(<SettingsView />);
   return { ...view, saved: () => saved, user: userEvent.setup() };
 }
 
@@ -149,6 +150,26 @@ describe("Ajustes de notas", () => {
     expect(screen.getByText("Sin carpeta: solo se exporta a mano")).toBeInTheDocument();
   });
 
+  it("«Abrir al iniciar sesión» activa y desactiva el inicio automático", async () => {
+    const { user } = setup();
+    let enabled = false;
+    core
+      .on("plugin:autostart|is_enabled", () => enabled)
+      .on("plugin:autostart|enable", () => {
+        enabled = true;
+      })
+      .on("plugin:autostart|disable", () => {
+        enabled = false;
+      });
+
+    const toggle = await screen.findByRole("switch", { name: "Abrir al iniciar sesión" });
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+    expect(core.callsTo("plugin:autostart|enable")).toHaveLength(1);
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "false"));
+  });
+
   it("guarda tu nombre para las notas", async () => {
     const { user, saved } = setup({ notesEnabled: true });
 
@@ -195,9 +216,8 @@ describe("Ajustes de notas", () => {
       .on("delete_old_audio", 47_000_000)
       .on("get_settings", defaults)
       .on("get_secrets_status", { anthropicApiKey: false, openaiApiKey: false });
-    const view = render(
-      <SettingsView info={{ name: "m", version: "1", toggleShortcut: "", recordShortcut: "", meetingsDir: "/r" }} />,
-    );
+    core.on("plugin:autostart|is_enabled", false);
+    const view = render(<SettingsView />);
     const user = userEvent.setup();
 
     expect(await view.findByText(/4 reuniones: 160 MB/)).toBeInTheDocument();

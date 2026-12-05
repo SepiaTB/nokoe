@@ -1,6 +1,6 @@
 [package]
 name = "meeting-notes"
-version = "0.7.0"
+version = "0.8.0"
 description = "Transcripción local de reuniones y notas con IA"
 authors = []
 edition = "2024"
@@ -41,6 +41,7 @@ sonora = "0.3"
 rustfft = "6"
 tauri-plugin-clipboard-manager = "2"
 tauri-plugin-dialog = "2"
+tauri-plugin-autostart = "2"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"

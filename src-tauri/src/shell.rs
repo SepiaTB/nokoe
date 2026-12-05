@@ -13,6 +13,8 @@ use crate::state;
 
 /// Etiqueta de la ventana principal (definida en `tauri.conf.json`).
 pub const MAIN_WINDOW: &str = "main";
+/// Argumento con el que se abre al iniciar sesión: arranca sin mostrar la ventana.
+pub const START_HIDDEN_ARG: &str = "--oculta";
 const TRAY_ID: &str = "main-tray";
 
 /// Atajo para mostrar u ocultar la ventana: Ctrl+Option+N en macOS (Ctrl+Alt+N en el resto).

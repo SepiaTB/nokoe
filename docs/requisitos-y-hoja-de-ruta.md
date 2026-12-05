@@ -74,7 +74,7 @@ Los temas que estaban para decidir, hablados en una entrevista con el usuario (D
 | 5 | ✅ **Plantillas propias** | Duplicar y editar en Ajustes (D37) | 0.7.0 |
 | 6 | ✅ **Exportar a una carpeta** | Automático al generar las notas, si hay carpeta en Ajustes (D38) | 0.7.0 |
 | 7 | ✅ **Windows** | Guía y script para compilar en un PC ([compilar-en-windows.md](compilar-en-windows.md)); falta que lo pruebe alguien con Windows (D41) | — |
-| 8 | **Rediseño** | Barra lateral, ajustes en filas y acento propio, como Handy; primero una maqueta (D46) | 0.8.0 |
+| 8 | ✅ **Rediseño** | Barra lateral, ajustes en filas y acento propio, como Handy; primero una maqueta (D46) | 0.8.0 |
 | 9 | **Página de descarga en local** | Se desarrolla y se prueba en localhost; se publicará cuando el repositorio sea público (D45) | — |
 | 10 | **Móvil** | «Importar audio» en el Mac (D39) | 0.9.0 |
 | 11 | **Catalán y modelos** | Sección de modelos como en Handy, Whisper con whisper.cpp y Metal, en vivo, y «Volver a transcribir con…» (D40). Necesita `cmake` | 0.10.0 |

@@ -463,3 +463,4 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - Un acento propio y una barra inferior con el modelo activo y la versión.
   - Va después de la 0.7.0, y empieza por una maqueta navegable con el núcleo simulado para ajustarla antes de pasarla a la app.
 - **Descartado:** mantener la ventana estrecha con pestañas y solo pulir el estilo.
+- **Hecho en la 0.8.0.** Sin maqueta aparte: la propia ventana con el núcleo simulado (`npm run dev`) hizo de maqueta. La sección «Modelos» llegará con D40.

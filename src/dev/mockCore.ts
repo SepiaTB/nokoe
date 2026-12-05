@@ -88,6 +88,7 @@ const TEMPLATES = [
 ];
 
 const secrets = { anthropicApiKey: false, openaiApiKey: false };
+let autostart = false;
 
 /** Imita `check_notes_provider`: Claude Code instalado, Ollama abierto en 11434. */
 function mockCheck(s: Settings): ProviderCheck {
@@ -183,6 +184,7 @@ const handlers: Record<string, Handler> = {
     toggleShortcut: "Ctrl+⌥+N",
     recordShortcut: "Ctrl+⌥+R",
     meetingsDir: "/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings",
+    logsDir: "/Users/demo/Library/Logs/com.meetingnotes.desktop",
   }),
   get_model_status: () => ({ ready: true, diarizationReady: true, totalBytes: 672_427_325, missingBytes: 0, dir: "/models" }),
   download_models: () => undefined,
@@ -341,6 +343,14 @@ const handlers: Record<string, Handler> = {
   },
   open_meeting_folder: () => undefined,
   open_meetings_folder: () => undefined,
+  open_logs_folder: () => undefined,
+  "plugin:autostart|is_enabled": () => autostart,
+  "plugin:autostart|enable": () => {
+    autostart = true;
+  },
+  "plugin:autostart|disable": () => {
+    autostart = false;
+  },
   get_settings: () => settings,
   save_settings: ({ settings: s }) => (settings = s as Settings),
   get_secrets_status: () => secrets,

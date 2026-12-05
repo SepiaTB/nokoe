@@ -14,6 +14,15 @@ vi.mock("@tauri-apps/plugin-dialog", async () => {
   };
 });
 
+vi.mock("@tauri-apps/plugin-autostart", async () => {
+  const { core } = await import("./core");
+  return {
+    isEnabled: () => core.invoke("plugin:autostart|is_enabled"),
+    enable: () => core.invoke("plugin:autostart|enable"),
+    disable: () => core.invoke("plugin:autostart|disable"),
+  };
+});
+
 afterEach(() => {
   cleanup();
   core.reset();

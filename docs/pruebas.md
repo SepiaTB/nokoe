@@ -28,6 +28,9 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] Clic izquierdo en el icono muestra y oculta la ventana. Clic derecho abre el menú (Abrir / Empezar a grabar / Salir).
 - [ ] Ctrl+⌥+N muestra y oculta la ventana.
 
+- [ ] La ventana tiene barra lateral (Grabación, Reuniones, Ajustes, Acerca de) y abajo el modelo y la versión. Al estrecharla, la barra lateral se queda en iconos.
+- [ ] **Abrir al iniciar sesión:** actívalo en Ajustes → General, cierra sesión y vuelve a entrar. La app aparece en la barra de menús sin abrir la ventana. Desactívalo y comprueba que ya no arranca sola.
+
 ## 2. Modelo
 
 - [ ] La primera vez, la pestaña Grabación pide descargar el modelo (~670 MB) y muestra el progreso.
