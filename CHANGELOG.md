@@ -4,6 +4,12 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.17.0] - 2026-12-05
+
+### Added
+
+- Meeting detection, on Mac: turn on "Offer to record meetings" in Settings and, when Teams (or another app you tick: Zoom, Slack, Webex, FaceTime or browsers) starts using the microphone, a small panel under the menu bar icon offers to record. When the call ends, the recording stops on its own about 20 seconds later, unless you press "Keep recording". It only looks at which app uses the microphone, never records without your click, and doesn't show up in screen sharing (D64).
+
 ## [0.16.0] - 2026-12-05
 
 ### Added
