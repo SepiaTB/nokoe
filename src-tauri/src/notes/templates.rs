@@ -140,8 +140,11 @@ fn with_title(structure: &str) -> String {
 fn automatic_structure(custom: &[CustomTemplate], lang: &str) -> String {
     let attr = |text: &str| text.replace('"', "'");
     let mut text = String::from(
-        "Choose the template that best fits this meeting and follow its structure. If none clearly \
-         fits, use the meeting one.\n",
+        "First decide what kind of content the transcript is, from what is said and from what it \
+         is (above): a work meeting, a daily, a 1:1, a job or user interview, a class, a talk, a \
+         podcast, a tutorial… Then choose the template that best fits it and follow its \
+         structure. Do not use a meeting template for something that is not a meeting. If none \
+         clearly fits, use `reunion` for a meeting and `charla` for anything else.\n",
     );
     for t in concrete(custom, lang) {
         text.push_str(&format!(

@@ -682,3 +682,14 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Why:** the user does not want to depend on other computers to build each system, and wants the workflows ready so they can be tried as soon as the repository is public. The cost question comes later.
 - **Rejected:** building only Windows in Actions now. It would spend minutes while the repository is private, and the user prefers to have every system ready and run them all once it is public.
 - **Also decided:** laughter detection is dropped (December 5, evening). It would complicate the core for little gain, in the user's words.
+
+## D66 · The notes know what the transcript is (extends D36)
+
+- **Date:** December 5, 2026, from the user's notes of the evening: "first we should analyze what the transcript is about and which structure fits best".
+- **Context:** the prompts called everything a meeting ("You are an assistant that writes the notes of a meeting", "Meeting: <title>"), and a YouTube video's transcript looks like a call ("Otros: …"). So "Automatic" gave a YouTube class the Meeting structure, with decisions and tasks, although "Talk, class or podcast" exists.
+- **Decision:**
+  - The notes and Ask prompts say what the transcript is: a recording made with the app (usually a call, with "Yo" and "Otros"), an imported file (everyone under "Otros", the user included), or the audio of a video or podcast imported from a site, which is not a meeting the user attended. The user message starts with `Title`, `Source` (the URL, for imports) and `Date`.
+  - "Automatic" first decides what kind of content it is, then picks the template; it does not use a meeting template for something that is not a meeting, and falls back to `reunion` for a meeting and `charla` for anything else.
+  - A person the AI names from context is written one way everywhere: `Name (Persona N)`.
+- **Tried** with Antigravity on test transcripts: a YouTube explainer now gets `charla` (summary, key ideas, data and examples, topics, further reading), and a daily still gets `daily`.
+- **Still to decide with the user:** more templates for content that is not a meeting (item 2 of December 5, evening, in the roadmap).

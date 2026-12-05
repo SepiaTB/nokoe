@@ -8,15 +8,14 @@
 //! file format, and renaming them goes with the export format (D49).
 
 use super::templates;
-use crate::meetings::{format_transcript, format_transcript_with_names, MeetingMeta, Segment};
+use crate::meetings::{format_transcript, format_transcript_with_names, MeetingKind, MeetingMeta, Segment};
 
 const FINAL_SYSTEM: &str = "\
-You are an assistant that writes the notes of a meeting from its automatic transcript.
+You are an assistant that writes notes from the automatic transcript of a recording.
+
+{what}
 
 The transcript has one line per sentence in the format `[mm:ss] Speaker: text`.
-- \"Yo\" is the person who uses the app (their microphone).
-- \"Otros\" groups all the other participants (the computer's audio). If the context makes it \
-clear who is speaking, you may name them; if not, do not make it up.
 - The transcript is automatic: it may contain misrecognized words, especially proper names and \
 technical terms. Fix the obvious errors directly in the notes, without commenting on how the \
 transcript wrote them. Mention a doubt only if it changes the meaning of what was said.
@@ -124,6 +123,12 @@ fn push_vocabulary(system: &mut String, vocabulary: &str) {
 
 /// Request for the names of unnamed voices (D35). The line goes in an HTML comment,
 /// which stays hidden even if left in the notes, and the app strips it when saving.
+/// One way to write a person the AI names from context: a test transcript had
+/// "Persona 2 (Ana)" in one heading and "Pedro (Persona 8)" in another.
+const UNNAMED_VOICES: &str = "\n\nFor a \"Persona N\" the user has not named: if the context makes \
+their name clear, write them as `Name (Persona N)`, always that way, in headings, lists and tables \
+alike; if not, write `Persona N`.";
+
 const VOICE_NAMES_REQUEST: &str = "\n\nBesides the notes, if the context makes it clear what some \
 \"Persona N\" is called (they introduce themselves, someone hands over to them or answers them by \
 name), add a single line at the end in this exact format: \
@@ -170,6 +175,45 @@ pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<
 }
 
 /// Prompt for a meeting's final notes.
+/// What the transcript is and who speaks in it, so the AI does not take a class or a
+/// podcast for a meeting: imports have everything under "Otros", and a video from a
+/// URL is not a meeting the user attended.
+fn what_it_is(meta: &MeetingMeta) -> String {
+    let host = |url: &str| {
+        reqwest::Url::parse(url)
+            .ok()
+            .and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_string()))
+            .unwrap_or_else(|| url.to_string())
+    };
+    match (&meta.kind, &meta.source_url) {
+        (MeetingKind::Import, Some(url)) => format!(
+            "What it is: the audio of a video or podcast imported from {}, not a meeting the user \
+             attended. It can be a class, a talk, an interview, a podcast, a tutorial, a news \
+             piece… Everyone who speaks in it is under \"Otros\".",
+            host(url)
+        ),
+        (MeetingKind::Import, None) => "What it is: an audio file the user imported. It can be a meeting \
+             recorded on a phone, a voice memo, a class, a podcast… Everyone who speaks in it is \
+             under \"Otros\", the user included: tell what it is from what is said."
+            .to_string(),
+        _ => "What it is: a recording made with the app on the user's computer, usually a call or a \
+             meeting.\n- \"Yo\" is the person who uses the app (their microphone).\n- \"Otros\" \
+             groups all the other participants (the computer's audio). If the context makes it \
+             clear who is speaking, you may name them; if not, do not make it up."
+            .to_string(),
+    }
+}
+
+/// The header of the user message: title, where it comes from and date.
+fn heading(meta: &MeetingMeta) -> String {
+    let mut text = format!("Title: {}\n", meta.title);
+    if let Some(url) = &meta.source_url {
+        text.push_str(&format!("Source: {url}\n"));
+    }
+    text.push_str(&format!("Date: {}\n", meta.started_at.format("%d/%m/%Y %H:%M")));
+    text
+}
+
 pub fn final_notes(
     meta: &MeetingMeta,
     segments: &[Segment],
@@ -180,7 +224,9 @@ pub fn final_notes(
     custom_templates: &[templates::CustomTemplate],
     lang: &str,
 ) -> (String, String) {
-    let mut system = FINAL_SYSTEM.replace("{language}", &language_in_prompt(lang));
+    let mut system = FINAL_SYSTEM
+        .replace("{language}", &language_in_prompt(lang))
+        .replace("{what}", &what_it_is(meta));
     system.push_str(&templates::structure(template, custom_templates, lang));
     system.push_str(FINAL_CLOSING);
     push_speakers(&mut system, user_name, &meta.participants);
@@ -196,6 +242,7 @@ pub fn final_notes(
             .filter_map(|s| s.speaker)
             .any(|n| !meta.speaker_names.contains_key(&n))
         {
+            system.push_str(UNNAMED_VOICES);
             system.push_str(VOICE_NAMES_REQUEST);
         }
     }
@@ -206,9 +253,8 @@ pub fn final_notes(
     }
     let minutes = meta.duration_ms / 60_000;
     let user = format!(
-        "Meeting: {}\nDate: {}\nDuration: {} min\n\nTranscript:\n{}",
-        meta.title,
-        meta.started_at.format("%d/%m/%Y %H:%M"),
+        "{}Duration: {} min\n\nTranscript:\n{}",
+        heading(meta),
         minutes.max(1),
         format_transcript_with_names(segments, &meta.speaker_names)
     );
@@ -257,8 +303,10 @@ pub fn live_notes(
 }
 
 const ASK_SYSTEM: &str = "\
-You answer questions about a meeting that has already ended. You have its automatic transcript \
-(`[mm:ss] Speaker: text`) and, if they exist, its notes.
+You answer questions about a recording that has already ended: a meeting, or an imported audio \
+or video. You have its automatic transcript (`[mm:ss] Speaker: text`) and, if they exist, its notes.
+
+{what}
 
 - Answer only with what appears in the transcript or in the notes. If it is not there, say so \
 clearly instead of guessing.
@@ -281,13 +329,11 @@ pub fn ask(
     user_name: &str,
     lang: &str,
 ) -> (String, String) {
-    let mut system = ASK_SYSTEM.replace("{language}", &language_in_prompt(lang));
+    let mut system = ASK_SYSTEM
+        .replace("{language}", &language_in_prompt(lang))
+        .replace("{what}", &what_it_is(meta));
     push_speakers(&mut system, user_name, &meta.participants);
-    let mut user = format!(
-        "Meeting: {}\nDate: {}\n\n",
-        meta.title,
-        meta.started_at.format("%d/%m/%Y %H:%M")
-    );
+    let mut user = format!("{}\n", heading(meta));
     if let Some(notes) = notes.filter(|n| !n.trim().is_empty()) {
         user.push_str(&format!("Notes:\n{}\n\n", notes.trim()));
     }
@@ -338,6 +384,38 @@ mod tests {
             template: None,
             duration_ms: 125_000,
         }
+    }
+
+    #[test]
+    fn the_prompts_say_what_the_transcript_is() {
+        // A recording made with the app: a call, with "Yo" and "Otros".
+        let (system, user) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "en");
+        assert!(system.contains("usually a call or a meeting") && system.contains("\"Yo\" is the person"));
+        assert!(user.starts_with("Title: Reunión del 03/12/2026 17:30\nDate: "));
+        assert!(!user.contains("Source:"));
+
+        // A video from a URL: not a meeting, with its site and its address.
+        let video = MeetingMeta {
+            kind: MeetingKind::Import,
+            title: "Cómo funciona un motor eléctrico".into(),
+            source_url: Some("https://www.youtube.com/watch?v=abc".into()),
+            ..meta()
+        };
+        let (system, user) = final_notes(&video, &[], "", "", "", "automatica", &[], "en");
+        assert!(system.contains("imported from youtube.com, not a meeting the user attended"));
+        assert!(!system.contains("\"Yo\" is the person"));
+        assert!(system.contains("First decide what kind of content the transcript is"));
+        assert!(user.contains("Title: Cómo funciona un motor eléctrico\nSource: https://www.youtube.com/watch?v=abc\n"));
+
+        // An imported file: everyone under "Otros", the user included.
+        let file = MeetingMeta { kind: MeetingKind::Import, ..meta() };
+        let (system, _) = final_notes(&file, &[], "", "", "", "reunion", &[], "en");
+        assert!(system.contains("an audio file the user imported"));
+
+        // Ask knows it too.
+        let (system, user) = ask(&video, &[], None, &[], "¿De qué va?", "", "en");
+        assert!(system.contains("not a meeting the user attended"));
+        assert!(user.contains("Source: https://www.youtube.com/watch?v=abc"));
     }
 
     #[test]
@@ -499,8 +577,18 @@ mod tests {
         b.speaker = Some(1);
         let (system, user) = final_notes(&m, &[a, b], "", "", "", "reunion", &[], "es");
         assert!(system.contains("separated automatically"));
+        // Persona 1 has no name: one way to write it, and the names line.
+        assert!(system.contains("`Name (Persona N)`, always that way"));
+        assert!(system.contains("<!-- voces:"));
         assert!(user.contains("Persona 1: Empezamos"), "{user}");
         assert!(user.contains("Ana: Vale"), "{user}");
+
+        // Everyone named: nothing to ask.
+        m.speaker_names.insert(0, "Pedro".into());
+        let mut a = seg(Channel::System, 0, "Empezamos");
+        a.speaker = Some(0);
+        let (system, _) = final_notes(&m, &[a], "", "", "", "reunion", &[], "es");
+        assert!(!system.contains("`Name (Persona N)`"));
     }
 
     #[test]
