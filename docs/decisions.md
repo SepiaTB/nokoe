@@ -735,6 +735,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
 ## D70 · The name: Nekoe (decided with the user; settles D49)
 
 - **Date:** December 5, 2026 (night).
+- **Status:** chosen for now. The user is still thinking it over, so the rename is mapped ([renaming.md](renaming.md)) and its code part waits on the `rename` branch; nothing changes on `main` until the name is final.
 - **Decision:** the app will be called **Nekoe**, from Japanese *neko* (cat) and *koe* (voice), which share the "ko": a cat that listens. It is a pun, not a Japanese word.
 - **Why:**
   - Nothing found with the name on GitHub, the App Store or the web, in this field or any other; nekoe.app, nekoe.dev and nekoe.io were available, and so was the Homebrew name.

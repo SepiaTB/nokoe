@@ -28,7 +28,7 @@ Version 0.20.0, unpublished. It is used every day on macOS with Apple Silicon. W
 
 The plan, with the legal notes and the steps on the day, is in [going-public.md](going-public.md) (D45, D68). Left before the day:
 
-- ✅ **The name: Nekoe** (D70). Next, the rename: the identifier, the data folder (with a migration), the repository and the texts.
+- 🟡 **The name: Nekoe, for now** (D70). The rename is mapped in [renaming.md](renaming.md) and its code part, with the migration, is ready on the `rename` branch, not merged.
 - ⬜ **The logo:** a cat, maybe with a quill as a nod to the Quick-Quotes Quill (D70); app icon, menu bar icon and landing page, with proposals to choose from.
 - ⬜ **The history rewrite:** the authors' email addresses (D68).
 - 🟡 **Presentation:** community files, three READMEs and the landing page are done (D67, D68); the GitHub About, the topics and a social preview image wait for the name.
@@ -37,7 +37,7 @@ Then, on the day: make it public, run the Build workflow for every system and fi
 
 ### The name
 
-✅ **Nekoe** (D70): Japanese *neko* (cat) + *koe* (voice), a cat that listens. How it was chosen, and every candidate checked, in [18-naming.md](research/18-naming.md).
+🟡 **Nekoe** for now (D70): Japanese *neko* (cat) + *koe* (voice), a cat that listens. The user may still change it. How it was chosen, and every candidate checked, in [18-naming.md](research/18-naming.md); what the rename changes, in [renaming.md](renaming.md).
 
 ## Next
 
