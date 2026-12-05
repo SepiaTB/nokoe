@@ -22,6 +22,7 @@ export const settings: Settings = {
   speechModel: "parakeet-v3",
   transcriptionLanguage: "",
   languages: ["es", "en"],
+  appLanguage: "",
   version: 1,
 };
 

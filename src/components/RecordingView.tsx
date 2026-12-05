@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
-import { formatDuration } from "../format";
+import { formatDuration, speakerLabel } from "../format";
 import { useNow, useTauriEvent } from "../hooks";
 import type {
   AppInfo,
@@ -32,6 +33,7 @@ function upsert(list: ViewSegment[], segment: ViewSegment): ViewSegment[] {
 }
 
 export function RecordingView({ info, onOpenMeeting }: Props) {
+  const { t } = useTranslation();
   const [model, setModel] = useState<ModelStatus | null>(null);
   const [engine, setEngine] = useState<EngineStatus | null>(null);
   const [recording, setRecording] = useState<RecordingStatus>({ state: "idle", session: null });
@@ -138,7 +140,7 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
   }
 
   if (!model || !engine) {
-    return <section className="panel"><p className="placeholder">Cargando…</p></section>;
+    return <section className="panel"><p className="placeholder">{t("common.loading")}</p></section>;
   }
 
   if (!model.ready) {
@@ -153,11 +155,11 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
   const hasSystem = session?.sources.some((s) => s.channel === "system") ?? true;
   const engineReady = engine.state === "ready";
 
-  let statusText = "Listo para grabar";
-  if (engine.state === "loading") statusText = "Cargando el modelo…";
-  if (engine.state === "error") statusText = "El modelo no se pudo cargar";
-  if (recording.state === "recording") statusText = `Grabando · ${formatDuration(elapsed)}`;
-  if (recording.state === "stopping") statusText = "Guardando la grabación…";
+  let statusText = t("recording.ready");
+  if (engine.state === "loading") statusText = t("recording.loadingModel");
+  if (engine.state === "error") statusText = t("recording.modelFailed");
+  if (recording.state === "recording") statusText = t("recording.recording", { elapsed: formatDuration(elapsed) });
+  if (recording.state === "stopping") statusText = t("recording.saving");
 
   return (
     <section className="panel">
@@ -168,16 +170,16 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
         </div>
         {isRecording ? (
           <button className="primary danger" onClick={stop} disabled={busy}>
-            Parar
+            {t("recording.stop")}
           </button>
         ) : (
           <button
             className="primary"
             onClick={start}
             disabled={busy || !engineReady || recording.state === "stopping"}
-            title={info ? `Atajo: ${info.recordShortcut}` : undefined}
+            title={info ? t("recording.shortcut", { shortcut: info.recordShortcut }) : undefined}
           >
-            Empezar a grabar
+            {t("recording.start")}
           </button>
         )}
       </div>
@@ -190,13 +192,13 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
 
       <div className="meters">
         <LevelMeter
-          label="Yo"
+          label={speakerLabel("mic")}
           level={levels.mic}
           active={isRecording && hasMic}
           hint={session?.sources.find((s) => s.channel === "mic")?.deviceName}
         />
         <LevelMeter
-          label="Otros"
+          label={speakerLabel("system")}
           level={levels.system}
           active={isRecording && hasSystem}
           hint={session?.sources.find((s) => s.channel === "system")?.deviceName}
@@ -206,30 +208,30 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
       {isRecording && (
         <ChipsInput
           id="participantes-grabacion"
-          label="Participantes (opcional)"
+          label={t("recording.participants")}
           values={participants}
           onChange={saveParticipants}
-          placeholder="Quién está en la reunión"
+          placeholder={t("recording.participantsPlaceholder")}
         />
       )}
 
       {lastMeeting && (
         <div className="card saved">
-          <span>Reunión guardada · {formatDuration(lastMeeting.durationMs)}</span>
-          <button onClick={() => onOpenMeeting(lastMeeting.id)}>Ver reunión</button>
+          <span>{t("recording.saved", { duration: formatDuration(lastMeeting.durationMs) })}</span>
+          <button onClick={() => onOpenMeeting(lastMeeting.id)}>{t("recording.openSaved")}</button>
         </div>
       )}
 
       {liveNotes && (
         <details className="card live-notes" open>
-          <summary>Notas en vivo</summary>
+          <summary>{t("recording.liveNotes")}</summary>
           <Markdown text={liveNotes} />
         </details>
       )}
 
       <FollowScroll
         className="transcript"
-        label="Transcripción"
+        label={t("recording.transcript")}
         follow={isRecording}
         changeKey={`${segments.length}:${segments.reduce((n, s) => n + s.text.length, 0)}`}
       >
@@ -237,8 +239,10 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
           segments={segments}
           emptyText={
             isRecording
-              ? "Escuchando… Las frases aparecerán aquí mientras se habla."
-              : `Pulsa «Empezar a grabar»${info ? ` o ${info.recordShortcut}` : ""}. Se transcribe tu micrófono («Yo») y el audio del ordenador («Otros»).`
+              ? t("recording.listening")
+              : info
+                ? t("recording.emptyHintShortcut", { shortcut: info.recordShortcut })
+                : t("recording.emptyHint")
           }
         />
       </FollowScroll>

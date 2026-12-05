@@ -1,8 +1,10 @@
 import { Check, Download, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
-import { formatBytes, LANGUAGES, languageName } from "../format";
+import { formatBytes, formatPercent, LANGUAGES, languageName } from "../format";
 import { useTauriEvent } from "../hooks";
+import { catalogText } from "../i18n";
 import type { DownloadProgress, Settings, SpeechModelInfo } from "../types";
 import { ChipsInput } from "./ChipsInput";
 import { SettingRow, SettingsSection } from "./settings/SettingRow";
@@ -16,6 +18,7 @@ const GRADED = ["es", "en", "ca"];
  * missing some of them.
  */
 export function ModelsView() {
+  const { t } = useTranslation();
   const [models, setModels] = useState<SpeechModelInfo[] | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [downloading, setDownloading] = useState<{ id: string; progress: number } | null>(null);
@@ -74,32 +77,34 @@ export function ModelsView() {
   }
 
   if (!models || !settings || models.length === 0) {
-    return <section className="panel">{error ? <p className="error">{error}</p> : <p className="placeholder">Cargando…</p>}</section>;
+    return (
+      <section className="panel">
+        {error ? <p className="error">{error}</p> : <p className="placeholder">{t("common.loading")}</p>}
+      </section>
+    );
   }
 
   const mine = settings.languages.length ? settings.languages : ["es"];
   const covers = (m: SpeechModelInfo) => mine.every((l) => m.languages.includes(l));
   const groups: { title: string; list: SpeechModelInfo[] }[] = [
-    { title: "En este Mac", list: models.filter((m) => m.downloaded) },
-    { title: "Para tus idiomas", list: models.filter((m) => !m.downloaded && covers(m)) },
-    { title: "Les falta algún idioma", list: models.filter((m) => !m.downloaded && !covers(m)) },
+    { title: t("models.onThisMac"), list: models.filter((m) => m.downloaded) },
+    { title: t("models.forYourLanguages"), list: models.filter((m) => !m.downloaded && covers(m)) },
+    { title: t("models.missingLanguages"), list: models.filter((m) => !m.downloaded && !covers(m)) },
   ];
   const active = models.find((m) => m.id === settings.speechModel) ?? models[0];
 
   return (
     <section className="panel scroll models">
       <div className="models-header">
-        <h2>Modelos</h2>
-        <p className="help">
-          Transcriben en tu Mac, sin enviar el audio. Parakeet es el más rápido; Whisper sabe catalán y otros idiomas.
-        </p>
+        <h2>{t("models.title")}</h2>
+        <p className="help">{t("models.intro")}</p>
       </div>
 
-      <SettingsSection title="Tus idiomas">
+      <SettingsSection title={t("models.yourLanguages")}>
         <div className="setting-block">
           <ChipsInput
             id="idiomas"
-            label="Idiomas que usas"
+            label={t("models.languages")}
             values={mine.map(languageName)}
             onChange={(names) =>
               save({
@@ -112,21 +117,21 @@ export function ModelsView() {
               .map((l) => l.name)
               .slice(0, 3)
               .join(", ")}
-            help={`Para recomendarte modelos. Disponibles: ${LANGUAGES.map((l) => l.name).join(", ")}.`}
+            help={t("models.languagesHelp", { list: LANGUAGES.map((l) => l.name).join(", ") })}
           />
         </div>
         {active.engine === "whisper" && (
           <SettingRow
-            label="Idioma de la transcripción"
+            label={t("models.transcriptionLanguage")}
             htmlFor="idioma-transcripcion"
-            info="Whisper detecta el idioma solo, pero en frases cortas puede confundir el catalán con el castellano. Si la reunión es en un idioma, elígelo."
+            info={t("models.transcriptionLanguageInfo")}
           >
             <select
               id="idioma-transcripcion"
               value={settings.transcriptionLanguage}
               onChange={(e) => save({ transcriptionLanguage: e.target.value })}
             >
-              <option value="">Automático</option>
+              <option value="">{t("models.automatic")}</option>
               {LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
                   {l.name}
@@ -150,9 +155,9 @@ export function ModelsView() {
                 <div className="model-info">
                   <div className="model-name">
                     <strong>{m.name}</strong>
-                    {m.tag && <span className="model-tag">{m.tag}</span>}
+                    {m.tag && <span className="model-tag">{catalogText(`speechModels.${m.id}.tag`, m.tag)}</span>}
                   </div>
-                  <span className="help">{m.description}</span>
+                  <span className="help">{catalogText(`speechModels.${m.id}.description`, m.description)}</span>
                 </div>
                 <div className="model-grades">
                   {mine.map((l) => {
@@ -165,7 +170,10 @@ export function ModelsView() {
                       <span
                         key={l}
                         className={grade === "—" ? "grade none" : "grade"}
-                        title={`${languageName(l)}: ${grade === "—" ? "no lo sabe" : grade}`}
+                        title={t("models.grade", {
+                          language: languageName(l),
+                          grade: grade === "—" ? t("models.unknownLanguage") : grade,
+                        })}
                       >
                         <small>{l.toUpperCase()}</small>
                         {grade}
@@ -173,7 +181,7 @@ export function ModelsView() {
                     );
                   })}
                 </div>
-                <span className="speed" title={`Velocidad: ${m.speed} de 4`} aria-label={`Velocidad ${m.speed} de 4`}>
+                <span className="speed" title={t("models.speed", { speed: m.speed })} aria-label={t("models.speed", { speed: m.speed })}>
                   {[1, 2, 3, 4].map((n) => (
                     <i key={n} className={n <= m.speed ? "on" : ""} />
                   ))}
@@ -181,35 +189,39 @@ export function ModelsView() {
                 <span className="model-size">{formatBytes(m.sizeBytes)}</span>
                 <div className="model-action">
                   {!m.available ? (
-                    <span className="help">Solo en Mac por ahora</span>
+                    <span className="help">{t("models.macOnly")}</span>
                   ) : m.id === active.id ? (
-                    <span className="help">En uso</span>
+                    <span className="help">{t("models.inUse")}</span>
                   ) : m.downloaded ? (
                     <>
-                      <button onClick={() => save({ speechModel: m.id })}>Usar</button>
+                      <button onClick={() => save({ speechModel: m.id })}>{t("models.use")}</button>
                       {m.engine === "whisper" && (
                         <button
                           className={confirmDelete === m.id ? "icon-button danger-outline with-text" : "icon-button"}
                           onClick={() => remove(m.id)}
-                          aria-label={confirmDelete === m.id ? `Sí, borrar ${m.name}` : `Borrar ${m.name}`}
-                          title="Borrar el modelo descargado"
+                          aria-label={
+                            confirmDelete === m.id
+                              ? t("models.confirmDelete", { name: m.name })
+                              : t("models.delete", { name: m.name })
+                          }
+                          title={t("models.deleteTitle")}
                         >
                           <Trash2 size={15} aria-hidden />
-                          {confirmDelete === m.id && <span>Sí, borrar</span>}
+                          {confirmDelete === m.id && <span>{t("common.confirmDelete")}</span>}
                         </button>
                       )}
                     </>
                   ) : downloading?.id === m.id ? (
-                    <span className="help">Descargando… {Math.round(downloading.progress * 100)} %</span>
+                    <span className="help">{t("models.downloading", { percent: formatPercent(downloading.progress) })}</span>
                   ) : (
                     <button
                       className="with-icon"
                       onClick={() => download(m.id)}
                       disabled={downloading !== null}
-                      aria-label={`Descargar ${m.name}`}
+                      aria-label={t("models.downloadName", { name: m.name })}
                     >
                       <Download size={15} aria-hidden />
-                      Descargar
+                      {t("models.download")}
                     </button>
                   )}
                 </div>

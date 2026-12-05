@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import type { SecretsStatus, Settings } from "../../types";
 import { GeneralSettings } from "./GeneralSettings";
@@ -14,6 +15,7 @@ type SaveState = "idle" | "saving" | "saved" | "error";
 
 /** Settings. They save automatically: each change is sent to the core after a short pause. */
 export function SettingsView() {
+  const { t } = useTranslation();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [secrets, setSecrets] = useState<SecretsStatus | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -65,7 +67,7 @@ export function SettingsView() {
   if (!settings) {
     return (
       <section className="panel">
-        {error ? <p className="error">{error}</p> : <p className="placeholder">Cargando…</p>}
+        {error ? <p className="error">{error}</p> : <p className="placeholder">{t("common.loading")}</p>}
       </section>
     );
   }
@@ -74,12 +76,12 @@ export function SettingsView() {
     <section className="panel settings scroll">
       <p className={saveState === "error" ? "error save-state" : "help save-state"} aria-live="polite">
         {saveState === "error"
-          ? `No se pudo guardar: ${error}`
+          ? t("settings.saveError", { error })
           : saveState === "saved"
-            ? "Guardado"
+            ? t("settings.saved")
             : saveState === "saving"
-              ? "Guardando…"
-              : "Los cambios se guardan automáticamente."}
+              ? t("settings.saving")
+              : t("settings.autosave")}
       </p>
 
       <GeneralSettings settings={settings} onUpdate={update} />

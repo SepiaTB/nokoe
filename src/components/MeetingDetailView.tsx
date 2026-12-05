@@ -1,9 +1,11 @@
 import { Copy, FileDown, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { save } from "@tauri-apps/plugin-dialog";
 import { useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
-import { formatBytes, formatDateTime, formatDuration, LANGUAGES } from "../format";
+import { formatBytes, formatDateTime, formatDuration, formatPercent, LANGUAGES } from "../format";
 import { useTauriEvent } from "../hooks";
+import { templateName } from "../i18n";
 import type { ImportProgressEvent, MeetingDetail, NotesStatusEvent, Settings, SpeechModelInfo, TemplateInfo } from "../types";
 import { ChipsInput } from "./ChipsInput";
 import { Markdown } from "./Markdown";
@@ -19,7 +21,9 @@ type Props = {
 
 type Tab = "notes" | "transcript" | "live" | "ask";
 
+/** A transcript: notes, transcript, live notes and questions (a meeting in the code, D49). */
 export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
+  const { t } = useTranslation();
   const [detail, setDetail] = useState<MeetingDetail | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [tab, setTab] = useState<Tab>("notes");
@@ -171,18 +175,18 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   if (!detail) {
     return (
       <section className="panel">
-        <button className="link" onClick={onBack}>← Reuniones</button>
-        {error ? <p className="error">{error}</p> : <p className="placeholder">Cargando…</p>}
+        <button className="link" onClick={onBack}>{t("detail.back")}</button>
+        {error ? <p className="error">{error}</p> : <p className="placeholder">{t("common.loading")}</p>}
       </section>
     );
   }
 
   const noProvider = settings !== null && !settings.notesEnabled;
-  // With "Automática" (automatic), the template the AI picked for the current notes (D36).
+  // With "Automatic", the template the AI picked for the current notes (D36).
   const currentTemplate = settings ? (detail.meta.template ?? settings.defaultTemplate) : null;
   const chosenTemplate =
     currentTemplate === "automatica" && detail.notes && detail.meta.templateUsed
-      ? templates.find((t) => t.id === detail.meta.templateUsed)?.name
+      ? templates.filter((x) => x.id === detail.meta.templateUsed).map(templateName)[0]
       : undefined;
   const voices = new Set(detail.segments.filter((s) => s.speaker != null).map((s) => s.speaker)).size;
   const unnamed = [...new Set(detail.segments.map((s) => s.speaker).filter((s) => s != null))].filter(
@@ -194,10 +198,12 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const peopleSummary =
     [
       detail.meta.participants.length
-        ? `${detail.meta.participants.length} participante${detail.meta.participants.length === 1 ? "" : "s"}`
-        : "Sin participantes",
-      voices ? `${voices} voces${unnamed ? ` (${unnamed} sin nombre)` : ""}` : null,
-      suggested ? `${suggested} nombre${suggested === 1 ? "" : "s"} sugerido${suggested === 1 ? "" : "s"}` : null,
+        ? t("detail.participants", { count: detail.meta.participants.length })
+        : t("detail.noParticipants"),
+      voices
+        ? `${t("detail.voices", { count: voices })}${unnamed ? ` (${t("detail.unnamed", { count: unnamed })})` : ""}`
+        : null,
+      suggested ? t("detail.suggestedNames", { count: suggested }) : null,
     ]
       .filter(Boolean)
       .join(" · ");
@@ -206,18 +212,23 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   return (
     <section className="panel">
       <div className="detail-top">
-        <button className="link" onClick={onBack}>← Reuniones</button>
+        <button className="link" onClick={onBack}>{t("detail.back")}</button>
         <div className="icon-actions">
           {detail.notes && (
-            <button className="icon-button" onClick={copyNotes} aria-label={copied ? "Copiadas" : "Copiar notas"} title="Copiar notas">
+            <button
+              className="icon-button"
+              onClick={copyNotes}
+              aria-label={copied ? t("detail.copied") : t("detail.copyNotes")}
+              title={t("detail.copyNotes")}
+            >
               <Copy size={16} aria-hidden />
             </button>
           )}
           <button
             className="icon-button"
             onClick={exportMarkdown}
-            aria-label={exported ? "Exportada" : "Exportar"}
-            title="Exportar a Markdown (notas y transcripción), por ejemplo a Obsidian"
+            aria-label={exported ? t("detail.exported") : t("detail.export")}
+            title={t("detail.exportTitle")}
           >
             <FileDown size={16} aria-hidden />
           </button>
@@ -225,27 +236,27 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             className={retranscribe ? "icon-button active" : "icon-button"}
             onClick={() => setRetranscribe((r) => !r)}
             disabled={detail.audioBytes === 0 || retranscribing !== null}
-            aria-label="Volver a transcribir"
-            title={detail.audioBytes === 0 ? "Sin audio no se puede volver a transcribir" : "Volver a transcribir con otro modelo o idioma"}
+            aria-label={t("detail.retranscribe")}
+            title={detail.audioBytes === 0 ? t("detail.retranscribeNoAudio") : t("detail.retranscribeTitle")}
           >
             <RefreshCw size={16} aria-hidden />
           </button>
           <button
             className="icon-button"
             onClick={() => api.openMeetingFolder(id)}
-            aria-label="Abrir carpeta"
-            title="Abrir la carpeta de la reunión"
+            aria-label={t("detail.openFolder")}
+            title={t("detail.openFolderTitle")}
           >
             <FolderOpen size={16} aria-hidden />
           </button>
           <button
             className={confirmDelete ? "icon-button danger-outline with-text" : "icon-button"}
             onClick={remove}
-            aria-label={confirmDelete ? "Sí, borrar" : "Borrar"}
-            title="Mueve la reunión (audio, transcripción y notas) a la Papelera"
+            aria-label={confirmDelete ? t("common.confirmDelete") : t("common.delete")}
+            title={t("detail.deleteTitle")}
           >
             <Trash2 size={16} aria-hidden />
-            {confirmDelete && <span>Sí, borrar</span>}
+            {confirmDelete && <span>{t("common.confirmDelete")}</span>}
           </button>
         </div>
       </div>
@@ -254,7 +265,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         {editingTitle ? (
           <input
             className="title-input"
-            aria-label="Título"
+            aria-label={t("detail.titleLabel")}
             value={title}
             autoFocus
             onChange={(e) => setTitle(e.target.value)}
@@ -268,26 +279,23 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             }}
           />
         ) : (
-          <h2 className="editable" title="Haz clic para cambiar el título" onClick={() => setEditingTitle(true)}>
+          <h2 className="editable" title={t("detail.titleHint")} onClick={() => setEditingTitle(true)}>
             {detail.meta.title}
           </h2>
         )}
         <span className="meeting-meta">
           {formatDateTime(detail.meta.startedAt)} ·{" "}
-          {detail.meta.endedAt ? formatDuration(detail.meta.durationMs) : "en curso"} · {visibleSegments} frases ·{" "}
+          {detail.meta.endedAt ? formatDuration(detail.meta.durationMs) : t("common.inProgress")} ·{" "}
+          {t("common.sentences", { count: visibleSegments })} ·{" "}
           {detail.audioBytes > 0 ? (
             <>
-              audio {formatBytes(detail.audioBytes)}{" "}
-              <button
-                className="link inline"
-                onClick={removeAudio}
-                title="Manda el audio a la Papelera; la transcripción y las notas se conservan"
-              >
-                {confirmAudio ? "¿seguro? sí, borrar" : "(borrar)"}
+              {t("detail.audio", { size: formatBytes(detail.audioBytes) })}{" "}
+              <button className="link inline" onClick={removeAudio} title={t("detail.deleteAudioTitle")}>
+                {confirmAudio ? t("detail.confirmDeleteAudio") : t("detail.deleteAudio")}
               </button>
             </>
           ) : (
-            "sin audio"
+            t("detail.noAudio")
           )}
         </span>
       </div>
@@ -314,8 +322,12 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       {retranscribing && (
         <div className="import-progress" role="status">
           <span>
-            Transcribiendo de nuevo{retranscribing.model ? ` con ${retranscribing.model}` : ""}…{" "}
-            {Math.round(retranscribing.progress * 100)} %
+            {retranscribing.model
+              ? t("detail.retranscribingWith", {
+                  model: retranscribing.model,
+                  percent: formatPercent(retranscribing.progress),
+                })
+              : t("detail.retranscribing", { percent: formatPercent(retranscribing.progress) })}
           </span>
           <progress value={retranscribing.progress} max={1} />
         </div>
@@ -325,15 +337,11 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         <summary>{peopleSummary}</summary>
         <ChipsInput
           id="participantes"
-          label="Participantes"
+          label={t("detail.participantsLabel")}
           values={detail.meta.participants}
           onChange={saveParticipants}
-          placeholder="Quién estaba en la reunión"
-          help={
-            detail.notes
-              ? "Las notas usan sus nombres cuando el contexto deja claro quién habla. Regenera las notas para aplicarlos."
-              : "Las notas usarán sus nombres cuando el contexto deje claro quién habla."
-          }
+          placeholder={t("detail.participantsPlaceholder")}
+          help={detail.notes ? t("detail.participantsHelpRegenerate") : t("detail.participantsHelp")}
         />
 
         <VoicesPanel
@@ -348,14 +356,14 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       <div className="actions">
         {templates.length > 0 && settings && (
           <select
-            aria-label="Plantilla de las notas"
+            aria-label={t("detail.template")}
             value={detail.meta.template ?? settings.defaultTemplate}
             onChange={(e) => chooseTemplate(e.target.value)}
             disabled={noProvider}
           >
-            {templates.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.id === "automatica" && chosenTemplate ? `Automática (${chosenTemplate})` : t.name}
+            {templates.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.id === "automatica" && chosenTemplate ? `${templateName(x)} (${chosenTemplate})` : templateName(x)}
               </option>
             ))}
           </select>
@@ -364,33 +372,35 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           className="primary"
           onClick={generate}
           disabled={generating || noProvider || visibleSegments === 0}
-          title={noProvider ? "Activa las notas con IA en Ajustes" : undefined}
+          title={noProvider ? t("detail.enableNotesTitle") : undefined}
         >
-          {generating ? "Generando notas…" : detail.notes ? "Regenerar notas" : "Generar notas"}
+          {generating ? t("detail.generating") : detail.notes ? t("detail.regenerate") : t("detail.generate")}
         </button>
       </div>
       {noProvider && (
         <p className="placeholder">
-          Para generar notas, activa las notas con IA en{" "}
-          <button className="link inline" onClick={onOpenSettings}>Ajustes</button>.
+          <Trans
+            i18nKey="detail.enableNotes"
+            components={{ settings: <button className="link inline" onClick={onOpenSettings} /> }}
+          />
         </p>
       )}
       {error && <p className="error">{error}</p>}
 
       <nav className="subtabs">
         <button className={tab === "notes" ? "tab active" : "tab"} onClick={() => setTab("notes")}>
-          Notas
+          {t("detail.tabNotes")}
         </button>
         <button className={tab === "transcript" ? "tab active" : "tab"} onClick={() => setTab("transcript")}>
-          Transcripción
+          {t("detail.tabTranscript")}
         </button>
         {detail.liveNotes && (
           <button className={tab === "live" ? "tab active" : "tab"} onClick={() => setTab("live")}>
-            Notas en vivo
+            {t("detail.tabLive")}
           </button>
         )}
         <button className={tab === "ask" ? "tab active" : "tab"} onClick={() => setTab("ask")}>
-          Preguntar
+          {t("detail.tabAsk")}
         </button>
       </nav>
 
@@ -400,14 +410,14 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             <Markdown text={detail.notes} />
           ) : (
             <p className="placeholder">
-              {generating ? "Generando notas…" : "Esta reunión todavía no tiene notas."}
+              {generating ? t("detail.generating") : t("detail.noNotes")}
             </p>
           ))}
         {tab === "transcript" && (
           <TranscriptList
             segments={detail.segments}
             speakerNames={detail.meta.speakerNames}
-            emptyText="No se transcribió ninguna frase."
+            emptyText={t("detail.noSentences")}
           />
         )}
         {tab === "live" && detail.liveNotes && <Markdown text={detail.liveNotes} />}
@@ -427,6 +437,7 @@ function RetranscribePanel({
   onStart: (model: string, language: string) => void;
   onCancel: () => void;
 }) {
+  const { t } = useTranslation();
   const [models, setModels] = useState<SpeechModelInfo[]>([]);
   const [model, setModel] = useState("");
   const [language, setLanguage] = useState("");
@@ -446,8 +457,8 @@ function RetranscribePanel({
   return (
     <div className="retranscribe-panel">
       <div className="retranscribe-controls">
-        <span>Volver a transcribir con</span>
-        <select aria-label="Modelo para volver a transcribir" value={model} onChange={(e) => setModel(e.target.value)}>
+        <span>{t("retranscribe.with")}</span>
+        <select aria-label={t("retranscribe.model")} value={model} onChange={(e) => setModel(e.target.value)}>
           {models.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
@@ -455,8 +466,8 @@ function RetranscribePanel({
           ))}
         </select>
         {chosen?.engine === "whisper" && (
-          <select aria-label="Idioma de la reunión" value={language} onChange={(e) => setLanguage(e.target.value)}>
-            <option value="">Idioma automático</option>
+          <select aria-label={t("retranscribe.language")} value={language} onChange={(e) => setLanguage(e.target.value)}>
+            <option value="">{t("retranscribe.autoLanguage")}</option>
             {LANGUAGES.map((l) => (
               <option key={l.code} value={l.code}>
                 {l.name}
@@ -465,14 +476,11 @@ function RetranscribePanel({
           </select>
         )}
         <button className="primary" disabled={!model} onClick={() => onStart(model, chosen?.engine === "whisper" ? language : "")}>
-          Transcribir
+          {t("retranscribe.start")}
         </button>
-        <button onClick={onCancel}>Cancelar</button>
+        <button onClick={onCancel}>{t("common.cancel")}</button>
       </div>
-      <span className="help">
-        La transcripción anterior se guarda aparte. Después se vuelven a separar las voces y, si las notas automáticas están
-        activadas, se regeneran. Para más modelos, ve a Modelos.
-      </span>
+      <span className="help">{t("retranscribe.help")}</span>
     </div>
   );
 }

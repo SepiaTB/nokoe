@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslation } from "react-i18next";
 
 /** Splits text into items (on commas, semicolons or line breaks), without empty items or
  * duplicates (case-insensitive). */
@@ -23,6 +24,7 @@ type Props = {
 /** Editable tag list: Enter or a comma adds, × removes, and Backspace on an empty
  * field removes the last one. */
 export function ChipsInput({ id, label, values, onChange, placeholder, help }: Props) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState("");
 
   function add(text: string) {
@@ -40,7 +42,7 @@ export function ChipsInput({ id, label, values, onChange, placeholder, help }: P
         {values.map((v) => (
           <span key={v} className="chip">
             {v}
-            <button type="button" aria-label={`Quitar «${v}»`} onClick={() => onChange(values.filter((x) => x !== v))}>
+            <button type="button" aria-label={t("common.removeItem", { item: v })} onClick={() => onChange(values.filter((x) => x !== v))}>
               ×
             </button>
           </span>
@@ -48,7 +50,7 @@ export function ChipsInput({ id, label, values, onChange, placeholder, help }: P
         <input
           id={id}
           value={draft}
-          placeholder={values.length ? "Añadir…" : placeholder}
+          placeholder={values.length ? t("common.add") : placeholder}
           onChange={(e) => {
             const text = e.target.value;
             if (/[,;]/.test(text)) add(text);
