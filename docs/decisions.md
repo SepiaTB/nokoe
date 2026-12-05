@@ -731,3 +731,14 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - **An index, `docs/README.md`,** lists every document by who it is for: using the app, contributing, the project and the research. It replaces the table that was at the end of `development.md`.
   - **The folders stay as they are.** With about fifteen documents an index is enough, and moving them into subfolders would break links from the code, the skills and CLAUDE.md for little gain. The root already has the usual layout of an open source project.
 - **Rejected:** grouping the docs into subfolders by audience (`docs/user/`, `docs/development/`…), for the reason above.
+
+## D70 · The name: Nekoe (decided with the user; settles D49)
+
+- **Date:** December 5, 2026 (night).
+- **Decision:** the app will be called **Nekoe**, from Japanese *neko* (cat) and *koe* (voice), which share the "ko": a cat that listens. It is a pun, not a Japanese word.
+- **Why:**
+  - Nothing found with the name on GitHub, the App Store or the web, in this field or any other; nekoe.app, nekoe.dev and nekoe.io were available, and so was the Homebrew name.
+  - Short, easy to say in English, Spanish and Catalan, and with the geeky, Japanese feel the user wanted.
+  - A cat gives the logo and the look something to work with. Rita Skeeter's Quick-Quotes Quill from Harry Potter, which writes as people speak, can be a nod in the logo (a cat with a quill), never in the name.
+- **What follows:** the rename (the bundle identifier, the data folder with a migration, the repository as `SepiaTB/nekoe`, since `github.com/nekoe` is someone's account, the texts and the READMEs) and then the logo. Registering the domains is up to the user.
+- **Rejected:** every other candidate, with the reasons, in [research/18-naming.md](research/18-naming.md). The closest were Hakoe and Akasha, which did not convince the user and the friends they asked, and Vuelapluma as a name (a great idea, but it sounds clumsy and belongs to Harry Potter).
