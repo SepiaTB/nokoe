@@ -252,10 +252,25 @@
       "description": "With a candidate, client or user: key points and next steps",
       "structure": "# <Interview with … (who or about what)>\n\n## Summary\nThree to five sentences: with whom, what for and the main conclusion.\n\n## Key points\nThe most relevant things the interviewee said, as a list.\n\n## Questions and answers\nThe important questions that were asked, each with a summary of the answer.\n\n## Signals\nStrengths, doubts or red flags that came up. Omit the section if there are none.\n\n## Next steps\nWhat was agreed to do next, with an owner if known."
     },
+    "clase": {
+      "name": "Class or training",
+      "description": "Courses, classes, tutorials and explainer videos: key concepts, examples and what to review",
+      "structure": "# <Title that describes what is taught>\n\n## Summary\nTwo to four sentences: what it teaches and who it is for.\n\n## Key concepts\nEach concept as `### Concept`, explained in two or three sentences, the way the speaker explains it.\n\n## Examples\nThe examples, figures or cases given to illustrate the concepts. Omit the section if there are none.\n\n## Steps\nIf it shows how to do something, the steps in order, as a numbered list. Omit the section if it does not.\n\n## Tips and common mistakes\nAdvice, warnings and mistakes to avoid. Omit the section if there are none.\n\n## To review\nThree to five short questions to check what was learned, each with its answer in one line.\n\n## Resources mentioned\nBooks, tools, websites or people mentioned. Omit the section if there are none."
+    },
     "charla": {
-      "name": "Talk, class or podcast",
-      "description": "Key ideas, highlights and further reading",
-      "structure": "# <Title that describes the talk>\n\n## Summary\nThree to five sentences with the central idea and who speaks.\n\n## Key ideas\nThe main ideas, one per point, explained in one or two sentences.\n\n## Highlighted data and examples\nFigures, examples or anecdotes that support the ideas. Omit the section if there are none.\n\n## Topics in order\nList of the topics as they were covered.\n\n## To go deeper\nBooks, tools, people or concepts mentioned that are worth looking up. Omit the section if there are none."
+      "name": "Talk or presentation",
+      "description": "Talks, keynotes and webinars in front of an audience: main message, key ideas and conclusions",
+      "structure": "# <Title that describes the talk>\n\n## Summary\nThree to five sentences with the central idea and who is speaking.\n\n## Main message\nThe idea the speaker wants the audience to take away, in one or two sentences.\n\n## Key ideas\nThe main ideas, one per point, explained in one or two sentences.\n\n## Data and examples\nFigures, examples or stories that support the ideas. Omit the section if there are none.\n\n## Conclusions\nThe conclusions and, if there is one, the call to action.\n\n## Questions from the audience\nEach question with a summary of the answer. Omit the section if there were none.\n\n## Further reading\nBooks, tools, people or concepts mentioned that are worth looking up. Omit the section if there are none."
+    },
+    "podcast": {
+      "name": "Podcast or conversation",
+      "description": "Podcasts and conversations with guests: who says what, quotes and topics",
+      "structure": "# <Title that describes the episode or the conversation>\n\n## Summary\nThree to five sentences: who takes part and what it is about.\n\n## Who takes part\nEach person with their role (host, guest…) and, if it is said, what they do.\n\n## Topics\nEach topic as `### Topic`, with what each person says about it.\n\n## Notable quotes\nTwo to five literal or nearly literal sentences worth remembering, with who said them. Omit the section if there are none.\n\n## Agreements and disagreements\nWhere the participants agree or disagree. Omit the section if it does not apply.\n\n## Resources mentioned\nBooks, tools, websites or people mentioned. Omit the section if there are none."
+    },
+    "nota-de-voz": {
+      "name": "Voice memo",
+      "description": "Your own recordings: ideas and things to do",
+      "structure": "# <Title that sums up the memo>\n\n## Summary\nOne to three sentences on what the memo is about.\n\n## Ideas\nThe ideas, one per point, cleaned up and in the order they came.\n\n## To do\nThe things to do that come up, as a checklist (`- [ ] …`). Omit the section if there are none."
     },
     "preguntas": {
       "name": "FAQ",

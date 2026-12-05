@@ -139,6 +139,24 @@ Ideas and problems the user found while testing, with the research in [17-ideas-
 
 From before: the yt-dlp signature, built in a pull request (proposal 3 below). Done: the notes name each person the same way (D66), and the UI in Catalan (0.19.0).
 
+## Pull requests waiting for the user's review
+
+Built on December 5 (evening) while the user was away, each in its own branch, **not merged**: merging is the user's decision. Each one has its proposed CHANGELOG entry and test plan; the version is set on merge (D56).
+
+| PR | What | From |
+|---|---|---|
+| #14 | Transcript view: each action next to what it changes (option A of proposal 2 below) | Item 3 |
+| #15 | Templates for classes, talks, podcasts and voice memos (proposal 1 below) | Item 2 |
+| #16 | Check the signature of yt-dlp's checksums, without the `pgp` crate (proposal 3 below) | Security review |
+| #17 | Choose the microphone in Settings | Item 8 |
+| #18 | Export a transcript as subtitles (.srt or .vtt) | Item 8 |
+| #19 | Drive the app from Shortcuts, Raycast or a script (command-line actions; no URL scheme, so no web page can start a recording) | Item 8 |
+| #20 | Community files: CONTRIBUTING, SECURITY, code of conduct, issue and pull request templates (no app change) | Item 6 |
+| #21 | Find CLI connectors installed with npm under nvm (found while setting up Codex) | Testing, December 5 |
+| #22 | Corrections (`wrong = right`) that fix the transcript itself, not only the notes | Item 8 |
+
+**They combine.** A trial merge of all nine on a local branch (December 5) gave conflicts only where two PRs add lines at the same spot (#16 in this roadmap, #18 with #14 in the transcript header and the mock core, #22 with #17 in the settings fields); with both sides kept, 214 core tests, 109 UI tests and the build pass.
+
 ## Proposals waiting for the user's decision
 
 Prepared on December 5 (evening) while the user was away, so each one is a quick choice.
@@ -162,6 +180,19 @@ Prepared on December 5 (evening) while the user was away, so each one is a quick
 Either library makes `cargo audit` report RUSTSEC-2023-0071 for `rsa`, which concerns private-key operations, not checking signatures. Recommendation: `pgp`, before going public.
 
   **Update (waiting for review):** built with the minimal option instead. `pgp` 0.21.1 pulls in `rsa` 0.9, `crypto-bigint` 0.5 and `curve25519-dalek` 4, with three advisories in `cargo audit` and no release that fixes them, while `rsa` 0.10 already fixes RUSTSEC-2023-0071. The minimal check adds 10 crates instead of about 90, keeps `cargo audit` at 0 vulnerabilities, and verifies yt-dlp's real signature in the tests and when installing it.
+
+**4. The new name (D49).** Candidates, with a quick check on December 5 that no well-known GitHub project already uses them (domains and stores not checked yet). Short, easy to say in English, Spanish and Catalan, and about writing down what is said:
+
+| Name | Why | Check |
+|---|---|---|
+| **Acta** | The minutes of a meeting, in Spanish and Catalan ("levantar acta"); Latin for "things done" | Free on GitHub: no repository with that name and any stars |
+| **Minuta** | Minutes, a draft record | Free: one 6-star repository, also a minutes generator |
+| **Escriba** | Scribe, someone who writes down what is said | A small Sketch plugin (32 stars) |
+| **Relata** | "It tells", from relate or report | Unrelated libraries |
+| **Apunte** | A note taken in a hurry | Generic "apuntes" (study notes) repositories |
+| **Notario** | Notary: a faithful record | A small Python library (9 stars) |
+
+Ruled out: **Quill** (a WYSIWYG editor with 47k stars), **Murmur** (*murmure*, a local speech-to-text app with 1k stars), **Parlo** (*parlor*, on-device AI with 2k stars). Recommendation: **Acta**. Whatever the choice, the rename changes the identifier and the data folder, which need a migration (D49), and goes together with the logo (item 7) and the GitHub About.
 
 ## Waiting for the user
 

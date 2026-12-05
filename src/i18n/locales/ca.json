@@ -252,10 +252,25 @@
       "description": "Amb un candidat, client o usuari: punts clau i passos següents",
       "structure": "# <Entrevista amb … (qui o sobre què)>\n\n## Resum\nTres a cinc frases: amb qui, per a què i conclusió principal.\n\n## Punts clau\nEl més rellevant que va explicar la persona entrevistada, en una llista.\n\n## Preguntes i respostes\nLes preguntes importants que es van fer, cadascuna amb un resum de la resposta.\n\n## Senyals\nPunts forts, dubtes o alertes que van sorgir. Omet la secció si no n'hi ha.\n\n## Passos següents\nEl que es va acordar fer després, amb responsable si se sap."
     },
+    "clase": {
+      "name": "Classe o formació",
+      "description": "Cursos, classes, tutorials i vídeos divulgatius: conceptes clau, exemples i què repassar",
+      "structure": "# <Títol que descrigui el que s'ensenya>\n\n## Resum\nDues a quatre frases: què ensenya i per a qui és.\n\n## Conceptes clau\nCada concepte com a `### Concepte`, explicat en dues o tres frases, tal com l'explica qui parla.\n\n## Exemples\nEls exemples, xifres o casos que es donen per il·lustrar els conceptes. Omet la secció si no n'hi ha.\n\n## Passos\nSi ensenya a fer alguna cosa, els passos per ordre, com a llista numerada. Omet la secció si no.\n\n## Consells i errors comuns\nConsells, advertiments i errors que cal evitar. Omet la secció si no n'hi ha.\n\n## Per repassar\nTres a cinc preguntes breus per comprovar el que s'ha après, cadascuna amb la resposta en una línia.\n\n## Recursos esmentats\nLlibres, eines, webs o persones que s'esmenten. Omet la secció si no n'hi ha."
+    },
     "charla": {
-      "name": "Xerrada, classe o podcast",
-      "description": "Idees clau, dades destacades i per aprofundir",
-      "structure": "# <Títol que descrigui la xerrada>\n\n## Resum\nTres a cinc frases amb la idea central i qui parla.\n\n## Idees clau\nLes idees principals, una per punt, explicades en una o dues frases.\n\n## Dades i exemples destacats\nXifres, exemples o anècdotes que donen suport a les idees. Omet la secció si no n'hi ha.\n\n## Temes per ordre\nLlista dels temes tal com es van anar tractant.\n\n## Per aprofundir\nLlibres, eines, persones o conceptes esmentats que valgui la pena buscar. Omet la secció si no n'hi ha."
+      "name": "Xerrada o presentació",
+      "description": "Xerrades, ponències i webinars davant d'un públic: missatge principal, idees clau i conclusions",
+      "structure": "# <Títol que descrigui la xerrada>\n\n## Resum\nTres a cinc frases amb la idea central i qui parla.\n\n## Missatge principal\nLa idea que qui parla vol que s'emporti el públic, en una o dues frases.\n\n## Idees clau\nLes idees principals, una per punt, explicades en una o dues frases.\n\n## Dades i exemples\nXifres, exemples o anècdotes que donen suport a les idees. Omet la secció si no n'hi ha.\n\n## Conclusions\nLes conclusions i, si n'hi ha, la crida a l'acció.\n\n## Preguntes del públic\nCada pregunta amb un resum de la resposta. Omet la secció si no n'hi va haver.\n\n## Per aprofundir\nLlibres, eines, persones o conceptes esmentats que valgui la pena buscar. Omet la secció si no n'hi ha."
+    },
+    "podcast": {
+      "name": "Podcast o conversa",
+      "description": "Podcasts i converses amb convidats: qui diu què, cites i temes",
+      "structure": "# <Títol que descrigui l'episodi o la conversa>\n\n## Resum\nTres a cinc frases: qui hi participa i de què va.\n\n## Qui hi participa\nCada persona amb el seu paper (presentador, convidat…) i, si es diu, a què es dedica.\n\n## Temes\nCada tema com a `### Tema`, amb el que en diu cada persona.\n\n## Cites destacades\nDues a cinc frases literals o gairebé literals que valgui la pena recordar, amb qui les va dir. Omet la secció si no n'hi ha.\n\n## Acords i desacords\nEn què coincideixen o discrepen els participants. Omet la secció si no s'escau.\n\n## Recursos esmentats\nLlibres, eines, webs o persones que s'esmenten. Omet la secció si no n'hi ha."
+    },
+    "nota-de-voz": {
+      "name": "Nota de veu",
+      "description": "Les teves pròpies gravacions: idees i coses per fer",
+      "structure": "# <Títol que resumeixi la nota>\n\n## Resum\nUna a tres frases sobre de què va la nota.\n\n## Idees\nLes idees, una per punt, netes i en l'ordre en què van sortir.\n\n## Per fer\nLes coses per fer que surten, com a llista de tasques (`- [ ] …`). Omet la secció si no n'hi ha."
     },
     "preguntas": {
       "name": "Preguntes freqüents",
