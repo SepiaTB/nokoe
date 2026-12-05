@@ -45,7 +45,7 @@ cd src-tauri && cargo test --test voice_separation -- --ignored
 ```
 
 - Run them in **debug**, never with `--release`: the release profile has `panic = "abort"`.
-- They need the models downloaded from the app, in `~/Library/Application Support/com.meetingnotes.desktop/models/`. If they are missing, say so; do not skip the test silently.
+- They need the models downloaded from the app, in `~/Library/Application Support/app.nokoe/models/`. If they are missing, say so; do not skip the test silently.
 
 ## 4. Other parts, only if they changed
 

@@ -1,6 +1,6 @@
 # Documentation
 
-Everything about meeting-notes, by who it is for. The documents are in English (D47); the READMEs and the landing page also come in Spanish and Catalan (D68).
+Everything about Nokoe, by who it is for. The documents are in English (D47); the READMEs and the landing page also come in Spanish and Catalan (D68).
 
 ## Using the app
 

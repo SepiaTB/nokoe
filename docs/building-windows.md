@@ -1,6 +1,6 @@
 # Building and testing on Windows
 
-A guide to building meeting-notes on a Windows PC and testing it (D41). The code is already prepared ([research/08-windows.md](research/08-windows.md)); it still has to be checked on a real Windows machine. For now there is no Windows build in GitHub Actions and no signed installer. For the Mac, see [building-macos.md](building-macos.md).
+A guide to building Nokoe on a Windows PC and testing it (D41). The code is already prepared ([research/08-windows.md](research/08-windows.md)); it still has to be checked on a real Windows machine. For now there is no Windows build in GitHub Actions and no signed installer. For the Mac, see [building-macos.md](building-macos.md).
 
 ## What you need
 
@@ -34,7 +34,7 @@ The script:
 2. installs the UI dependencies (`npm ci`);
 3. builds the installer with `npm run tauri build -- --bundles nsis`, with the compiler flags whisper.cpp needs to be fast (see "Known issues").
 
-The first build takes a while (it downloads and compiles all the Rust dependencies, and ONNX Runtime). When it finishes, it says where the installer is: `src-tauri\target\release\bundle\nsis\meeting-notes_<version>_x64-setup.exe`.
+The first build takes a while (it downloads and compiles all the Rust dependencies, and ONNX Runtime). When it finishes, it says where the installer is: `src-tauri\target\release\bundle\nsis\Nokoe_<version>_x64-setup.exe`.
 
 Options:
 
@@ -59,23 +59,23 @@ Follow [manual-testing.md](manual-testing.md), with these differences:
 - **Teams still hears you** while recording (Windows shares the microphone).
 - **Whisper (Catalan).** It runs on the CPU and is slow: about 30 seconds per sentence with Large v3 Turbo on a laptop. Test it with a short video, or with the Small model, and expect the "runs on the CPU" note in Models and in Re-transcribe. There is no automatic test with a real Whisper model on Windows.
 - **Notes with Claude Code.** It is launched with `cmd /C claude`. If Claude Code is installed and logged in in that terminal, Test connection ("Probar conexión") should say it is installed.
-- **API keys.** They are stored in the Windows Credential Manager (Windows Credentials → "com.meetingnotes.desktop").
+- **API keys.** They are stored in the Windows Credential Manager (Windows Credentials → "app.nokoe").
 - **Copying the notes** from the tray icon menu ("Copiar las notas de la última reunión").
 
 ### Where the data is
 
 | What | Folder |
 |---|---|
-| Meetings (audio, transcript, notes) | `%APPDATA%\com.meetingnotes.desktop\meetings` |
-| Models | `%APPDATA%\com.meetingnotes.desktop\models` |
-| Settings | `%APPDATA%\com.meetingnotes.desktop\settings.json` |
-| Logs | `%LOCALAPPDATA%\com.meetingnotes.desktop\logs` |
+| Meetings (audio, transcript, notes) | `%APPDATA%\app.nokoe\meetings` |
+| Models | `%APPDATA%\app.nokoe\models` |
+| Settings | `%APPDATA%\app.nokoe\settings.json` |
+| Logs | `%LOCALAPPDATA%\app.nokoe\logs` |
 
 If something fails, the log is the most useful thing: note the version (it shows in the icon menu) and what you were doing, and attach the log.
 
 ## Known issues
 
-- **Build from a short path.** If the repository is in a deeply nested folder, the build can fail with `LINK : fatal error LNK1104: cannot open file '...\build_script_build.exe'`: Windows' 260-character path limit is exceeded inside `src-tauri\target`. Clone it somewhere short, such as `C:\dev\meeting-notes`.
+- **Build from a short path.** If the repository is in a deeply nested folder, the build can fail with `LINK : fatal error LNK1104: cannot open file '...\build_script_build.exe'`: Windows' 260-character path limit is exceeded inside `src-tauri\target`. Clone it somewhere short, such as `C:\dev\Nokoe`.
 
 - **Whisper (Catalan) runs on the CPU.** It works as on the Mac, but without the GPU it is slow: the app gives Whisper every sentence as its own 30-second window, and with Large v3 Turbo that took about 30 s per sentence on a laptop (Core i7-1355U), so a 13-minute video would take about 40 minutes. Small transcribed the same video in about 13 minutes, with a worse Catalan. Parakeet is still the default and is much faster in Spanish and English.
 

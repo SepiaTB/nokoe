@@ -28,7 +28,7 @@ npm run release -- X.Y.Z --dry-run
 npm run release -- X.Y.Z
 ```
 
-It checks the version and the repository, runs the UI and core tests, builds the `.app` and the `.dmg`, and creates a **draft** release `vX.Y.Z` with `meeting-notes_X.Y.Z_aarch64.dmg` and `meeting-notes_X.Y.Z_aarch64.app.zip`. The files also stay in `src-tauri/target/release/bundle/publicar/`. It takes several minutes: run it in the background.
+It checks the version and the repository, runs the UI and core tests, builds the `.app` and the `.dmg`, and creates a **draft** release `vX.Y.Z` with `Nokoe_X.Y.Z_aarch64.dmg` and `Nokoe_X.Y.Z_aarch64.app.zip`. The files also stay in `src-tauri/target/release/bundle/publicar/`. It takes several minutes: run it in the background.
 
 ## 4. Notes for every version since the last published release
 
@@ -51,7 +51,7 @@ gh release edit vX.Y.Z --notes-file src-tauri/target/release/bundle/publicar/not
 Tell the user, in their language:
 
 - the draft's link: `gh release view vX.Y.Z --json url -q .url` (drafts are visible only to people with write access);
-- the local `.dmg`: `src-tauri/target/release/bundle/publicar/meeting-notes_X.Y.Z_aarch64.dmg`;
+- the local `.dmg`: `src-tauri/target/release/bundle/publicar/Nokoe_X.Y.Z_aarch64.dmg`;
 - that they should install it and go through `docs/manual-testing.md`. The app is signed ad hoc, so macOS asks for "Open Anyway" the first time.
 
 Then wait. **Do not publish until the user says the `.dmg` works.**

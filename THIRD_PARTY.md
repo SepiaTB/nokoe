@@ -1,6 +1,6 @@
 # Third-party software and models
 
-meeting-notes is MIT licensed ([LICENSE](LICENSE)). It is built on open source libraries, and it downloads models and tools from their own sources when you ask for them. This file says what they are and under which licenses.
+Nokoe is MIT licensed ([LICENSE](LICENSE)). It is built on open source libraries, and it downloads models and tools from their own sources when you ask for them. This file says what they are and under which licenses.
 
 ## Models and tools downloaded at runtime
 

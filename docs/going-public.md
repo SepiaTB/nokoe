@@ -56,7 +56,7 @@ The app does not include them: it downloads them from their sources when the use
 
 **Waiting for the user:**
 
-- [x] The name: **Nokoe** (D72). The map of the rename is in [renaming.md](renaming.md), and the code part, with the migration, on the `rename` branch.
+- [x] The name: **Nokoe** (D72), renamed in 0.21.0. The repository, its addresses in the files and GitHub Pages change on the day ([renaming.md](renaming.md), section 4).
 - [ ] Registering nokoe.app (and .dev or .io if wanted): available on December 5.
 - [ ] The logo, for Nokoe (D72).
 - [ ] The authors' email addresses out of the history (D68).
@@ -75,7 +75,7 @@ The app does not include them: it downloads them from their sources when the use
 
 **On the day (in this order):**
 
-1. Rename to Nokoe (D72), if not done before: everything that changes, and what moves on the user's computer, is in [renaming.md](renaming.md); the code part is on the `rename` branch.
+1. Rename the repository to `SepiaTB/nokoe`, or publish it as a new one (D68), and update the addresses in the files ([renaming.md](renaming.md), section 4).
 2. Rewrite the history: the authors' email addresses (D68). Then publish it as a new repository with the new name, or ask GitHub Support to remove the old commits the pull requests keep.
 3. Run the audits again: `cargo audit`, `npm audit`, `gitleaks git --log-opts=--all`.
 4. Remove the notes that say the repository is private: the warning and the license line in the three READMEs, and the Git row in `building-windows.md`.

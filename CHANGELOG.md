@@ -1,8 +1,18 @@
 # Changelog
 
-The changes in each version of meeting-notes. The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [SemVer](https://semver.org/).
+The changes in each version of Nokoe (called meeting-notes until 0.20.0). The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [SemVer](https://semver.org/).
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
+
+## [0.21.0] - 2026-12-05
+
+### Changed
+
+- The app is now called **Nokoe**, from Japanese *nokosu* (to keep) and *koe* (voice): the voice that is kept (D72). On the first launch it moves everything meeting-notes left: transcripts, notes, audio, downloaded models, settings and logs, your API keys in the Keychain, and "Open at login" if it was on. macOS asks once more for microphone and system audio permission, because it ties them to the app. Quit meeting-notes before opening Nokoe, and delete it from Applications afterwards.
+
+### Added
+
+- Whisper models on Windows, running on the CPU, so Catalan and the other languages Parakeet does not know can be transcribed there too. The Models screen says it is slower than on a Mac (D71).
 
 ## [0.20.0] - 2026-12-05
 

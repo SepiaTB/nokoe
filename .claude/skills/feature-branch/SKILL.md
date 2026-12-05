@@ -13,7 +13,7 @@ Each feature goes in its own branch and worktree, usually one Claude session per
 - Branch name: a short kebab-case name for the item (`rename`, `updater`, `fix-echo-threshold`).
 - From the latest `main`:
   - in a Claude desktop session, which already runs in its own worktree: `git fetch origin && git switch -c <branch> origin/main`;
-  - otherwise, a worktree outside the repository: `git fetch origin && git worktree add ../meeting-notes-<branch> -b <branch> origin/main`.
+  - otherwise, a worktree outside the repository: `git fetch origin && git worktree add ../nokoe-<branch> -b <branch> origin/main`.
 - A new worktree has no `node_modules` or `target/`: run `npm install`, and expect the first Rust build to take several minutes.
 
 ## 2. While working
@@ -67,4 +67,4 @@ Only when the user merges it, or tells you to (`gh pr merge <number> --merge`, w
 
 1. Run the `version-batch` skill on `main`, taking the CHANGELOG entry from the PR.
 2. If the roadmap does not show the item as done yet, update `docs/roadmap.md` in the same commit.
-3. Delete the branch if the user wants (`git push origin --delete <branch>`), and remove its worktree when nothing else is using it: `git worktree remove ../meeting-notes-<branch>` (in the Claude desktop app, archiving the session does it).
+3. Delete the branch if the user wants (`git push origin --delete <branch>`), and remove its worktree when nothing else is using it: `git worktree remove ../nokoe-<branch>` (in the Claude desktop app, archiving the session does it).

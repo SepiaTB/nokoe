@@ -1,10 +1,10 @@
 # FAQ
 
-## Does recording with meeting-notes leave Teams (or Meet, Zoom…) without a microphone?
+## Does recording with Nokoe leave Teams (or Meet, Zoom…) without a microphone?
 
-No. On macOS several apps can use the same microphone at once: Core Audio shares it, and meeting-notes doesn't ask for exclusive access. Teams can still hear you while you record. Windows works the same way: `cpal` opens the mic in WASAPI shared mode.
+No. On macOS several apps can use the same microphone at once: Core Audio shares it, and Nokoe doesn't ask for exclusive access. Teams can still hear you while you record. Windows works the same way: `cpal` opens the mic in WASAPI shared mode.
 
-Watch out for **Bluetooth headphones** (AirPods and similar): when any app uses their microphone, macOS switches them to a call mode with worse sound quality. If you listen over Bluetooth but speak into another mic (the Mac's or a USB one), choose that one as the input in System Settings → Sound. That way meeting-notes doesn't wake up the headphones' mic.
+Watch out for **Bluetooth headphones** (AirPods and similar): when any app uses their microphone, macOS switches them to a call mode with worse sound quality. If you listen over Bluetooth but speak into another mic (the Mac's or a USB one), choose that one as the input in System Settings → Sound. That way Nokoe doesn't wake up the headphones' mic.
 
 ## Do I need headphones?
 
@@ -50,4 +50,4 @@ If you are already recording a meeting, Quick note doesn't start a second captur
 
 ## Can I start a recording from Shortcuts, Raycast or a script?
 
-Yes: run the app with an action, `--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note` or `--show` (for example `/Applications/meeting-notes.app/Contents/MacOS/meeting-notes --toggle-recording`). In Shortcuts, use "Run Shell Script"; in Raycast, a script command. If the app is open it does it in the background; if not, it opens and does it once the transcription model has loaded. There is deliberately no `meeting-notes://` link: any web page could open one and start a recording.
+Yes: run the app with an action, `--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note` or `--show` (for example `/Applications/Nokoe.app/Contents/MacOS/nokoe --toggle-recording`). In Shortcuts, use "Run Shell Script"; in Raycast, a script command. If the app is open it does it in the background; if not, it opens and does it once the transcription model has loaded. There is deliberately no `Nokoe://` link: any web page could open one and start a recording.
