@@ -19,7 +19,7 @@ type Props = {
 export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: Props) {
   const { t, i18n } = useTranslation();
   // Built-in templates (custom ones come from the settings, which may not be saved yet).
-  // Their structure comes in the app language, which "New from" copies (D61).
+  // Their structure comes in the app language, which "New from" copies (D62).
   const [builtins, setBuiltins] = useState<TemplateInfo[]>([]);
   useEffect(() => {
     api

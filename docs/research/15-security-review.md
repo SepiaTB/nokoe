@@ -4,7 +4,7 @@ Review of December 5, 2026, on version 0.10.2 (branch `security`). It covers the
 
 ## Short answer
 
-Nothing sensitive was ever committed, and the dependencies have no known vulnerabilities. The window had no CSP and more permissions than it uses. The one serious finding was elsewhere: Claude Code generated the notes with its tools and the user's MCP servers turned on, so instructions spoken in a meeting could make it read files or use those servers. All of that is fixed in this branch. What remains is listed at the end. The most important item is pinning the model downloads to a fixed version with a checksum.
+Nothing sensitive was ever committed, and the dependencies have no known vulnerabilities. The window had no CSP and more permissions than it uses. The one serious finding was elsewhere: Claude Code generated the notes with its tools and the user's MCP servers turned on, so instructions spoken in a meeting could make it read files or use those servers. All of that is fixed, including the two follow-ups (the model downloads are pinned and checked, and the export dialog is opened by the core). What remains is listed at the end.
 
 | # | Area | Finding | Severity | Status |
 |---|---|---|---|---|
@@ -14,7 +14,7 @@ Nothing sensitive was ever committed, and the dependencies have no known vulnera
 | S4 | Window | `core:default` and `opener:default` grant much more than the window uses | Low | ✅ Fixed |
 | S5 | Commands | Meeting ids were checked with a deny-list (`.` and Windows drive prefixes got through) | Low | ✅ Fixed |
 | S6 | Export | Titles and names could break out of the YAML front matter | Low | ✅ Fixed |
-| S7 | Models | Downloads use `resolve/main` (a moving branch) and no checksum | Medium | ⬜ Follow-up |
+| S7 | Models | Downloads used `resolve/main` (a moving branch) and no checksum | Medium | ✅ Fixed |
 | S8 | Settings | Whoever controls the window can send an API key to any URL with "Test connection" | Low | Accepted, documented |
 | S9 | Settings | An API key is sent over plain `http://` if the user enters such a URL | Low | Accepted, documented |
 | S10 | Commands | `import_audio(path)` decodes any file the window names | Low | Accepted, documented |
@@ -110,7 +110,7 @@ The window passes the path from the save dialog, and the command wrote the Markd
 
 **Fix:** `meetings::check_export_path` only accepts an absolute path to a `.md` or `.markdown` file, not hidden, whose folder exists. That is what the save dialog offers (the `md` filter), so the button behaves as before. Tests: `export_path_must_be_a_markdown_file_in_an_existing_folder`.
 
-What a compromised window can still do is overwrite an existing `.md` file. Asking for the path in the core with the dialog plugin (`DialogExt::file().blocking_save_file()`) would close that too, but it changes the command and the UI, which phase 0.3 is editing. See [What remains](#what-remains).
+**Second step (D61):** what a compromised window could still do was overwrite an existing `.md` file. Now `export_meeting(id)` takes no path: the core opens the save dialog (`DialogExt::file().blocking_save_file()` on a blocking thread), proposes the same name as before (`<date> <title>.md`), and returns the path written or `null` if the user cancelled. `check_export_path` stays as a second line of defence. The window no longer calls the dialog's `save`, so `dialog:allow-save` is gone from the capability (`dialog:allow-open` stays, for "Import audio" and the folders in Settings). Whatever the window says, the user is the only one who chooses where the file goes.
 
 ### S5 · Meeting ids (Low, fixed)
 
@@ -167,7 +167,20 @@ What a compromised window can still do is overwrite an existing `.md` file. Aski
 ## Also checked
 
 - **GitHub workflows.** `permissions: contents: read` by default, `pull_request` and not `pull_request_target` (pull requests from forks get no secrets or write access), and the release only by hand (`workflow_dispatch`). Third-party actions (`dtolnay/rust-toolchain`, `Swatinem/rust-cache`) are pinned by tag, not by commit.
-- **S7 · Model downloads (Medium, follow-up).** They use HTTPS, but from `huggingface.co/…/resolve/main`, a branch the repository owner can change, and nothing checks what arrives. The files are loaded by native code (ONNX Runtime, whisper.cpp), whose parsers are not designed for hostile input. See [What remains](#what-remains).
+- **S7 · Model downloads (Medium, fixed).** They used HTTPS, but from `huggingface.co/…/resolve/main`, a branch the repository owner can change, and nothing checked what arrives. The files are loaded by native code (ONNX Runtime, whisper.cpp), whose parsers are not designed for hostile input.
+
+  **Fix (D61):** every file in the catalog (`models.rs`) has a fixed source and its SHA-256:
+
+  | Files | Source |
+  |---|---|
+  | Parakeet v3 int8 (5 files) | `istupakov/parakeet-tdt-0.6b-v3-onnx` at commit `8f23f0c03c8761650bdb5b40aaf3e40d2c15f1ce` |
+  | Whisper ggml (3 files) | `ggerganov/whisper.cpp` at commit `5359861c739e955e79d9a303bcbc70fb988958b1` |
+  | Silero VAD v4 | `snakers4/silero-vad` at commit `915dd3d639b8333a52e001af095f87c5b7f1e0ac` (what the `v4.0` tag points to) |
+  | Voice separation (2 files) | release `v0.1.0` of `thewh1teagle/pyannote-rs` (a tag: release assets are not in git, so the hash is what protects them) |
+
+  The hashes of the large Hugging Face files are the LFS `oid` from `/api/models/<repo>/tree/<sha>`; the small ones (`config.json`, `vocab.txt`), Silero and the voice models were hashed after downloading them from the pinned source. All of them, and the copies already on the developer's Mac, gave the same values. The hash is computed while the `.part` is written; the file is renamed only if it matches, otherwise it is deleted and the user gets a translated error (`errors.downloadHash`). Tests: the catalog has a SHA-256 and a pinned URL for every file, a corrupt content is rejected, and two ignored tests download Silero for real and a wrong hash for real.
+
+  A file that is already on disk with the right size counts as installed, as before; it is not hashed again on every start (Parakeet's encoder is 650 MB). Only what the app downloads is verified.
 
 ## Verification in the real app
 
@@ -186,8 +199,7 @@ The release build (`CI=true npm run tauri build -- --bundles app`) also builds a
 
 ## What remains
 
-1. **Pin the models (S7).** Download each model from a fixed commit (`resolve/<sha>` instead of `resolve/main`) and check its SHA-256 before renaming the `.part` file. It touches `models.rs` and the catalog only.
-2. **Export dialog in the core (S3).** For the window to never pass a path: `export_meeting(id)` opens the save dialog from Rust and returns the path chosen. Better after phase 0.3, which edits `MeetingDetailView.tsx`.
+1. ~~Pin the models (S7)~~ and ~~export dialog in the core (S3)~~: done (D61). When a model is updated on purpose, change its revision and hashes in `models.rs` together.
 3. **Email addresses in the history (S12):** the user decides, with the other contributor, before making the repository public.
 4. **Rule for track A (D51):** CLIs used as AI providers run without tools, without MCP servers and without saving the session (see S1). Proposed as a decision, for the user to approve.
 5. **Rule for track C (D52):** run `yt-dlp` without a shell, with the URL as an argument after `--`, only `http(s)` URLs, and no options that run commands (`--exec`).

@@ -4,6 +4,12 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.14.1] - 2026-12-05
+
+### Changed
+
+- A transcript imported from a URL is dated when you import it, not when the video was published, so it appears at the top of Transcripts.
+
 ## [0.14.0] - 2026-12-05
 
 ### Added

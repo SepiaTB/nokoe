@@ -1,6 +1,6 @@
 //! Prompts for generating the notes.
 //!
-//! The prompts are written in English (D61) and tell the AI to write in the app
+//! The prompts are written in English (D62) and tell the AI to write in the app
 //! language, which each function receives as a code ("es", "en"…). The note templates
 //! come already in that language (see `templates.rs`). What the app reads back from the
 //! AI (the `# Title`, the `<!-- voces: … -->` and `<!-- plantilla: … -->` lines) and the

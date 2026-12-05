@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 o posterior" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripción en local" src="https://img.shields.io/badge/transcripci%C3%B3n-en%20local-2e8540">
-  <img alt="Versión 0.14.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.14.0%20(sin%20publicar)-8a4fd8">
+  <img alt="Versión 0.14.1, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.14.1%20(sin%20publicar)-8a4fd8">
 </p>
 
 <p align="center">

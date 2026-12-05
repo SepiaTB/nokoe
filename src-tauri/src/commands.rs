@@ -4,6 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
 use crate::meetings::{MeetingDetail, MeetingMeta, MeetingSummary};
@@ -196,15 +197,35 @@ pub fn delete_old_audio(app: AppHandle, state: State<'_, AppState>, days: i64) -
     Ok(freed)
 }
 
-/// Exports the meeting to Markdown (notes and transcript) at `path`.
+/// Exports the meeting to Markdown (notes and transcript). The save dialog is opened
+/// here, not in the window, so the window never chooses a path (S3). Returns the path
+/// written, or `None` if the user cancelled.
 #[tauri::command]
-pub fn export_meeting(state: State<'_, AppState>, id: String, path: String) -> CmdResult<()> {
-    crate::meetings::check_export_path(std::path::Path::new(&path)).map_err(err)?;
+pub async fn export_meeting(app: AppHandle, id: String) -> CmdResult<Option<String>> {
+    let state = app.state::<AppState>();
     let meta = state.store.load_meta(&id).map_err(err)?;
+    let default_name = crate::meetings::export_file_name(&meta);
+    let dialog_app = app.clone();
+    let chosen = tauri::async_runtime::spawn_blocking(move || {
+        dialog_app
+            .dialog()
+            .file()
+            .add_filter("Markdown", &["md"])
+            .set_file_name(default_name)
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let Some(chosen) = chosen else { return Ok(None) };
+    let path = chosen.into_path().map_err(|e| e.to_string())?;
+    // Second line of defence: whatever the dialog returns, only Markdown files.
+    crate::meetings::check_export_path(&path).map_err(err)?;
     let notes = state.store.load_notes(&id).map_err(err)?;
     let segments = state.store.load_transcript(&id).map_err(err)?;
     let markdown = crate::meetings::export_markdown(&meta, notes.as_deref(), &segments);
-    std::fs::write(&path, markdown).map_err(|e| tr!("errors.exportWriteFailed", path = path, error = e))
+    std::fs::write(&path, markdown)
+        .map_err(|e| tr!("errors.exportWriteFailed", path = path.display(), error = e))?;
+    Ok(Some(path.to_string_lossy().to_string()))
 }
 
 /// Available notes templates. The built-in structures come in `lang` (the window's

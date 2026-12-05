@@ -644,8 +644,6 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
 pub struct UrlSource {
     pub url: String,
     pub title: Option<String>,
-    /// When the video was published, if the site says so.
-    pub published_at: Option<chrono::DateTime<Local>>,
 }
 
 type ImportEmitter = Box<dyn Fn(&'static str, f32, Option<String>, Option<String>) + Send + Sync>;
@@ -723,7 +721,7 @@ pub async fn import_url(app: &AppHandle, url: &str) -> Result<String> {
         }
         Ok((scratch, audio, info)) => {
             let title = info.clean_title();
-            let source = UrlSource { url: url.to_string(), title: title.clone(), published_at: info.published_at() };
+            let source = UrlSource { url: url.to_string(), title: title.clone() };
             let shown = title.unwrap_or_else(|| url.to_string());
             let result = run_import(app, engine, &audio, shown, Some(source)).await;
             drop(scratch); // removes the downloaded audio
@@ -753,8 +751,9 @@ async fn run_import(
         let audio = crate::audio::import::decode_16k(&path)?;
         let duration_ms = audio.len() as u64 * 1_000 / TARGET_SAMPLE_RATE as u64;
         let started_at = match &source {
-            // The video's date, or now if the site does not say.
-            Some(source) => source.published_at.unwrap_or_else(Local::now),
+            // When it is imported, not when the video was published: the list is ordered
+            // by date, and an old video would end up far down it (user's decision, D58).
+            Some(_) => Local::now(),
             // The meeting date: the file's, which is usually when it was recorded.
             None => std::fs::metadata(&path)
                 .and_then(|m| m.created().or_else(|_| m.modified()))

@@ -546,15 +546,15 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - **Library:** `i18next` with `react-i18next`, the same as Handy. One JSON file per language in `src/i18n/locales/` (`en.json`, `es.json`), loaded with `import.meta.glob`, so adding a language means adding a file (plus one line in the core, see below). The keys are typed from `en.json`, and a test checks that every file has the same keys, `{{variables}}` and tags as English, and the plural forms its language needs. English is the fallback.
   - **Language:** the `appLanguage` setting, empty by default, which means the system's: the first of the system's preferred languages that the app has, or English. The core resolves it (`sys-locale`) and passes it to the window in `get_app_info` (`systemLanguage`), so the window and the menu agree. Settings → General has an "App language" selector, as Handy does; the window switches right away and the core when it saves.
   - **Core:** `i18n.rs` builds the same JSON files into the binary and translates with `tr!("key", name = value)`. It covers the menu bar menu, the default title of new recordings ("Recording 2026-12-04 10:00", "Grabación del 04/12/2026 10:00"; old "Reunión del …" titles are still recognized so the notes can rename them), the provider messages ("Test connection") and every error and warning that reaches the window.
-  - **The AI writes in the app language:** notes, live notes and answers. ~~The prompts and the templates are still in Spanish; when the language is not Spanish, the prompt asks the AI to translate the section titles too.~~ Replaced by D61: the prompts are in English and the templates come in the app language. Writing in the meeting's language is a suggestion in the instructions field ("Write the notes in the language of the recording"), because Parakeet does not tell which language it heard.
+  - **The AI writes in the app language:** notes, live notes and answers. ~~The prompts and the templates are still in Spanish; when the language is not Spanish, the prompt asks the AI to translate the section titles too.~~ Replaced by D62: the prompts are in English and the templates come in the app language. Writing in the meeting's language is a suggestion in the instructions field ("Write the notes in the language of the recording"), because Parakeet does not tell which language it heard.
   - **"Transcripts":** the "Meetings" section and its texts become "Transcripts" / "Transcripciones" in the UI (D48), because the list also holds imported audio and, later, videos (D52). Quick notes (D50) will have their own list. The code, the commands and the data folder still say "meetings" (D49).
-  - **Built-in template and model names** are translated in the window by their id (`templates.<id>`, `speechModels.<id>`); ~~the core keeps the Spanish ones, which the prompts use.~~ Replaced by D61: the names and structures come from the locale files in the core too.
+  - **Built-in template and model names** are translated in the window by their id (`templates.<id>`, `speechModels.<id>`); ~~the core keeps the Spanish ones, which the prompts use.~~ Replaced by D62: the names and structures come from the locale files in the core too.
   - **Tests** run in English (`src/test/setup.ts`), and some switch to Spanish to check the change. The README screenshots come out in each README's language (`node scripts/screenshots.mjs`, `docs/images/es/` for Spanish), with sample data in that language in the mock core.
 - **Rejected:**
   - A small typed hook of our own: no dependencies, but plurals, interpolation and text with embedded components (`<Trans>`) would have to be rewritten, and translation tools already read i18next's JSON.
   - TypeScript translation files: the compiler would check the keys, but the core could not read them; a test checks the JSON files instead.
   - Separate files for the core's texts: two files per language.
-- **Pending** (in the roadmap): ~~English prompts and templates~~ (done, D61), and the exported Markdown and the transcript sent to the AI, which still say "## Transcripción" and "Yo"/"Otros"/"Persona N".
+- **Pending** (in the roadmap): ~~English prompts and templates~~ (done, D62), and the exported Markdown and the transcript sent to the AI, which still say "## Transcripción" and "Yo"/"Otros"/"Persona N".
 
 ## D58 · Import from a URL: how yt-dlp is fetched and run (how D52 is built)
 
@@ -575,6 +575,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - Converting with ffmpeg (for example `-x --audio-format`): the user has none.
   - Checking the latest version with the GitHub API: rate-limited and it needs parsing; comparing hashes needs neither.
 - **Not verified here:** Windows (`yt-dlp.exe`) was not run, and sites other than YouTube were not tried.
+- **Changed on December 5, 2026 (user's decision):** the transcript is dated when it is imported, not when the video was published, so it appears at the top of the list like any new recording. The title and the address still come from the video.
 
 ## D59 · Quick notes are meetings of kind `note` (builds D50)
 
@@ -613,7 +614,21 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - A trait with one implementation per provider: the programs differ only in arguments, input and output, so a declarative `CliSpec` is shorter and easier to test.
   - Keeping one field per provider in `Settings`: each new connector would touch the type, the migration, the window and the mock.
 
-## D61 · Prompts in English, templates in the app language (finishes D57)
+
+## D61 · Pinned and verified model downloads; the export dialog in the core (security review S7 and S3)
+
+- **Date:** December 5, 2026.
+- **Decision:**
+  - **Models.** Every file in the catalog (`models.rs`) has a fixed source (a Hugging Face commit, a GitHub commit for Silero, the `v0.1.0` release tag for the voice models) and its SHA-256. The download computes the hash while writing the `.part`, renames it only if it matches and otherwise deletes it with the translated error `errors.downloadHash`. The revisions and hashes are in [15-security-review.md](research/15-security-review.md) (S7). Updating a model is a deliberate change of revision and hashes.
+  - **Installed files.** A file already present with the right size counts as installed, without hashing it again (status is read often and the encoder is 650 MB). The copies on the developer's Mac matched the pinned hashes.
+  - **Export.** `export_meeting(id)` opens the save dialog from Rust, proposes the same name as before and returns the path or `null`. `check_export_path` stays as a second line of defence. `dialog:allow-save` is removed from the window's capability.
+- **Why:** a branch or a release asset can change after the fact, and the models are parsed by native code. And a compromised window should not choose where the app writes.
+- **Rejected:**
+  - Hashing the installed files on every start: slow for little gain, since the threat is the download.
+  - Bundling the models in the app: 650 MB or more per release.
+  - Trusting a Hugging Face `ETag` instead of a hash in the catalog: it would move with the repository.
+
+## D62 · Prompts in English, templates in the app language (finishes D57)
 
 - **Date:** December 5, 2026.
 - **Decision:**

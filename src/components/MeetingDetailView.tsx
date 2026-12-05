@@ -1,5 +1,4 @@
 import { Copy, FileDown, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
-import { save } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -132,12 +131,10 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
 
   async function exportMarkdown() {
     if (!detail) return;
-    const date = detail.meta.startedAt.slice(0, 10);
-    const name = `${date} ${detail.meta.title}`.replace(/[\\/:*?"<>|]/g, "-").slice(0, 120);
     try {
-      const path = await save({ defaultPath: `${name}.md`, filters: [{ name: "Markdown", extensions: ["md"] }] });
+      // The core opens the save dialog and writes the file; null means cancelled.
+      const path = await api.exportMeeting(id);
       if (!path) return;
-      await api.exportMeeting(id, path);
       setExported(true);
       window.setTimeout(() => setExported(false), 2000);
     } catch (e) {

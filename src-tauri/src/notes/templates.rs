@@ -4,7 +4,7 @@
 //! templates, which are stored in the settings (D37).
 //!
 //! The built-in structures, names and descriptions live in the locale files
-//! (`templates.<id>.structure`, D61), one per language, so the section titles come
+//! (`templates.<id>.structure`, D62), one per language, so the section titles come
 //! out already in the language of the notes. The prompts around them are in English.
 
 use serde::{Deserialize, Serialize};
