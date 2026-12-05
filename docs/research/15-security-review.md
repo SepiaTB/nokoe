@@ -145,6 +145,8 @@ The window passes the path from the save dialog, and the command wrote the Markd
 
 **`npm audit`**: **0 vulnerabilities** (production and development dependencies).
 
+**Run again on December 5 (evening)**, after tracks A, B and C, meeting detection and Catalan, as item 7 below asks: `cargo audit` over 656 crates, **0 vulnerabilities** and the same 5 "unmaintained" warnings; `npm audit`, **0 vulnerabilities**; `gitleaks git --log-opts=--all` over 128 commits, **no leaks**. To repeat right before the repository goes public.
+
 ## 5. Secrets and private data in the git history (S12)
 
 - **gitleaks 8.30.1** over the whole history (`--log-opts=--all`: 89 commits on every local and remote branch, including the ones other tracks have open): **no leaks**.

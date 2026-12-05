@@ -118,6 +118,9 @@ When a workflow changes, update its skill in the same commit as the script or th
 | [research/08-windows.md](research/08-windows.md) | What is missing for the Windows version |
 | [research/09-catalan-and-other-models.md](research/09-catalan-and-other-models.md) | Catalan and the transcription model picker |
 | [research/10-disk-space.md](research/10-disk-space.md) | How much space meetings take and cleanup options |
+| [research/12-per-app-audio.md](research/12-per-app-audio.md) | Including or excluding apps from the system audio |
+| [research/13-updates-and-downloads.md](research/13-updates-and-downloads.md) | In-app updates and the download page |
+| [research/14-look-and-feel.md](research/14-look-and-feel.md) | Look and feel, with Handy as a reference |
 | [research/15-security-review.md](research/15-security-review.md) | Security review before going public: CSP, permissions, commands, dependencies, history and keys |
 | [research/16-meeting-detection.md](research/16-meeting-detection.md) | Detecting that a call starts and ends from which app uses the microphone |
 | [research/17-ideas-from-handy-and-forks.md](research/17-ideas-from-handy-and-forks.md) | How Handy builds and publishes for every system, ideas from its forks, and detecting laughter |

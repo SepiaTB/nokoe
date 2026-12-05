@@ -181,7 +181,7 @@ Decided on December 5 (D63): the command line connectors run without tools; Anti
 
 - ✅ **Security review** before opening it ([15-security-review.md](research/15-security-review.md)): a strict CSP, the window's permissions narrowed, `cargo audit` and `npm audit` clean, no secrets or meeting data in the history, and `claude -p` without tools. The model downloads are pinned to a commit and checked against their SHA-256, and the export dialog is opened by the core (D61). Still to do before opening it:
   - decide about the authors' email addresses in the history;
-  - run `cargo audit`, `npm audit` and `gitleaks` again.
+  - run `cargo audit`, `npm audit` and `gitleaks` again right before (last run on December 5, evening: 0 vulnerabilities, no leaks).
 - **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` in the release script and an "Update available" notice in the bottom bar.
 - **Open source presentation and a new logo** (items 6 and 7 of December 5, evening), and running the builds for every system in GitHub Actions (item 4, D65), which are ready but not run while the repository is private.
 - **Download page** on GitHub Pages: the one in `landing/` (item 9), with a workflow that runs `npm run landing:build` and publishes `landing/dist`.
