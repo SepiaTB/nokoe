@@ -206,6 +206,8 @@ export type Settings = {
   languages: string[];
   /** App language ("en", "es"…); empty: the system's (D48). The AI notes use it too. */
   appLanguage: string;
+  /** The microphone to record, by device name; empty: the system's default. */
+  microphone: string;
   /** Offer to record when a watched app opens the microphone, and stop when the call ends (D64). */
   meetingDetection: boolean;
   /** The apps that count as a meeting (ids from `list_meeting_apps`). */
@@ -323,3 +325,10 @@ export type DetectionPanel =
   | { kind: "hidden" }
   | { kind: "offer"; app: string }
   | { kind: "ending"; app: string; stopAt: number };
+
+/** An input device for "Microphone" in Settings. */
+export type Microphone = {
+  name: string;
+  /** The system's default input right now. */
+  isDefault: boolean;
+};

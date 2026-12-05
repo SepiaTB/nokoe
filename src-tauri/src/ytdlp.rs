@@ -31,6 +31,11 @@ use crate::models::DownloadProgress;
 /// Folder inside the models folder.
 pub const TOOL_DIR: &str = "yt-dlp";
 const CHECKSUMS_FILE: &str = "SHA2-256SUMS";
+/// The OpenPGP signature of the checksums, by yt-dlp's release signing key.
+const SIGNATURE_FILE: &str = "SHA2-256SUMS.sig";
+/// yt-dlp's release signing key (`public.key` in its repository): Simon Sawicki
+/// (yt-dlp signing key), RSA 4096, created on February 26, 2023.
+const SIGNING_KEY: &str = include_str!("ytdlp-signing-key.asc");
 const RELEASE_BASE: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/download";
 /// The installed tool is compared with the latest release at most this often.
 const UPDATE_AFTER: Duration = Duration::from_secs(7 * 24 * 3600);
@@ -260,13 +265,32 @@ fn make_executable(_path: &Path) -> Result<()> {
     Ok(())
 }
 
-async fn fetch_checksums(client: &reqwest::Client) -> Result<String> {
-    let url = format!("{RELEASE_BASE}/{CHECKSUMS_FILE}");
+async fn fetch_release_file(client: &reqwest::Client, name: &str) -> Result<Vec<u8>> {
+    let url = format!("{RELEASE_BASE}/{name}");
     let response = client.get(&url).send().await.with_context(|| tr!("errors.ytdlpDownload"))?;
     if !response.status().is_success() {
         return Err(anyhow!(tr!("errors.ytdlpStatus", status = response.status())));
     }
-    Ok(response.text().await?)
+    Ok(response.bytes().await?.to_vec())
+}
+
+/// The latest release's checksums, once their signature checks out: a compromised
+/// release, whose checksums would match a malicious file, is refused.
+async fn fetch_checksums(client: &reqwest::Client) -> Result<String> {
+    let sums = fetch_release_file(client, CHECKSUMS_FILE).await?;
+    let signature = fetch_release_file(client, SIGNATURE_FILE).await?;
+    verify_checksums(&sums, &signature)?;
+    Ok(String::from_utf8_lossy(&sums).into_owned())
+}
+
+/// Checks the detached OpenPGP signature of a `SHA2-256SUMS` file against yt-dlp's
+/// release signing key, embedded in the app.
+pub fn verify_checksums(sums: &[u8], signature: &[u8]) -> Result<()> {
+    let key = crate::openpgp::public_key(SIGNING_KEY).map_err(|e| anyhow!("yt-dlp signing key: {e}"))?;
+    crate::openpgp::verify(&key, sums, signature).map_err(|reason| {
+        log::warn!("yt-dlp checksums refused: {reason}");
+        anyhow!(tr!("errors.ytdlpSignature"))
+    })
 }
 
 /// Returns the path of the tool, downloading it if it is missing and updating it if
@@ -529,6 +553,41 @@ mod tests {
         // never HLS: its MPEG-TS segments cannot be decoded (TED, found in a real test).
         assert!(!AUDIO_FORMAT.contains('+'));
         assert!(AUDIO_FORMAT.ends_with("/w[ext=mp4][protocol^=http]"));
+    }
+
+    const SUMS: &[u8] = include_bytes!("../tests/fixtures/ytdlp/SHA2-256SUMS");
+    const SUMS_SIG: &[u8] = include_bytes!("../tests/fixtures/ytdlp/SHA2-256SUMS.sig");
+
+    #[test]
+    fn the_embedded_key_is_yt_dlps() {
+        // `public.key` from yt-dlp's repository, whose fingerprint is
+        // AC0C BBE6 848D 6A87 3464 AF4E 57CF 6593 3B5A 7581 (checked with gpg). Pinned
+        // here so that a changed key file does not go unnoticed.
+        let hash: String = Sha256::digest(SIGNING_KEY.as_bytes()).iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(hash, "45d6b415928b5f3e228b461fa9e6d7eb56a824931c785ece00279a06c7a6d6e5");
+    }
+
+    #[test]
+    fn a_release_signed_by_yt_dlp_is_accepted() {
+        // Release 2026.11.23, as published.
+        verify_checksums(SUMS, SUMS_SIG).unwrap();
+        assert!(parse_checksum(&String::from_utf8_lossy(SUMS), "yt-dlp_macos").is_some());
+    }
+
+    #[test]
+    fn altered_checksums_or_a_bad_signature_are_refused() {
+        // One hash changed: what an attacker would need to point at another file.
+        let mut altered = SUMS.to_vec();
+        let pos = altered.iter().position(|b| b.is_ascii_hexdigit()).unwrap();
+        altered[pos] = if altered[pos] == b'0' { b'1' } else { b'0' };
+        assert!(verify_checksums(&altered, SUMS_SIG).is_err());
+        // A broken or missing signature.
+        let mut broken = SUMS_SIG.to_vec();
+        let last = broken.len() - 1;
+        broken[last] ^= 0xff;
+        assert!(verify_checksums(SUMS, &broken).is_err());
+        assert!(verify_checksums(SUMS, b"").is_err());
+        assert!(verify_checksums(SUMS, b"<html>Not Found</html>").is_err());
     }
 
     #[test]

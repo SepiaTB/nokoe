@@ -1758,3 +1758,14 @@ body.detection-page {
 .detection-actions button {
   padding: 5px 12px;
 }
+
+/* ── Transcript detail: each tab's actions under the tabs ────────────────── */
+
+.tab-toolbar {
+  margin-top: -2px;
+}
+
+button.with-icon.active {
+  border-color: var(--accent);
+  color: var(--accent);
+}

@@ -218,7 +218,12 @@ describe("Meeting detail", () => {
     let finish: (n: number) => void = () => undefined;
     core.on("retranscribe_meeting", () => new Promise<number>((resolve) => (finish = resolve)));
 
-    await user.click(await screen.findByRole("button", { name: "Re-transcribe" }));
+    // Re-transcribing changes the transcript, so it lives in its tab, not next to the notes.
+    expect(await screen.findByRole("button", { name: "Generate notes" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Re-transcribe" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Transcript" }));
+    expect(screen.queryByRole("button", { name: "Generate notes" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Re-transcribe" }));
     const select = await screen.findByRole("combobox", { name: "Model to re-transcribe with" });
     // Only downloaded models.
     expect(screen.queryByRole("option", { name: "Whisper Small" })).not.toBeInTheDocument();

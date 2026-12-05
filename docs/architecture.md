@@ -19,11 +19,12 @@
 
 | Module | What it does |
 |---|---|
-| `audio/capture.rs` | Opens the mic and the system audio with `cpal`. On macOS, opening an input stream on the **output** device creates a Core Audio process tap (macOS 14.6+). Converts to mono `f32` |
+| `audio/capture.rs` | Opens the mic and the system audio with `cpal`. On macOS, opening an input stream on the **output** device creates a Core Audio process tap (macOS 14.6+). Converts to mono `f32`. The microphone is the one chosen in Settings (`microphone`, by device name) if it is connected, otherwise the system's default; `microphones()` lists the input devices for Settings |
 | `audio/resample.rs` | Streaming resampling to 16 kHz: low-pass FIR (Blackman-windowed sinc, 127 taps) + linear interpolation |
 | `audio/wav.rs` | Safety WAV (16 kHz, 16-bit); rewrites the header every 5 s |
 | `audio/import.rs` | Reads audio files for "Import audio" (m4a, mp3, wav, flac, ogg) with `symphonia`, as mono at 16 kHz (D39) |
-| `ytdlp.rs` | Import from a URL (D52, D58): validates the URL, downloads and verifies yt-dlp (SHA-256 against the release's `SHA2-256SUMS`) into `models/yt-dlp/`, updates it weekly, runs it with fixed arguments in a scratch folder and reads the title and date of the video |
+| `ytdlp.rs` | Import from a URL (D52, D58): validates the URL, downloads and verifies yt-dlp (SHA-256 against the release's `SHA2-256SUMS`, whose OpenPGP signature by yt-dlp's key is checked first) into `models/yt-dlp/`, updates it weekly, runs it with fixed arguments in a scratch folder and reads the title and date of the video |
+| `openpgp.rs` | A minimal OpenPGP check for the one format yt-dlp signs with: an armored v4 RSA key and a v4 RSA signature (SHA-256 or SHA-512) over a binary document. It reads the packets; the `rsa` crate does the arithmetic |
 | `audio/level.rs` | RMS → level 0..1 (−60..0 dBFS) for the meters |
 | `audio/aec.rs` | Echo cancellation (WebRTC AEC3 via `sonora`): cleans the mic using the system audio as the reference (D25) |
 | `transcription/segmenter.rs` | Smoothed Silero VAD and sentence splitting: emits a `Draft` every 700 ms and a `Final` when the sentence closes |
@@ -115,6 +116,7 @@ The quoted names are the thread names set in the code.
 | `list_connectors` | The AI connectors with their fields and defaults (`ConnectorInfo`), from which the window builds the notes settings (D60) |
 | `get_secrets_status` / `set_secret({account, value})` | Which keys are in the Keychain, by account (never their value). Only the accounts the connectors declare can be written |
 | `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` or `error`, a message and the available models. Generates nothing (D21) |
+| `list_microphones` | The input devices (`{ name, isDefault }`), for "Microphone" in Settings |
 | `list_meeting_apps` | The apps meeting detection can watch (`{ id, name }`), for Settings; empty outside macOS (D64) |
 | `get_detection_panel` / `detection_action(action)` | What the detection panel shows now (`DetectionPanel`) / its buttons: `record`, `dismiss` ("Not now") or `keep` ("Keep recording") |
 

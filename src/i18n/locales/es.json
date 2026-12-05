@@ -254,10 +254,25 @@
       "description": "Con un candidato, cliente o usuario: puntos clave y siguientes pasos",
       "structure": "# <Entrevista con … (quién o sobre qué)>\n\n## Resumen\nTres a cinco frases: con quién, para qué y conclusión principal.\n\n## Puntos clave\nLo más relevante que contó la persona entrevistada, en una lista.\n\n## Preguntas y respuestas\nLas preguntas importantes que se hicieron, cada una con un resumen de la respuesta.\n\n## Señales\nPuntos fuertes, dudas o alertas que surgieron. Omite la sección si no hay.\n\n## Siguientes pasos\nLo que se acordó hacer después, con responsable si se sabe."
     },
+    "clase": {
+      "name": "Clase o formación",
+      "description": "Cursos, clases, tutoriales y vídeos divulgativos: conceptos clave, ejemplos y qué repasar",
+      "structure": "# <Título que describa lo que se enseña>\n\n## Resumen\nDos a cuatro frases: qué enseña y para quién es.\n\n## Conceptos clave\nCada concepto como `### Concepto`, explicado en dos o tres frases, tal como lo explica quien habla.\n\n## Ejemplos\nLos ejemplos, cifras o casos que se dan para ilustrar los conceptos. Omite la sección si no hay.\n\n## Pasos\nSi enseña a hacer algo, los pasos en orden, como lista numerada. Omite la sección si no.\n\n## Consejos y errores comunes\nConsejos, advertencias y errores que evitar. Omite la sección si no hay.\n\n## Para repasar\nTres a cinco preguntas breves para comprobar lo aprendido, cada una con su respuesta en una línea.\n\n## Recursos mencionados\nLibros, herramientas, webs o personas que se mencionan. Omite la sección si no hay."
+    },
     "charla": {
-      "name": "Charla, clase o podcast",
-      "description": "Ideas clave, datos destacados y para profundizar",
-      "structure": "# <Título que describa la charla>\n\n## Resumen\nTres a cinco frases con la idea central y quién habla.\n\n## Ideas clave\nLas ideas principales, una por punto, explicadas en una o dos frases.\n\n## Datos y ejemplos destacados\nCifras, ejemplos o anécdotas que apoyan las ideas. Omite la sección si no hay.\n\n## Temas en orden\nLista de los temas tal como se fueron tratando.\n\n## Para profundizar\nLibros, herramientas, personas o conceptos mencionados que valga la pena buscar. Omite la sección si no hay."
+      "name": "Charla o presentación",
+      "description": "Charlas, ponencias y webinars ante un público: mensaje principal, ideas clave y conclusiones",
+      "structure": "# <Título que describa la charla>\n\n## Resumen\nTres a cinco frases con la idea central y quién habla.\n\n## Mensaje principal\nLa idea que quien habla quiere que se lleve el público, en una o dos frases.\n\n## Ideas clave\nLas ideas principales, una por punto, explicadas en una o dos frases.\n\n## Datos y ejemplos\nCifras, ejemplos o anécdotas que apoyan las ideas. Omite la sección si no hay.\n\n## Conclusiones\nLas conclusiones y, si la hay, la llamada a la acción.\n\n## Preguntas del público\nCada pregunta con un resumen de la respuesta. Omite la sección si no hubo.\n\n## Para profundizar\nLibros, herramientas, personas o conceptos mencionados que valga la pena buscar. Omite la sección si no hay."
+    },
+    "podcast": {
+      "name": "Podcast o conversación",
+      "description": "Podcasts y conversaciones con invitados: quién dice qué, citas y temas",
+      "structure": "# <Título que describa el episodio o la conversación>\n\n## Resumen\nTres a cinco frases: quién participa y de qué va.\n\n## Quién participa\nCada persona con su papel (presentador, invitado…) y, si se dice, a qué se dedica.\n\n## Temas\nCada tema como `### Tema`, con lo que dice cada persona sobre él.\n\n## Citas destacadas\nDos a cinco frases literales o casi literales que valga la pena recordar, con quién las dijo. Omite la sección si no hay.\n\n## Acuerdos y desacuerdos\nEn qué coinciden o discrepan los participantes. Omite la sección si no aplica.\n\n## Recursos mencionados\nLibros, herramientas, webs o personas que se mencionan. Omite la sección si no hay."
+    },
+    "nota-de-voz": {
+      "name": "Nota de voz",
+      "description": "Tus propias grabaciones: ideas y cosas por hacer",
+      "structure": "# <Título que resuma la nota>\n\n## Resumen\nUna a tres frases sobre de qué va la nota.\n\n## Ideas\nLas ideas, una por punto, limpias y en el orden en que salieron.\n\n## Por hacer\nLas cosas por hacer que surgen, como lista de tareas (`- [ ] …`). Omite la sección si no hay."
     },
     "preguntas": {
       "name": "Preguntas frecuentes",
@@ -378,6 +393,10 @@
       "model": "Modelo",
       "modelInfo": "Transcribe en tu Mac: el audio nunca sale de él. Se elige en la sección Modelos, donde también están los de Whisper para catalán y otros idiomas.",
       "modelValue": "{{name}} · se elige en Modelos",
+      "microphone": "Micrófono",
+      "microphoneInfo": "El que se graba como «Yo». Si no está conectado al empezar a grabar, se usa el del sistema y la grabación lo avisa.",
+      "systemMicrophone": "El del sistema ({{name}})",
+      "microphoneNotConnected": "{{name}} (no conectado)",
       "echo": "Cancelación de eco",
       "echoInfo": "Sin auriculares, el eco de los altavoces se cancela automáticamente, como en una videollamada: lo que dicen los demás no aparece como tuyo.",
       "echoValue": "Automática",
@@ -495,6 +514,7 @@
     "ytdlpStatus": "No se ha podido descargar yt-dlp: el servidor respondió {{status}}",
     "ytdlpChecksumMissing": "La versión de yt-dlp no tiene suma de comprobación para {{file}}",
     "ytdlpChecksum": "El yt-dlp descargado no coincide con la suma de comprobación de la versión, así que se ha descartado. Inténtalo más tarde",
+    "ytdlpSignature": "Las sumas de comprobación de yt-dlp no están firmadas con la clave de yt-dlp, así que no se ha instalado. Inténtalo más tarde",
     "ytdlpStart": "No se ha podido iniciar yt-dlp",
     "ytdlpFailed": "yt-dlp no ha podido descargar el audio: {{detail}}",
     "emptyQuestion": "Escribe una pregunta",
@@ -544,6 +564,7 @@
     "readAudio": "Error al leer el audio: {{error}}",
     "decodeAudio": "Error al decodificar el audio: {{error}}",
     "noMicrophone": "No hay ningún micrófono disponible",
+    "microphoneMissing": "El micrófono «{{name}}» no está conectado: se graba con «{{used}}», el del sistema",
     "noOutputDevice": "No hay ningún dispositivo de salida de audio",
     "deviceConfig": "No se pudo leer la configuración de «{{device}}»",
     "sampleFormat": "Formato de muestra no soportado: {{format}}",

@@ -9,6 +9,7 @@ import type {
   DetectionPanel,
   EngineStatus,
   MeetingAppInfo,
+  Microphone,
   MeetingDetail,
   MeetingMeta,
   MeetingSummary,
@@ -84,6 +85,9 @@ export const api = {
   listMeetingApps: () => invoke<MeetingAppInfo[]>("list_meeting_apps"),
   getDetectionPanel: () => invoke<DetectionPanel>("get_detection_panel"),
   detectionAction: (action: "record" | "dismiss" | "keep") => invoke<void>("detection_action", { action }),
+
+  /** The input devices, with the system's default marked. */
+  listMicrophones: () => invoke<Microphone[]>("list_microphones"),
 
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),

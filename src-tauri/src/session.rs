@@ -141,7 +141,7 @@ impl RecordingSession {
         let (stop_tx, stop_rx) = bounded::<()>(1);
 
         // 1. Capture: opens both sources and keeps them alive until told to stop.
-        let (capture, sources, warnings) = match start_capture(app, stop_rx) {
+        let (capture, sources, warnings) = match start_capture(app, &settings.microphone, stop_rx) {
             Ok(v) => v,
             Err(e) => {
                 let _ = std::fs::remove_dir_all(&dir);
@@ -348,10 +348,12 @@ type OpenedSources = Vec<(SourceInfo, Receiver<RawChunk>)>;
 
 fn start_capture(
     app: &AppHandle,
+    microphone: &str,
     stop_rx: Receiver<()>,
 ) -> Result<(JoinHandle<()>, OpenedSources, Vec<String>)> {
     let (ready_tx, ready_rx) = bounded(1);
     let app = app.clone();
+    let chosen_mic = microphone.to_string();
     let handle = thread::Builder::new().name("captura".into()).spawn(move || {
         let mut opened = Vec::new();
         let mut results: Vec<Result<(SourceInfo, Receiver<RawChunk>), String>> = Vec::new();
@@ -365,7 +367,7 @@ fn start_capture(
                     tr!("errors.sourceProblem", source = source_label(channel), error = e),
                 );
             };
-            match capture::open_source(channel, tx, on_error) {
+            match capture::open_source(channel, &chosen_mic, tx, on_error) {
                 Ok(src) => {
                     results.push(Ok((src.info.clone(), rx)));
                     opened.push(src);
@@ -400,6 +402,11 @@ fn start_capture(
     if sources.is_empty() {
         let _ = handle.join();
         return Err(anyhow!(tr!("errors.noAudioSource", details = warnings.join(" · "))));
+    }
+    // The microphone chosen in Settings was not connected: say which one is recording.
+    let opened_mic = sources.iter().find(|(info, _)| info.channel == Channel::Mic).map(|(info, _)| &info.device_name);
+    if let Some(used) = opened_mic.filter(|used| !microphone.trim().is_empty() && used.as_str() != microphone.trim()) {
+        warnings.push(tr!("errors.microphoneMissing", name = microphone.trim(), used = used));
     }
     Ok((handle, sources, warnings))
 }

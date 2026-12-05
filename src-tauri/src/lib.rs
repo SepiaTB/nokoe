@@ -26,6 +26,7 @@ pub mod events;
 pub mod meetings;
 pub mod models;
 pub mod notes;
+pub mod openpgp;
 pub mod session;
 pub mod settings;
 pub mod shell;
@@ -148,6 +149,7 @@ pub fn run() {
             commands::list_meeting_apps,
             commands::get_detection_panel,
             commands::detection_action,
+            commands::list_microphones,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start meeting-notes")

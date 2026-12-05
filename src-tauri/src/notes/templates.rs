@@ -20,7 +20,10 @@ pub const FALLBACK_TEMPLATE: &str = "reunion";
 const AUTOMATIC_MARK: &str = "plantilla";
 
 /// The built-in templates with their own structure, in display order.
-const BUILTIN_IDS: &[&str] = &["reunion", "daily", "uno-a-uno", "entrevista", "charla", "preguntas"];
+/// Meetings first, then content that is not a meeting (D66): classes, talks,
+/// podcasts and the user's own voice memos.
+const BUILTIN_IDS: &[&str] =
+    &["reunion", "daily", "uno-a-uno", "entrevista", "clase", "charla", "podcast", "nota-de-voz", "preguntas"];
 
 /// Title line added to a custom template that lacks one. It is a placeholder for
 /// the AI, which writes the real title in the language of the notes.
@@ -244,7 +247,13 @@ mod tests {
         assert!(ids.contains(&DEFAULT_TEMPLATE));
         assert!(ids.contains(&FALLBACK_TEMPLATE));
         // Ids saved by earlier versions keep working.
-        assert_eq!(ids, ["automatica", "reunion", "daily", "uno-a-uno", "entrevista", "charla", "preguntas"]);
+        assert_eq!(
+            ids,
+            [
+                "automatica", "reunion", "daily", "uno-a-uno", "entrevista", "clase", "charla", "podcast",
+                "nota-de-voz", "preguntas"
+            ]
+        );
     }
 
     fn retro() -> CustomTemplate {
