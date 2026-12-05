@@ -36,7 +36,7 @@
 | `models.rs` | Downloads Parakeet v3 and Silero VAD |
 | `notes/prompts.rs` | Prompts for final and live notes, vocabulary, title extraction |
 | `notes/templates.rs` | Note templates by meeting type (D32) and the "Automatic" one, where the AI picks (D36) |
-| `notes/providers.rs` | Claude API (HTTP), local model and other OpenAI-compatible services, and Claude Code (`claude -p`). `check` tests the provider without generating anything (D21) |
+| `notes/providers.rs` | Claude API (HTTP), local model and other OpenAI-compatible services, and Claude Code (`claude -p`, without tools or MCP servers: the transcript is untrusted input, see [15-security-review.md](research/15-security-review.md)). `check` tests the provider without generating anything (D21) |
 | `settings.rs` | Settings in JSON; API keys in the Keychain (`keyring`) |
 | `state.rs` | Global state and actions: load the engine, start and stop, generate notes |
 | `commands.rs` / `events.rs` | The contract with the UI |
@@ -71,6 +71,7 @@ The quoted names are the thread names set in the code.
 - `App.tsx`: sidebar with the sections (Recording, Meetings, Models, Settings, About), the content, and a bottom bar with the model and the version (D46). When the window is narrow, the sidebar shrinks to icons.
 - `components/settings/SettingRow.tsx`: `SettingsSection` (uppercase title and card) and `SettingRow` (name, explanation behind an ⓘ, and the control on the right), the building blocks of Settings and About.
 - "Open at login" uses Tauri's `autostart` plugin from the window itself (`GeneralSettings.tsx`); it is stored in the system, not in `settings.json`.
+- The window has a strict CSP (`tauri.conf.json`: its own assets and IPC only, no remote images) and only the permissions it calls (`capabilities/default.json`). Anything new it needs, for example another plugin command, has to be added there. See [15-security-review.md](research/15-security-review.md).
 
 ## UI ↔ core contract
 
@@ -91,7 +92,7 @@ The quoted names are the thread names set in the code.
 | `accept_speaker_suggestions(id)` | `MeetingMeta` with the names suggested by the AI already accepted (D35) |
 | `dismiss_speaker_suggestion(id, speaker)` | `MeetingMeta` without that person's name suggestion |
 | `get_questions` / `ask_meeting(id, question)` / `clear_questions(id)` | Conversation with the AI about a meeting (D33) |
-| `export_meeting(id, path)` | Saves the meeting as Markdown: YAML header, notes and transcript. With `exportFolder` set in the settings, the core also exports it on its own when the notes are generated, when it is renamed, when the voices are separated, and when their names or the participants change (`state::auto_export`, D38) |
+| `export_meeting(id, path)` | Saves the meeting as Markdown: YAML header, notes and transcript. `path` must be an absolute `.md` file in an existing folder. With `exportFolder` set in the settings, the core also exports it on its own when the notes are generated, when it is renamed, when the voices are separated, and when their names or the participants change (`state::auto_export`, D38) |
 | `get_storage(days)` / `delete_meeting_audio(id)` / `delete_old_audio(days)` | Space used by meetings and models / moves audio to the Trash, for one meeting or for those older than N days (D34) |
 | `list_templates` / `set_meeting_template(id, template)` | Note templates, built-in and custom (`customTemplates` in the settings, D37), with their structure / picks the one for a meeting (`null`: the default one) (D32) |
 | `delete_meeting(id)` | Moves the meeting folder to the Trash (refuses to delete the one being recorded) |
