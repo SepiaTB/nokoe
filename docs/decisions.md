@@ -734,6 +734,8 @@ Decisions D12–D18 were made during the autonomous development session on the a
 
 ## D70 · The name: Nekoe (decided with the user; settles D49)
 
+**Replaced by D72** (Nokoe).
+
 - **Date:** December 5, 2026 (night).
 - **Status:** chosen for now. The user is still thinking it over, so the rename is mapped ([renaming.md](renaming.md)) and its code part waits on the `rename` branch; nothing changes on `main` until the name is final.
 - **Decision:** the app will be called **Nekoe**, from Japanese *neko* (cat) and *koe* (voice), which share the "ko": a cat that listens. It is a pun, not a Japanese word.
@@ -757,3 +759,12 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - Putting the compiler flags in `.cargo/config.toml`: it is not scoped to one platform, so it would also feed them to the macOS build.
 - **Not verified:** macOS (this change touches no macOS path, but it was not run there), Windows on ARM64, live transcription with Whisper on the CPU (re-transcribing and importing audio were tested), and whether quitting the app after using Whisper crashes on Windows as it does on the Mac ([to-test.md](to-test.md)). A plain `npm run tauri build` still builds a slow whisper.cpp.
 - **Later:** group sentences into 30-second windows, or a GPU backend (Vulkan), to make it faster (roadmap).
+
+## D72 · The name: Nokoe (decided with the user; replaces D70)
+
+- **Date:** December 5, 2026 (night).
+- **Decision:** the app will be called **Nokoe**, from Japanese 残す *nokosu* (to keep) and 声 *koe* (voice): the voice that is kept. In Japanese, の声 *no koe* also means "the voice of…", so it reads almost like a phrase. The identifier is `app.nokoe` and the repository `SepiaTB/nokoe` (`github.com/nokoe` is someone's empty account).
+- **Why:** the user prefers its meaning, keeping the voice, which is what the app does; the pun; and that it is easy to say in English, Spanish and Catalan.
+- **Checked** ([research/18-naming.md](research/18-naming.md)): no app, package or project with the name; nokoe.app, .dev, .io, .ai, .org, .eu and .jp were available, .com and .net registered without a site. A Spanish-speaking voice actress already makes ASMR anime audio as "Nokoe", with the same meaning, so searches and social handles will be shared; the user accepts it. Trademark registries were not checked.
+- **What follows:** the rename, mapped in [renaming.md](renaming.md), with its code part on the `rename` branch; registering nokoe.app, up to the user; and the logo.
+- **Rejected:** Nekoe (D70), Inkoe (the cleanest name and a triple pun, parakeet, voice and ink, but the user prefers Nokoe's meaning), and the rest in the research.

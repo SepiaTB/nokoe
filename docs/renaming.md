@@ -1,8 +1,8 @@
 # Renaming the app
 
-Every place the app's name lives, what changes when it is renamed and what moves on the user's computer. It is written for any name: `<Name>` is the name people see (for example `Nekoe`), `<name>` the lowercase one for files and packages (`nekoe`) and `<identifier>` the app identifier (`app.nekoe`). The old ones are `meeting-notes` and `com.meetingnotes.desktop`.
+Every place the app's name lives, what changes when it is renamed and what moves on the user's computer. It is written for any name: `<Name>` is the name people see (for example `Nokoe`), `<name>` the lowercase one for files and packages (`nokoe`) and `<identifier>` the app identifier (`app.nokoe`). The old ones are `meeting-notes` and `com.meetingnotes.desktop`.
 
-Status (December 5, 2026): the name chosen for now is Nekoe (D70), but the user may still change it, so nothing is switched on `main`. The `rename` branch has the code part done for Nekoe, with the migration and its tests; another name means replacing those three words there.
+Status (December 5, 2026): the name is Nokoe (D72). Nothing is switched on `main` yet; the `rename` branch has the code part done for Nokoe, with the migration and its tests.
 
 ## 1. What the user's computer keeps under the old name
 
@@ -71,7 +71,6 @@ Moving the models (about 670 MB, more with Whisper) is instant on the same disk.
 
 ## 5. Open questions for the user
 
-- The name itself (D70 is "for now").
 - Whether to rename the repository now (GitHub redirects the old address) or publish a new one on the day (D68).
 - Whether the names inside each transcript's folder (`preguntas.json`, `diarizacion/`) and the export format (`titulo`, "Yo", "Otros", "Persona N") change to English with the rename, as D49 and D57 suggested, or later. They are a file format, so they need their own migration.
 - The permission texts in `Info.plist` are in Spanish; with the rename they could become English with Spanish and Catalan translations.

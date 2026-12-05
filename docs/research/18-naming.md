@@ -1,6 +1,6 @@
 # 18. Choosing the name
 
-How the new name (D49) was chosen on December 5, 2026, and what was checked for each candidate. The decision is D70: **Nekoe**.
+How the new name (D49) was chosen on December 5, 2026, and what was checked for each candidate. The decision is D72: **Nokoe** (it replaced Nekoe, D70).
 
 ## How it went
 
@@ -11,6 +11,7 @@ How the new name (D49) was chosen on December 5, 2026, and what was checked for 
 5. Japanese, easy to say syllable by syllable, with a geeky twist and *koe* as a pun. Nekoe came from here.
 6. Rita Skeeter's Quick-Quotes Quill (*Vuelapluma* in Spanish) from Harry Potter, which writes as people speak, as the app does. Its official names belong to Harry Potter, so it stays as an idea for the look, not the name.
 7. Nekoe was chosen for now (D70), and the user kept exploring: Japanese words for parrot, voice, quill, write, listen, memory and notes, mixed together (the table below).
+8. Inkoe and Nokoe were checked in depth, and the user chose **Nokoe** (D72) for its meaning, keeping the voice, its pun and how easy it is to say.
 
 ## How each name was checked
 
