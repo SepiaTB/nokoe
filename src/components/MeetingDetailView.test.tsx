@@ -277,6 +277,16 @@ describe("Meeting detail", () => {
     expect(await screen.findByRole("button", { name: "Exported" })).toBeInTheDocument();
   });
 
+  it("exports the transcript as subtitles", async () => {
+    const { user } = setup();
+    core.on("export_subtitles", "/tmp/charla.srt");
+
+    await user.click(await screen.findByRole("button", { name: "Export subtitles" }));
+
+    expect(core.callsTo("export_subtitles")).toEqual([{ id: "2026-12-03_100000" }]);
+    expect(await screen.findByRole("button", { name: "Exported" })).toBeInTheDocument();
+  });
+
   it("cancelling the export dialog shows nothing", async () => {
     const { user } = setup();
     core.on("export_meeting", null);

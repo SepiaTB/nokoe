@@ -57,7 +57,7 @@
 - 🔔 **Se da cuenta de tus reuniones.** Activa Detección de reuniones en Ajustes: cuando Teams (o Zoom, Slack, Webex, FaceTime o el navegador, los que marques) empieza a usar el micrófono, un panel pequeño ofrece grabar, y cuando la llamada termina la grabación se para sola. Solo mira qué app usa el micrófono, nunca graba sin tu clic y no aparece si compartes pantalla. En Mac.
 - 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
 - 🔗 **También vídeos y podcasts.** Pega una URL (YouTube, Vimeo, podcasts y cientos de sitios más): la app descarga el audio con yt-dlp, que ella misma descarga y mantiene al día, y lo transcribe. Descargar contenido es responsabilidad tuya, según las condiciones de cada sitio.
-- 🗂️ **Todas tus transcripciones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, y una carpeta por transcripción con el audio.
+- 🗂️ **Todas tus transcripciones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, subtítulos (.srt o .vtt) para los vídeos, y una carpeta por transcripción con el audio.
 - 🌍 **En español, catalán o inglés.** La app usa el idioma del sistema, o el que elijas en Ajustes, y la IA escribe las notas en él.
 
 ## Cómo funciona

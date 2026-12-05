@@ -1,4 +1,4 @@
-import { Copy, FileDown, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
+import { Captions, Copy, FileDown, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -45,6 +45,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [peopleOpen, setPeopleOpen] = useState(false);
   const [confirmAudio, setConfirmAudio] = useState(false);
   const [exported, setExported] = useState(false);
+  const [subtitlesExported, setSubtitlesExported] = useState(false);
   const firstLoad = useRef(true);
 
   function load() {
@@ -142,6 +143,17 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       if (!path) return;
       setExported(true);
       window.setTimeout(() => setExported(false), 2000);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  async function exportSubtitles() {
+    try {
+      const path = await api.exportSubtitles(id);
+      if (!path) return;
+      setSubtitlesExported(true);
+      window.setTimeout(() => setSubtitlesExported(false), 2000);
     } catch (e) {
       setError(String(e));
     }
@@ -249,6 +261,16 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           >
             <FileDown size={16} aria-hidden />
           </button>
+          {visibleSegments > 0 && (
+            <button
+              className="icon-button"
+              onClick={exportSubtitles}
+              aria-label={subtitlesExported ? t("detail.exported") : t("detail.exportSubtitles")}
+              title={t("detail.exportSubtitlesTitle")}
+            >
+              <Captions size={16} aria-hidden />
+            </button>
+          )}
           <button
             className={retranscribe ? "icon-button active" : "icon-button"}
             onClick={() => setRetranscribe((r) => !r)}

@@ -129,6 +129,7 @@ pub fn run() {
             commands::list_templates,
             commands::get_storage,
             commands::export_meeting,
+            commands::export_subtitles,
             commands::delete_meeting_audio,
             commands::delete_old_audio,
             commands::get_questions,

@@ -788,6 +788,7 @@ const handlers: Record<string, Handler> = {
   get_settings: () => settings,
   save_settings: ({ settings: s }) => (settings = s as Settings),
   list_meeting_apps: () => MEETING_APPS,
+  export_subtitles: () => "/Users/demo/Downloads/2026-12-03 Daily del equipo.srt",
   get_detection_panel: () => mockDetectionPanel(),
   detection_action: ({ action }) => {
     console.info(`[mock] detection: ${action as string}`);
