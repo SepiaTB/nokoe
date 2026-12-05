@@ -2809,6 +2809,8 @@ dependencies = [
  "hound",
  "keyring",
  "log",
+ "objc2-core-audio",
+ "objc2-core-foundation",
  "ort",
  "reqwest",
  "rustfft",

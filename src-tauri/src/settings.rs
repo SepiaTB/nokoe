@@ -65,6 +65,11 @@ pub struct Settings {
     /// App language ("en", "es"…) for the window, the menu bar menu and the AI notes;
     /// empty: the system's (D48, see `i18n`).
     pub app_language: String,
+    /// Offer to record when a watched app opens the microphone, and stop when the
+    /// call ends (D64). macOS only.
+    pub meeting_detection: bool,
+    /// The apps that count as a meeting, ids from `detection::MEETING_APPS`.
+    pub detection_apps: Vec<String>,
     /// Settings format version, to migrate old settings (see `migrate`).
     pub version: u32,
 }
@@ -92,6 +97,8 @@ impl Default for Settings {
             transcription_language: String::new(),
             languages: vec!["es".into(), "en".into()],
             app_language: String::new(),
+            meeting_detection: false,
+            detection_apps: crate::detection::DEFAULT_APPS.iter().map(|a| a.to_string()).collect(),
             version: SETTINGS_VERSION,
         }
     }

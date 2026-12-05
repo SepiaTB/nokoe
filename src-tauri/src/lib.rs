@@ -13,12 +13,14 @@
 //! - `state`: global state and actions; `commands`: the API for the UI;
 //!   `events`: events sent to the UI; `shell`: menu bar and shortcuts.
 //! - `i18n`: the app language for the core's texts (menu, titles, messages).
+//! - `detection`: offers to record when a meeting app opens the microphone (D64).
 
 // First, so that every module can use `tr!`.
 #[macro_use]
 pub mod i18n;
 pub mod audio;
 pub mod commands;
+pub mod detection;
 pub mod diarization;
 pub mod events;
 pub mod meetings;
@@ -75,6 +77,7 @@ pub fn run() {
             app.manage(state::AppState::new(data_dir, config_dir));
 
             shell::setup_tray(handle)?;
+            detection::start(handle);
             if std::env::args().any(|a| a == shell::START_HIDDEN_ARG) {
                 if let Some(window) = app.get_webview_window(shell::MAIN_WINDOW) {
                     let _ = window.hide();
@@ -141,6 +144,9 @@ pub fn run() {
             commands::download_speech_model,
             commands::delete_speech_model,
             commands::retranscribe_meeting,
+            commands::list_meeting_apps,
+            commands::get_detection_panel,
+            commands::detection_action,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start meeting-notes")
