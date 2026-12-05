@@ -4,6 +4,19 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.14.0] - 2026-12-05
+
+### Added
+
+- More AI connectors (D51, D60): Codex CLI and Antigravity (agy), next to Claude Code, the Claude API, local models and other OpenAI-compatible services. Each one lets you choose the model and the reasoning level.
+- Claude Code now defaults to Sonnet with low reasoning, which is faster; choose another model or level in Settings for an important meeting.
+
+### Changed
+
+- The notes settings are rebuilt: connectors are grouped (command line, API and servers), the chosen one shows only its own fields, and "Test connection" sits with them. Your provider, server and model are kept.
+- The command line connectors run without tools, MCP servers or a saved session, from an empty folder.
+- "Another service" needs its API key to generate notes, as its check already said. For a server with no key, use "Local model" with the server's URL.
+
 ## [0.13.0] - 2026-12-05
 
 ### Added

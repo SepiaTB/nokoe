@@ -104,9 +104,9 @@ flowchart LR
 | **0.1** | ✅ **Everything in English** (D47): documentation (with English file names), code comments, CLAUDE.md and commit convention. `README.md` in English and `README.es.md`. `building.md` becomes an index with one guide per OS (D54) | — | Nothing: it touches almost every file, so it goes alone and first | `english` |
 | **0.2** | ✅ **Workflow skills** (D53): new version and CHANGELOG, build, tests, release, documentation and screenshots | 0.1 (they're written in English and with the new conventions) | 0.3 and the security review: it only touches `.claude/skills/` | `skills` |
 | **0.3** | ✅ **UI in English and Spanish** (D48, D57): i18next with one JSON file per language, shared with the core (menu bar menu, messages, default titles); "App language" in Settings, the system's by default; "Meetings" becomes "Transcripts"; the AI writes in the app language | 0.1 | 0.2 and the security review | `i18n` |
-| **A** | ✅ **AI connectors** (D51, D60): declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
-| **B** | 🟡 **Quick notes** (D50, D59): button, shortcut and menu entry; own list "Notes"; AI title and bullet points; a fragment of the recording in progress. In PR, pending the real-capture test | 0.3 | A and C | `quick-notes` |
-| **C** | 🟡 **Import from a URL** (D52, D58): yt-dlp downloaded and verified by the app, then the "Import audio" flow. Done in its PR; pending: a real try on Windows and with sites other than YouTube | 0.3 | A and B | `url-import` |
+| **A** | 🟡 **AI connectors** (D51, D60), 0.14.0: declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
+| **B** | 🟡 **Quick notes** (D50, D59), 0.13.0: button, shortcut and menu entry; own list "Notes"; AI title and bullet points; a fragment of the recording in progress. In PR, pending the real-capture test | 0.3 | A and C | `quick-notes` |
+| **C** | 🟡 **Import from a URL** (D52, D58), 0.12.0: yt-dlp downloaded and verified by the app, then the "Import audio" flow. Done in its PR; pending: a real try on Windows and with sites other than YouTube | 0.3 | A and B | `url-import` |
 | — | ✅ **Security review**: CSP, permissions, `cargo audit` and `npm audit`, secrets in the history, no meeting data (see "Later"). Findings and what remains in [15-security-review.md](research/15-security-review.md) | 0.1 | 0.2, 0.3, A, B and C | `security` |
 | — | **New name** (D49) and migration of the data folder | A, B and C (once it's clear what the app is used for) | — | `rename` |
 
@@ -117,6 +117,17 @@ flowchart LR
 - **Prompts and templates in English** (or one set per language). Today they are in Spanish and ask the AI to write in the app language, translating the section titles; the structure that "New from" copies into a custom template is also in Spanish.
 - **Exported Markdown and the transcript sent to the AI:** the YAML keys (`titulo`, `fecha`…), "## Transcripción" and the "Yo", "Otros" and "Persona N" labels. They are a file format, and reading the AI's voice names depends on "Persona N", so it is better decided with the rename (D49).
 - **More languages:** Catalan is the obvious next one; it only needs `ca.json` and a line in `src-tauri/src/i18n.rs`.
+
+## Waiting for the user
+
+Tracks A, B and C are merged (0.12.0 to 0.14.0) but still marked 🟡 until they are tried for real. These points came out of building them and need a decision from the user:
+
+- **Real tests.** A quick note with the microphone and the system audio, standalone and during a call (section 10 of [manual-testing.md](manual-testing.md)). Notes generated with Codex CLI, which was not installed when it was built. Import from a URL on Windows and with sites other than YouTube.
+- **CLI hardening as a decision.** Every CLI connector runs without tools, MCP servers or a saved session, from an empty folder (Claude Code `--tools "" --strict-mcp-config --no-session-persistence`; Codex read-only sandbox, `--ephemeral`, `--ignore-user-config`; Antigravity `--settings '{"agentMode":""}'`). It is implemented, proposed in a pull request, and not yet written to `decisions.md`.
+- **Antigravity's remaining risk.** In its headless default it ran a shell command from a prompt. The setting above blocks tools that need permission, but tools the user pre-allowed in their own `agy` settings, and tools that need none, still run, and it always saves the conversation. Accept it, restrict Antigravity further, or drop it.
+- **Quick notes.** The shortcut is Ctrl+⌥+K (Ctrl+Alt+Q types "@" on Spanish and German Windows keyboards). "Start recording" while a standalone note is recording stops the note instead of starting a meeting. Should the README get a Notes screenshot?
+- **Import from a URL.** The transcript takes the video's publication date, so an old video sorts far down the list (it opens right after importing). Use today's date instead? Should the `SHA2-256SUMS.sig` signature of yt-dlp also be checked?
+- **Before going public** (from the security review): the git history carries the personal email addresses of both contributors; removing them means rewriting the history, and the other contributor should agree.
 
 ## Later
 
