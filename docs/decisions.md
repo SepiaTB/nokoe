@@ -707,3 +707,16 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - **Community files** for when the repository is public: CONTRIBUTING, SECURITY, code of conduct and templates. The GitHub About and topics wait for the new name (D49).
   - **CLI connectors are also looked for where npm under nvm, Volta or Bun put them**.
   - **Corrections fix the transcript itself**: one `wrong = right` per line, applied to new recordings, imports and re-transcriptions; the vocabulary (D18) still only helps the AI.
+
+## D68 · Going public: the account, the languages and a clean history (decided with the user)
+
+- **Date:** December 5, 2026 (night).
+- **Decision:**
+  - **The repository stays in the personal account** (SepiaTB), as since D19; it does not move to an organization.
+  - **The README and the landing page in English, Spanish and Catalan**, English by default, with a language switch. The app is already in the three languages (D57).
+  - **GitHub Discussions stay off** for now.
+  - **Nothing from the user's local tests** in the repository or on GitHub: no real names (not even misspelled, not even as examples), no quotes from transcripts, no titles or topics of what was imported, no counts about real meetings, no hardware. Examples are invented. Done on December 5: the files were fixed, the history was rewritten with `git filter-repo` (contents and commit messages, every branch and tag) and force-pushed, and the PR descriptions were edited.
+  - **The authors' email addresses come out of the history too**, in one more rewrite.
+  - **The name** (D49) will be in English or in an old language, not in Spanish.
+- **Still exposed after the rewrite:** GitHub keeps the old commits reachable from the pull requests (`refs/pull/*`), which we cannot rewrite. Before going public, either GitHub Support removes them, or the rewritten history is published as a new repository, which fits the new name and starts without the old pull requests.
+- **For whoever has a clone:** the history changed, so it has to be cloned again.

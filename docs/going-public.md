@@ -56,11 +56,10 @@ The app does not include them: it downloads them from their sources when the use
 
 **Waiting for the user:**
 
-- [ ] The name (D49): candidates in the roadmap, recommended "Acta". It decides the repository name, the identifier, the data folder (with a migration), the logo and the About.
+- [ ] The name (D49): in English or an old language, not Spanish (D68). It decides the repository name, the identifier, the data folder (with a migration), the logo and the About.
 - [ ] The logo, once the name is chosen.
-- [ ] The authors' email addresses in the git history (security review S12): rewriting the history needs the other contributor's agreement; or leave it as it is.
-- [ ] Whether to add a README in Catalan, now that the app is in Catalan.
-- [ ] Whether to turn on GitHub Discussions for questions and ideas.
+- [ ] The authors' email addresses out of the history (D68).
+- [ ] New repository with the rewritten history (recommended, with the new name) or GitHub Support removing the old commits kept by the pull requests (D68).
 
 **Ready or in progress:**
 
@@ -69,12 +68,14 @@ The app does not include them: it downloads them from their sources when the use
 - [x] Security review, with the audits rerun on December 5 (no vulnerabilities, no leaks).
 - [x] Build and release workflows for macOS, Windows and Linux, ready to run (D65).
 - [x] "Responsible use" in the READMEs, PRIVACY.md and THIRD_PARTY.md (drafts to review).
+- [x] Nothing from local tests in the files, the history or the PR descriptions (D68).
+- [x] Decided (D68): the personal account, Discussions off, README and landing in English, Spanish and Catalan.
 - [x] The landing page updated to what the app does in 0.20.0, with responsible use and links to the privacy, license and third-party notes; its download buttons light up for Mac, Windows and Linux when the latest release has their files (`npm run landing`, to review). A Spanish version is a decision for the user.
 
 **On the day (in this order):**
 
 1. Rename, if the name is decided, and migrate the data folder.
-2. Rewrite the history's email addresses, if agreed.
+2. Rewrite the history: the authors' email addresses (D68). Then publish it as a new repository with the new name, or ask GitHub Support to remove the old commits the pull requests keep.
 3. Run the audits again: `cargo audit`, `npm audit`, `gitleaks git --log-opts=--all`.
 4. Make the repository public (Settings → General → Danger Zone).
 5. Repository settings:
@@ -83,7 +84,7 @@ The app does not include them: it downloads them from their sources when the use
    - "Automatically delete head branches";
    - a rule on `main` that blocks force pushes;
    - a social preview image (Settings → General);
-   - the wiki off, Discussions as decided.
+   - the wiki and Discussions off (D68).
 6. Run the Build workflow and fix what fails (D65), then publish the first release from Actions.
 7. Publish the landing page on GitHub Pages (D45).
 8. Turn on the tests on every push (`CI_ON_PUSH`, D23), now that minutes are free.
