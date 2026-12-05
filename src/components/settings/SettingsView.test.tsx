@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
+import { CONNECTORS } from "../../dev/connectors";
 import { core } from "../../test/core";
 import { settings as defaults, templates } from "../../test/fixtures";
 import type { ProviderCheck, Settings } from "../../types";
@@ -16,7 +17,8 @@ function setup(
   let saved: Settings = { ...defaults, ...overrides };
   core
     .on("get_settings", () => saved)
-    .on("get_secrets_status", { anthropicApiKey: false, openaiApiKey: false })
+    .on("get_secrets_status", { "anthropic-api-key": false, "openai-api-key": false })
+    .on("list_connectors", CONNECTORS)
     .on("list_templates", templates)
     .on("plugin:autostart|is_enabled", false)
     .on("save_settings", ({ settings }) => (saved = settings as Settings))
@@ -73,7 +75,7 @@ describe("Notes settings", () => {
 
     await user.click(await screen.findByRole("radio", { name: /Another service/ }));
 
-    expect(screen.getByRole("textbox", { name: "Server URL" })).toHaveValue(
+    expect(await screen.findByRole("textbox", { name: "Server URL" })).toHaveValue(
       "https://generativelanguage.googleapis.com/v1beta/openai",
     );
     expect(screen.getByRole("button", { name: "Gemini" })).toHaveAttribute("aria-pressed", "true");
@@ -89,16 +91,114 @@ describe("Notes settings", () => {
     const model = await screen.findByRole("combobox", { name: "Model" }, AFTER_CHECK);
     await user.selectOptions(model, "qwen3:14b");
 
-    await waitFor(() => expect(saved().localModel).toBe("qwen3:14b"));
+    await waitFor(() => expect(saved().connectors.local?.model).toBe("qwen3:14b"));
   });
 
   it("switching local server clears the model, which belongs to the other server", async () => {
-    const { user, saved } = setup({ notesEnabled: true, notesProvider: "local", localModel: "llama3.1:8b" });
+    const { user, saved } = setup({
+      notesEnabled: true,
+      notesProvider: "local",
+      connectors: { local: { baseUrl: "", model: "llama3.1:8b", reasoning: "" } },
+    });
 
     await user.click(await screen.findByRole("button", { name: "LM Studio" }));
 
-    await waitFor(() => expect(saved().localBaseUrl).toBe("http://localhost:1234/v1"));
-    expect(saved().localModel).toBe("");
+    await waitFor(() => expect(saved().connectors.local?.baseUrl).toBe("http://localhost:1234/v1"));
+    expect(saved().connectors.local?.model).toBe("");
+  });
+
+  it("builds the list from the connectors the core describes, grouped by kind", async () => {
+    setup({ notesEnabled: true });
+
+    const group = await screen.findByRole("radiogroup", { name: "AI provider" });
+    const names = (await within(group).findAllByRole("radio"))
+      .map((r) => r.querySelector("strong")?.textContent);
+    expect(names).toEqual([
+      "Claude Code",
+      "Codex CLI",
+      "Antigravity CLI",
+      "Claude API",
+      "Local model",
+      "Another service",
+    ]);
+    expect(within(group).getByText("Command line")).toBeInTheDocument();
+    expect(within(group).getByText("API and servers")).toBeInTheDocument();
+  });
+
+  it("Claude Code starts with Sonnet and low reasoning, and saves another level", async () => {
+    const { user, saved } = setup({ notesEnabled: true });
+
+    const panel = await screen.findByRole("group", { name: "Claude Code settings" });
+    expect(within(panel).getByRole("combobox", { name: "Model" })).toHaveValue("sonnet");
+    expect(within(panel).getByRole("button", { name: "Low" })).toHaveAttribute("aria-pressed", "true");
+
+    await user.click(within(panel).getByRole("button", { name: "High" }));
+
+    await waitFor(() => expect(saved().connectors["claude-cli"]?.reasoning).toBe("high"));
+    expect(within(panel).getByRole("button", { name: "High" })).toHaveAttribute("aria-pressed", "true");
+    // Nothing is saved for the model: it keeps the default.
+    expect(saved().connectors["claude-cli"]?.model).toBe("");
+  });
+
+  it("a CLI that cannot list its models takes the name typed, and shows only its own levels", async () => {
+    const { user, saved } = setup({ notesEnabled: true, notesProvider: "codex-cli" });
+
+    const panel = await screen.findByRole("group", { name: "Codex CLI settings" });
+    // Codex has no list of models: a text field, empty by default (Codex's own model).
+    await user.type(within(panel).getByRole("textbox", { name: "Model" }), "gpt-5.5");
+
+    await waitFor(() => expect(saved().connectors["codex-cli"]?.model).toBe("gpt-5.5"));
+    expect(within(panel).queryByRole("button", { name: "Max" })).not.toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Extra high" })).toBeInTheDocument();
+  });
+
+  it("the Antigravity models come from the check and the default one can be chosen again", async () => {
+    const { user, saved } = setup(
+      { notesEnabled: true, notesProvider: "agy-cli" },
+      { status: "ok", message: "Antigravity CLI 1.5 installed.", models: ["claude-sonnet-5-5", "gemini-4-carbon"] },
+    );
+
+    const model = await screen.findByRole("combobox", { name: "Model" }, AFTER_CHECK);
+    expect(model).toHaveValue("");
+    expect(within(model).getByRole("option", { name: "Default model" })).toBeInTheDocument();
+    await user.selectOptions(model, "gemini-4-carbon");
+    await waitFor(() => expect(saved().connectors["agy-cli"]?.model).toBe("gemini-4-carbon"));
+
+    await user.selectOptions(model, "Default model");
+    await waitFor(() => expect(saved().connectors["agy-cli"]?.model).toBe(""));
+  });
+
+  it("shows what is missing when a program is not installed", async () => {
+    setup({ notesEnabled: true, notesProvider: "codex-cli" }, (s) => ({
+      status: "error",
+      message: `${s.notesProvider} can't be found. Install it with npm.`,
+      models: [],
+    }));
+
+    expect(await screen.findByText("codex-cli can't be found. Install it with npm.", {}, AFTER_CHECK)).toBeInTheDocument();
+  });
+
+  it("testing the connection checks again with the settings being edited", async () => {
+    const { user } = setup({ notesEnabled: true });
+    await screen.findByText("Claude Code 2.1 instalado.", {}, AFTER_CHECK);
+
+    await user.click(screen.getByRole("button", { name: "Test connection" }));
+
+    await waitFor(() => expect(core.callsTo("check_notes_provider")).toHaveLength(2));
+    expect(core.callsTo("check_notes_provider")[1]).toMatchObject({ settings: { notesProvider: "claude-cli" } });
+  });
+
+  it("each API connector has its own key, saved in the Keychain under its account", async () => {
+    const { user } = setup({ notesEnabled: true, notesProvider: "anthropic" });
+    core.on("set_secret", () => ({ "anthropic-api-key": true, "openai-api-key": false }));
+
+    const panel = await screen.findByRole("group", { name: "Claude API settings" });
+    await user.type(within(panel).getByLabelText("API key"), "sk-test{Enter}");
+
+    await waitFor(() =>
+      expect(core.callsTo("set_secret")).toEqual([{ args: { account: "anthropic-api-key", value: "sk-test" } }]),
+    );
+    expect(await within(panel).findByPlaceholderText("Saved in the Keychain")).toBeInTheDocument();
   });
 
   it("edits the vocabulary as tags", async () => {
@@ -235,7 +335,7 @@ describe("Notes settings", () => {
     core
       .on("delete_old_audio", 47_000_000)
       .on("get_settings", defaults)
-      .on("get_secrets_status", { anthropicApiKey: false, openaiApiKey: false });
+      .on("get_secrets_status", { "anthropic-api-key": false, "openai-api-key": false });
     core.on("plugin:autostart|is_enabled", false);
     const view = render(<SettingsView />);
     const user = userEvent.setup();

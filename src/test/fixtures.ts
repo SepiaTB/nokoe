@@ -4,11 +4,7 @@ import type { MeetingDetail, Segment, SessionInfo, Settings } from "../types";
 export const settings: Settings = {
   notesEnabled: false,
   notesProvider: "claude-cli",
-  anthropicModel: "claude-opus-5-5",
-  localBaseUrl: "http://localhost:11434/v1",
-  localModel: "",
-  openaiBaseUrl: "",
-  openaiModel: "",
+  connectors: {},
   autoNotes: true,
   liveNotes: false,
   liveNotesIntervalMin: 3,
@@ -23,7 +19,7 @@ export const settings: Settings = {
   transcriptionLanguage: "",
   languages: ["es", "en"],
   appLanguage: "",
-  version: 1,
+  version: 2,
 };
 
 export const templates = [

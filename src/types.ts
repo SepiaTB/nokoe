@@ -165,19 +165,21 @@ export type MeetingDetail = {
   audioBytes: number;
 };
 
-export type NotesProvider = "claude-cli" | "anthropic" | "local" | "openai-compatible";
+/** What the user chose in one AI connector; empty fields use the connector's default (D60). */
+export type ConnectorConfig = {
+  baseUrl: string;
+  model: string;
+  /** Reasoning (effort) level. */
+  reasoning: string;
+};
 
 export type Settings = {
   /** Generate notes with AI. When off, the app only transcribes. */
   notesEnabled: boolean;
-  notesProvider: NotesProvider;
-  anthropicModel: string;
-  /** Local model (Ollama, LM Studio…), no key. */
-  localBaseUrl: string;
-  localModel: string;
-  /** Another OpenAI-compatible service (Gemini, OpenRouter, Groq…), with an API key. */
-  openaiBaseUrl: string;
-  openaiModel: string;
+  /** Id of the AI connector (`list_connectors`). */
+  notesProvider: string;
+  /** Settings of each connector, by id (missing: all defaults). */
+  connectors: Record<string, ConnectorConfig>;
   autoNotes: boolean;
   liveNotes: boolean;
   liveNotesIntervalMin: number;
@@ -206,7 +208,33 @@ export type Settings = {
   version: number;
 };
 
-export type SecretKind = "anthropic-api-key" | "openai-api-key";
+export type FieldKind = "apiKey" | "baseUrl" | "model" | "reasoning";
+
+export type ConnectorField = {
+  kind: FieldKind;
+  /** Used while the setting is empty. */
+  default: string;
+  required: boolean;
+  /** Model: suggestions. Reasoning: the levels. */
+  options: string[];
+  /** Base URL: well-known servers. */
+  presets: { label: string; url: string }[];
+  /** API key: Keychain account. */
+  secretAccount: string | null;
+};
+
+/** An AI connector, as the core describes it (`list_connectors`, D60). */
+export type ConnectorInfo = {
+  id: string;
+  /** `cli` runs a program on the computer; `http` calls an API. */
+  kind: "cli" | "http";
+  /** Translation keys. */
+  nameKey: string;
+  descriptionKey: string;
+  fields: ConnectorField[];
+  /** It can list its models when tested. */
+  listsModels: boolean;
+};
 
 /** Result of "Test connection" (`check_notes_provider`). */
 export type ProviderCheck = {
@@ -216,10 +244,8 @@ export type ProviderCheck = {
   models: string[];
 };
 
-export type SecretsStatus = {
-  anthropicApiKey: boolean;
-  openaiApiKey: boolean;
-};
+/** Which API keys are saved in the Keychain, by Keychain account. */
+export type SecretsStatus = Record<string, boolean>;
 
 // ── Events ───────────────────────────────────────────────────────────────────
 

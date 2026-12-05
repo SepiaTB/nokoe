@@ -840,7 +840,7 @@ pub async fn ask_meeting(app: &AppHandle, meeting_id: &str, question: &str) -> R
     let started = std::time::Instant::now();
     let answer = providers::complete(&settings, &system, &user).await?;
     log::info!(
-        "Question about {meeting_id} answered with {:?} in {:.0} s",
+        "Question about {meeting_id} answered with {} in {:.0} s",
         settings.notes_provider,
         started.elapsed().as_secs_f64()
     );
@@ -989,7 +989,7 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
         let started = std::time::Instant::now();
         let markdown = providers::complete(&settings, &system, &user).await?;
         log::info!(
-            "Notes for {meeting_id} generated with {:?} in {:.0} s ({} characters)",
+            "Notes for {meeting_id} generated with {} in {:.0} s ({} characters)",
             settings.notes_provider,
             started.elapsed().as_secs_f64(),
             markdown.chars().count()

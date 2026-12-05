@@ -45,7 +45,7 @@
 - 🎙️ **Knows who is speaking, with zero setup.** It records your microphone as Me and your computer's audio as Others, separately, so it works with any video call app: no bots, no per-app integrations.
 - ⚡ **Transcribes as people speak.** Each phrase shows up as a draft and is finalized at the next pause.
 - 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages. For Catalan and other languages, download a Whisper model from the app itself.
-- 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
+- 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, Codex, Antigravity, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
 - 👥 **Who said what.** When the meeting ends, it tells the other voices apart as Person 1, Person 2… and the AI suggests their names from context.
 - 💬 **Ask the meeting.** "Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and notes, citing the minute.

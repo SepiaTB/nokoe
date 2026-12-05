@@ -306,9 +306,6 @@
       "minutes": "min",
       "liveInterval": "Minutos entre notas en vivo",
       "liveSwitch": "Notas en vivo durante la grabación",
-      "claudeCli": "Ejecuta <code>claude -p</code> con la sesión que tengas iniciada en Claude Code. Solo se envía el texto de la transcripción, nunca el audio.",
-      "anthropicKey": "API key de Anthropic",
-      "serviceKey": "API key del servicio",
       "server": "Servidor",
       "knownServers": "Servidores conocidos",
       "otherServer": "Otro",
@@ -317,24 +314,6 @@
       "chooseModel": "Elige un modelo…",
       "unavailable": "{{model}} (no disponible)",
       "modelName": "Nombre del modelo"
-    },
-    "providers": {
-      "claude-cli": {
-        "title": "Claude Code",
-        "subtitle": "Con tu sesión de Claude, sin API key"
-      },
-      "anthropic": {
-        "title": "Claude por API",
-        "subtitle": "Con tu API key de Anthropic"
-      },
-      "local": {
-        "title": "Modelo local",
-        "subtitle": "Ollama o LM Studio: nada sale de tu Mac"
-      },
-      "openai-compatible": {
-        "title": "Otro servicio",
-        "subtitle": "Gemini, OpenRouter, Groq u OpenAI"
-      }
     },
     "secret": {
       "saved": "Guardada en el Llavero",
@@ -490,7 +469,6 @@
     "diarizationFailed": "Error al separar las voces: {{error}}",
     "notesInProgress": "Ya se están generando las notas de esta transcripción",
     "liveInterval": "El intervalo de notas en vivo debe estar entre 1 y 60 minutos",
-    "claudeModel": "Indica un modelo de Claude",
     "templateName": "Cada plantilla propia necesita un nombre",
     "templateStructure": "La plantilla «{{name}}» no tiene estructura",
     "templateId": "La plantilla «{{name}}» tiene un identificador no válido",
@@ -539,13 +517,13 @@
     "embeddingOutput": "El modelo de voz no devolvió «embs»",
     "parakeetIsDefault": "Parakeet es el modelo por defecto y no se puede borrar",
     "deleteFile": "No se pudo borrar {{path}}",
+    "unknownProvider": "Proveedor de IA desconocido: {{id}}",
+    "invalidArg": "«{{value}}» no es un modelo ni un nivel válido para una herramienta de línea de comandos",
+    "unknownKey": "API key desconocida: {{account}}",
     "quickNoteEmpty": "En esa parte de la grabación no se transcribió ninguna palabra, así que no hay nota."
   },
   "providers": {
     "notesDisabled": "Las notas con IA están desactivadas. Actívalas en Ajustes.",
-    "anthropicKeyMissing": "Falta la API key de Anthropic. Añádela en Ajustes.",
-    "anthropicKeyMissingShort": "Falta la API key de Anthropic.",
-    "serviceKeyMissing": "Falta la API key del servicio.",
     "emptyResponse": "El proveedor de IA devolvió una respuesta vacía",
     "refusal": "Claude no ha podido generar las notas para esta transcripción",
     "noText": "La respuesta de Claude no contiene texto",
@@ -559,18 +537,76 @@
     "serverUrlMissing": "Falta la URL del servidor",
     "unexpectedResponse": "Respuesta inesperada del servidor",
     "localNotResponding": "No responde {{url}}. ¿Está abierto Ollama o LM Studio?",
-    "claudeRun": "No se pudo ejecutar Claude Code (`claude`)",
-    "claudeTimeout": "Claude Code tardó demasiado en responder",
-    "claudeNoAnswer": "Claude Code no respondió",
-    "claudeFailed": "Claude Code terminó con error ({{status}}). {{details}}",
-    "claudeNotInstalled": "¿Está instalado Claude Code?",
-    "claudeNotFound": "No se encuentra Claude Code. Instálalo desde claude.com/claude-code y abre `claude` una vez para iniciar sesión.",
-    "claudeInstalled": "Claude Code {{version}} instalado. Usará la sesión que tengas iniciada.",
     "models_one": "{{count}} modelo disponible",
     "models_other": "{{count}} modelos disponibles",
     "connected": "Conectado ({{models}}).",
     "connectedChooseModel": "Conectado ({{models}}). Elige un modelo.",
-    "connectedNotListed": "Conectado ({{models}}), pero «{{model}}» no está en la lista."
+    "connectedNotListed": "Conectado ({{models}}), pero «{{model}}» no está en la lista.",
+    "keyMissing": "Falta la API key de {{name}}. Añádela en Ajustes.",
+    "cliRun": "No se pudo ejecutar {{name}}",
+    "cliTimeout": "{{name}} tardó demasiado en responder",
+    "cliNoAnswer": "{{name}} no respondió",
+    "cliFailed": "{{name}} terminó con error ({{status}}). {{details}}",
+    "cliNotFound": "No se encuentra {{name}}. {{install}}",
+    "cliInstalled": "{{name}} {{version}} instalado. Usará la sesión que tengas iniciada.",
+    "cliNoModels": "{{name}} {{version}} instalado, pero no devolvió ningún modelo.",
+    "cliModelsFailed": "No se pudieron listar sus modelos: {{error}}"
+  },
+  "connectors": {
+    "groupCli": "Línea de comandos",
+    "groupCliInfo": "Usan la cuenta que tengas iniciada en cada herramienta. Sin API key.",
+    "groupHttp": "API y servidores",
+    "groupHttpInfo": "Con una API key, o con un servidor tuyo.",
+    "badgeCli": "CLI",
+    "badgeHttp": "API",
+    "settings": "Ajustes de {{name}}",
+    "fields": {
+      "apiKey": "API key",
+      "baseUrl": "Servidor",
+      "model": "Modelo",
+      "reasoning": "Razonamiento"
+    },
+    "reasoning": {
+      "low": "Bajo",
+      "medium": "Medio",
+      "high": "Alto",
+      "xhigh": "Muy alto",
+      "max": "Máximo"
+    },
+    "reasoningInfo": "Cuánto piensa el modelo antes de responder. Más bajo es más rápido; súbelo para una reunión importante.",
+    "reasoningGroup": "Nivel de razonamiento",
+    "defaultModel": "Modelo por defecto",
+    "otherModel": "Otro…",
+    "modelHint": "Escribe el nombre de un modelo, o déjalo vacío para usar el de por defecto.",
+    "backToList": "Elegir de la lista",
+    "hardened": "Se ejecuta sin herramientas, sin servidores MCP y sin guardar la sesión, así que la transcripción no puede hacerle ejecutar nada.",
+    "claude-cli": {
+      "name": "Claude Code",
+      "description": "Tu sesión de Claude Code, con Sonnet y razonamiento bajo por defecto.",
+      "install": "Instálalo desde claude.com/claude-code y abre «claude» una vez para iniciar sesión."
+    },
+    "codex-cli": {
+      "name": "Codex CLI",
+      "description": "Tu sesión de ChatGPT u OpenAI, con el comando «codex».",
+      "install": "Instálalo con «npm i -g @openai/codex» y ejecuta «codex» una vez para iniciar sesión."
+    },
+    "agy-cli": {
+      "name": "Antigravity CLI",
+      "description": "Tu sesión de Google, con el comando «agy»: Gemini y otros modelos.",
+      "install": "Instala la CLI de Antigravity y ejecuta «agy» una vez para iniciar sesión."
+    },
+    "anthropic": {
+      "name": "Claude por API",
+      "description": "Claude con tu API key de Anthropic."
+    },
+    "local": {
+      "name": "Modelo local",
+      "description": "Ollama o LM Studio: nada sale de tu Mac."
+    },
+    "openai-compatible": {
+      "name": "Otro servicio",
+      "description": "Gemini, OpenRouter, Groq u OpenAI, con una API key."
+    }
   },
   "notes": {
     "search": "Buscar notas…",

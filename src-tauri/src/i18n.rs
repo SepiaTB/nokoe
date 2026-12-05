@@ -19,7 +19,7 @@ use serde_json::Value;
 
 /// Translation files. To add a language, add its file in `src/i18n/locales/` and a
 /// line here (a test checks that every file is listed).
-const LOCALES: &[(&str, &str)] = &[
+pub(crate) const LOCALES: &[(&str, &str)] = &[
     ("en", include_str!("../../src/i18n/locales/en.json")),
     ("es", include_str!("../../src/i18n/locales/es.json")),
 ];

@@ -509,6 +509,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Decision:** notes providers become declarative connectors. Each one states its type (command line or API), what it needs (key, URL, model, reasoning level) and which models it offers, and the UI is built from that. Adding one does not touch the others.
   - First new connectors: **Codex CLI** and **Antigravity (agy)**, alongside the existing ones.
   - Each connector lets you choose the model and the reasoning level, with a default that works well. For Claude Code: **Sonnet with low reasoning**, which is faster; for an important meeting, you regenerate with another model.
+  - How it is built: D59.
 
 ## D52 · Transcribe from a URL (YouTube and other sites)
 
@@ -593,3 +594,22 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - Recording a note while a meeting is recording as two independent captures: two microphone streams and two engines for a few seconds of speech.
   - A `Meeting`/`Note` split in the API (new commands to list notes): the window filters, and every command already takes the id.
 - **Pending:** the real capture test (the quick note with the microphone and the system audio) is in [manual-testing.md](manual-testing.md).
+
+## D60 · AI connectors: a registry the window is built from (how D51 is built)
+
+- **Date:** December 5, 2026.
+- **Decision:**
+  - **A registry.** `notes/providers.rs` has `CONNECTORS`, a list where each connector declares its `id`, its kind (`cli` or `http`), its fields and how it runs. The fields are an API key (kept in the Keychain, one account per key), a base URL (with well-known servers as presets), a model (with suggestions) and a reasoning level (with its levels), each with a default. A field left empty in the settings uses the default. Adding a connector is one entry plus, for a program, one `CliSpec`; the others and the window are not touched.
+  - **Built from the description.** `list_connectors` sends the registry to the window, which draws a list grouped by kind (command line, API and servers) and, under the chosen one, only the fields it declares, with "Test connection", a model picker and a reasoning picker. The names and descriptions are translation keys (`connectors.<id>.name`, `.description`, `.install`).
+  - **Settings.** `notesProvider` is the connector's id and `connectors.<id>` holds `baseUrl`, `model` and `reasoning`. Settings version 2 moves the old `anthropicModel`, `localBaseUrl`, `localModel`, `openaiBaseUrl` and `openaiModel` into it, so whoever had a provider, a server or a model keeps it; the keys were already in the Keychain under the same accounts. `get_secrets_status` and `set_secret` work by account, and only the accounts of the registry can be written.
+  - **Connectors.**
+    - Claude Code (`claude -p`): `--model` (default `sonnet`; `opus`, `haiku` or a full name) and `--effort` (`low` by default, up to `max`), as in `claude --help`. The prompt goes through stdin.
+    - Codex (`codex exec -`): `--model` (empty: Codex's own) and `-c model_reasoning_effort="<level>"` (`low` by default). It cannot list its models, so the model is a text field.
+    - Antigravity (`agy`): `--model` and `--effort` (`low` by default). `agy models` lists the models with the level as a suffix (`claude-sonnet-5-5-low`), which `--model` refuses together with `--effort`, so the picker lists them without it. `-p` wants the prompt as an argument, which a long transcript could overflow, so it goes to stdin as a `stream-json` message (`{"event":"user","message":{"content":…}}`) and the answer is the `result` event.
+    - Claude API (default `claude-opus-5-5`, reasoning `medium`) and local model, Gemini, OpenRouter, Groq and OpenAI as before. The "other service" connector now requires its key to run, as its check already did; a server with no key is the "local model" connector with another URL.
+  - **Reasoning only where it is understood.** The OpenAI-compatible connectors have no reasoning field: servers differ and some reject unknown parameters.
+  - **Arguments are never free text.** The model and the level of a program must be plain tokens (letters, digits and `. _ : / @ + -`, not starting with `-`), checked when saving and again before running, because `settings.json` can be edited by hand. The program gets its arguments as they are (`"$@"` in the login shell), with no quoting.
+- **Rejected:**
+  - A trait with one implementation per provider: the programs differ only in arguments, input and output, so a declarative `CliSpec` is shorter and easier to test.
+  - Keeping one field per provider in `Settings`: each new connector would touch the type, the migration, the window and the mock.
+

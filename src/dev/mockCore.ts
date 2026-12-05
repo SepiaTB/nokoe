@@ -7,6 +7,7 @@
  */
 import pkg from "../../package.json";
 import { effectiveLanguage, resolveLanguage } from "../i18n";
+import { CONNECTORS } from "./connectors";
 import type {
   MeetingDetail,
   MeetingKind,
@@ -114,13 +115,13 @@ The team went over the project status and the second quarter budget.
     speakers: "MacBook Pro Speakers",
     answer: "According to the transcript, **the audio capture** will be ready on Thursday [00:06]. No dates were given for the rest.",
     names: ["Laura", "James", "Carla", "Dan"],
-    claudeInstalled: "Claude Code 2.1.334 installed. It will use the session you are signed in to.",
+    cliInstalled: (name: string) => `${name} 2.1.334 installed. It will use the session you are signed in to.`,
     connected: (n: number) => `Connected (${n} models available).`,
     notListed: (n: number, model: string) => `Connected (${n} models available), but “${model}” is not on the list.`,
     chooseModel: (n: number) => `Connected (${n} models available). Choose a model.`,
-    anthropicKeyMissing: "The Anthropic API key is missing.",
-    serviceKeyMissing: "The service API key is missing.",
+    keyMissing: (name: string) => `The API key for ${name} is missing. Add it in Settings.`,
     localNotResponding: (url: string) => `${url} is not responding. Is Ollama or LM Studio open?`,
+    codexNotFound: "Codex CLI can't be found. Install it with `npm i -g @openai/codex` and run `codex` once to sign in.",
     notFound: "Transcript not found",
   },
   es: {
@@ -198,13 +199,13 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
     speakers: "Altavoces del MacBook Pro",
     answer: "Según la transcripción, **la captura de audio** estará lista el jueves [00:06]. No se habló de fechas para lo demás.",
     names: ["Laura", "Iker", "Carla", "Dani"],
-    claudeInstalled: "Claude Code 2.1.334 instalado. Usará la sesión que tengas iniciada.",
+    cliInstalled: (name: string) => `${name} 2.1.334 instalado. Usará la sesión que tengas iniciada.`,
     connected: (n: number) => `Conectado (${n} modelos disponibles).`,
     notListed: (n: number, model: string) => `Conectado (${n} modelos disponibles), pero «${model}» no está en la lista.`,
     chooseModel: (n: number) => `Conectado (${n} modelos disponibles). Elige un modelo.`,
-    anthropicKeyMissing: "Falta la API key de Anthropic.",
-    serviceKeyMissing: "Falta la API key del servicio.",
+    keyMissing: (name: string) => `Falta la API key de ${name}. Añádela en Ajustes.`,
     localNotResponding: (url: string) => `No responde ${url}. ¿Está abierto Ollama o LM Studio?`,
+    codexNotFound: "No se encuentra Codex CLI. Instálalo con `npm i -g @openai/codex` y ejecuta `codex` una vez para iniciar sesión.",
     notFound: "No se encontró la transcripción",
   },
 };
@@ -218,11 +219,7 @@ const NOTES = SAMPLE.notes;
 let settings: Settings = {
   notesEnabled: true,
   notesProvider: "claude-cli",
-  anthropicModel: "claude-opus-5-5",
-  localBaseUrl: "http://localhost:11434/v1",
-  localModel: "",
-  openaiBaseUrl: "",
-  openaiModel: "",
+  connectors: {},
   autoNotes: true,
   liveNotes: false,
   liveNotesIntervalMin: 3,
@@ -305,12 +302,26 @@ const SPEECH_MODELS = [
   },
 ];
 
-const secrets = { anthropicApiKey: false, openaiApiKey: false };
+const secrets: Record<string, boolean> = { "anthropic-api-key": false, "openai-api-key": false };
 let autostart = false;
 
-/** Mimics `check_notes_provider`: Claude Code installed, Ollama running on 11434. */
+const MOCK_NAMES: Record<string, string> = {
+  "claude-cli": "Claude Code",
+  "codex-cli": "Codex CLI",
+  "agy-cli": "Antigravity CLI",
+  anthropic: "Claude API",
+  "openai-compatible": "Another service",
+};
+
+/** Mimics `check_notes_provider`: the CLIs installed (Codex is not), Ollama running on 11434. */
 function mockCheck(s: Settings): ProviderCheck {
-  const withModels = (models: string[], model: string): ProviderCheck => ({
+  const connector = CONNECTORS.find((c) => c.id === s.notesProvider);
+  if (!connector) return { status: "error", message: `Unknown AI provider: ${s.notesProvider}`, models: [] };
+  const saved = s.connectors[connector.id];
+  const value = (kind: "model" | "baseUrl") =>
+    saved?.[kind]?.trim() || connector.fields.find((f) => f.kind === kind)?.default || "";
+  const model = value("model");
+  const withModels = (models: string[]): ProviderCheck => ({
     status: model && models.includes(model) ? "ok" : "warning",
     message: model
       ? models.includes(model)
@@ -319,21 +330,26 @@ function mockCheck(s: Settings): ProviderCheck {
       : messages().chooseModel(models.length),
     models,
   });
-  switch (s.notesProvider) {
+  const name = MOCK_NAMES[connector.id] ?? connector.id;
+  const keyField = connector.fields.find((f) => f.kind === "apiKey");
+  if (keyField?.required && !secrets[keyField.secretAccount ?? ""]) {
+    return { status: "error", message: messages().keyMissing(name), models: [] };
+  }
+  switch (connector.id) {
     case "claude-cli":
-      return { status: "ok", message: messages().claudeInstalled, models: [] };
+      return { status: "ok", message: messages().cliInstalled(name), models: [] };
+    case "codex-cli":
+      return { status: "error", message: messages().codexNotFound, models: [] };
+    case "agy-cli":
+      return { status: "ok", message: messages().cliInstalled(name), models: ["claude-sonnet-5-5", "gemini-4-carbon", "gemini-4-neon"] };
     case "anthropic":
-      return secrets.anthropicApiKey
-        ? withModels(["claude-haiku-5-5", "claude-opus-5-5", "claude-sonnet-5-5"], s.anthropicModel)
-        : { status: "error", message: messages().anthropicKeyMissing, models: [] };
+      return withModels(["claude-haiku-5-5", "claude-opus-5-5", "claude-sonnet-5-5"]);
     case "local":
-      return s.localBaseUrl.includes("11434")
-        ? withModels(["llama3.1:8b", "qwen3:14b"], s.localModel)
-        : { status: "error", message: messages().localNotResponding(s.localBaseUrl), models: [] };
-    case "openai-compatible":
-      return secrets.openaiApiKey
-        ? withModels(["gemini-flash", "gemini-pro"], s.openaiModel)
-        : { status: "error", message: messages().serviceKeyMissing, models: [] };
+      return value("baseUrl").includes("11434")
+        ? withModels(["llama3.1:8b", "qwen3:14b"])
+        : { status: "error", message: messages().localNotResponding(value("baseUrl")), models: [] };
+    default:
+      return withModels(["gemini-flash", "gemini-pro"]);
   }
 }
 
@@ -753,11 +769,11 @@ const handlers: Record<string, Handler> = {
   save_settings: ({ settings: s }) => (settings = s as Settings),
   get_secrets_status: () => secrets,
   set_secret: ({ args }) => {
-    const { kind, value } = args as { kind: string; value: string };
-    if (kind === "anthropic-api-key") secrets.anthropicApiKey = !!value.trim();
-    else secrets.openaiApiKey = !!value.trim();
+    const { account, value } = args as { account: string; value: string };
+    secrets[account] = !!value.trim();
     return { ...secrets };
   },
+  list_connectors: () => CONNECTORS,
   check_notes_provider: async ({ settings: s }) => {
     await new Promise((r) => setTimeout(r, 400));
     return mockCheck(s as Settings);

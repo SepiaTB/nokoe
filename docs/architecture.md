@@ -37,7 +37,7 @@
 | `models.rs` | Downloads Parakeet v3 and Silero VAD |
 | `notes/prompts.rs` | Prompts for final and live notes and for quick notes (a title and a few bullets), vocabulary, title extraction |
 | `notes/templates.rs` | Note templates by meeting type (D32) and the "Automatic" one, where the AI picks (D36) |
-| `notes/providers.rs` | Claude API (HTTP), local model and other OpenAI-compatible services, and Claude Code (`claude -p`, without tools or MCP servers: the transcript is untrusted input, see [15-security-review.md](research/15-security-review.md)). `check` tests the provider without generating anything (D21) |
+| `notes/providers.rs` | The AI connectors (D60): a registry (`CONNECTORS`) where each one declares its kind (`cli` or `http`), its fields (API key in the Keychain, URL, model, reasoning level, with defaults) and how it runs. HTTP: Claude API and any OpenAI-compatible server (local model, Gemini, OpenRouter, Groq, OpenAI). Command line, one `CliSpec` each (arguments, how the prompt goes in, how the answer is read, how to list models): Claude Code, Codex and Antigravity, run without tools, MCP servers or a saved session, from an empty folder, because the transcript is untrusted input (see [15-security-review.md](research/15-security-review.md)). `check` tests the connector without generating anything (D21) |
 | `settings.rs` | Settings in JSON; API keys in the Keychain (`keyring`) |
 | `i18n.rs` | The app language for the core's texts (D57): it builds in the UI's translation files (`src/i18n/locales/*.json`) and translates with `tr!("key", name = value)`. The language is `appLanguage` from the settings or, if empty, the system's (`sys-locale`). Used by the menu, the default titles, the messages that reach the window and the notes language |
 | `state.rs` | Global state and actions: load the engine, start and stop, generate notes. `toggle_quick_note` is the quick note button and shortcut (D59): it starts a note of its own, marks and then saves a fragment of the recording in progress (`quick_mark`), or stops the note being recorded. A note skips the voice separation and only gets its AI cleanup if AI notes are on |
@@ -109,7 +109,8 @@ The quoted names are the thread names set in the code.
 | `retranscribe_meeting(id, model, language)` | Transcribes a meeting again from its WAVs with another model or language; saves `transcript.anterior.jsonl` and goes on with voices and notes (D40) |
 | `open_logs_folder` | Opens the logs folder (About). The path comes in `get_app_info` (`logsDir`) |
 | `get_settings` / `save_settings(settings)` | `Settings`. Changing `appLanguage` switches the core's language and rebuilds the menu |
-| `get_secrets_status` / `set_secret({kind, value})` | Which keys are in the Keychain (never their value) |
+| `list_connectors` | The AI connectors with their fields and defaults (`ConnectorInfo`), from which the window builds the notes settings (D60) |
+| `get_secrets_status` / `set_secret({account, value})` | Which keys are in the Keychain, by account (never their value). Only the accounts the connectors declare can be written |
 | `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` or `error`, a message and the available models. Generates nothing (D21) |
 
 ### Events (`events.rs` ↔ `EVENTS` in `src/api.ts`)

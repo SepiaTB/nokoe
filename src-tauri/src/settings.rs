@@ -1,30 +1,28 @@
 //! App settings (JSON in the config folder) and API keys (macOS Keychain, never
 //! in files).
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use anyhow::{anyhow, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::notes::providers;
 use crate::notes::templates::{self, CustomTemplate};
 
 const KEYCHAIN_SERVICE: &str = "com.meetingnotes.desktop";
 
-/// AI provider used to generate the notes (decisions D7 and D21).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-#[serde(rename_all = "kebab-case")]
-pub enum NotesProvider {
-    /// Claude Code in non-interactive mode (`claude -p`), with the user's session.
-    #[default]
-    ClaudeCli,
-    /// Anthropic API (Claude) with an API key.
-    Anthropic,
-    /// Local server compatible with the OpenAI API (Ollama, LM Studio…), no key.
-    Local,
-    /// Cloud service compatible with the OpenAI API (Gemini, OpenRouter, Groq…),
-    /// with an API key.
-    OpenaiCompatible,
+/// What the user chose in one AI connector (D51). Empty fields use the connector's
+/// default (see `notes::providers`). The API keys are not here: they live in the
+/// Keychain.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ConnectorConfig {
+    pub base_url: String,
+    pub model: String,
+    /// Reasoning (effort) level.
+    pub reasoning: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -32,12 +30,10 @@ pub enum NotesProvider {
 pub struct Settings {
     /// Generate notes with AI. When off, the app only transcribes.
     pub notes_enabled: bool,
-    pub notes_provider: NotesProvider,
-    pub anthropic_model: String,
-    pub local_base_url: String,
-    pub local_model: String,
-    pub openai_base_url: String,
-    pub openai_model: String,
+    /// Id of the AI connector (D51), one of `notes::providers::CONNECTORS`.
+    pub notes_provider: String,
+    /// Settings of each connector, by id.
+    pub connectors: BTreeMap<String, ConnectorConfig>,
     /// Generate the notes automatically when the recording stops.
     pub auto_notes: bool,
     /// Keep partial notes updated while the meeting goes on.
@@ -74,18 +70,14 @@ pub struct Settings {
 }
 
 /// Current settings format version.
-const SETTINGS_VERSION: u32 = 1;
+const SETTINGS_VERSION: u32 = 2;
 
 impl Default for Settings {
     fn default() -> Self {
         Self {
             notes_enabled: false,
-            notes_provider: NotesProvider::ClaudeCli,
-            anthropic_model: "claude-opus-5-5".to_string(),
-            local_base_url: "http://localhost:11434/v1".to_string(),
-            local_model: String::new(),
-            openai_base_url: String::new(),
-            openai_model: String::new(),
+            notes_provider: "claude-cli".to_string(),
+            connectors: BTreeMap::new(),
             auto_notes: true,
             live_notes: false,
             live_notes_interval_min: 3,
@@ -131,8 +123,17 @@ impl Settings {
         if self.live_notes_interval_min == 0 || self.live_notes_interval_min > 60 {
             return Err(anyhow!(tr!("errors.liveInterval")));
         }
-        if self.anthropic_model.trim().is_empty() {
-            return Err(anyhow!(tr!("errors.claudeModel")));
+        if providers::find(&self.notes_provider).is_none() {
+            return Err(anyhow!(tr!("errors.unknownProvider", id = self.notes_provider)));
+        }
+        // Models and levels of the command line connectors go as arguments.
+        for connector in providers::CONNECTORS.iter().filter(|c| c.kind == providers::Kind::Cli) {
+            let saved = self.connectors.get(connector.id).cloned().unwrap_or_default();
+            for value in [&saved.model, &saved.reasoning] {
+                if !providers::is_safe_arg(value.trim()) {
+                    return Err(anyhow!(tr!("errors.invalidArg", value = value)));
+                }
+            }
         }
         let mut ids = std::collections::HashSet::new();
         for t in &self.custom_templates {
@@ -155,11 +156,18 @@ impl Settings {
 /// - Version 1 (0.7.0): the default template changes from "Reunión" (meeting) to
 ///   "Automática" (automatic) (D36). Until then nobody had chosen it on purpose: it
 ///   was the only default.
+/// - Version 2 (D60): the fields of each provider (`anthropicModel`, `localBaseUrl`,
+///   `localModel`, `openaiBaseUrl`, `openaiModel`) move into `connectors.<id>`, so
+///   whoever had a provider, a server or a model keeps it. The API keys were already
+///   in the Keychain, under the same accounts.
 fn migrate(mut value: Value) -> Value {
     if let Some(obj) = value.as_object_mut() {
         let version = obj.get("version").and_then(Value::as_u64).unwrap_or(0);
         if version < 1 && obj.get("defaultTemplate").and_then(Value::as_str) == Some("reunion") {
             obj.insert("defaultTemplate".into(), Value::from(templates::AUTOMATIC));
+        }
+        if version < 2 {
+            migrate_connectors(obj);
         }
         obj.insert("version".into(), Value::from(SETTINGS_VERSION));
         if !obj.contains_key("notesEnabled") {
@@ -174,52 +182,71 @@ fn migrate(mut value: Value) -> Value {
     value
 }
 
+/// Version 2: per-provider fields into `connectors`.
+fn migrate_connectors(obj: &mut serde_json::Map<String, Value>) {
+    const MOVED: [(&str, &str, &str); 5] = [
+        ("anthropicModel", "anthropic", "model"),
+        ("localBaseUrl", "local", "baseUrl"),
+        ("localModel", "local", "model"),
+        ("openaiBaseUrl", "openai-compatible", "baseUrl"),
+        ("openaiModel", "openai-compatible", "model"),
+    ];
+    let mut connectors = match obj.remove("connectors") {
+        Some(Value::Object(map)) => map,
+        _ => Default::default(),
+    };
+    for (old, id, field) in MOVED {
+        let Some(value) = obj.remove(old) else { continue };
+        if value.as_str().is_some_and(|v| !v.trim().is_empty()) {
+            let entry = connectors.entry(id).or_insert_with(|| Value::Object(Default::default()));
+            if let Some(entry) = entry.as_object_mut() {
+                entry.insert(field.into(), value);
+            }
+        }
+    }
+    obj.insert("connectors".into(), Value::Object(connectors));
+}
+
 pub fn settings_path(config_dir: &Path) -> PathBuf {
     config_dir.join("settings.json")
 }
 
-/// Keys stored in the Keychain.
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum SecretKind {
-    AnthropicApiKey,
-    OpenaiApiKey,
+/// Keychain entry of an API key (`account` is one of `providers::secret_accounts`).
+fn entry(account: &str) -> Result<keyring::Entry> {
+    keyring::Entry::new(KEYCHAIN_SERVICE, account).map_err(|e| anyhow!(tr!("errors.keychainAccess", error = e)))
 }
 
-impl SecretKind {
-    fn account(&self) -> &'static str {
-        match self {
-            SecretKind::AnthropicApiKey => "anthropic-api-key",
-            SecretKind::OpenaiApiKey => "openai-api-key",
-        }
+/// Only the accounts of the connectors can be written, whatever the window asks.
+fn known(account: &str) -> Result<()> {
+    if providers::secret_accounts().contains(&account) {
+        Ok(())
+    } else {
+        Err(anyhow!(tr!("errors.unknownKey", account = account)))
     }
 }
 
-fn entry(kind: SecretKind) -> Result<keyring::Entry> {
-    keyring::Entry::new(KEYCHAIN_SERVICE, kind.account())
-        .map_err(|e| anyhow!(tr!("errors.keychainAccess", error = e)))
-}
-
-pub fn set_secret(kind: SecretKind, value: &str) -> Result<()> {
+pub fn set_secret(account: &str, value: &str) -> Result<()> {
+    known(account)?;
     let value = value.trim();
     if value.is_empty() {
-        return delete_secret(kind);
+        return delete_secret(account);
     }
-    entry(kind)?
+    entry(account)?
         .set_password(value)
         .map_err(|e| anyhow!(tr!("errors.keychainSave", error = e)))
 }
 
-pub fn get_secret(kind: SecretKind) -> Option<String> {
-    entry(kind).ok()?.get_password().ok()
+pub fn get_secret(account: &str) -> Option<String> {
+    entry(account).ok()?.get_password().ok()
 }
 
-pub fn has_secret(kind: SecretKind) -> bool {
-    get_secret(kind).is_some()
+pub fn has_secret(account: &str) -> bool {
+    get_secret(account).is_some()
 }
 
-pub fn delete_secret(kind: SecretKind) -> Result<()> {
-    match entry(kind)?.delete_credential() {
+pub fn delete_secret(account: &str) -> Result<()> {
+    known(account)?;
+    match entry(account)?.delete_credential() {
         Ok(()) => Ok(()),
         Err(keyring::Error::NoEntry) => Ok(()),
         Err(e) => Err(anyhow!(tr!("errors.keychainDelete", error = e))),
@@ -233,8 +260,8 @@ mod tests {
     #[test]
     fn defaults_survive_partial_json() {
         let s: Settings = serde_json::from_str(r#"{"notesProvider":"claude-cli"}"#).unwrap();
-        assert_eq!(s.notes_provider, NotesProvider::ClaudeCli);
-        assert_eq!(s.anthropic_model, "claude-opus-5-5");
+        assert_eq!(s.notes_provider, "claude-cli");
+        assert!(s.connectors.is_empty());
         assert_eq!(s.live_notes_interval_min, 3);
     }
 
@@ -246,7 +273,7 @@ mod tests {
         })))
         .unwrap();
         assert!(!s.notes_enabled);
-        assert_eq!(s.notes_provider, NotesProvider::ClaudeCli);
+        assert_eq!(s.notes_provider, "claude-cli");
         assert_eq!(s.vocabulary, "Parakeet");
     }
 
@@ -255,14 +282,60 @@ mod tests {
         let s: Settings =
             serde_json::from_value(migrate(serde_json::json!({ "notesProvider": "anthropic" }))).unwrap();
         assert!(s.notes_enabled);
-        assert_eq!(s.notes_provider, NotesProvider::Anthropic);
+        assert_eq!(s.notes_provider, "anthropic");
+    }
+
+    #[test]
+    fn provider_fields_move_into_connectors_and_are_kept() {
+        let old = serde_json::json!({
+            "notesProvider": "openai-compatible",
+            "anthropicModel": "claude-sonnet-5-5",
+            "localBaseUrl": "http://localhost:1234/v1",
+            "localModel": "",
+            "openaiBaseUrl": "https://api.groq.com/openai/v1",
+            "openaiModel": "llama-3.3-70b",
+            "vocabulary": "Tauri"
+        });
+        let s: Settings = serde_json::from_value(migrate(old.clone())).unwrap();
+        assert_eq!(s.notes_provider, "openai-compatible");
+        assert!(s.notes_enabled);
+        assert_eq!(s.connectors["anthropic"].model, "claude-sonnet-5-5");
+        assert_eq!(s.connectors["local"].base_url, "http://localhost:1234/v1");
+        assert_eq!(s.connectors["openai-compatible"].base_url, "https://api.groq.com/openai/v1");
+        assert_eq!(s.connectors["openai-compatible"].model, "llama-3.3-70b");
+        assert_eq!(s.vocabulary, "Tauri");
+        assert_eq!(s.version, 2);
+        // An empty field is not copied: the connector keeps its default.
+        assert!(s.connectors["local"].model.is_empty());
+
+        // It runs once: the new format is left alone, and so is a file with no provider fields.
+        let migrated = migrate(old);
+        assert_eq!(migrate(migrated.clone()), migrated);
+        assert!(migrate(serde_json::json!({ "version": 1 }))["connectors"].as_object().unwrap().is_empty());
+    }
+
+    #[test]
+    fn unknown_provider_and_unsafe_arguments_are_rejected() {
+        let mut s = Settings::default();
+        assert!(s.validate().is_ok());
+        s.notes_provider = "nope".into();
+        assert!(s.validate().is_err());
+        s.notes_provider = "codex-cli".into();
+        s.connectors.insert(
+            "codex-cli".into(),
+            ConnectorConfig {
+                model: "--sandbox danger-full-access".into(),
+                ..Default::default()
+            },
+        );
+        assert!(s.validate().is_err());
     }
 
     #[test]
     fn old_meeting_template_default_becomes_automatic_once() {
         let old = migrate(serde_json::json!({ "defaultTemplate": "reunion" }));
         assert_eq!(old["defaultTemplate"], "automatica");
-        assert_eq!(old["version"], 1);
+        assert_eq!(old["version"], SETTINGS_VERSION);
         let chosen = migrate(serde_json::json!({ "defaultTemplate": "reunion", "version": 1 }));
         assert_eq!(chosen["defaultTemplate"], "reunion");
         let daily = migrate(serde_json::json!({ "defaultTemplate": "daily" }));
@@ -296,7 +369,7 @@ mod tests {
         let path = std::env::temp_dir().join(format!("mn-settings-{}.json", std::process::id()));
         let s = Settings {
             notes_enabled: true,
-            notes_provider: NotesProvider::Local,
+            notes_provider: "local".into(),
             live_notes: true,
             ..Default::default()
         };
