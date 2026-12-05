@@ -4,6 +4,12 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.19.0] - 2026-12-05
+
+### Added
+
+- The app in Catalan: the window, the menu bar menu, the messages and the built-in templates, so the notes come out in Catalan too. Choose it in Settings → General → App language; a Mac in Catalan opens the app in Catalan.
+
 ## [0.18.0] - 2026-12-05
 
 ### Changed
