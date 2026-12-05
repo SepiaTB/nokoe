@@ -354,6 +354,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Fecha:** 5 de diciembre de 2026 (de madrugada). Venía de los apuntes del usuario: evitar copiar la transcripción y las notas a otro chat para preguntar sobre ellas.
 - **Decisión:** una pestaña «Preguntar» en el detalle de cada reunión, con la misma IA de las notas.
   - La IA recibe la transcripción (con las voces separadas y sus nombres), las notas si las hay, los participantes y la conversación previa. Las instrucciones: responder solo con lo que aparece y decirlo si no está, indicar el minuto `[mm:ss]` y tener en cuenta que la transcripción puede tener errores.
+  - Respuestas breves, porque se leen en un panel estrecho: al grano, sin encabezados y, en preguntas amplias, una línea por persona o por tema (0.6.2, después de que una respuesta ocupara 62 líneas).
   - La conversación se guarda en `preguntas.json` dentro de la carpeta de la reunión, para retomarla, y se puede borrar.
   - Sin IA configurada, la pestaña lleva a Ajustes.
 - **Por qué dentro de la app:** con el proveedor de notas ya resuelto, era casi gratis. La alternativa, abrir Claude Code en la carpeta de la reunión, sigue siendo una idea para quien quiera más (que lea ficheros, cruce reuniones…).

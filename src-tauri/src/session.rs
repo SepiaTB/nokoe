@@ -604,7 +604,11 @@ fn collect<E: EventSink>(
                 let phantom = is_phantom(&segment, &transcript.lock().unwrap().segments);
                 if segment.text.is_empty() || phantom {
                     if phantom {
-                        log::info!("Frase fantasma descartada: {:?}", segment.text);
+                        log::info!(
+                            "Frase fantasma descartada ({}): {:?}",
+                            segment.channel.as_str(),
+                            segment.text
+                        );
                     }
                     emit_removed(id);
                     continue;
@@ -634,7 +638,13 @@ fn collect<E: EventSink>(
     let mut tr = transcript.lock().unwrap();
     let phantoms = phantom_ids(&tr.segments);
     if !phantoms.is_empty() {
-        log::info!("Frases fantasma descartadas al terminar: {}", phantoms.len());
+        for s in tr.segments.iter().filter(|s| phantoms.contains(&s.id)) {
+            log::info!(
+                "Frase fantasma descartada al terminar ({}): {:?}",
+                s.channel.as_str(),
+                s.text
+            );
+        }
         tr.segments.retain(|s| !phantoms.contains(&s.id));
         tr.dirty = true;
         for id in phantoms {

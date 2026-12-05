@@ -151,7 +151,11 @@ en lugar de suponer.
 - Cuando ayude, indica el minuto entre corchetes, por ejemplo [12:30], para que se pueda localizar.
 - La transcripción es automática y puede tener errores, sobre todo en nombres propios: interprétalos \
 por el contexto.
-- Responde en español, breve y directo, en Markdown.";
+- La respuesta se lee en un panel estrecho, así que sé breve. Empieza por la respuesta, sin \
+introducción, sin encabezados y sin repetir la pregunta. Lo normal son unas pocas frases o una lista \
+corta. Si la pregunta es amplia (por ejemplo, qué dijo cada persona), una línea por persona o por \
+tema, con lo esencial. Extiéndete solo si la pregunta pide detalle.
+- Responde en español y en Markdown.";
 
 /// Prompt para una pregunta sobre una reunión, con la conversación previa (D33).
 pub fn ask(
@@ -331,6 +335,7 @@ mod tests {
         let history = vec![("¿Quién vino?".to_string(), "Ana y Luis.".to_string())];
         let (system, user) = ask(&meta(), &segs, Some("# Notas\n- Cerrar el jueves"), &history, " ¿Cuándo se cierra? ", "");
         assert!(system.contains("Si no está, dilo"));
+        assert!(system.contains("sé breve"));
         assert!(user.contains("Notas:\n# Notas"));
         assert!(user.contains("[01:05] Otros: El jueves lo cerramos"));
         assert!(user.contains("Pregunta: ¿Quién vino?\nRespuesta: Ana y Luis."));

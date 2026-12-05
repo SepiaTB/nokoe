@@ -4,6 +4,13 @@ Los cambios de cada versión de meeting-notes. Formato basado en [Keep a Changel
 
 Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión que muestra la app dice qué compilación tienes abierta. Las versiones publicadas como release están en GitHub → Releases. Ver [docs/compilar-y-publicar.md](docs/compilar-y-publicar.md).
 
+## [0.6.2] - 2026-12-05
+
+### Cambiado
+
+- «Preguntar» responde más breve: va al grano, sin encabezados, y en las preguntas amplias da una línea por persona o por tema. Solo se extiende si se le pide detalle.
+- El log indica si cada frase fantasma descartada venía del micro o del sistema.
+
 ## [0.6.1] - 2026-12-05
 
 ### Corregido

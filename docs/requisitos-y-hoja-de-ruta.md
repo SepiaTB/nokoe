@@ -45,8 +45,8 @@ De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/
 
 De una prueba más larga, sin decisiones grandes:
 
-- **Canal de las frases fantasma en el log**, para saber si vienen del micro o del sistema.
-- **Respuestas más breves en «Preguntar»**, salvo que la pregunta pida detalle.
+- ✅ **Canal de las frases fantasma en el log**, para saber si vienen del micro o del sistema.
+- ✅ **Respuestas más breves en «Preguntar»**, salvo que la pregunta pida detalle.
 
 ## Backlog
 
