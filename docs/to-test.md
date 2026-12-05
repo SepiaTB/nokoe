@@ -1,0 +1,28 @@
+# To test
+
+What is built but still needs a real try, in the order that gives the most for the least time. Each line links to its steps in [manual-testing.md](manual-testing.md). Tick it here when done, and write down anything odd as the last section of that guide says.
+
+Last updated: December 5, 2026, with version 0.20.0. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.20.0.
+
+## New in 0.20.0
+
+- [ ] **Microphone:** Settings → Transcription → Microphone. Record with another microphone (the built-in one instead of a USB microphone, for example), then with the chosen one unplugged: the recording warns and uses the default. [Section 3](manual-testing.md#3-permissions-and-capture)
+- [ ] **Corrections:** add `Ikker = Iker` (or a name your meetings get wrong) and record a short meeting: the transcript, the export and Ask use the right spelling. [Section 5](manual-testing.md#5-ai-notes)
+- [ ] **Templates:** regenerate the notes of an imported video and a podcast with "Automatic": they should get "Class or training", "Talk or presentation" or "Podcast or conversation", not "Meeting". A team meeting should still get "Daily".
+- [ ] **Transcript buttons:** the template and "Regenerate notes" under the Notes tab, "Re-transcribe" in the Transcript tab. Does it read clearly now?
+- [ ] **Subtitles:** export the imported video as `.srt`, open it in a video player or QuickTime. [Section 7b](manual-testing.md#7b-import-from-a-url)
+- [ ] **Shortcuts or Raycast:** `…/meeting-notes.app/Contents/MacOS/meeting-notes --toggle-recording` with the app open and closed. [Section 11b](manual-testing.md#11b-from-the-command-line-shortcuts-raycast)
+- [ ] **Codex or Claude installed with npm under nvm** (if you have one installed that way): Test connection finds it.
+
+## From earlier versions
+
+- [ ] **Meeting detection in a real Teams call** (0.17.0): turn it on in Settings, join a call, check the panel, Record, hang up and the countdown; and write down which Teams process the log names. [Section 11](manual-testing.md#11-meeting-detection-macos)
+- [ ] **Whisper in Catalan** with a real meeting: Models → Whisper Large v3 Turbo → Use, language Català, record or re-transcribe one. [Section 8](manual-testing.md#8-models-and-catalan)
+- [ ] **Quit after using Whisper:** does the app crash when quitting (a macOS "quit unexpectedly" report)? The tests do (see "Later" in the roadmap).
+- [ ] **Notes with Codex:** you tested the connection; generate the notes of a meeting with it and compare them with Claude's. [Section 5](manual-testing.md#5-ai-notes)
+- [ ] **TED import** after the fix in 0.15.1. [Section 7b](manual-testing.md#7b-import-from-a-url)
+- [ ] **A quick note during a real call**, not only on its own. [Section 10](manual-testing.md#10-quick-notes)
+
+## Someone else
+
+- [ ] **Windows:** someone with Windows builds and runs it with [building-windows.md](building-windows.md) and goes through [manual-testing.md](manual-testing.md), URL import included.

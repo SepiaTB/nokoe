@@ -182,6 +182,8 @@ Ruled out: **Quill** (a WYSIWYG editor with 47k stars), **Murmur** (*murmure*, a
 
 ## Waiting for the user
 
+What is left to try by hand is listed in [to-test.md](to-test.md).
+
 **Tried on December 5** with 0.15.0, following [manual-testing.md](manual-testing.md): a recording re-transcribed with Parakeet (the same voices and names suggested by the AI), a quick note, Ask, the native Export dialog, Codex and Antigravity connecting, and importing from YouTube and from a direct mp3 link. What came up was fixed the same day: TED could not be imported (0.15.1), Codex had no model list, and a direct link was titled with its file name (0.16.0).
 
 **Still to try:**
