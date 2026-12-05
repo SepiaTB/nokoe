@@ -439,3 +439,27 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 
 - **Fecha:** 5 de diciembre de 2026.
 - **Decisión:** licencia MIT a nombre de SepiaTB, la misma que Handy y Meetily. El fichero `LICENSE` se añade ya, aunque el repositorio sigue siendo privado.
+
+## D44 · Audio por aplicación: por ahora no
+
+- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/12-audio-por-aplicacion.md](investigacion/12-audio-por-aplicacion.md).
+- **Decisión:** se sigue grabando todo el audio del sistema. Incluir o excluir aplicaciones es posible (el tap de Core Audio que crea `cpal` admite una lista de procesos), pero queda para más adelante.
+- **Por qué:** esfuerzo medio, una copia de `cpal` que mantener y un segundo tap para no romper la cancelación de eco, para un caso que de momento no molesta.
+
+## D45 · Repositorio público, actualizaciones y página de descarga: más adelante
+
+- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/13-actualizaciones-y-descargas.md](investigacion/13-actualizaciones-y-descargas.md).
+- **Decisión:** el objetivo es que este repositorio sea público y de código abierto (MIT, D43), con actualizaciones desde la app (plugin `updater` de Tauri sobre las releases de GitHub) y una página de descarga en GitHub Pages. Pero no todavía: cuando la app esté más avanzada, más probada y revisada en seguridad.
+  - Mientras tanto, el repositorio sigue privado y la página de descarga se desarrolla en local, sin publicar.
+- **Descartado:** un repositorio público solo para las descargas. Se irá directamente a hacer público el código.
+
+## D46 · Rediseño con barra lateral, tomando como referencia Handy
+
+- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/14-estetica.md](investigacion/14-estetica.md).
+- **Decisión:**
+  - Ventana algo más ancha (unos 760 × 600) con barra lateral: Grabación, Reuniones, Modelos, Ajustes y Acerca de. Con la ventana estrecha, la barra se queda en iconos.
+  - Ajustes en filas con ⓘ, agrupados en tarjetas con títulos en mayúsculas.
+  - Detalle de la reunión con un botón principal y el resto de acciones como iconos.
+  - Un acento propio y una barra inferior con el modelo activo y la versión.
+  - Va después de la 0.7.0, y empieza por una maqueta navegable con el núcleo simulado para ajustarla antes de pasarla a la app.
+- **Descartado:** mantener la ventana estrecha con pestañas y solo pulir el estilo.

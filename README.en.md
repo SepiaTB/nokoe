@@ -36,7 +36,7 @@
 </p>
 
 > [!NOTE]
-> Work in progress with a provisional name. There is no released version yet: for now you [build it on your Mac](#installation). The app interface and the rest of the documentation are in Spanish.
+> Work in progress with a provisional name. A first test version is available in [Releases](../../releases), but the repository is private: only people with access can download it. Otherwise, [build it on your Mac](#installation). The app interface and the rest of the documentation are in Spanish.
 
 ## What it does
 
@@ -73,7 +73,7 @@ The app lives in the menu bar. Ctrl+⌥+R starts and stops recording from anywhe
 
 You need an Apple Silicon Mac with macOS 14.6 or later.
 
-Once there are released versions, you will download the `.dmg` from [Releases](../../releases). Until then, build it with Rust, Node.js and the Xcode Command Line Tools:
+If you have access to the repository, download the `.dmg` of the latest version from [Releases](../../releases). Otherwise, build it with Rust, Node.js and the Xcode Command Line Tools:
 
 ```bash
 npm ci
@@ -98,9 +98,11 @@ Drag the app to Applications. Signing and permissions are covered in [Compilar y
 - [x] Telling apart the voices in “Otros” (others)
 - [ ] Thorough testing in real calls (under way)
 - [ ] AI-suggested names for the voices, automatic template and your own templates
+- [ ] New look, with a sidebar
 - [ ] Import audio recorded on your phone
 - [ ] Choose the transcription model, with Whisper for Catalan
 - [ ] Windows, and Apple signing and notarization
+- [ ] Public repository, with in-app updates and a download page
 
 ## Development
 

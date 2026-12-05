@@ -63,7 +63,7 @@ De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendie
 
 ## Decidido el 5 de diciembre
 
-Los temas que estaban para decidir, hablados en una entrevista con el usuario (D35–D43). Orden propuesto, de lo que mejora cada reunión desde ya a lo más grande:
+Los temas que estaban para decidir, hablados en una entrevista con el usuario (D35–D46), con sus apuntes del mismo día. Orden propuesto, de lo que mejora cada reunión desde ya a lo más grande:
 
 | # | Qué | Decisión | Versión |
 |---|---|---|---|
@@ -74,11 +74,25 @@ Los temas que estaban para decidir, hablados en una entrevista con el usuario (D
 | 5 | **Plantillas propias** | Duplicar y editar en Ajustes (D37) | 0.7.0 |
 | 6 | **Exportar a una carpeta** | Automático al generar las notas, si hay carpeta en Ajustes (D38) | 0.7.0 |
 | 7 | **Windows** | Guía y script para compilar en un PC; lo prueba alguien con Windows (D41) | — |
-| 8 | **Móvil** | «Importar audio» en el Mac (D39) | 0.8.0 |
-| 9 | **Catalán y modelos** | Sección de modelos como en Handy, Whisper con whisper.cpp y Metal, en vivo, y «Volver a transcribir con…» (D40). Necesita `cmake` | 0.9.0 |
+| 8 | **Rediseño** | Barra lateral, ajustes en filas y acento propio, como Handy; primero una maqueta (D46) | 0.8.0 |
+| 9 | **Página de descarga en local** | Se desarrolla y se prueba en localhost; se publicará cuando el repositorio sea público (D45) | — |
+| 10 | **Móvil** | «Importar audio» en el Mac (D39) | 0.9.0 |
+| 11 | **Catalán y modelos** | Sección de modelos como en Handy, Whisper con whisper.cpp y Metal, en vivo, y «Volver a transcribir con…» (D40). Necesita `cmake` | 0.10.0 |
 | — | **Audio antiguo** | Se queda a mano; revisarlo tras un par de meses de uso (D34) | — |
 
 ## Más adelante
+
+**Hacer público el repositorio** (D45), cuando la app esté más avanzada y probada:
+
+- **Revisión de seguridad** antes de abrirlo. Incluye:
+  - definir una CSP, que ahora es `null` en `tauri.conf.json`;
+  - repasar los permisos de `capabilities`;
+  - `cargo audit` y `npm audit`;
+  - buscar secretos en todo el historial de git;
+  - comprobar que no hay datos de reuniones en el repositorio.
+- **Actualizaciones desde la app** con el plugin `updater` de Tauri: clave de firma propia, `latest.json` en el script de release y aviso «Actualización disponible» en la barra inferior.
+- **Página de descarga** en GitHub Pages: la desarrollada en local (punto 9).
+- **Audio por aplicación** (D44): grabar solo algunas apps o todas menos algunas. Ver [12-audio-por-aplicacion.md](investigacion/12-audio-por-aplicacion.md).
 
 - **Detección automática** de reuniones (micro en uso por otra app) y calendario.
 - **Firma y notarización** para distribuir la app sin avisos.

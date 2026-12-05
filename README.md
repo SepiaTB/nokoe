@@ -36,7 +36,7 @@
 </p>
 
 > [!NOTE]
-> Proyecto en desarrollo y nombre provisional. Todavía no hay ninguna versión publicada: de momento se [compila en tu Mac](#instalación).
+> Proyecto en desarrollo y nombre provisional. Ya hay una primera versión de prueba en [Releases](../../releases), pero el repositorio es privado: solo la puede descargar quien tiene acceso. Si no, se [compila en tu Mac](#instalación).
 
 ## Qué hace
 
@@ -73,7 +73,7 @@ La app vive en la barra de menús. Ctrl+⌥+R empieza y para la grabación desde
 
 Necesitas un Mac con Apple Silicon y macOS 14.6 o posterior.
 
-Cuando haya versiones publicadas, se descargará el `.dmg` desde [Releases](../../releases). Mientras tanto, se compila con Rust, Node.js y las Xcode Command Line Tools:
+Si tienes acceso al repositorio, descarga el `.dmg` de la última versión desde [Releases](../../releases). Si no, se compila con Rust, Node.js y las Xcode Command Line Tools:
 
 ```bash
 npm ci
@@ -98,9 +98,11 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 - [x] Separación de voces de «Otros»
 - [ ] Probarlo a fondo en llamadas reales (en marcha)
 - [ ] Nombres de las voces sugeridos por la IA, plantilla automática y plantillas propias
+- [ ] Nueva estética, con barra lateral
 - [ ] Importar audio grabado con el móvil
 - [ ] Elegir el modelo de transcripción, con Whisper para catalán
 - [ ] Windows, y firma y notarización de Apple
+- [ ] Repositorio público, con actualizaciones desde la app y página de descarga
 
 El estado completo está en la [hoja de ruta](docs/requisitos-y-hoja-de-ruta.md) y lo que ha cambiado, en el [CHANGELOG](CHANGELOG.md).
 
