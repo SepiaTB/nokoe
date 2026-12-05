@@ -587,12 +587,11 @@ const handlers: Record<string, Handler> = {
     ...TEMPLATES,
     ...settings.customTemplates.map((t) => ({ ...t, custom: true })),
   ],
-  "plugin:dialog|save": () => "/Users/demo/Documents/Obsidian/Reunión.md",
   "plugin:dialog|open": ({ options }) =>
     (options as { directory?: boolean }).directory
       ? "/Users/demo/Documents/Obsidian/Reuniones"
       : "/Users/demo/Downloads/Nota de voz.m4a",
-  export_meeting: () => undefined,
+  export_meeting: () => "/Users/demo/Documents/Obsidian/Reunión.md",
   get_storage: ({ days }) => {
     const all = [...meetings.values()];
     const limit = Date.now() - (days as number) * 86_400_000;

@@ -17,7 +17,6 @@ vi.mock("@tauri-apps/api/event", async () => ({ listen: (await import("./core"))
 vi.mock("@tauri-apps/plugin-dialog", async () => {
   const { core } = await import("./core");
   return {
-    save: (options: unknown) => core.invoke("plugin:dialog|save", { options }),
     open: (options: unknown) => core.invoke("plugin:dialog|open", { options }),
   };
 });

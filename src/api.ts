@@ -53,7 +53,8 @@ export const api = {
     invoke<MeetingMeta>("dismiss_speaker_suggestion", { id, speaker }),
   listTemplates: () => invoke<TemplateInfo[]>("list_templates"),
   getStorage: (days: number) => invoke<StorageInfo>("get_storage", { days }),
-  exportMeeting: (id: string, path: string) => invoke<void>("export_meeting", { id, path }),
+  /** Opens the save dialog in the core and returns the path written, or null if cancelled. */
+  exportMeeting: (id: string) => invoke<string | null>("export_meeting", { id }),
   deleteMeetingAudio: (id: string) => invoke<number>("delete_meeting_audio", { id }),
   deleteOldAudio: (days: number) => invoke<number>("delete_old_audio", { days }),
   getQuestions: (id: string) => invoke<Question[]>("get_questions", { id }),
