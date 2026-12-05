@@ -6,6 +6,13 @@ Every batch of changes bumps the version, even if it isn't released (D27): the v
 
 The app interface is still in Spanish, so its labels appear in parentheses after their English meaning.
 
+## [0.10.1] - 2026-12-05
+
+### Changed
+
+- The code, documentation, logs, CHANGELOG and commit messages are now in English (D47). `README.md` is the English README and `README.es.md` the Spanish one. The app itself is still in Spanish until it gets English and Spanish (D48).
+- `docs/building.md` is now an index with one guide per operating system (macOS, Windows) and a separate releasing guide.
+
 ## [0.10.0] - 2026-12-05
 
 ### Added
