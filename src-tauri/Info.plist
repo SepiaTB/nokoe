@@ -4,9 +4,9 @@
 <dict>
 	<!-- Textos de los avisos de permisos de macOS. Tauri los fusiona con el Info.plist generado. -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Nekoe usa el micrófono para transcribir lo que dices en tus reuniones. El audio se procesa en tu Mac.</string>
+	<string>Nokoe usa el micrófono para transcribir lo que dices en tus reuniones. El audio se procesa en tu Mac.</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Nekoe captura el audio del sistema para transcribir lo que dicen los demás en tus reuniones. El audio se procesa en tu Mac.</string>
+	<string>Nokoe captura el audio del sistema para transcribir lo que dicen los demás en tus reuniones. El audio se procesa en tu Mac.</string>
 	<!-- App de barra de menús: sin icono en el Dock desde el arranque. -->
 	<key>LSUIElement</key>
 	<true/>

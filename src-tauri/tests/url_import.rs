@@ -9,8 +9,8 @@
 //! cargo test --test url_import -- --ignored --nocapture
 //! ```
 
-use nekoe_lib::audio::import::decode_16k;
-use nekoe_lib::ytdlp;
+use nokoe_lib::audio::import::decode_16k;
+use nokoe_lib::ytdlp;
 
 #[test]
 #[ignore = "needs the network and downloads about 70 MB"]

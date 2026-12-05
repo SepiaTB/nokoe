@@ -598,7 +598,7 @@ fn fallback_path(home: &std::path::Path, current: &str) -> String {
 
 /// An empty folder to run the CLIs from, so they do not see any project.
 fn empty_dir() -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join("nekoe-cli");
+    let dir = std::env::temp_dir().join("nokoe-cli");
     std::fs::create_dir_all(&dir).ok();
     dir
 }

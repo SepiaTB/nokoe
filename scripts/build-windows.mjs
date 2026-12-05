@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Builds Nekoe on a Windows PC and leaves the installer (.exe) ready to
+// Builds Nokoe on a Windows PC and leaves the installer (.exe) ready to
 // test (D41). It first checks the requirements and explains how to install
 // whatever is missing. See docs/building-windows.md.
 //

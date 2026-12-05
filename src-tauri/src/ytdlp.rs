@@ -389,7 +389,7 @@ pub struct ScratchDir(PathBuf);
 impl ScratchDir {
     pub fn create() -> Result<Self> {
         let nanos = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        let path = std::env::temp_dir().join(format!("nekoe-url-{}-{nanos}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("nokoe-url-{}-{nanos}", std::process::id()));
         std::fs::create_dir(&path)?;
         Ok(Self(path))
     }

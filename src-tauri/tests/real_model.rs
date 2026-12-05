@@ -11,19 +11,19 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use nekoe_lib::audio::resample::Resampler;
-use nekoe_lib::audio::{wav, TARGET_SAMPLE_RATE};
-use nekoe_lib::models;
-use nekoe_lib::transcription::echo::words;
-use nekoe_lib::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
-use nekoe_lib::transcription::{ParakeetEngine, SpeechEngine};
+use nokoe_lib::audio::resample::Resampler;
+use nokoe_lib::audio::{wav, TARGET_SAMPLE_RATE};
+use nokoe_lib::models;
+use nokoe_lib::transcription::echo::words;
+use nokoe_lib::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
+use nokoe_lib::transcription::{ParakeetEngine, SpeechEngine};
 use transcribe_rs::vad::SileroVad;
 
 const VOICE: &str = "Eddy (Español (España))";
 
 fn models_dir() -> PathBuf {
     PathBuf::from(std::env::var("HOME").expect("HOME"))
-        .join("Library/Application Support/app.nekoe/models")
+        .join("Library/Application Support/app.nokoe/models")
 }
 
 /// Generates a WAV with `say` and `afconvert`. Returns `None` if they are missing or the
@@ -115,15 +115,15 @@ fn imported_m4a_voice_note_is_transcribed() {
         .unwrap()
         .success());
 
-    let audio = nekoe_lib::audio::import::decode_16k(&m4a).unwrap();
+    let audio = nokoe_lib::audio::import::decode_16k(&m4a).unwrap();
     let engine = ParakeetEngine::load(&models::parakeet_dir(&models_dir())).expect("model");
-    let (handle, _thread) = nekoe_lib::transcription::worker::spawn(Box::new(engine));
-    let vad = nekoe_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
-    let segments = nekoe_lib::transcription::offline::transcribe(
+    let (handle, _thread) = nokoe_lib::transcription::worker::spawn(Box::new(engine));
+    let vad = nokoe_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
+    let segments = nokoe_lib::transcription::offline::transcribe(
         &handle,
         vad,
         &audio,
-        nekoe_lib::audio::Channel::System,
+        nokoe_lib::audio::Channel::System,
         |_| {},
     )
     .unwrap();
@@ -156,16 +156,16 @@ fn whisper_transcribes_catalan() {
         eprintln!("Voice Montse not available: skipping");
         return;
     }
-    let audio = nekoe_lib::audio::import::decode_16k(&aiff).unwrap();
-    let engine = nekoe_lib::transcription::WhisperSpeechEngine::load(&model, Some("ca".into())).unwrap();
-    let (handle, _thread) = nekoe_lib::transcription::worker::spawn(Box::new(engine));
-    let vad = nekoe_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
+    let audio = nokoe_lib::audio::import::decode_16k(&aiff).unwrap();
+    let engine = nokoe_lib::transcription::WhisperSpeechEngine::load(&model, Some("ca".into())).unwrap();
+    let (handle, _thread) = nokoe_lib::transcription::worker::spawn(Box::new(engine));
+    let vad = nokoe_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
     let started = std::time::Instant::now();
-    let segments = nekoe_lib::transcription::offline::transcribe(
+    let segments = nokoe_lib::transcription::offline::transcribe(
         &handle,
         vad,
         &audio,
-        nekoe_lib::audio::Channel::System,
+        nokoe_lib::audio::Channel::System,
         |_| {},
     )
     .unwrap();

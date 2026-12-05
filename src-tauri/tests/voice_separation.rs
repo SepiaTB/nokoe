@@ -11,14 +11,14 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use chrono::Local;
-use nekoe_lib::audio::{wav, Channel};
-use nekoe_lib::diarization::diarize_saved;
-use nekoe_lib::meetings::{MeetingStore, Segment};
-use nekoe_lib::models;
+use nokoe_lib::audio::{wav, Channel};
+use nokoe_lib::diarization::diarize_saved;
+use nokoe_lib::meetings::{MeetingStore, Segment};
+use nokoe_lib::models;
 
 fn models_dir() -> PathBuf {
     PathBuf::from(std::env::var("HOME").expect("HOME"))
-        .join("Library/Application Support/app.nekoe/models")
+        .join("Library/Application Support/app.nokoe/models")
 }
 
 /// 16 kHz audio of a phrase spoken with a macOS voice.

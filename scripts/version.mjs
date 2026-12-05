@@ -47,8 +47,8 @@ const FILES = [
   {
     file: "src-tauri/Cargo.lock",
     // `\r?\n`: on Windows, git can check the file out with CRLF line endings.
-    get: (t) => t.match(/^name = "nekoe"\r?\nversion = "([^"]+)"/m)?.[1],
-    set: (t, v) => t.replace(/(^name = "nekoe"\r?\nversion = ")[^"]+(")/m, `$1${v}$2`),
+    get: (t) => t.match(/^name = "nokoe"\r?\nversion = "([^"]+)"/m)?.[1],
+    set: (t, v) => t.replace(/(^name = "nokoe"\r?\nversion = ")[^"]+(")/m, `$1${v}$2`),
   },
   {
     file: "src-tauri/tauri.conf.json",

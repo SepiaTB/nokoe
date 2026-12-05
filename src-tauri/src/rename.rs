@@ -1,8 +1,8 @@
-//! Moving from meeting-notes to Nekoe (D70).
+//! Moving from meeting-notes to Nokoe (D70).
 //!
-//! The app's identifier changed from `com.meetingnotes.desktop` to `app.nekoe`, and
+//! The app's identifier changed from `com.meetingnotes.desktop` to `app.nokoe`, and
 //! with it the folders the system gives the app, the Keychain entry of the API keys
-//! and the name of "Open at login". On the first launch as Nekoe, what the old app
+//! and the name of "Open at login". On the first launch as Nokoe, what the old app
 //! left is moved over, so nothing is lost:
 //!
 //! - the data and settings folder, and the logs, entry by entry, never overwriting
@@ -152,7 +152,7 @@ impl SecretStore for Keychain {
     }
 }
 
-/// If the old app opened at login, Nekoe does instead.
+/// If the old app opened at login, Nokoe does instead.
 fn move_autostart(app: &AppHandle) {
     use tauri_plugin_autostart::ManagerExt;
     let Ok(exe) = std::env::current_exe() else {
@@ -177,7 +177,7 @@ fn move_autostart(app: &AppHandle) {
     }
 }
 
-/// Moves what meeting-notes left to Nekoe's places. Runs at every launch, before
+/// Moves what meeting-notes left to Nokoe's places. Runs at every launch, before
 /// anything reads the data, and does nothing once the old folders are gone. The
 /// Keychain is only touched when a folder moved, so later launches never ask for it.
 pub fn migrate(app: &AppHandle) {
@@ -217,7 +217,7 @@ mod tests {
     use std::collections::HashMap;
 
     fn temp(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("nekoe-rename-{name}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("nokoe-rename-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
@@ -230,14 +230,14 @@ mod tests {
 
     #[test]
     fn old_path_swaps_the_identifier() {
-        let new = Path::new("/Users/demo/Library/Application Support/app.nekoe");
+        let new = Path::new("/Users/demo/Library/Application Support/app.nokoe");
         assert_eq!(
-            old_path(new, "app.nekoe").unwrap(),
+            old_path(new, "app.nokoe").unwrap(),
             Path::new("/Users/demo/Library/Application Support/com.meetingnotes.desktop")
         );
-        let logs = Path::new("/home/demo/.local/share/app.nekoe/logs");
-        assert_eq!(old_path(logs, "app.nekoe").unwrap(), Path::new("/home/demo/.local/share/com.meetingnotes.desktop/logs"));
-        assert_eq!(old_path(Path::new("/tmp/other"), "app.nekoe"), None);
+        let logs = Path::new("/home/demo/.local/share/app.nokoe/logs");
+        assert_eq!(old_path(logs, "app.nokoe").unwrap(), Path::new("/home/demo/.local/share/com.meetingnotes.desktop/logs"));
+        assert_eq!(old_path(Path::new("/tmp/other"), "app.nokoe"), None);
     }
 
     #[test]
@@ -261,20 +261,20 @@ mod tests {
     fn merges_into_an_existing_folder_without_overwriting() {
         let root = temp("merge");
         let (old, new) = (root.join("old"), root.join("new"));
-        write(&old.join("Nekoe.log"), "old log");
+        write(&old.join("Nokoe.log"), "old log");
         write(&old.join("meeting-notes.log"), "older log");
         write(&old.join("meetings/a/notes.md"), "a");
-        write(&new.join("Nekoe.log"), "new log");
+        write(&new.join("Nokoe.log"), "new log");
         write(&new.join("meetings/b/notes.md"), "b");
 
         let merged = merge_dir(&old, &new).unwrap();
 
         assert_eq!(merged.moved, 2, "{merged:?}");
-        assert_eq!(merged.left, vec![old.join("Nekoe.log")]);
-        assert_eq!(fs::read_to_string(new.join("Nekoe.log")).unwrap(), "new log", "never overwritten");
+        assert_eq!(merged.left, vec![old.join("Nokoe.log")]);
+        assert_eq!(fs::read_to_string(new.join("Nokoe.log")).unwrap(), "new log", "never overwritten");
         assert_eq!(fs::read_to_string(new.join("meeting-notes.log")).unwrap(), "older log");
         assert!(new.join("meetings/a/notes.md").exists() && new.join("meetings/b/notes.md").exists());
-        assert!(old.join("Nekoe.log").exists(), "what was left stays in the old folder");
+        assert!(old.join("Nokoe.log").exists(), "what was left stays in the old folder");
         fs::remove_dir_all(root).unwrap();
     }
 
@@ -327,18 +327,18 @@ mod tests {
     #[test]
     fn moves_the_api_keys_and_deletes_the_old_ones() {
         let store = Memory::with(&[(OLD_IDENTIFIER, "anthropic-api-key", "sk-test-1")]);
-        let moved = move_secrets(&store, "app.nekoe", &["anthropic-api-key", "openai-api-key"]);
+        let moved = move_secrets(&store, "app.nokoe", &["anthropic-api-key", "openai-api-key"]);
         assert_eq!(moved, 1);
-        assert_eq!(store.value("app.nekoe", "anthropic-api-key").as_deref(), Some("sk-test-1"));
+        assert_eq!(store.value("app.nokoe", "anthropic-api-key").as_deref(), Some("sk-test-1"));
         assert_eq!(store.value(OLD_IDENTIFIER, "anthropic-api-key"), None);
-        assert_eq!(store.value("app.nekoe", "openai-api-key"), None);
+        assert_eq!(store.value("app.nokoe", "openai-api-key"), None);
     }
 
     #[test]
     fn keeps_a_key_the_new_entry_already_has() {
-        let store = Memory::with(&[(OLD_IDENTIFIER, "openai-api-key", "old"), ("app.nekoe", "openai-api-key", "new")]);
-        assert_eq!(move_secrets(&store, "app.nekoe", &["openai-api-key"]), 0);
-        assert_eq!(store.value("app.nekoe", "openai-api-key").as_deref(), Some("new"));
+        let store = Memory::with(&[(OLD_IDENTIFIER, "openai-api-key", "old"), ("app.nokoe", "openai-api-key", "new")]);
+        assert_eq!(move_secrets(&store, "app.nokoe", &["openai-api-key"]), 0);
+        assert_eq!(store.value("app.nokoe", "openai-api-key").as_deref(), Some("new"));
         assert_eq!(store.value(OLD_IDENTIFIER, "openai-api-key"), None, "the old copy goes");
     }
 
@@ -346,7 +346,7 @@ mod tests {
     fn keeps_the_old_key_when_saving_the_new_one_fails() {
         let mut store = Memory::with(&[(OLD_IDENTIFIER, "anthropic-api-key", "sk-test-2")]);
         store.fail_set = true;
-        assert_eq!(move_secrets(&store, "app.nekoe", &["anthropic-api-key"]), 0);
+        assert_eq!(move_secrets(&store, "app.nokoe", &["anthropic-api-key"]), 0);
         assert_eq!(store.value(OLD_IDENTIFIER, "anthropic-api-key").as_deref(), Some("sk-test-2"));
     }
 }

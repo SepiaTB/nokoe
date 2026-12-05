@@ -55,10 +55,10 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
-      # The files of every system (nekoe-macos, -windows and -linux), in one folder.
+      # The files of every system (nokoe-macos, -windows and -linux), in one folder.
       - uses: actions/download-artifact@v8
         with:
-          pattern: nekoe-*
+          pattern: nokoe-*
           merge-multiple: true
           path: out
       - run: ls -lh out
@@ -68,5 +68,5 @@ jobs:
           gh release create "v$VERSION" out/* \
             --draft \
             --target "$GITHUB_SHA" \
-            --title "Nekoe $VERSION" \
+            --title "Nokoe $VERSION" \
             --notes-file notes.md

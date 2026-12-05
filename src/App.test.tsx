@@ -8,7 +8,7 @@ import { meeting, quickNote, settings } from "./test/fixtures";
 function setup({ appLanguage = "", systemLanguage = "en" } = {}) {
   core
     .on("get_app_info", {
-      name: "Nekoe",
+      name: "Nokoe",
       version: "0.3.0",
       toggleShortcut: "Ctrl+⌥+N",
       recordShortcut: "Ctrl+⌥+R",

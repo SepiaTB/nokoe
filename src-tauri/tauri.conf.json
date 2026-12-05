@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Nekoe",
+  "productName": "Nokoe",
   "version": "0.20.0",
-  "identifier": "app.nekoe",
+  "identifier": "app.nokoe",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Nekoe",
+        "title": "Nokoe",
         "width": 820,
         "height": 640,
         "minWidth": 480,

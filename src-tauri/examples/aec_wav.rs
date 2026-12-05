@@ -10,7 +10,7 @@
 
 use std::path::PathBuf;
 
-use nekoe_lib::audio::wav::{self, WavRecorder};
+use nokoe_lib::audio::wav::{self, WavRecorder};
 use sonora::config::EchoCanceller;
 use sonora::{AudioProcessing, Config, StreamConfig};
 
