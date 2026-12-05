@@ -52,8 +52,9 @@ src/                  React + TypeScript window
   api.ts, types.ts    contract with the core (types duplicated from Rust, in camelCase)
   dev/mockCore.ts     mock core for npm run dev
   test/               fake core and data for the component tests
-scripts/              version, README screenshots and icon
+scripts/              version, release, README screenshots, icon and Windows build
 docs/                 documentation (in English)
+.claude/skills/       Claude Code skills for the repeated workflows (D53)
 ```
 
 ## Tests
@@ -72,7 +73,21 @@ The strategy is in D22 in [decisions.md](decisions.md). In short:
 - If you add a command or an event, add it to `src/api.ts`, `src/types.ts` and the mock core as well.
 - Every batch of changes bumps the version and gets its own section in `CHANGELOG.md`, even if it is not released (D27). See [releasing.md](releasing.md#versions-during-development).
 - New decisions go to [decisions.md](decisions.md); if one changes, it is marked as superseded and the new one is added.
-- `CLAUDE.md` has the context for working with Claude Code.
+- `CLAUDE.md` has the context for working with Claude Code, and the repeated workflows are skills (see below).
+
+## Claude Code skills
+
+The workflows we repeat are Claude Code skills in `.claude/skills/` (D53), one folder per skill with its `SKILL.md`. Each one lists the steps and calls the existing scripts, so any session, on any computer, does them the same way without prior context. Claude picks a skill by its description; you can also run it with `/<name>`, for example `/release`.
+
+| Skill | When | What it does |
+|---|---|---|
+| `checks` | Before committing, opening or merging a PR | `tsc`, Vitest, `npm run build` and `cargo test` with no warnings, plus the real-model tests when the audio pipeline or an engine changes (D22) |
+| `docs-update` | When finishing a change | Decisions, research, roadmap, CHANGELOG, both READMEs, screenshots, and new commands and events in the mock core |
+| `feature-branch` | To start a feature or open its PR | One branch and worktree per feature, a PR to `main` with a proposed CHANGELOG entry and a test plan; the version is set on merge (D56) |
+| `version-batch` | After merging into `main` | New CHANGELOG section, `npm run version:set`, rebuild the `.app`, commit, push and announce the version (D27) |
+| `release` | To publish a version on GitHub | `npm run release` (a draft with the `.dmg` and the zipped `.app`), notes for every version since the last published release, and publishing as a prerelease once the `.dmg` is tested (D24, D42) |
+
+When a workflow changes, update its skill in the same commit as the script or the convention.
 
 ## Documentation
 

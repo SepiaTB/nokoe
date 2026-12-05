@@ -4,6 +4,7 @@
   - Until phase 0.3 (interface i18n, D48), the strings the user sees are still Spanish: UI text, error messages the core returns to the window, tray menu labels, AI prompts and mock data. Do not translate those piecemeal.
 - **What it is:** a Tauri v2 menu-bar app that transcribes the microphone and the system audio locally and writes notes with AI. See `README.md`; the code in `docs/architecture.md`; commands, structure and conventions in `docs/development.md`; building in `docs/building.md` (one guide per OS) and releasing in `docs/releasing.md`.
 - **Before proposing architecture changes**, read `docs/decisions.md`. When a decision changes, mark it as superseded and add the new one; never delete it.
+- **Workflows are skills** (D53) in `.claude/skills/`: `checks`, `docs-update`, `feature-branch`, `version-batch` and `release`. Use them instead of doing those steps from memory; the sections below are the short version.
 
 ## Settled decisions
 
