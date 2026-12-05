@@ -75,7 +75,7 @@ gh run download --pattern 'meeting-notes-*'
 The three-system build is ready but has never run (D65). The first time:
 
 1. Run Build by hand (`gh workflow run build.yml`) and follow it in the Actions tab.
-2. Fix what fails, system by system. The Linux core has been built in Docker on Ubuntu 24.04 (on 22.04 the link fails: the ONNX Runtime that `ort` downloads needs a newer C++ runtime), but not bundled into a `.deb` or an AppImage there; Windows has been built by hand on a PC before (D41) but never on GitHub, and GitHub's macOS runners did not start on December 4 (D24).
+2. Fix what fails, system by system. Linux has been built and bundled in Docker on Ubuntu 24.04 with the job's own packages and command (a 14 MB `.deb` and an 86 MB AppImage, on arm64; the workflow builds x64). On 22.04 the link fails: the ONNX Runtime that `ort` downloads needs a newer C++ runtime; Windows has been built by hand on a PC before (D41) but never on GitHub, and GitHub's macOS runners did not start on December 4 (D24).
 3. Install each file on its system and go through [manual-testing.md](manual-testing.md). On Linux, check first that system audio is captured at all (D55).
 4. Then a release can come from Actions (Release workflow) instead of the Mac.
 
