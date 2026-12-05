@@ -1,6 +1,6 @@
 # meeting-notes: contexto para Claude
 
-- **Idioma:** conversación, documentación, mensajes de commit, textos de la interfaz y comentarios del código en español.
+- **Idioma:** de momento, documentación, commits, textos de la interfaz y comentarios en español. Está decidido pasar todo lo que queda en el repositorio a inglés, con la interfaz en inglés y castellano (D47, D48), de una vez en la fase 0 de la hoja de ruta; hasta entonces no se mezclan idiomas. La conversación, en el idioma de cada uno.
 - **Qué es:** app Tauri v2 de barra de menús que transcribe en local el micro y el audio del sistema y genera notas con IA. Ver `README.md` (landing, en español y en inglés); el código, en `docs/arquitectura.md`; comandos, estructura y convenciones, en `docs/desarrollo.md`; compilar y publicar, en `docs/compilar-y-publicar.md`.
 - **Antes de proponer cambios de arquitectura**, leer `docs/decisiones.md`. Si una decisión cambia, se marca como sustituida y se añade la nueva; no se borra.
 
@@ -41,6 +41,7 @@ Meetily y Handy (MIT). Para consultarlos, clonarlos en una carpeta temporal, no 
 - **Cada tanda de cambios sube la versión, aunque no se publique** (D27): funciones o cambios visibles → 0.X.0; solo correcciones → 0.x.Y.
 - En cada tanda: sección nueva en `CHANGELOG.md`, `npm run version:set -- X.Y.Z`, recompilar la app (`CI=true npm run tauri build -- --bundles app`), commit y **avisar al usuario de la versión nueva** para que sepa si tiene abierta la compilación correcta.
 - Si el usuario tiene la app abierta, recompilar no la cambia: tiene que salir con «Salir» y volver a abrirla.
+- **Funciones en paralelo** (D56): cada una en su rama y worktree, con su PR. La versión y la sección del CHANGELOG se ponen al fusionar en `main`, no en la rama, para que no choquen.
 
 ## Documentar sobre la marcha
 

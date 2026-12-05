@@ -80,9 +80,41 @@ Los temas que estaban para decidir, hablados en una entrevista con el usuario (D
 | 11 | ✅ **Catalán y modelos** | Sección de modelos como en Handy, Whisper con whisper.cpp y Metal, en vivo, y «Volver a transcribir con…» (D40). Necesita `cmake` | 0.10.0 |
 | — | **Audio antiguo** | Se queda a mano; revisarlo tras un par de meses de uso (D34) | — |
 
+## Siguiente etapa: desde la 0.10.0
+
+De los apuntes del usuario del 5 de diciembre (tarde), hablados en otra entrevista (D47–D56). Cada pista va en su rama y su worktree, con su PR, y la versión se pone al fusionar (D56). Mientras tanto, el usuario prueba la app, y lo que salga se arregla en ramas cortas.
+
+```mermaid
+flowchart LR
+  E["0.1 Todo a inglés<br>D47 · D54"] --> S["0.2 Skills de los flujos<br>D53"]
+  E --> I["0.3 Interfaz en inglés y castellano<br>D48"]
+  E --> SEC["Revisión de seguridad"]
+  I --> A["A · Conectores de IA<br>D51"]
+  I --> B["B · Notas rápidas<br>D50"]
+  I --> C["C · Importar desde una URL<br>D52"]
+  A --> N["Nombre nuevo<br>D49"]
+  B --> N
+  C --> N
+  N --> P["Repositorio público<br>D45"]
+  SEC --> P
+```
+
+| Paso | Qué | Depende de | En paralelo con | Rama |
+|---|---|---|---|---|
+| **0.1** | **Todo a inglés** (D47): documentación (con nombres de fichero en inglés), comentarios del código, CLAUDE.md y convención de commits. `README.md` en inglés y `README.es.md`. `compilar-y-publicar.md` pasa a índice con una guía por sistema (D54) | — | Nada: toca casi todos los ficheros, así que va sola y primero | `english` |
+| **0.2** | **Skills de los flujos** (D53): versión nueva y CHANGELOG, compilar, tests, release, documentación y capturas | 0.1 (se escriben en inglés y con las convenciones nuevas) | 0.3 y la revisión de seguridad: solo toca `.claude/skills/` | `skills` |
+| **0.3** | **Interfaz en inglés y castellano** (D48), con selector en Ajustes y los textos de «Reuniones» generalizados | 0.1 | 0.2 y la revisión de seguridad | `i18n` |
+| **A** | **Conectores de IA** (D51): conectores declarativos, Codex CLI y Antigravity (agy), modelo y razonamiento por conector, por defecto Sonnet con razonamiento bajo en Claude Code | 0.3, para que sus textos nazcan traducidos. La parte del núcleo puede empezar antes | B y C | `connectors` |
+| **B** | **Notas rápidas** (D50): botón y atajo, lista de notas, viñetas con IA y fragmento de la grabación en curso | 0.3 | A y C | `quick-notes` |
+| **C** | **Importar desde una URL** (D52): yt-dlp descargado por la app, y después el flujo de «Importar audio» | 0.3 | A y B | `url-import` |
+| — | **Revisión de seguridad**: CSP, permisos, `cargo audit` y `npm audit`, secretos en el historial, ningún dato de reuniones (ver «Más adelante») | 0.1 | 0.2, 0.3, A, B y C | `security` |
+| — | **Nombre nuevo** (D49) y migración de la carpeta de datos | A, B y C (cuando se vea para qué se usa la app) | — | `rename` |
+
+**Ficheros que comparten las pistas A, B y C:** `src/types.ts`, `src/api.ts`, `src/dev/mockCore.ts`, `src/App.tsx`, `src/App.css`, las traducciones y el CHANGELOG. Son cambios que se suman, así que los conflictos al fusionar son pequeños; la versión y el CHANGELOG se ponen al fusionar.
+
 ## Más adelante
 
-**Hacer público el repositorio** (D45), cuando la app esté más avanzada y probada:
+**Hacer público el repositorio** (D45), cuando la app esté más avanzada y probada, con el código en inglés (D47) y el nombre nuevo (D49):
 
 - **Revisión de seguridad** antes de abrirlo. Incluye:
   - definir una CSP, que ahora es `null` en `tauri.conf.json`;
@@ -95,5 +127,6 @@ Los temas que estaban para decidir, hablados en una entrevista con el usuario (D
 - **Audio por aplicación** (D44): grabar solo algunas apps o todas menos algunas. Ver [12-audio-por-aplicacion.md](investigacion/12-audio-por-aplicacion.md).
 - **Whisper en Windows**: compilar whisper.cpp allí necesita además LLVM (D40). Cuando la versión de Windows esté probada.
 
+- **Linux** (D55): guía de compilación y comprobar que `cpal` captura el audio del sistema (PipeWire o PulseAudio).
 - **Detección automática** de reuniones (micro en uso por otra app) y calendario.
 - **Firma y notarización** para distribuir la app sin avisos.

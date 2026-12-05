@@ -472,3 +472,61 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
   - Va después de la 0.7.0, y empieza por una maqueta navegable con el núcleo simulado para ajustarla antes de pasarla a la app.
 - **Descartado:** mantener la ventana estrecha con pestañas y solo pulir el estilo.
 - **Hecho en la 0.8.0.** Sin maqueta aparte: la propia ventana con el núcleo simulado (`npm run dev`) hizo de maqueta. La sección «Modelos» llegará con D40.
+
+## D47 · Código, documentación y commits en inglés
+
+- **Fecha:** 5 de diciembre de 2026. Para abrir el repositorio (D45).
+- **Decisión:** código y comentarios, documentación, CLAUDE.md, mensajes de commit, CHANGELOG y notas de release, en inglés. `README.md` en inglés, con `README.es.md` (y otros idiomas si se quiere). El historial de git no se reescribe.
+  - Cada uno puede hablar con su asistente en el idioma que quiera; lo que queda en el repositorio va en inglés.
+  - Se hace de una vez, en la fase 0 de la hoja de ruta, para no mezclar idiomas. Hasta entonces, lo nuevo sigue en castellano.
+- **Sustituye** a la regla de idioma de CLAUDE.md («todo en español») cuando termine la fase 0.
+
+## D48 · Interfaz en inglés y castellano
+
+- **Fecha:** 5 de diciembre de 2026.
+- **Decisión:** los textos de la interfaz pasan a ficheros de traducción. Inglés y castellano; usa el idioma del sistema y se cambia en Ajustes, como en Handy. Añadir un idioma es añadir un fichero.
+  - Al traducir se generalizan los textos de «Reuniones», porque habrá notas rápidas y vídeos (por ejemplo, «Transcripciones»). El código y la carpeta de datos no cambian hasta el nombre nuevo (D49).
+
+## D49 · El nombre nuevo, cuando la app esté madura
+
+- **Fecha:** 5 de diciembre de 2026.
+- **Decisión:** se sigue con meeting-notes, que se queda corto. El nombre se piensa cuando se vea para qué se usa la app, y se cambia antes de hacer público el repositorio. Renombrar cambia el identificador y la carpeta de datos: habrá que migrarla.
+
+## D50 · Notas rápidas
+
+- **Fecha:** 5 de diciembre de 2026. Para capturar un momento concreto (una lluvia de ideas, un feedback, una explicación) sin grabar toda la reunión.
+- **Decisión:** un botón y un atajo graban micro y sistema hasta que se paran, y lo convierten en una nota: transcripción y, si se quiere, viñetas con IA. Las notas van en una lista propia, como Notas de Apple, para copiarlas o consultarlas.
+  - Si ya hay una grabación en marcha, la nota toma ese fragmento de su transcripción.
+
+## D51 · Conectores de IA
+
+- **Fecha:** 5 de diciembre de 2026. La interfaz de proveedores no es la mejor, y se quieren más.
+- **Decisión:** los proveedores de notas pasan a ser conectores declarativos. Cada uno dice de qué tipo es (línea de comandos o API), qué necesita (clave, URL, modelo, nivel de razonamiento) y qué modelos ofrece, y la interfaz se monta a partir de eso. Añadir uno no toca los demás.
+  - Primeros conectores nuevos: **Codex CLI** y **Antigravity (agy)**, junto a los que ya hay.
+  - Cada conector deja elegir modelo y razonamiento, con un valor por defecto que vaya bien. Para Claude Code: **Sonnet con razonamiento bajo**, más rápido; para una reunión importante se regenera con otro modelo.
+
+## D52 · Transcribir desde una URL (YouTube y otras webs)
+
+- **Fecha:** 5 de diciembre de 2026. Para usar la herramienta también con vídeos: transcribir, resumir, tomar notas y preguntar.
+- **Decisión:** «Importar» acepta también una URL. La app baja el audio con **yt-dlp**, que descarga la primera vez como los modelos (el ejecutable oficial, sin Python) y mantiene al día. Sirve para YouTube, Vimeo, podcasts y cientos de webs. Después sigue como «Importar audio» (D39).
+  - Bajar contenido es responsabilidad de quien lo usa, según las condiciones de cada web.
+
+## D53 · Flujos de trabajo como skills de Claude Code
+
+- **Fecha:** 5 de diciembre de 2026. Para que versión, changelog, compilación, tests, release y documentación se hagan siempre igual, desde cualquier ordenador y sin contexto previo.
+- **Decisión:** una skill por flujo en `.claude/skills/`, que explica los pasos y llama a los scripts que ya hay (`version.mjs`, `release.mjs`, `capturas.mjs`…).
+
+## D54 · Compilar: un índice y una guía por sistema
+
+- **Fecha:** 5 de diciembre de 2026.
+- **Decisión:** `compilar-y-publicar.md` pasa a ser un índice que enlaza a una guía por sistema (Mac, Windows y, más adelante, Linux) y a la de publicar.
+
+## D55 · Linux, más adelante
+
+- **Fecha:** 5 de diciembre de 2026.
+- **Decisión:** de momento, Mac y Windows. Tauri compila en Linux, pero no está comprobado que `cpal` capture el audio del sistema (PipeWire o PulseAudio).
+
+## D56 · Trabajo en paralelo: rama y PR por función
+
+- **Fecha:** 5 de diciembre de 2026. Para ir más rápido con las funciones que no dependen unas de otras.
+- **Decisión:** cada función va en su rama y su worktree (una sesión de Claude por pista), con su PR en GitHub. La versión se sube al fusionar, así `main` siempre compila y se ve qué entra en cada versión. Las dependencias entre funciones están en la hoja de ruta.
