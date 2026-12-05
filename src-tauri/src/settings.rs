@@ -7,6 +7,8 @@ use anyhow::{anyhow, Result};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::notes::templates::{self, CustomTemplate};
+
 const KEYCHAIN_SERVICE: &str = "com.meetingnotes.desktop";
 
 /// Proveedor de IA para generar las notas (decisiones D7 y D21).
@@ -52,6 +54,8 @@ pub struct Settings {
     pub diarization_enabled: bool,
     /// Plantilla de notas por defecto (D32).
     pub default_template: String,
+    /// Plantillas de notas escritas por el usuario (D37).
+    pub custom_templates: Vec<CustomTemplate>,
     /// Versión del formato de los ajustes, para migrar los antiguos (ver `migrate`).
     pub version: u32,
 }
@@ -76,7 +80,8 @@ impl Default for Settings {
             vocabulary: String::new(),
             user_name: String::new(),
             diarization_enabled: true,
-            default_template: crate::notes::templates::DEFAULT_TEMPLATE.to_string(),
+            default_template: templates::DEFAULT_TEMPLATE.to_string(),
+            custom_templates: Vec::new(),
             version: SETTINGS_VERSION,
         }
     }
@@ -111,6 +116,18 @@ impl Settings {
         if self.anthropic_model.trim().is_empty() {
             return Err(anyhow!("Indica un modelo de Claude"));
         }
+        let mut ids = std::collections::HashSet::new();
+        for t in &self.custom_templates {
+            if t.name.trim().is_empty() {
+                return Err(anyhow!("Cada plantilla propia necesita un nombre"));
+            }
+            if t.structure.trim().is_empty() {
+                return Err(anyhow!("La plantilla «{}» no tiene estructura", t.name.trim()));
+            }
+            if t.id.trim().is_empty() || templates::is_builtin(&t.id) || !ids.insert(t.id.as_str()) {
+                return Err(anyhow!("La plantilla «{}» tiene un identificador no válido", t.name.trim()));
+            }
+        }
         Ok(())
     }
 }
@@ -123,7 +140,7 @@ fn migrate(mut value: Value) -> Value {
     if let Some(obj) = value.as_object_mut() {
         let version = obj.get("version").and_then(Value::as_u64).unwrap_or(0);
         if version < 1 && obj.get("defaultTemplate").and_then(Value::as_str) == Some("reunion") {
-            obj.insert("defaultTemplate".into(), Value::from(crate::notes::templates::AUTOMATIC));
+            obj.insert("defaultTemplate".into(), Value::from(templates::AUTOMATIC));
         }
         obj.insert("version".into(), Value::from(SETTINGS_VERSION));
         if !obj.contains_key("notesEnabled") {
@@ -231,6 +248,28 @@ mod tests {
         assert_eq!(chosen["defaultTemplate"], "reunion");
         let daily = migrate(serde_json::json!({ "defaultTemplate": "daily" }));
         assert_eq!(daily["defaultTemplate"], "daily");
+    }
+
+    #[test]
+    fn custom_templates_are_validated() {
+        let template = |id: &str, name: &str, structure: &str| CustomTemplate {
+            id: id.into(),
+            name: name.into(),
+            description: String::new(),
+            structure: structure.into(),
+        };
+        let mut s = Settings::default();
+        s.custom_templates = vec![template("propia-1", "Retro", "## Bien")];
+        assert!(s.validate().is_ok());
+        for bad in [
+            template("propia-2", " ", "## Bien"),
+            template("propia-2", "Retro", "  "),
+            template("daily", "Retro", "## Bien"),
+            template("propia-1", "Otra", "## Bien"),
+        ] {
+            s.custom_templates = vec![template("propia-1", "Retro", "## Bien"), bad];
+            assert!(s.validate().is_err());
+        }
     }
 
     #[test]

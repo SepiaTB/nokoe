@@ -17,13 +17,32 @@ export const settings: Settings = {
   userName: "",
   diarizationEnabled: true,
   defaultTemplate: "reunion",
+  customTemplates: [],
   version: 1,
 };
 
 export const templates = [
-  { id: "automatica", name: "Automática", description: "La IA elige la estructura que encaja con cada reunión" },
-  { id: "reunion", name: "Reunión", description: "Resumen, decisiones y tareas" },
-  { id: "daily", name: "Daily o seguimiento", description: "Por persona" },
+  {
+    id: "automatica",
+    name: "Automática",
+    description: "La IA elige la estructura que encaja con cada reunión",
+    structure: "",
+    custom: false,
+  },
+  {
+    id: "reunion",
+    name: "Reunión",
+    description: "Resumen, decisiones y tareas",
+    structure: "# <Título>\n\n## Resumen",
+    custom: false,
+  },
+  {
+    id: "daily",
+    name: "Daily o seguimiento",
+    description: "Por persona",
+    structure: "# <Daily>\n\n## Por persona",
+    custom: false,
+  },
 ];
 
 export function segment(id: string, text: string, extra: Partial<Segment> = {}): Segment {

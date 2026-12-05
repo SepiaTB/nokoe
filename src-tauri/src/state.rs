@@ -386,6 +386,7 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
             &settings.vocabulary,
             &settings.user_name,
             &template,
+            &settings.custom_templates,
         );
         let started = std::time::Instant::now();
         let markdown = providers::complete(&settings, &system, &user).await?;
@@ -396,7 +397,7 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
             markdown.chars().count()
         );
         let (markdown, voice_names) = prompts::split_voice_names(&markdown);
-        let (markdown, chosen) = templates::split_used(&markdown);
+        let (markdown, chosen) = templates::split_used(&markdown, &settings.custom_templates);
         state.store.save_notes(meeting_id, &markdown)?;
         let used = if template == templates::AUTOMATIC {
             log::info!("Plantilla elegida por la IA: {}", chosen.as_deref().unwrap_or("ninguna"));

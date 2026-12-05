@@ -72,17 +72,18 @@ let settings: Settings = {
   userName: "",
   diarizationEnabled: true,
   defaultTemplate: "automatica",
+  customTemplates: [],
   version: 1,
 };
 
 const TEMPLATES = [
-  { id: "automatica", name: "Automática", description: "La IA elige la estructura que encaja con cada reunión" },
-  { id: "reunion", name: "Reunión", description: "Resumen, decisiones, tareas, preguntas abiertas y temas" },
-  { id: "daily", name: "Daily o seguimiento", description: "Por persona: qué hizo, qué hará y bloqueos" },
-  { id: "uno-a-uno", name: "1:1", description: "Temas, feedback, acuerdos y próximos temas" },
-  { id: "entrevista", name: "Entrevista", description: "Puntos clave y siguientes pasos" },
-  { id: "charla", name: "Charla, clase o podcast", description: "Ideas clave y para profundizar" },
-  { id: "preguntas", name: "Preguntas frecuentes", description: "Las preguntas que surgieron, con su respuesta" },
+  { id: "automatica", name: "Automática", description: "La IA elige la estructura que encaja con cada reunión" , structure: "", custom: false },
+  { id: "reunion", name: "Reunión", description: "Resumen, decisiones, tareas, preguntas abiertas y temas" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
+  { id: "daily", name: "Daily o seguimiento", description: "Por persona: qué hizo, qué hará y bloqueos" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
+  { id: "uno-a-uno", name: "1:1", description: "Temas, feedback, acuerdos y próximos temas" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
+  { id: "entrevista", name: "Entrevista", description: "Puntos clave y siguientes pasos" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
+  { id: "charla", name: "Charla, clase o podcast", description: "Ideas clave y para profundizar" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
+  { id: "preguntas", name: "Preguntas frecuentes", description: "Las preguntas que surgieron, con su respuesta" , structure: `# <Título>\n\n## Resumen\nLo esencial.\n\n## Tareas\nTabla Tarea | Responsable | Fecha.`, custom: false },
 ];
 
 const secrets = { anthropicApiKey: false, openaiApiKey: false };
@@ -237,7 +238,10 @@ const handlers: Record<string, Handler> = {
     if (!m) throw "No se encontró la reunión";
     return m;
   },
-  list_templates: () => TEMPLATES,
+  list_templates: () => [
+    ...TEMPLATES,
+    ...settings.customTemplates.map((t) => ({ ...t, custom: true })),
+  ],
   "plugin:dialog|save": () => "/Users/demo/Documents/Obsidian/Reunión.md",
   export_meeting: () => undefined,
   get_storage: ({ days }) => {

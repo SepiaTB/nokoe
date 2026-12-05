@@ -168,7 +168,7 @@ fn main() -> anyhow::Result<()> {
             .and_then(|i| args.get(i + 1))
             .cloned()
             .unwrap_or_default();
-        let (system, user) = prompts::final_notes(&meta, &segments, "", &vocabulary, "", "reunion");
+        let (system, user) = prompts::final_notes(&meta, &segments, "", &vocabulary, "", "reunion", &[]);
         let t = Instant::now();
         let notes = tokio::runtime::Runtime::new()?
             .block_on(providers::complete(&settings, &system, &user))?;

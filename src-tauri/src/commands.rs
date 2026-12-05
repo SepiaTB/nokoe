@@ -184,8 +184,9 @@ pub fn export_meeting(state: State<'_, AppState>, id: String, path: String) -> C
 
 /// Plantillas de notas disponibles.
 #[tauri::command]
-pub fn list_templates() -> Vec<crate::notes::templates::TemplateInfo> {
-    crate::notes::templates::list()
+pub fn list_templates(state: State<'_, AppState>) -> Vec<crate::notes::templates::TemplateInfo> {
+    let custom = state.settings.lock().unwrap().custom_templates.clone();
+    crate::notes::templates::list(&custom)
 }
 
 /// Elige la plantilla de notas de una reunión (`null`: la de por defecto).

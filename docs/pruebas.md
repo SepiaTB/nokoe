@@ -64,6 +64,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] **Notas en vivo:** actívalas con un intervalo de 1 min y comprueba que aparecen durante la grabación.
 - [ ] **Vocabulario:** añade nombres que se transcriban mal y regenera las notas.
 - [ ] **Plantilla «Automática»:** con ella por defecto, las notas de una daily salen con la estructura de daily y el selector de la reunión dice «Automática (Daily o seguimiento)». Las notas no muestran la línea `<!-- plantilla: … -->`.
+- [ ] **Plantillas propias:** en Ajustes, «Nueva a partir de» Daily → cambia el nombre y una sección → «Guardar plantilla». Aparece en el selector de una reunión; al regenerar con ella, las notas siguen tu estructura.
 
 ## 6. Separación de voces
 

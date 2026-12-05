@@ -1,5 +1,3 @@
-import { useEffect, useState } from "react";
-import { api } from "../../api";
 import type { TemplateInfo } from "../../types";
 import { ChipsInput, splitItems } from "../ChipsInput";
 
@@ -18,12 +16,16 @@ export function VocabularyField({ value, onChange }: { value: string; onChange: 
   );
 }
 
-/** Plantilla de notas por defecto. */
-export function TemplateField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [templates, setTemplates] = useState<TemplateInfo[]>([]);
-  useEffect(() => {
-    api.listTemplates().then(setTemplates).catch(() => undefined);
-  }, []);
+/** Plantilla de notas por defecto, entre las de serie y las propias. */
+export function TemplateField({
+  value,
+  templates,
+  onChange,
+}: {
+  value: string;
+  templates: TemplateInfo[];
+  onChange: (value: string) => void;
+}) {
   const current = templates.find((t) => t.id === value);
   if (templates.length === 0) return null;
   return (

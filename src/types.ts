@@ -88,7 +88,18 @@ export type MeetingMeta = {
 export type Question = { question: string; answer: string; askedAt: string };
 
 /** Plantilla de notas (`list_templates`). */
-export type TemplateInfo = { id: string; name: string; description: string };
+export type TemplateInfo = {
+  id: string;
+  name: string;
+  description: string;
+  /** Lo que se pide a la IA; vacía en «Automática». */
+  structure: string;
+  /** Escrita por el usuario (D37). */
+  custom: boolean;
+};
+
+/** Plantilla escrita por el usuario en Ajustes (D37). */
+export type CustomTemplate = { id: string; name: string; description: string; structure: string };
 
 export type MeetingSummary = MeetingMeta & {
   hasNotes: boolean;
@@ -142,6 +153,8 @@ export type Settings = {
   diarizationEnabled: boolean;
   /** Plantilla de notas por defecto. */
   defaultTemplate: string;
+  /** Plantillas de notas escritas por el usuario (D37). */
+  customTemplates: CustomTemplate[];
   /** Versión del formato de los ajustes (la gestiona el núcleo). */
   version: number;
 };

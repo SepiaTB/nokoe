@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
-import type { NotesProvider, ProviderCheck, SecretsStatus, Settings } from "../../types";
+import type { NotesProvider, ProviderCheck, SecretsStatus, Settings, TemplateInfo } from "../../types";
 import { Switch } from "../Switch";
 import { InstructionsField, TemplateField, UserNameField, VocabularyField } from "./PersonalizeFields";
 import { SecretField } from "./SecretField";
+import { TemplatesEditor } from "./TemplatesEditor";
 
 const PROVIDERS: { value: NotesProvider; title: string; subtitle: string }[] = [
   { value: "claude-cli", title: "Claude Code", subtitle: "Con tu sesión de Claude, sin API key" },
@@ -49,6 +50,14 @@ type Props = {
 export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: Props) {
   const [check, setCheck] = useState<ProviderCheck | null>(null);
   const [checking, setChecking] = useState(false);
+  // Plantillas de serie (las propias vienen de los ajustes, aún sin guardar).
+  const [builtins, setBuiltins] = useState<TemplateInfo[]>([]);
+  useEffect(() => {
+    api
+      .listTemplates()
+      .then((all) => setBuiltins(all.filter((t) => !t.custom)))
+      .catch(() => undefined);
+  }, []);
   const latest = useRef(settings);
   latest.current = settings;
   const seq = useRef(0);
@@ -170,7 +179,25 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
           </label>
 
           <h3>Personalizar</h3>
-          <TemplateField value={settings.defaultTemplate} onChange={(defaultTemplate) => onUpdate({ defaultTemplate })} />
+          <TemplateField
+            value={settings.defaultTemplate}
+            templates={[...builtins, ...settings.customTemplates.map((t) => ({ ...t, custom: true }))]}
+            onChange={(defaultTemplate) => onUpdate({ defaultTemplate })}
+          />
+          <TemplatesEditor
+            builtins={builtins}
+            custom={settings.customTemplates}
+            onChange={(customTemplates) =>
+              onUpdate({
+                customTemplates,
+                // Si se borra la plantilla por defecto, vuelve a «Automática».
+                ...(builtins.some((t) => t.id === settings.defaultTemplate) ||
+                customTemplates.some((t) => t.id === settings.defaultTemplate)
+                  ? {}
+                  : { defaultTemplate: "automatica" }),
+              })
+            }
+          />
           <UserNameField value={settings.userName} onChange={(userName) => onUpdate({ userName })} />
           <VocabularyField value={settings.vocabulary} onChange={(vocabulary) => onUpdate({ vocabulary })} />
           <InstructionsField

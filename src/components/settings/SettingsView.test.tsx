@@ -94,10 +94,45 @@ describe("Ajustes de notas", () => {
   it("guarda la plantilla por defecto", async () => {
     const { user, saved } = setup({ notesEnabled: true });
 
-    await screen.findByRole("option", { name: "Daily o seguimiento" });
-    await user.selectOptions(screen.getByRole("combobox", { name: /Plantilla por defecto/ }), "daily");
+    await user.selectOptions(await screen.findByRole("combobox", { name: /Plantilla por defecto/ }), "daily");
 
     await waitFor(() => expect(saved().defaultTemplate).toBe("daily"));
+  });
+
+  it("crea una plantilla propia a partir de una de serie, la edita y la borra", async () => {
+    const { user, saved } = setup({ notesEnabled: true });
+
+    await user.selectOptions(await screen.findByRole("combobox", { name: "Plantilla de partida" }), "daily");
+    await user.click(screen.getByRole("button", { name: "Crear" }));
+    expect(screen.getByLabelText("Estructura de la plantilla")).toHaveValue("# <Daily>\n\n## Por persona");
+    const name = screen.getByLabelText("Nombre de la plantilla");
+    await user.clear(name);
+    await user.type(name, "Retro");
+    await user.click(screen.getByRole("button", { name: "Guardar plantilla" }));
+
+    await waitFor(() => expect(saved().customTemplates).toHaveLength(1));
+    const [retro] = saved().customTemplates;
+    expect(retro).toMatchObject({ name: "Retro", description: "Por persona", structure: "# <Daily>\n\n## Por persona" });
+    expect(retro.id).toMatch(/^propia-/);
+    // Ya se puede elegir como plantilla por defecto.
+    await user.selectOptions(screen.getByRole("combobox", { name: /Plantilla por defecto/ }), retro.id);
+    await waitFor(() => expect(saved().defaultTemplate).toBe(retro.id));
+
+    // Al borrarla, la plantilla por defecto vuelve a «Automática».
+    await user.click(screen.getByRole("button", { name: "Borrar «Retro»" }));
+    await waitFor(() => expect(saved().customTemplates).toEqual([]));
+    expect(saved().defaultTemplate).toBe("automatica");
+  });
+
+  it("no deja guardar una plantilla propia sin nombre", async () => {
+    const { user } = setup({ notesEnabled: true });
+
+    await user.click(await screen.findByRole("button", { name: "Crear" }));
+    await user.clear(screen.getByLabelText("Nombre de la plantilla"));
+
+    expect(screen.getByRole("button", { name: "Guardar plantilla" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.queryByLabelText("Nombre de la plantilla")).not.toBeInTheDocument();
   });
 
   it("guarda tu nombre para las notas", async () => {

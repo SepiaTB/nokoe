@@ -135,9 +135,10 @@ pub fn final_notes(
     vocabulary: &str,
     user_name: &str,
     template: &str,
+    custom_templates: &[templates::CustomTemplate],
 ) -> (String, String) {
     let mut system = FINAL_SYSTEM.to_string();
-    system.push_str(&templates::structure(template));
+    system.push_str(&templates::structure(template, custom_templates));
     system.push_str(FINAL_CLOSING);
     push_speakers(&mut system, user_name, &meta.participants);
     if segments.iter().any(|s| s.speaker.is_some()) {
@@ -282,7 +283,7 @@ mod tests {
             echo: false,
             speaker: None,
         }];
-        let (system, user) = final_notes(&meta(), &segs, "Usa viñetas cortas", "Parakeet, Tauri", "", "reunion");
+        let (system, user) = final_notes(&meta(), &segs, "Usa viñetas cortas", "Parakeet, Tauri", "", "reunion", &[]);
         assert!(system.contains("Usa viñetas cortas"));
         assert!(system.contains("Parakeet, Tauri"));
         assert!(user.contains("[00:00] Yo: Hola"));
@@ -304,14 +305,14 @@ mod tests {
     #[test]
     fn voice_names_are_requested_only_for_unnamed_voices() {
         let segs = vec![system_seg(0, 0), system_seg(2_000, 1)];
-        let (system, _) = final_notes(&meta(), &segs, "", "", "", "reunion");
+        let (system, _) = final_notes(&meta(), &segs, "", "", "", "reunion", &[]);
         assert!(system.contains("<!-- voces:"), "{system}");
 
         let mut named = meta();
         named.speaker_names = [(0, "Ana".to_string()), (1, "Brais".to_string())].into();
-        let (system, _) = final_notes(&named, &segs, "", "", "", "reunion");
+        let (system, _) = final_notes(&named, &segs, "", "", "", "reunion", &[]);
         assert!(!system.contains("<!-- voces:"));
-        let (system, _) = final_notes(&meta(), &[], "", "", "", "reunion");
+        let (system, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[]);
         assert!(!system.contains("<!-- voces:"));
     }
 
@@ -333,7 +334,7 @@ mod tests {
 
     #[test]
     fn empty_vocabulary_adds_nothing() {
-        let (system, _) = final_notes(&meta(), &[], "", "  \n ", "", "reunion");
+        let (system, _) = final_notes(&meta(), &[], "", "  \n ", "", "reunion", &[]);
         assert!(!system.contains("Nombres propios y términos"));
     }
 
@@ -364,7 +365,7 @@ mod tests {
     fn speakers_section_uses_names() {
         let mut m = meta();
         m.participants = vec!["Ana López".into(), "Laura".into(), " ".into()];
-        let (system, _) = final_notes(&m, &[], "", "", "Laura", "reunion");
+        let (system, _) = final_notes(&m, &[], "", "", "Laura", "reunion", &[]);
         assert!(system.contains("«Yo» es Laura"), "{system}");
         // El usuario no se repite entre los demás participantes.
         assert!(system.contains("Participan también: Ana López."), "{system}");
@@ -372,7 +373,7 @@ mod tests {
 
     #[test]
     fn no_speakers_section_without_names() {
-        let (system, _) = final_notes(&meta(), &[], "", "", "  ", "reunion");
+        let (system, _) = final_notes(&meta(), &[], "", "", "  ", "reunion", &[]);
         assert!(!system.contains("Quién es quién"));
     }
 
@@ -384,7 +385,7 @@ mod tests {
 
     #[test]
     fn transcription_errors_are_fixed_without_comments() {
-        let (system, _) = final_notes(&meta(), &[], "", "", "", "reunion");
+        let (system, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[]);
         assert!(system.contains("sin comentar cómo los escribía la transcripción"));
     }
 
@@ -408,7 +409,7 @@ mod tests {
         a.speaker = Some(0);
         let mut b = seg(Channel::System, 3_000, "Vale");
         b.speaker = Some(1);
-        let (system, user) = final_notes(&m, &[a, b], "", "", "", "reunion");
+        let (system, user) = final_notes(&m, &[a, b], "", "", "", "reunion", &[]);
         assert!(system.contains("se han separado automáticamente"));
         assert!(user.contains("Persona 1: Empezamos"), "{user}");
         assert!(user.contains("Ana: Vale"), "{user}");
@@ -416,10 +417,10 @@ mod tests {
 
     #[test]
     fn the_chosen_template_shapes_the_notes() {
-        let (daily, _) = final_notes(&meta(), &[], "", "", "", "daily");
+        let (daily, _) = final_notes(&meta(), &[], "", "", "", "daily", &[]);
         assert!(daily.contains("Bloqueos"));
         assert!(daily.ends_with("Responde solo con las notas."));
-        let (default, _) = final_notes(&meta(), &[], "", "", "", "reunion");
+        let (default, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[]);
         assert!(default.contains("## Decisiones"));
     }
 
