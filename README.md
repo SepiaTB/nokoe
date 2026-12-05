@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 o posterior" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripción en local" src="https://img.shields.io/badge/transcripci%C3%B3n-en%20local-2e8540">
-  <img alt="Versión 0.6.2, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.6.2%20(sin%20publicar)-8a4fd8">
+  <img alt="Versión 0.7.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.7.0%20(sin%20publicar)-8a4fd8">
 </p>
 
 <p align="center">
@@ -45,9 +45,9 @@
 - 🔒 **El audio no sale de tu Mac.** La transcripción la hace Parakeet v3 en local, unas 30 veces más rápido que el tiempo real. Entiende 25 idiomas europeos, también el español.
 - 📝 **Notas con la IA que prefieras.** Al terminar (o en vivo, cada pocos minutos): resumen, decisiones, tareas y preguntas abiertas. Con Claude Code, Claude por API, un modelo local (Ollama, LM Studio) o Gemini, OpenRouter, Groq u OpenAI.
 - 🔁 **Sin auriculares también.** Cancela el eco de los altavoces, como Teams o Meet, para que lo que dicen los demás no aparezca como tuyo.
-- 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y les pones nombre.
+- 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
 - 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
-- 🗂️ **Todas tus reuniones a mano.** Historial con búsqueda, plantillas de notas por tipo de reunión, exportación a Markdown (Obsidian) y una carpeta por reunión con la transcripción y el audio.
+- 🗂️ **Todas tus reuniones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, y una carpeta por reunión con la transcripción y el audio.
 
 ## Cómo funciona
 
@@ -97,7 +97,7 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 - [x] Historial con búsqueda, plantillas de notas, preguntar a una reunión y exportar a Markdown
 - [x] Separación de voces de «Otros»
 - [ ] Probarlo a fondo en llamadas reales (en marcha)
-- [ ] Nombres de las voces sugeridos por la IA, plantilla automática y plantillas propias
+- [x] Nombres de las voces sugeridos por la IA, plantilla automática, plantillas propias y exportar a una carpeta
 - [ ] Nueva estética, con barra lateral
 - [ ] Importar audio grabado con el móvil
 - [ ] Elegir el modelo de transcripción, con Whisper para catalán

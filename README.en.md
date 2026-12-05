@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 or later" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
-  <img alt="Version 0.6.2, unreleased" src="https://img.shields.io/badge/version-0.6.2%20(unreleased)-8a4fd8">
+  <img alt="Version 0.7.0, unreleased" src="https://img.shields.io/badge/version-0.7.0%20(unreleased)-8a4fd8">
 </p>
 
 <p align="center">
@@ -45,9 +45,9 @@
 - 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages.
 - 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
-- 👥 **Who said what.** When the meeting ends, it tells the other voices apart (“Persona 1”, “Persona 2”…) and you can name them.
+- 👥 **Who said what.** When the meeting ends, it tells the other voices apart (“Persona 1”, “Persona 2”…) and the AI suggests their names from context.
 - 💬 **Ask the meeting.** “Which tasks are mine?”, “what did we decide about…?”: the AI answers from the transcript and notes, citing the minute.
-- 🗂️ **All your meetings at hand.** Searchable history, note templates per meeting type, Markdown export (Obsidian) and one folder per meeting with the transcript and the audio.
+- 🗂️ **All your meetings at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per meeting with the transcript and the audio.
 
 ## How it works
 
@@ -97,7 +97,7 @@ Drag the app to Applications. Signing and permissions are covered in [Compilar y
 - [x] Searchable history, note templates, asking a meeting and Markdown export
 - [x] Telling apart the voices in “Otros” (others)
 - [ ] Thorough testing in real calls (under way)
-- [ ] AI-suggested names for the voices, automatic template and your own templates
+- [x] AI-suggested names for the voices, automatic template, your own templates and export to a folder
 - [ ] New look, with a sidebar
 - [ ] Import audio recorded on your phone
 - [ ] Choose the transcription model, with Whisper for Catalan
