@@ -26,6 +26,7 @@ Todo lo necesario para trabajar en el código. Para compilar la app y publicar v
 | `swift scripts/icono.swift src-tauri/icons/app-icon.png` y `npx tauri icon src-tauri/icons/app-icon.png` | Regenera el icono de la app |
 | `node scripts/version.mjs` | Versión de la app en cada fichero |
 | `npm run release -- X.Y.Z [--ensayo]` | Release desde tu Mac: comprueba, pasa los tests, compila y sube un borrador a GitHub (ver [compilar-y-publicar.md](compilar-y-publicar.md)) |
+| `npm run landing` y abrir http://localhost:4321 | La página de descarga (`landing/`), con las capturas del README. `npm run landing:build` la deja en `landing/dist` para GitHub Pages, cuando el repositorio sea público (D45) |
 | `node scripts/compilar-windows.mjs [--comprobar] [--con-tests]` | En un PC con Windows: comprueba los requisitos y compila el instalador `.exe` (ver [compilar-en-windows.md](compilar-en-windows.md)) |
 
 Para generar audio de prueba en español:

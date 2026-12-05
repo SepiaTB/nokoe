@@ -452,6 +452,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Decisión:** el objetivo es que este repositorio sea público y de código abierto (MIT, D43), con actualizaciones desde la app (plugin `updater` de Tauri sobre las releases de GitHub) y una página de descarga en GitHub Pages. Pero no todavía: cuando la app esté más avanzada, más probada y revisada en seguridad.
   - Mientras tanto, el repositorio sigue privado y la página de descarga se desarrolla en local, sin publicar.
 - **Descartado:** un repositorio público solo para las descargas. Se irá directamente a hacer público el código.
+- **Hecho:** la página está en `landing/` (HTML y CSS estáticos con Vite; `npm run landing`). Usa las capturas del README y, cuando GitHub responde, enlaza directamente al `.dmg` de la última release.
 
 ## D46 · Rediseño con barra lateral, tomando como referencia Handy
 
