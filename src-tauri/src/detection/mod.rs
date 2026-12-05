@@ -17,9 +17,12 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::events;
+#[cfg(target_os = "macos")]
 use crate::meetings::MeetingKind;
 use crate::shell;
-use crate::state::{self, AppState};
+use crate::state;
+#[cfg(target_os = "macos")]
+use crate::state::AppState;
 
 /// A meeting app the user can tick in Settings. Its audio often runs in a helper
 /// process, so the bundle ids are prefixes, each with the name the panel shows.
