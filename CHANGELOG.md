@@ -4,6 +4,12 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.15.0] - 2026-12-05
+
+### Changed
+
+- The built-in templates come in the app language, so the notes have their section titles in English or Spanish without the AI translating them (D62). The AI prompts are now written in English. "New from" copies the structure in the app language. Your own templates are used exactly as you wrote them.
+
 ## [0.14.2] - 2026-12-05
 
 ### Security

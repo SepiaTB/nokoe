@@ -48,6 +48,7 @@ function shots(lang) {
   return {
     recording: [click(t.recording.start), 17_500],
     meeting: [click(t.nav.transcripts), 400, `document.querySelector(".meeting-item").click()`, 600],
+    notes: [click(t.nav.notes), 400, `document.querySelector(".meeting-item").click()`, 600],
     settings: [click(t.nav.settings), 1_800],
   };
 }

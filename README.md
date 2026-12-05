@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 or later" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
-  <img alt="Version 0.14.2, unreleased" src="https://img.shields.io/badge/version-0.14.2%20(unreleased)-8a4fd8">
+  <img alt="Version 0.15.0, unreleased" src="https://img.shields.io/badge/version-0.15.0%20(unreleased)-8a4fd8">
 </p>
 
 <p align="center">
@@ -29,11 +29,15 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/recording-dark.png">
-    <img src="docs/images/recording-light.png" width="356" alt="Recording: phrases from Me and Others appearing as people speak">
+    <img src="docs/images/recording-light.png" width="236" alt="Recording: phrases from Me and Others appearing as people speak">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/notes-dark.png">
+    <img src="docs/images/notes-light.png" width="236" alt="Notes: a quick note with its title and bullet points">
   </picture>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
-    <img src="docs/images/settings-light.png" width="356" alt="Settings: choosing the AI that writes the notes">
+    <img src="docs/images/settings-light.png" width="236" alt="Settings: choosing the AI that writes the notes">
   </picture>
 </p>
 

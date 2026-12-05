@@ -120,14 +120,11 @@ flowchart LR
 
 ## Waiting for the user
 
-Tracks A, B and C are merged (0.12.0 to 0.14.0) but still marked 🟡 until they are tried for real. These points came out of building them and need a decision from the user:
+Tracks A, B and C are merged (0.12.0 to 0.14.0) but still marked 🟡 until they are tried for real:
 
-- **Real tests.** A quick note with the microphone and the system audio, standalone and during a call (section 10 of [manual-testing.md](manual-testing.md)). Notes generated with Codex CLI, which was not installed when it was built. Import from a URL on Windows and with sites other than YouTube.
-- **CLI hardening as a decision.** Every CLI connector runs without tools, MCP servers or a saved session, from an empty folder (Claude Code `--tools "" --strict-mcp-config --no-session-persistence`; Codex read-only sandbox, `--ephemeral`, `--ignore-user-config`; Antigravity `--settings '{"agentMode":""}'`). It is implemented, proposed in a pull request, and not yet written to `decisions.md`.
-- **Antigravity's remaining risk.** In its headless default it ran a shell command from a prompt. The setting above blocks tools that need permission, but tools the user pre-allowed in their own `agy` settings, and tools that need none, still run, and it always saves the conversation. Accept it, restrict Antigravity further, or drop it.
-- **Quick notes.** The shortcut is Ctrl+⌥+K (Ctrl+Alt+Q types "@" on Spanish and German Windows keyboards). "Start recording" while a standalone note is recording stops the note instead of starting a meeting. Should the README get a Notes screenshot?
-- **Import from a URL.** The transcript takes the video's publication date, so an old video sorts far down the list (it opens right after importing). Use today's date instead? Should the `SHA2-256SUMS.sig` signature of yt-dlp also be checked?
-- **Before going public** (from the security review): the git history carries the personal email addresses of both contributors; removing them means rewriting the history, and the other contributor should agree.
+- **Real tests.** A quick note with the microphone and the system audio, standalone and during a call (section 10 of [manual-testing.md](manual-testing.md)). Notes generated with Codex CLI, which was not installed when it was built. Import from a URL on Windows and with sites other than YouTube. The native Export dialog (0.14.2) and a Whisper download from Models.
+
+Decided on December 5 (D63): the command line connectors run without tools; Antigravity stays as it is, with its remaining risk accepted; the quick-note shortcut stays Ctrl+⌥+K; URL imports are dated when imported (0.14.1); the README gets a Notes screenshot.
 
 ## Later
 
@@ -138,6 +135,8 @@ Tracks A, B and C are merged (0.12.0 to 0.14.0) but still marked 🟡 until they
   - run `cargo audit`, `npm audit` and `gitleaks` again.
 - **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` in the release script and an "Update available" notice in the bottom bar.
 - **Download page** on GitHub Pages: the one in `landing/` (item 9), with a workflow that runs `npm run landing:build` and publishes `landing/dist`.
+- **Email addresses in the git history** (security review S12): both contributors' personal addresses become public with the repository. Removing them means rewriting the history (`git filter-repo --mailmap`), and the other contributor should agree.
+- **yt-dlp signature:** besides its checksum, check the `SHA2-256SUMS.sig` GPG signature of each yt-dlp release (D58).
 - **Per-app audio** (D44): record only some apps, or all but some. See [12-per-app-audio.md](research/12-per-app-audio.md).
 - **Whisper on Windows**: building whisper.cpp there also needs LLVM (D40). Once the Windows version has been tested.
 
