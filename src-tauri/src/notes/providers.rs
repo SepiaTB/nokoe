@@ -542,8 +542,58 @@ fn program(binary: &str, args: &[String]) -> tokio::process::Command {
     } else {
         let mut c = tokio::process::Command::new("/bin/zsh");
         c.args(["-lc", &format!("{binary} \"$@\""), "zsh"]).args(args);
+        if let Some(home) = std::env::var_os("HOME") {
+            c.env("PATH", fallback_path(std::path::Path::new(&home), &std::env::var("PATH").unwrap_or_default()));
+        }
         c
     }
+}
+
+/// Where command-line tools are often installed but a login shell may not look:
+/// the login shell reads `~/.zprofile`, not `~/.zshrc`, where nvm and friends add
+/// their folders. A Codex or Claude Code installed with npm under nvm was not found.
+/// Only the folders that exist; the newest Node version first.
+fn tool_dirs(home: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut dirs: Vec<std::path::PathBuf> = [
+        ".local/bin",
+        ".claude/local",
+        ".npm-global/bin",
+        ".volta/bin",
+        ".bun/bin",
+        ".cargo/bin",
+    ]
+    .iter()
+    .map(|d| home.join(d))
+    .collect();
+    if let Ok(entries) = std::fs::read_dir(home.join(".nvm/versions/node")) {
+        let mut versions: Vec<(Vec<u64>, std::path::PathBuf)> = entries
+            .filter_map(Result::ok)
+            .map(|e| e.path())
+            .filter_map(|p| {
+                let name = p.file_name()?.to_str()?.trim_start_matches('v').to_string();
+                let number: Vec<u64> = name.split('.').map(|n| n.parse().unwrap_or(0)).collect();
+                Some((number, p.join("bin")))
+            })
+            .collect();
+        versions.sort_by(|a, b| b.0.cmp(&a.0));
+        dirs.extend(versions.into_iter().map(|(_, bin)| bin));
+    }
+    dirs.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(std::path::PathBuf::from));
+    dirs.retain(|d| d.is_dir());
+    dirs
+}
+
+/// The PATH the CLIs start with: the app's own, then the usual tool folders. The
+/// login shell still puts the system's and the user's own folders first.
+fn fallback_path(home: &std::path::Path, current: &str) -> String {
+    let mut parts: Vec<String> = current.split(':').filter(|p| !p.is_empty()).map(String::from).collect();
+    for dir in tool_dirs(home) {
+        let dir = dir.to_string_lossy().into_owned();
+        if !parts.contains(&dir) {
+            parts.push(dir);
+        }
+    }
+    parts.join(":")
 }
 
 /// An empty folder to run the CLIs from, so they do not see any project.
@@ -1218,6 +1268,25 @@ mod tests {
             claude-sonnet-5-5-medium\tClaude Sonnet 5.5 (Medium)\n\
             gemini-pro-orchestrator\tOrchestrator (Carbon)\n";
         assert_eq!(agy_models(out), ["claude-sonnet-5-5", "gemini-4-carbon", "gemini-pro-orchestrator"]);
+    }
+
+    #[test]
+    fn the_clis_are_also_looked_for_where_npm_under_nvm_puts_them() {
+        let home = std::env::temp_dir().join(format!("mn-home-{}", std::process::id()));
+        for dir in [".nvm/versions/node/v22.11.0/bin", ".nvm/versions/node/v26.11.1/bin", ".local/bin"] {
+            std::fs::create_dir_all(home.join(dir)).unwrap();
+        }
+        let dirs = tool_dirs(&home);
+        let pos = |d: &str| dirs.iter().position(|p| p == &home.join(d)).unwrap();
+        // The newest Node first, and folders that do not exist left out.
+        assert!(pos(".nvm/versions/node/v26.11.1/bin") < pos(".nvm/versions/node/v22.11.0/bin"));
+        assert!(!dirs.contains(&home.join(".volta/bin")));
+        // The app's PATH goes first, with no duplicates.
+        let path = fallback_path(&home, &format!("/usr/bin:{}", home.join(".local/bin").display()));
+        assert!(path.starts_with("/usr/bin:"));
+        assert_eq!(path.matches(".local/bin").count(), 1);
+        assert!(path.contains("v26.11.1/bin"));
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]
