@@ -4,6 +4,17 @@ The changes in each version of meeting-notes. The format is based on [Keep a Cha
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.18.0] - 2026-12-05
+
+### Changed
+
+- The notes know what the transcript is: a call recorded with the app, an imported file or a video from a URL. "Automatic" no longer gives a class or a podcast the meeting structure, with decisions and tasks: a YouTube explainer gets "Talk, class or podcast" (D66). Ask knows it too.
+- A person the AI names from context is written the same way everywhere in the notes, as "Ana (Persona 2)".
+
+### Fixed
+
+- A transcript that opens while its voices are being separated or its notes generated, for example right after importing a URL, shows it: "Separating voices, then the notes…" or "Generating notes…", instead of a "Generate notes" button that looked as if nothing had started.
+
 ## [0.17.0] - 2026-12-05
 
 ### Added

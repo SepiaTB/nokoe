@@ -1,6 +1,6 @@
 [package]
 name = "meeting-notes"
-version = "0.17.0"
+version = "0.18.0"
 description = "Local meeting transcription and AI notes"
 authors = []
 edition = "2024"
