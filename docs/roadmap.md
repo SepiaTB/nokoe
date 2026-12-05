@@ -37,18 +37,21 @@ Then, on the day: make it public, run the Build workflow for every system and fi
 
 ### The name
 
-Checked on GitHub on December 5 (domains and app stores not checked yet). The first list was all Spanish words (Acta, Minuta, Escriba, Relata, Apunte, Notario), which D68 rules out.
+Checked on December 5 on GitHub, the Mac App Store and the web (domains not checked yet). The first list was all Spanish words (Acta, Minuta, Escriba, Relata, Apunte, Notario), which D68 rules out. The field is crowded: most English words are already AI meeting-note apps.
 
-| Name | Meaning | On GitHub |
+| Name | Meaning | What uses it |
 |---|---|---|
-| **Notarius** | Latin: the Roman shorthand writer who took down speeches as they were given | Free: two logging libraries with a handful of stars |
-| **Muninn** | Old Norse: Odin's raven of memory, who flies out and comes back to tell what he heard | A database and an HTML parser (a few hundred stars), nothing about notes |
-| **Auris** | Latin: ear | Small unrelated projects |
-| **Scriba** | Latin: scribe | A few tiny note apps already use it, and `scriban` (4k stars) is close |
-| **Mneme** | Greek: the muse of memory | Free in this field, but hard to say and spell |
-| **Verbatim** | Latin, used in English: word for word | A common word, hard to stand out in searches |
+| **Akoe** | Greek *akoē*: hearing, what is heard | Nothing found |
+| **Diurna** | From the *Acta Diurna*, the daily record Rome posted in the Forum | An old Hacker News client and an Android HR app |
+| **Auris** | Latin: ear | Small unrelated projects; Auris Health, a surgical robotics company |
+| **Recount** | English: to tell what happened | No app found, but a common word (a vote recount) |
+| **Muninn** | Old Norse: Odin's raven of memory, who comes back to tell what he heard | "Muninn: Privacy First Diary" on the Mac App Store |
+| **Scriba** | Latin: scribe | A few tiny note apps |
+| **Mneme** | Greek: the muse of memory | A memory library for AI agents; hard to say and spell |
+| **Skald** | Old Norse: the poet who kept the record of deeds | Several AI startups |
+| **Notarius** | Latin: the Roman shorthand writer | Notarius, a Canadian digital-signature software company |
 
-Ruled out: **Scripta** (a small local meeting transcriber for macOS already has the name), **Overheard** (so does a Mac menu bar meeting recorder), **Hearsay** (it means rumour), **Verba**, **Tabula** and **Stylus** (big projects with those names), **Earmark**, **Marginalia**, **Scribe**, **Kalamos**, **Volant**, **Lector** and **Mnemo**. Recommendation: **Notarius**, then **Muninn**.
+Ruled out because a meeting, transcription or notes product already has the name: **Tiro** (a commercial AI meeting-notes app), **Scripta**, **Afterword** and **Overheard** (local meeting recorders), **Précis**, **Parley** and **Verbatim** (Mac transcription or meeting apps), **Rhema** (a Tauri app that transcribes sermons live), **Notae** (a KDE notes app), **Epitome** (an AI summarizer). Also out: **Earshot**, **Mimir**, **Gist**, **Verba**, **Tabula**, **Stylus** (big projects), **Hearsay** (it means rumour), **Colloquy** and **Sermo** (known products), **Hark**, **Earmark**, **Marginalia**, **Scribe**, **Kalamos**, **Volant**, **Lector** and **Mnemo**. The user chooses.
 
 ## Next
 
