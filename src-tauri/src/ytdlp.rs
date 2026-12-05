@@ -44,9 +44,14 @@ const MAX_URL_LEN: usize = 2048;
 /// take "the best audio" without this: on YouTube that is 5.1 AAC, which it cannot read,
 /// and HE-AAC (`mp4a.40.5`), which it cannot either. `<=?2` also accepts sites that do
 /// not say the channels. If there is no audio-only stream, a small mp4 stands in.
+///
+/// The last option is the smallest mp4 served as a plain file over HTTP, whatever its
+/// codecs say. It is for sites whose only audio-only streams are HLS in MPEG-TS, which
+/// `symphonia` cannot read, and which do not declare the codecs of the mp4 (TED).
 const AUDIO_FORMAT: &str = "ba[acodec=mp4a.40.2][audio_channels<=?2]/ba[acodec=aac][audio_channels<=?2]\
 /ba[ext=mp3]/ba[acodec=mp3]/ba[ext=m4a][acodec!^=mp4a.40.5][audio_channels<=?2]\
-/b[ext=mp4][height<=480][acodec=mp4a.40.2][audio_channels<=?2]/b[ext=mp3]";
+/b[ext=mp4][height<=480][acodec=mp4a.40.2][audio_channels<=?2]/b[ext=mp3]\
+/w[ext=mp4][protocol^=http]";
 
 /// Name of the release asset for this system, as listed in the GitHub releases.
 pub fn asset_name() -> Option<&'static str> {
@@ -508,6 +513,14 @@ mod tests {
         // Stereo AAC-LC first: the 5.1 and HE-AAC streams cannot be decoded.
         assert!(args[at("-f") + 1].starts_with("ba[acodec=mp4a.40.2][audio_channels<=?2]/"));
         assert!(!args[at("-f") + 1].contains(' '));
+    }
+
+    #[test]
+    fn the_format_never_merges_streams_and_ends_with_a_plain_mp4() {
+        // Merging (`+`) would need ffmpeg. The last resort is an mp4 file over HTTP,
+        // never HLS: its MPEG-TS segments cannot be decoded (TED, found in a real test).
+        assert!(!AUDIO_FORMAT.contains('+'));
+        assert!(AUDIO_FORMAT.ends_with("/w[ext=mp4][protocol^=http]"));
     }
 
     #[test]
