@@ -39,6 +39,9 @@ export function AboutView({ info }: { info: AppInfo | null }) {
         <SettingRow label={t("about.toggleRecording")}>
           <kbd>{info?.recordShortcut ?? "…"}</kbd>
         </SettingRow>
+        <SettingRow label={t("about.quickNote")}>
+          <kbd>{info?.quickNoteShortcut ?? "…"}</kbd>
+        </SettingRow>
         <SettingRow label={t("about.toggleWindow")}>
           <kbd>{info?.toggleShortcut ?? "…"}</kbd>
         </SettingRow>

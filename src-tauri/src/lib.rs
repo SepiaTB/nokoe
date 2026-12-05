@@ -104,6 +104,8 @@ pub fn run() {
             commands::get_recording_status,
             commands::start_recording,
             commands::stop_recording,
+            commands::toggle_quick_note,
+            commands::cancel_quick_note,
             commands::list_meetings,
             commands::get_meeting,
             commands::rename_meeting,

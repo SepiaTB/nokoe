@@ -6,13 +6,22 @@ import { api, EVENTS } from "../api";
 import { formatDateTime, formatDuration, formatPercent } from "../format";
 import { useTauriEvent } from "../hooks";
 import type { ImportProgressEvent, MeetingSummary } from "../types";
+import { QuickNoteControl } from "./QuickNoteControl";
 
 type Props = {
   onOpen: (id: string) => void;
+  /** Which list: the recordings and imported audio, or the quick notes (D59). Transcripts by default. */
+  section?: "transcripts" | "notes";
+  /** Shortcut of the quick note, for the button's tooltip. */
+  quickNoteShortcut?: string;
 };
 
-/** The "Transcripts" list: recordings and imported audio (meetings in the code, D49). */
-export function MeetingsView({ onOpen }: Props) {
+/**
+ * The "Transcripts" list (recordings and imported audio) or the "Notes" list (quick
+ * notes). Both are meetings in the code and on disk (D49); they are told apart by their
+ * kind (D59).
+ */
+export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcut }: Props) {
   const { t } = useTranslation();
   const [meetings, setMeetings] = useState<MeetingSummary[] | null>(null);
   const [query, setQuery] = useState("");
@@ -20,6 +29,7 @@ export function MeetingsView({ onOpen }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState<ImportProgressEvent | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
+  const notes = section === "notes";
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState("");
 
@@ -84,7 +94,8 @@ export function MeetingsView({ onOpen }: Props) {
   if (error) return <p className="error">{error}</p>;
   if (!meetings) return <p className="placeholder">{t("common.loading")}</p>;
 
-  const empty = meetings.length === 0;
+  const shown = meetings.filter((m) => (m.kind === "note") === notes);
+  const empty = shown.length === 0;
 
   return (
     <section className="panel">
@@ -92,34 +103,38 @@ export function MeetingsView({ onOpen }: Props) {
         {(!empty || query) && (
           <input
             type="search"
-            placeholder={t("transcripts.search")}
+            placeholder={notes ? t("notes.search") : t("transcripts.search")}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
         )}
-        <div className="import-buttons">
-          <button
-            className="with-icon"
-            onClick={importAudio}
-            disabled={importing !== null}
-            title={t("transcripts.importTitle")}
-          >
-            <FileAudio size={16} aria-hidden />
-            {t("transcripts.import")}
-          </button>
-          <button
-            className="with-icon"
-            onClick={() => setUrlOpen((open) => !open)}
-            disabled={importing !== null}
-            aria-expanded={urlOpen}
-            title={t("transcripts.importUrlTitle")}
-          >
-            <LinkIcon size={16} aria-hidden />
-            {t("transcripts.importUrl")}
-          </button>
-        </div>
+        {notes ? (
+          <QuickNoteControl shortcut={quickNoteShortcut} onError={setImportError} />
+        ) : (
+          <div className="import-buttons">
+            <button
+              className="with-icon"
+              onClick={importAudio}
+              disabled={importing !== null}
+              title={t("transcripts.importTitle")}
+            >
+              <FileAudio size={16} aria-hidden />
+              {t("transcripts.import")}
+            </button>
+            <button
+              className="with-icon"
+              onClick={() => setUrlOpen((open) => !open)}
+              disabled={importing !== null}
+              aria-expanded={urlOpen}
+              title={t("transcripts.importUrlTitle")}
+            >
+              <LinkIcon size={16} aria-hidden />
+              {t("transcripts.importUrl")}
+            </button>
+          </div>
+        )}
       </div>
-      {urlOpen && importing === null && (
+      {!notes && urlOpen && importing === null && (
         <form className="url-import" onSubmit={importUrl}>
           <div className="url-row">
             <input
@@ -160,11 +175,17 @@ export function MeetingsView({ onOpen }: Props) {
 
       {empty ? (
         <p className="placeholder">
-          {query ? t("transcripts.noMatch") : t("transcripts.empty")}
+          {query
+            ? notes
+              ? t("notes.noMatch")
+              : t("transcripts.noMatch")
+            : notes
+              ? t("notes.empty")
+              : t("transcripts.empty")}
         </p>
       ) : (
         <ul className="meeting-list">
-          {meetings.map((m) => (
+          {shown.map((m) => (
             <li key={m.id}>
               <button className="meeting-item" onClick={() => onOpen(m.id)}>
                 <span className="meeting-title">{m.title}</span>
@@ -172,7 +193,8 @@ export function MeetingsView({ onOpen }: Props) {
                   {formatDateTime(m.startedAt)} · {m.endedAt ? formatDuration(m.durationMs) : t("common.inProgress")} ·{" "}
                   {t("common.sentences", { count: m.segmentCount })}
                 </span>
-                {m.hasNotes && <span className="badge">{t("transcripts.notesBadge")}</span>}
+                {notes && m.preview && <span className="meeting-preview">{m.preview}</span>}
+                {!notes && m.hasNotes && <span className="badge">{t("transcripts.notesBadge")}</span>}
               </button>
             </li>
           ))}

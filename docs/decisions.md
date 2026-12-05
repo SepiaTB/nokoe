@@ -576,7 +576,26 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - Checking the latest version with the GitHub API: rate-limited and it needs parsing; comparing hashes needs neither.
 - **Not verified here:** Windows (`yt-dlp.exe`) was not run, and sites other than YouTube were not tried.
 
-## D59 · AI connectors: a registry the window is built from (how D51 is built)
+## D59 · Quick notes are meetings of kind `note` (builds D50)
+
+- **Date:** December 5, 2026. How D50 is built.
+- **Decision:** a quick note is stored as a meeting, in the same folder and with the same files, with a new `kind` in `meeting.json`: `meeting` (the default, also for folders without the field), `import` (imported audio) or `note`. A note taken from a recording also has `sourceMeetingId`. Transcripts, export, search, "Ask", delete, the folder and the automatic export to a folder keep working on notes because they are the same code. The window filters by `kind`: **Transcripts** shows `meeting` and `import`, and the new **Notes** section in the sidebar shows `note`, with the same list and the same detail view (a note has no participants, voices or templates).
+  - **Button and shortcut:** one action that depends on the state, in the Recording view and the Notes list, in the menu bar menu (Quick note, and a Recent notes submenu) and with the global shortcut **Ctrl+⌥+K**. Not Q, which is the natural letter: Ctrl+Alt+Q is AltGr+Q, which types "@" on some Windows keyboards (Spanish, German).
+    - *Nothing recording:* it starts a recording of its own (`kind: note`, the same `RecordingSession`, mic and system audio, echo cancellation and both WAVs), without live notes. Pressing again stops it and saves the note.
+    - *A meeting is recording:* it does not start a second capture (the engine and the devices are shared, and there is one recording at a time). The first press marks the start (`quick_mark`, in the clock of the transcript), the second saves as a note the sentences that overlap `start..end`, shifted to start at 0, without echo. It waits 1.5 s before cutting, so the sentence being said when the button is pressed becomes final. The recording keeps its whole transcript. If the recording ends with the note still open, the note takes everything up to the end. A fragment has no audio. A fragment without speech is an error, not an empty note. The mark can be cancelled.
+  - **The note:** its default title is "Quick note <date>". If AI notes are on, it gets a cleanup of its own, without the meeting templates: a title (which replaces the default one) and 3 to 8 bullet points in the app language, fixing transcription errors and using the vocabulary, with the same provider as the notes. It does not wait for "Generate notes after each recording" (`autoNotes`): a note is for reading right away. "Clean up with AI" and "Clean up again" do it by hand. It skips the voice separation: it is short, and the voices model needs longer audio. Without AI notes, the note is its transcript and the copy button copies it.
+  - **The list** shows each note's title, date and a preview: its first bullets or, with no notes, the start of the transcript.
+- **Why:**
+  - Reuse: the alternative of a second store (`notes/<id>/`) would duplicate listing, search, export, "Ask", deletion, disk space and the automatic export, for a note that has the same files as a meeting.
+  - A single recording at a time keeps the audio pipeline untouched: no second capture, no second echo canceller and no second use of the engine.
+  - On disk nothing is renamed (D49): there is one new field with a default, so older folders and older versions of the app read each other's files, apart from not knowing which ones are notes.
+- **Rejected:**
+  - Cutting the fragment out of the WAVs of the recording (so the note could be re-transcribed): the WAVs are open and being written; the sentences it copies are already transcribed.
+  - Recording a note while a meeting is recording as two independent captures: two microphone streams and two engines for a few seconds of speech.
+  - A `Meeting`/`Note` split in the API (new commands to list notes): the window filters, and every command already takes the id.
+- **Pending:** the real capture test (the quick note with the microphone and the system audio) is in [manual-testing.md](manual-testing.md).
+
+## D60 · AI connectors: a registry the window is built from (how D51 is built)
 
 - **Date:** December 5, 2026.
 - **Decision:**

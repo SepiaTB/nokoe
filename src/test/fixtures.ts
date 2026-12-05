@@ -63,6 +63,29 @@ export const session: SessionInfo = {
   warnings: [],
 };
 
+/** A quick note (D59): no audio, a short transcript. */
+export function quickNote(extra: Partial<MeetingDetail> = {}): MeetingDetail {
+  return meeting({
+    meta: {
+      id: "2026-12-04_090500",
+      kind: "note",
+      title: "Quick note 2026-12-04 09:05",
+      startedAt: "2026-12-04T09:05:00+01:00",
+      endedAt: "2026-12-04T09:05:40+01:00",
+      durationMs: 40_000,
+      participants: [],
+      speakerNames: {},
+    },
+    segments: [
+      segment("system-0", "Para escribir un buen prompt, empieza por el rol."),
+      segment("system-1", "Después añade dos ejemplos."),
+    ],
+    audioBytes: 0,
+    dir: "/tmp/reuniones/2026-12-04_090500",
+    ...extra,
+  });
+}
+
 export function meeting(extra: Partial<MeetingDetail> = {}): MeetingDetail {
   return {
     meta: {

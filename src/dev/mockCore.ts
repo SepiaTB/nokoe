@@ -10,8 +10,10 @@ import { effectiveLanguage, resolveLanguage } from "../i18n";
 import { CONNECTORS } from "./connectors";
 import type {
   MeetingDetail,
+  MeetingKind,
   MeetingSummary,
   ProviderCheck,
+  QuickNoteOutcome,
   RecordingStatus,
   Segment,
   SessionInfo,
@@ -65,6 +67,46 @@ The team went over the project status and the second quarter budget.
 - Second quarter budget
 `,
     meetingTitle: "Team daily",
+    quickNotes: [
+      {
+        title: "Writing a good prompt",
+        minutesAgo: 90,
+        notes: `# Writing a good prompt
+
+- Start with the role and the goal, then the constraints.
+- Give two or three examples of the output you expect.
+- Say what to do when the information is missing instead of guessing.
+`,
+        script: [
+          { channel: "system", text: "To write a good prompt, start by saying who the model is and what you want from it." },
+          { channel: "system", text: "Then add two or three examples, and say what it should do if something is missing." },
+        ],
+      },
+      {
+        title: "Feedback on the onboarding flow",
+        minutesAgo: 60 * 26,
+        notes: `# Feedback on the onboarding flow
+
+- Too many steps before the first result.
+- The permissions screen needs a short explanation.
+- Offer a sample recording to try it out.
+`,
+        script: [
+          { channel: "system", text: "I liked the idea, but there are too many steps before you see anything." },
+          { channel: "mic", text: "Noted. And the permissions screen?" },
+          { channel: "system", text: "That one needs a short explanation of why you ask for the microphone." },
+        ],
+      },
+    ],
+    quickNoteTitle: (date: string) => `Quick note ${date}`,
+    quickNoteResult: {
+      title: "Quick note: next steps",
+      notes: `# Next steps
+
+- Finish the audio capture by Thursday.
+- Confirm the license costs next week.
+`,
+    },
     recordingTitle: (date: string) => `Recording ${date}`,
     importedTitle: (file: string) => `Imported audio: ${file}`,
     urlTitle: "Big Buck Bunny - Official Blender Foundation Short Film",
@@ -109,6 +151,46 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
 - Presupuesto del segundo trimestre
 `,
     meetingTitle: "Daily del equipo",
+    quickNotes: [
+      {
+        title: "Cómo escribir un buen prompt",
+        minutesAgo: 90,
+        notes: `# Cómo escribir un buen prompt
+
+- Empieza por el rol y el objetivo, y después las restricciones.
+- Da dos o tres ejemplos del resultado que esperas.
+- Di qué hacer cuando falta información, en lugar de que adivine.
+`,
+        script: [
+          { channel: "system", text: "Para escribir un buen prompt, empieza diciendo quién es el modelo y qué quieres de él." },
+          { channel: "system", text: "Después añade dos o tres ejemplos y di qué debe hacer si falta algo." },
+        ],
+      },
+      {
+        title: "Comentarios sobre el onboarding",
+        minutesAgo: 60 * 26,
+        notes: `# Comentarios sobre el onboarding
+
+- Demasiados pasos antes del primer resultado.
+- La pantalla de permisos necesita una explicación corta.
+- Ofrecer una grabación de ejemplo para probar.
+`,
+        script: [
+          { channel: "system", text: "Me gustó la idea, pero hay demasiados pasos antes de ver nada." },
+          { channel: "mic", text: "Anotado. ¿Y la pantalla de permisos?" },
+          { channel: "system", text: "Esa necesita una explicación corta de por qué pides el micrófono." },
+        ],
+      },
+    ],
+    quickNoteTitle: (date: string) => `Nota rápida del ${date}`,
+    quickNoteResult: {
+      title: "Nota rápida: siguientes pasos",
+      notes: `# Siguientes pasos
+
+- Terminar la captura de audio el jueves.
+- Confirmar el coste de las licencias la semana que viene.
+`,
+    },
     recordingTitle: (date: string) => `Grabación del ${date}`,
     importedTitle: (file: string) => `Audio importado: ${file}`,
     urlTitle: "Big Buck Bunny - Cortometraje oficial de la Fundación Blender",
@@ -273,18 +355,34 @@ function mockCheck(s: Settings): ProviderCheck {
 
 const meetings = new Map<string, MeetingDetail>();
 const questions = new Map<string, { question: string; answer: string; askedAt: string }[]>();
-let recording: RecordingStatus = { state: "idle", session: null };
+let recording: RecordingStatus = { state: "idle", session: null, quickNote: null };
 let timers: number[] = [];
 
-function addMeeting(id: string, title: string, minutesAgo: number, segments: Segment[], notes: string | null) {
+function addMeeting(
+  id: string,
+  title: string,
+  minutesAgo: number,
+  segments: Segment[],
+  notes: string | null,
+  kind: MeetingKind = "meeting",
+) {
   const startedAt = new Date(Date.now() - minutesAgo * 60_000).toISOString();
   meetings.set(id, {
-    meta: { id, title, startedAt, endedAt: new Date().toISOString(), durationMs: 23 * 60_000, participants: [], speakerNames: {} },
+    meta: {
+      id,
+      kind,
+      title,
+      startedAt,
+      endedAt: new Date().toISOString(),
+      durationMs: kind === "note" ? 40_000 : 23 * 60_000,
+      participants: [],
+      speakerNames: {},
+    },
     segments,
     notes,
     liveNotes: null,
     dir: `/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings/${id}`,
-    audioBytes: 84_000_000,
+    audioBytes: kind === "note" ? 1_300_000 : 84_000_000,
   });
 }
 
@@ -295,6 +393,58 @@ addMeeting(
   SCRIPT.map((s, i) => ({ id: `${s.channel}-${i}`, channel: s.channel, startMs: i * 6_000, endMs: i * 6_000 + 5_000, text: s.text, echo: false })),
   NOTES,
 );
+
+SAMPLE.quickNotes.forEach((n, i) => {
+  addMeeting(
+    `2026-12-0${3 - i}_1${i}3000`,
+    n.title,
+    n.minutesAgo,
+    n.script.map((s, j) => ({
+      id: `${s.channel}-${j}`,
+      channel: s.channel as "mic" | "system",
+      startMs: j * 6_000,
+      endMs: j * 6_000 + 5_000,
+      text: s.text,
+      echo: false,
+    })),
+    n.notes,
+    "note",
+  );
+});
+
+/** Quick note (D59): a recording of its own, or a fragment of the one in progress. */
+function saveQuickNote(startedAt: string, durationMs: number, sourceMeetingId: string | null) {
+  const id = `${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}_nota`;
+  const date = new Date(startedAt).toISOString().slice(0, 16).replace("T", " ");
+  addMeeting(id, messages().quickNoteTitle(date), 0, [], null, "note");
+  const m = meetings.get(id)!;
+  m.meta.startedAt = startedAt;
+  m.meta.durationMs = durationMs;
+  m.meta.sourceMeetingId = sourceMeetingId;
+  m.segments = SCRIPT.slice(0, 2).map((s, j) => ({
+    id: `${s.channel}-${j}`,
+    channel: s.channel,
+    startMs: j * 5_000,
+    endMs: j * 5_000 + 4_000,
+    text: s.text,
+    echo: false,
+  }));
+  m.audioBytes = sourceMeetingId ? 0 : 900_000;
+  emit("quick-note-saved", { meetingId: id, title: m.meta.title });
+  emit("meetings-changed", null);
+  // The AI cleanup arrives a moment later, with its title.
+  window.setTimeout(() => {
+    m.notes = messages().quickNoteResult.notes;
+    m.meta.title = messages().quickNoteResult.title;
+    emit("meetings-changed", null);
+  }, 1_200);
+  return id;
+}
+
+function setRecording(next: RecordingStatus) {
+  recording = next;
+  emit("recording-state", recording);
+}
 
 function startScript(session: SessionInfo) {
   timers.push(
@@ -329,12 +479,32 @@ function startScript(session: SessionInfo) {
   });
 }
 
+function startSession(kind: MeetingKind): SessionInfo {
+  const now = new Date();
+  const date = now.toISOString().slice(0, 16).replace("T", " ");
+  const session: SessionInfo = {
+    meetingId: now.toISOString().slice(0, 19).replace(/[-:T]/g, ""),
+    kind,
+    title: kind === "note" ? messages().quickNoteTitle(date) : messages().recordingTitle(date),
+    startedAt: now.toISOString(),
+    sources: [
+      { channel: "mic", sampleRate: 48_000, deviceName: SAMPLE.mic },
+      { channel: "system", sampleRate: 48_000, deviceName: SAMPLE.speakers },
+    ],
+    warnings: [],
+  };
+  setRecording({ state: "recording", session, quickNote: null });
+  startScript(session);
+  return session;
+}
+
 const handlers: Record<string, Handler> = {
   get_app_info: () => ({
     name: "meeting-notes",
     version: `${pkg.version}-dev`,
     toggleShortcut: "Ctrl+⌥+N",
     recordShortcut: "Ctrl+⌥+R",
+    quickNoteShortcut: "Ctrl+⌥+K",
     meetingsDir: "/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings",
     logsDir: "/Users/demo/Library/Logs/com.meetingnotes.desktop",
     systemLanguage: SYSTEM_LANGUAGE,
@@ -343,31 +513,40 @@ const handlers: Record<string, Handler> = {
   download_models: () => undefined,
   get_engine_status: () => ({ state: "ready", engineName: "Parakeet TDT v3", error: null }),
   get_recording_status: () => recording,
-  start_recording: () => {
-    const session: SessionInfo = {
-      meetingId: new Date().toISOString().slice(0, 19).replace(/[-:T]/g, ""),
-      title: messages().recordingTitle(new Date().toISOString().slice(0, 16).replace("T", " ")),
-      startedAt: new Date().toISOString(),
-      sources: [
-        { channel: "mic", sampleRate: 48_000, deviceName: SAMPLE.mic },
-        { channel: "system", sampleRate: 48_000, deviceName: SAMPLE.speakers },
-      ],
-      warnings: [],
-    };
-    recording = { state: "recording", session };
-    emit("recording-state", recording);
-    startScript(session);
-    return session;
+  start_recording: () => startSession("meeting"),
+  toggle_quick_note: async (): Promise<QuickNoteOutcome> => {
+    const session = recording.session;
+    if (!session) {
+      return { action: "started", meetingId: startSession("note").meetingId };
+    }
+    if (session.kind === "note") {
+      const meta = await handlers.stop_recording({});
+      return { action: "saved", meetingId: (meta as { id: string }).id };
+    }
+    if (!recording.quickNote) {
+      const startedAt = new Date().toISOString();
+      setRecording({ ...recording, quickNote: { startMs: Date.now() - Date.parse(session.startedAt), startedAt } });
+      return { action: "marked", meetingId: null };
+    }
+    const mark = recording.quickNote;
+    setRecording({ ...recording, quickNote: null });
+    const id = saveQuickNote(mark.startedAt, Date.now() - Date.parse(mark.startedAt), session.meetingId);
+    return { action: "saved", meetingId: id };
+  },
+  cancel_quick_note: () => {
+    if (recording.quickNote) setRecording({ ...recording, quickNote: null });
   },
   stop_recording: async () => {
     timers.forEach((t) => window.clearTimeout(t));
     timers = [];
     const session = recording.session!;
-    recording = { state: "stopping", session };
-    emit("recording-state", recording);
+    setRecording({ state: "stopping", session, quickNote: null });
     await new Promise((r) => setTimeout(r, 800));
-    recording = { state: "idle", session: null };
-    emit("recording-state", recording);
+    setRecording({ state: "idle", session: null, quickNote: null });
+    if (session.kind === "note") {
+      const id = saveQuickNote(session.startedAt, Date.now() - Date.parse(session.startedAt), null);
+      return meetings.get(id)!.meta;
+    }
     addMeeting(session.meetingId, session.title, 0, [], null);
     emit("meetings-changed", null);
     return meetings.get(session.meetingId)!.meta;
@@ -382,7 +561,17 @@ const handlers: Record<string, Handler> = {
           (m.notes ?? "").toLowerCase().includes(q) ||
           m.segments.some((s) => s.text.toLowerCase().includes(q)),
       )
-      .map((m) => ({ ...m.meta, hasNotes: !!m.notes, segmentCount: m.segments.length, audioBytes: m.audioBytes }))
+      .map((m) => ({
+        ...m.meta,
+        hasNotes: !!m.notes,
+        segmentCount: m.segments.length,
+        audioBytes: m.audioBytes,
+        preview:
+          m.meta.kind === "note"
+            ? (m.notes?.split("\n").filter((l) => l.trim() && !l.startsWith("#")).map((l) => l.replace(/^[-*]\s*/, "")).join(" · ") ??
+              m.segments.map((s) => s.text).join(" ")).slice(0, 140)
+            : null,
+      }))
       .sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   },
   delete_meeting: ({ id }) => {
@@ -484,6 +673,11 @@ const handlers: Record<string, Handler> = {
     emit("notes-status", { meetingId: id, status: "generating", error: null });
     await new Promise((r) => setTimeout(r, 1_500));
     const m = meetings.get(id as string)!;
+    if (m.meta.kind === "note") {
+      m.notes = messages().quickNoteResult.notes;
+      emit("notes-status", { meetingId: id, status: "ready", error: null });
+      return m.notes;
+    }
     m.notes = NOTES;
     // With "automatica" (Automatic), the AI picks the template (D36); the sample notes use the meeting one.
     const template = m.meta.template ?? settings.defaultTemplate;

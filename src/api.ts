@@ -13,6 +13,7 @@ import type {
   ModelStatus,
   ProviderCheck,
   Question,
+  QuickNoteOutcome,
   RecordingStatus,
   SecretsStatus,
   SessionInfo,
@@ -32,6 +33,9 @@ export const api = {
   getRecordingStatus: () => invoke<RecordingStatus>("get_recording_status"),
   startRecording: () => invoke<SessionInfo>("start_recording"),
   stopRecording: () => invoke<MeetingMeta>("stop_recording"),
+  /** Quick note (D59): starts one, marks the start or end of a fragment of the recording, or stops. */
+  toggleQuickNote: () => invoke<QuickNoteOutcome>("toggle_quick_note"),
+  cancelQuickNote: () => invoke<void>("cancel_quick_note"),
 
   listMeetings: (query?: string) =>
     invoke<MeetingSummary[]>("list_meetings", { query: query?.trim() || null }),
@@ -95,4 +99,5 @@ export const EVENTS = {
   navigate: "navigate",
   importProgress: "import-progress",
   retranscribeProgress: "retranscribe-progress",
+  quickNoteSaved: "quick-note-saved",
 } as const;

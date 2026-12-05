@@ -145,6 +145,8 @@ fn main() -> anyhow::Result<()> {
             ..Default::default()
         };
         let meta = MeetingMeta {
+            kind: Default::default(),
+            source_meeting_id: None,
             id: "prueba".into(),
             title: "Reunión del 03/12/2026 17:30".into(),
             started_at: Local::now(),

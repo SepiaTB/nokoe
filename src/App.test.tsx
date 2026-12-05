@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import App from "./App";
 import { EVENTS } from "./api";
 import { core } from "./test/core";
-import { meeting, settings } from "./test/fixtures";
+import { meeting, quickNote, settings } from "./test/fixtures";
 
 function setup({ appLanguage = "", systemLanguage = "en" } = {}) {
   core
@@ -12,6 +12,7 @@ function setup({ appLanguage = "", systemLanguage = "en" } = {}) {
       version: "0.3.0",
       toggleShortcut: "Ctrl+⌥+N",
       recordShortcut: "Ctrl+⌥+R",
+      quickNoteShortcut: "Ctrl+⌥+K",
       meetingsDir: "/tmp/reuniones",
       logsDir: "/tmp/logs",
       systemLanguage,
@@ -44,6 +45,30 @@ describe("Menu bar icon menu", () => {
     core.emit(EVENTS.navigate, { view: "meeting", meetingId: "2026-12-03_100000" });
 
     expect(await screen.findByRole("heading", { name: "Reunión del 03/12/2026 10:00" })).toBeInTheDocument();
+  });
+
+  it("a recent quick note opens in the Notes section", async () => {
+    setup();
+    core.on("get_meeting", quickNote());
+    await screen.findByRole("button", { name: "Start recording" });
+
+    core.emit(EVENTS.navigate, { view: "note", meetingId: "2026-12-04_090500" });
+
+    expect(await screen.findByRole("heading", { name: "Quick note 2026-12-04 09:05" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "← Notes" })).toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "Sections" })).getByRole("button", { name: "Notes" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+  });
+
+  it("\"See all\" in the notes submenu shows the list of notes", async () => {
+    setup();
+    await screen.findByRole("button", { name: "Start recording" });
+
+    core.emit(EVENTS.navigate, { view: "notes", meetingId: null });
+
+    expect(await screen.findByText(/No notes yet/)).toBeInTheDocument();
   });
 
   it("the status bar shows the model and the version", async () => {

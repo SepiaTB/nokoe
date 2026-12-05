@@ -29,7 +29,8 @@
     "models": "Models",
     "settings": "Settings",
     "about": "About",
-    "recordingNow": "Recording"
+    "recordingNow": "Recording",
+    "notes": "Notes"
   },
   "statusbar": {
     "modelTitle": "Transcription model (Models)",
@@ -53,7 +54,16 @@
     "listening": "Listening… Sentences will show up here as people speak.",
     "emptyHint": "Press “Start recording”. It transcribes your microphone (“Me”) and the computer's audio (“Others”).",
     "emptyHintShortcut": "Press “Start recording” or {{shortcut}}. It transcribes your microphone (“Me”) and the computer's audio (“Others”).",
-    "jumpToLatest": "↓ Jump to latest"
+    "jumpToLatest": "↓ Jump to latest",
+    "quickNote": "Quick note",
+    "quickNoteTitle": "Capture a specific moment as a note ({{shortcut}})",
+    "quickNoteRecording": "Quick note · {{elapsed}}",
+    "quickNoteMarking": "Recording · {{elapsed}} · quick note {{duration}}",
+    "finishQuickNote": "Finish note",
+    "cancelQuickNote": "Cancel note",
+    "quickNoteSaved": "Quick note saved",
+    "openNote": "Open note",
+    "quickNoteHint": "The note takes the part of the recording from when you pressed the button."
   },
   "modelSetup": {
     "title": "Transcription model",
@@ -129,7 +139,13 @@
     "tabLive": "Live notes",
     "tabAsk": "Ask",
     "noNotes": "No notes yet.",
-    "noSentences": "No sentences were transcribed."
+    "noSentences": "No sentences were transcribed.",
+    "backNotes": "← Notes",
+    "tabNote": "Note",
+    "copyTranscript": "Copy transcript",
+    "fromRecording": "from a recording",
+    "generateNote": "Clean up with AI",
+    "regenerateNote": "Clean up again"
   },
   "retranscribe": {
     "with": "Re-transcribe with",
@@ -253,7 +269,8 @@
     "toggleWindow": "Show or hide this window",
     "credits": "Credits",
     "creditsModels": "<strong>Parakeet TDT v3</strong> by NVIDIA, converted to ONNX by istupakov. <strong>Silero VAD</strong>. Voice models from <strong>pyannote</strong> and <strong>WeSpeaker</strong>. Echo cancellation with <strong>sonora</strong> (WebRTC). Icons by <strong>Lucide</strong>.",
-    "creditsBuilt": "Made with Tauri, Rust and React. Meetily and Handy served as references. MIT license."
+    "creditsBuilt": "Made with Tauri, Rust and React. Meetily and Handy served as references. MIT license.",
+    "quickNote": "Quick note"
   },
   "settings": {
     "saveError": "Could not save: {{error}}",
@@ -397,14 +414,19 @@
     "openFolder": "Open the transcripts folder",
     "open": "Open meeting-notes",
     "settings": "Settings…",
-    "quit": "Quit"
+    "quit": "Quit",
+    "quickNote": "Quick note",
+    "finishQuickNote": "Finish quick note",
+    "quickNoteRecording": "● Quick note · {{elapsed}}",
+    "recentNotes": "Recent notes"
   },
   "core": {
     "defaultTitle": "Recording {{date}}",
     "titleDateFormat": "%Y-%m-%d %H:%M",
     "shortDateFormat": "%b %-d",
     "microphone": "Microphone",
-    "systemAudio": "System audio"
+    "systemAudio": "System audio",
+    "defaultNoteTitle": "Quick note {{date}}"
   },
   "errors": {
     "deleteWhileRecording": "The transcript being recorded can't be deleted",
@@ -497,7 +519,8 @@
     "deleteFile": "Could not delete {{path}}",
     "unknownProvider": "Unknown AI provider: {{id}}",
     "invalidArg": "“{{value}}” is not a valid model or level for a command line tool",
-    "unknownKey": "Unknown API key: {{account}}"
+    "unknownKey": "Unknown API key: {{account}}",
+    "quickNoteEmpty": "No speech was transcribed in that part of the recording, so there is no note."
   },
   "providers": {
     "notesDisabled": "AI notes are turned off. Turn them on in Settings.",
@@ -560,17 +583,17 @@
     "claude-cli": {
       "name": "Claude Code",
       "description": "Your Claude Code session, with Sonnet and low reasoning by default.",
-      "install": "Install it from claude.com/claude-code and open `claude` once to sign in."
+      "install": "Install it from claude.com/claude-code and open “claude” once to sign in."
     },
     "codex-cli": {
       "name": "Codex CLI",
-      "description": "Your ChatGPT or OpenAI sign-in, through the `codex` command.",
-      "install": "Install it with `npm i -g @openai/codex` and run `codex` once to sign in."
+      "description": "Your ChatGPT or OpenAI sign-in, through the “codex” command.",
+      "install": "Install it with “npm i -g @openai/codex” and run “codex” once to sign in."
     },
     "agy-cli": {
       "name": "Antigravity CLI",
-      "description": "Your Google sign-in, through the `agy` command: Gemini and other models.",
-      "install": "Install the Antigravity CLI and run `agy` once to sign in."
+      "description": "Your Google sign-in, through the “agy” command: Gemini and other models.",
+      "install": "Install the Antigravity CLI and run “agy” once to sign in."
     },
     "anthropic": {
       "name": "Claude API",
@@ -584,5 +607,14 @@
       "name": "Another service",
       "description": "Gemini, OpenRouter, Groq or OpenAI, with an API key."
     }
+  },
+  "notes": {
+    "search": "Search notes…",
+    "new": "Quick note",
+    "newTitle": "Record the microphone and the system audio and turn it into a note ({{shortcut}})",
+    "noMatch": "No note matches the search.",
+    "empty": "No notes yet. Use “Quick note” to capture a specific moment: a brainstorm, some feedback, an explanation.",
+    "recording": "Recording a quick note · {{elapsed}}",
+    "finish": "Finish note"
   }
 }

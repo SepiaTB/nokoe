@@ -10,6 +10,7 @@ import type {
   LiveNotesEvent,
   MeetingMeta,
   ModelStatus,
+  QuickNoteSavedEvent,
   RecordingStatus,
   SegmentRemovedEvent,
   TranscriptSegmentEvent,
@@ -19,11 +20,14 @@ import { FollowScroll } from "./FollowScroll";
 import { LevelMeter } from "./LevelMeter";
 import { Markdown } from "./Markdown";
 import { ModelSetup } from "./ModelSetup";
+import { QuickNoteControl } from "./QuickNoteControl";
 import { TranscriptList, type ViewSegment } from "./TranscriptList";
 
 type Props = {
   info: AppInfo | null;
   onOpenMeeting: (id: string) => void;
+  /** Opens a quick note in the Notes section (D59). */
+  onOpenNote: (id: string) => void;
 };
 
 function upsert(list: ViewSegment[], segment: ViewSegment): ViewSegment[] {
@@ -32,7 +36,7 @@ function upsert(list: ViewSegment[], segment: ViewSegment): ViewSegment[] {
   return next.sort((a, b) => a.startMs - b.startMs);
 }
 
-export function RecordingView({ info, onOpenMeeting }: Props) {
+export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
   const { t } = useTranslation();
   const [model, setModel] = useState<ModelStatus | null>(null);
   const [engine, setEngine] = useState<EngineStatus | null>(null);
@@ -41,6 +45,7 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
   const [segments, setSegments] = useState<ViewSegment[]>([]);
   const [liveNotes, setLiveNotes] = useState<string | null>(null);
   const [lastMeeting, setLastMeeting] = useState<MeetingMeta | null>(null);
+  const [savedNote, setSavedNote] = useState<QuickNoteSavedEvent | null>(null);
   const [participants, setParticipants] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,6 +54,8 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
   const isRecording = recording.state === "recording";
   const now = useNow(isRecording);
   const elapsed = session ? now - Date.parse(session.startedAt) : 0;
+  const ownNote = session?.kind === "note";
+  const quickNote = recording.quickNote ?? null;
 
   async function refresh() {
     const [m, e, r] = await Promise.all([
@@ -75,6 +82,7 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
     setSegments([]);
     setLiveNotes(null);
     setLastMeeting(null);
+    setSavedNote(null);
     setParticipants([]);
   }
 
@@ -98,6 +106,8 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
     setRecording(status);
   });
   useTauriEvent<AudioLevelEvent>(EVENTS.audioLevel, setLevels);
+  // A quick note was saved, from the button or from the shortcut (D59).
+  useTauriEvent<QuickNoteSavedEvent>(EVENTS.quickNoteSaved, setSavedNote);
   useTauriEvent<TranscriptSegmentEvent>(EVENTS.transcriptSegment, (e) => {
     if (e.meetingId !== shownMeeting.current) return;
     setSegments((list) => upsert(list, { ...e.segment, draft: !e.isFinal }));
@@ -130,7 +140,8 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
     setError(null);
     try {
       const meta = await api.stopRecording();
-      setLastMeeting(meta);
+      // A quick note of its own is announced by the `quick-note-saved` event.
+      if (meta.kind !== "note") setLastMeeting(meta);
       setLevels({ mic: 0, system: 0 });
     } catch (e) {
       setError(String(e));
@@ -158,7 +169,17 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
   let statusText = t("recording.ready");
   if (engine.state === "loading") statusText = t("recording.loadingModel");
   if (engine.state === "error") statusText = t("recording.modelFailed");
-  if (recording.state === "recording") statusText = t("recording.recording", { elapsed: formatDuration(elapsed) });
+  if (recording.state === "recording") {
+    const time = formatDuration(elapsed);
+    statusText = ownNote
+      ? t("recording.quickNoteRecording", { elapsed: time })
+      : quickNote
+        ? t("recording.quickNoteMarking", {
+            elapsed: time,
+            duration: formatDuration(now - Date.parse(quickNote.startedAt)),
+          })
+        : t("recording.recording", { elapsed: time });
+  }
   if (recording.state === "stopping") statusText = t("recording.saving");
 
   return (
@@ -168,20 +189,34 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
           <span className="dot" aria-hidden="true" />
           <span>{statusText}</span>
         </div>
-        {isRecording ? (
-          <button className="primary danger" onClick={stop} disabled={busy}>
-            {t("recording.stop")}
-          </button>
-        ) : (
-          <button
-            className="primary"
-            onClick={start}
-            disabled={busy || !engineReady || recording.state === "stopping"}
-            title={info ? t("recording.shortcut", { shortcut: info.recordShortcut }) : undefined}
-          >
-            {t("recording.start")}
-          </button>
-        )}
+        <div className="control-buttons">
+          {ownNote ? (
+            // A quick note of its own: the same button as the note's, in its place.
+            <QuickNoteControl shortcut={info?.quickNoteShortcut} onError={setError} />
+          ) : (
+            <>
+              <QuickNoteControl
+                shortcut={info?.quickNoteShortcut}
+                disabled={!engineReady && !isRecording}
+                onError={setError}
+              />
+              {isRecording ? (
+                <button className="primary danger" onClick={stop} disabled={busy}>
+                  {t("recording.stop")}
+                </button>
+              ) : (
+                <button
+                  className="primary"
+                  onClick={start}
+                  disabled={busy || !engineReady || recording.state === "stopping"}
+                  title={info ? t("recording.shortcut", { shortcut: info.recordShortcut }) : undefined}
+                >
+                  {t("recording.start")}
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {engine.state === "error" && <p className="error">{engine.error}</p>}
@@ -205,7 +240,7 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
         />
       </div>
 
-      {isRecording && (
+      {isRecording && !ownNote && (
         <ChipsInput
           id="participantes-grabacion"
           label={t("recording.participants")}
@@ -213,6 +248,13 @@ export function RecordingView({ info, onOpenMeeting }: Props) {
           onChange={saveParticipants}
           placeholder={t("recording.participantsPlaceholder")}
         />
+      )}
+
+      {savedNote && (
+        <div className="card saved">
+          <span>{t("recording.quickNoteSaved")}</span>
+          <button onClick={() => onOpenNote(savedNote.meetingId)}>{t("recording.openNote")}</button>
+        </div>
       )}
 
       {lastMeeting && (

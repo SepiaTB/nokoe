@@ -22,6 +22,22 @@ Escribe las notas en {idioma} y en Markdown. ";
 
 const FINAL_CLOSING: &str = "\n\nNo añadas nada que no aparezca en la transcripción. Responde solo con las notas.";
 
+const QUICK_NOTE_SYSTEM: &str = "\
+Conviertes en una nota breve la transcripción automática de un momento concreto grabado con la \
+app (una lluvia de ideas, un comentario que alguien da, una explicación…).
+
+La transcripción tiene una línea por frase con el formato `[mm:ss] Hablante: texto`: «Yo» es la \
+persona que usa la app (su micrófono) y «Otros» el resto (el audio del ordenador). La transcripción \
+es automática: corrige directamente los errores evidentes, sobre todo en nombres propios y términos \
+técnicos, sin comentarlos.
+
+Responde en {idioma} y en Markdown con este formato exacto:
+- Primera línea: un título corto y concreto (máximo 8 palabras) con el formato `# Título`.
+- Después, entre 3 y 8 viñetas (`- `) con lo esencial, cada una de una sola frase. Si lo que se \
+dijo es muy corto, basta con una o dos.
+- Sin secciones, sin introducción y sin conclusión. No añadas nada que no aparezca en la \
+transcripción. Responde solo con la nota.";
+
 const LIVE_SYSTEM: &str = "\
 Mantienes unas notas en vivo de una reunión que todavía está en curso.
 
@@ -203,6 +219,25 @@ pub fn final_notes(
     (system, user)
 }
 
+/// Prompt for the cleanup of a quick note (D59): a title and bullet points.
+pub fn quick_note(
+    meta: &MeetingMeta,
+    segments: &[Segment],
+    vocabulary: &str,
+    user_name: &str,
+    lang: &str,
+) -> (String, String) {
+    let mut system = QUICK_NOTE_SYSTEM.replace("{idioma}", &language_in_prompt(lang));
+    push_speakers(&mut system, user_name, &[]);
+    push_vocabulary(&mut system, vocabulary);
+    let user = format!(
+        "Fecha: {}\n\nTranscripción:\n{}",
+        meta.started_at.format("%d/%m/%Y %H:%M"),
+        format_transcript(segments)
+    );
+    (system, user)
+}
+
 /// Prompt for updating the live notes with the new sentences.
 pub fn live_notes(
     previous: Option<&str>,
@@ -292,6 +327,8 @@ mod tests {
 
     fn meta() -> MeetingMeta {
         MeetingMeta {
+            kind: Default::default(),
+            source_meeting_id: None,
             id: "x".into(),
             title: "Reunión del 03/12/2026 17:30".into(),
             started_at: Local::now(),
@@ -305,6 +342,25 @@ mod tests {
             template: None,
             duration_ms: 125_000,
         }
+    }
+
+    #[test]
+    fn quick_note_prompt_asks_for_a_title_and_bullets_in_the_language() {
+        let segs = vec![Segment {
+            id: "mic-0".into(),
+            channel: Channel::Mic,
+            start_ms: 0,
+            end_ms: 1_000,
+            text: "Probamos con Parakeet".into(),
+            echo: false,
+            speaker: None,
+        }];
+        let (system, user) = quick_note(&meta(), &segs, "Parakeet", "Alex", "en");
+        assert!(system.contains("inglés"));
+        assert!(system.contains("# Título"));
+        assert!(system.contains("Parakeet"));
+        assert!(system.contains("«Yo» es Alex"));
+        assert!(user.contains("[00:00] Yo: Probamos con Parakeet"));
     }
 
     #[test]

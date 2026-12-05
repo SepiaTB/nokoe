@@ -29,7 +29,8 @@
     "models": "Modelos",
     "settings": "Ajustes",
     "about": "Acerca de",
-    "recordingNow": "Grabando"
+    "recordingNow": "Grabando",
+    "notes": "Notas"
   },
   "statusbar": {
     "modelTitle": "Modelo de transcripción (Modelos)",
@@ -53,7 +54,16 @@
     "listening": "Escuchando… Las frases aparecerán aquí mientras se habla.",
     "emptyHint": "Pulsa «Empezar a grabar». Se transcribe tu micrófono («Yo») y el audio del ordenador («Otros»).",
     "emptyHintShortcut": "Pulsa «Empezar a grabar» o {{shortcut}}. Se transcribe tu micrófono («Yo») y el audio del ordenador («Otros»).",
-    "jumpToLatest": "↓ Ver lo último"
+    "jumpToLatest": "↓ Ver lo último",
+    "quickNote": "Nota rápida",
+    "quickNoteTitle": "Captura un momento concreto como nota ({{shortcut}})",
+    "quickNoteRecording": "Nota rápida · {{elapsed}}",
+    "quickNoteMarking": "Grabando · {{elapsed}} · nota rápida {{duration}}",
+    "finishQuickNote": "Terminar nota",
+    "cancelQuickNote": "Cancelar nota",
+    "quickNoteSaved": "Nota rápida guardada",
+    "openNote": "Abrir nota",
+    "quickNoteHint": "La nota toma la parte de la grabación desde que pulsaste el botón."
   },
   "modelSetup": {
     "title": "Modelo de transcripción",
@@ -129,7 +139,13 @@
     "tabLive": "Notas en vivo",
     "tabAsk": "Preguntar",
     "noNotes": "Todavía no hay notas.",
-    "noSentences": "No se transcribió ninguna frase."
+    "noSentences": "No se transcribió ninguna frase.",
+    "backNotes": "← Notas",
+    "tabNote": "Nota",
+    "copyTranscript": "Copiar la transcripción",
+    "fromRecording": "de una grabación",
+    "generateNote": "Limpiar con IA",
+    "regenerateNote": "Limpiar de nuevo"
   },
   "retranscribe": {
     "with": "Volver a transcribir con",
@@ -253,7 +269,8 @@
     "toggleWindow": "Mostrar u ocultar esta ventana",
     "credits": "Créditos",
     "creditsModels": "<strong>Parakeet TDT v3</strong> de NVIDIA, convertido a ONNX por istupakov. <strong>Silero VAD</strong>. Modelos de voces de <strong>pyannote</strong> y <strong>WeSpeaker</strong>. Cancelación de eco con <strong>sonora</strong> (WebRTC). Iconos de <strong>Lucide</strong>.",
-    "creditsBuilt": "Hecho con Tauri, Rust y React. Meetily y Handy sirvieron de referencia. Licencia MIT."
+    "creditsBuilt": "Hecho con Tauri, Rust y React. Meetily y Handy sirvieron de referencia. Licencia MIT.",
+    "quickNote": "Nota rápida"
   },
   "settings": {
     "saveError": "No se pudo guardar: {{error}}",
@@ -397,14 +414,19 @@
     "openFolder": "Abrir la carpeta de transcripciones",
     "open": "Abrir meeting-notes",
     "settings": "Ajustes…",
-    "quit": "Salir"
+    "quit": "Salir",
+    "quickNote": "Nota rápida",
+    "finishQuickNote": "Terminar nota rápida",
+    "quickNoteRecording": "● Nota rápida · {{elapsed}}",
+    "recentNotes": "Notas recientes"
   },
   "core": {
     "defaultTitle": "Grabación del {{date}}",
     "titleDateFormat": "%d/%m/%Y %H:%M",
     "shortDateFormat": "%d/%m",
     "microphone": "Micrófono",
-    "systemAudio": "Audio del sistema"
+    "systemAudio": "Audio del sistema",
+    "defaultNoteTitle": "Nota rápida del {{date}}"
   },
   "errors": {
     "deleteWhileRecording": "No se puede borrar la transcripción que se está grabando",
@@ -497,7 +519,8 @@
     "deleteFile": "No se pudo borrar {{path}}",
     "unknownProvider": "Proveedor de IA desconocido: {{id}}",
     "invalidArg": "«{{value}}» no es un modelo ni un nivel válido para una herramienta de línea de comandos",
-    "unknownKey": "API key desconocida: {{account}}"
+    "unknownKey": "API key desconocida: {{account}}",
+    "quickNoteEmpty": "En esa parte de la grabación no se transcribió ninguna palabra, así que no hay nota."
   },
   "providers": {
     "notesDisabled": "Las notas con IA están desactivadas. Actívalas en Ajustes.",
@@ -560,17 +583,17 @@
     "claude-cli": {
       "name": "Claude Code",
       "description": "Tu sesión de Claude Code, con Sonnet y razonamiento bajo por defecto.",
-      "install": "Instálalo desde claude.com/claude-code y abre `claude` una vez para iniciar sesión."
+      "install": "Instálalo desde claude.com/claude-code y abre «claude» una vez para iniciar sesión."
     },
     "codex-cli": {
       "name": "Codex CLI",
-      "description": "Tu sesión de ChatGPT u OpenAI, con el comando `codex`.",
-      "install": "Instálalo con `npm i -g @openai/codex` y ejecuta `codex` una vez para iniciar sesión."
+      "description": "Tu sesión de ChatGPT u OpenAI, con el comando «codex».",
+      "install": "Instálalo con «npm i -g @openai/codex» y ejecuta «codex» una vez para iniciar sesión."
     },
     "agy-cli": {
       "name": "Antigravity CLI",
-      "description": "Tu sesión de Google, con el comando `agy`: Gemini y otros modelos.",
-      "install": "Instala la CLI de Antigravity y ejecuta `agy` una vez para iniciar sesión."
+      "description": "Tu sesión de Google, con el comando «agy»: Gemini y otros modelos.",
+      "install": "Instala la CLI de Antigravity y ejecuta «agy» una vez para iniciar sesión."
     },
     "anthropic": {
       "name": "Claude por API",
@@ -584,5 +607,14 @@
       "name": "Otro servicio",
       "description": "Gemini, OpenRouter, Groq u OpenAI, con una API key."
     }
+  },
+  "notes": {
+    "search": "Buscar notas…",
+    "new": "Nota rápida",
+    "newTitle": "Graba el micrófono y el audio del sistema y lo convierte en una nota ({{shortcut}})",
+    "noMatch": "Ninguna nota coincide con la búsqueda.",
+    "empty": "Todavía no hay notas. Usa «Nota rápida» para capturar un momento concreto: una lluvia de ideas, un comentario, una explicación.",
+    "recording": "Grabando una nota rápida · {{elapsed}}",
+    "finish": "Terminar nota"
   }
 }

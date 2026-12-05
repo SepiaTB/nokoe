@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
 import { core } from "../test/core";
-import { meeting, settings, templates } from "../test/fixtures";
+import { meeting, quickNote, settings, templates } from "../test/fixtures";
 import type { MeetingDetail } from "../types";
 import { MeetingDetailView } from "./MeetingDetailView";
 
@@ -315,5 +315,54 @@ describe("Meeting detail", () => {
 
     expect(await screen.findByText(/file:\/\/\/etc\/passwd/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /file:/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Quick note detail (D59)", () => {
+  it("has no participants, voices or templates, and goes back to Notes", async () => {
+    const { user, onBack } = setup({ detail: quickNote() });
+
+    await user.click(await screen.findByRole("button", { name: "← Notes" }));
+
+    expect(onBack).toHaveBeenCalled();
+    expect(screen.queryByText("No participants")).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Notes template" })).not.toBeInTheDocument();
+  });
+
+  it("without AI notes it opens on the transcript and copies what was said", async () => {
+    const { user } = setup({ notesEnabled: false, detail: quickNote() });
+
+    expect(await screen.findByText("Después añade dos ejemplos.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Copy transcript" }));
+
+    expect(await navigator.clipboard.readText()).toBe(
+      "Para escribir un buen prompt, empieza por el rol.\nDespués añade dos ejemplos.",
+    );
+  });
+
+  it("with notes it opens on the note and copies its bullets", async () => {
+    const notes = "# Writing a good prompt\n\n- Start with the role";
+    const { user } = setup({ detail: quickNote({ notes }) });
+
+    expect(await screen.findByRole("heading", { name: "Writing a good prompt" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Note" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Copy notes" }));
+
+    expect(await navigator.clipboard.readText()).toBe(notes);
+    expect(screen.getByRole("button", { name: "Clean up again" })).toBeInTheDocument();
+  });
+
+  it("a note taken from a recording says so, and can be asked about and deleted like a meeting", async () => {
+    const detail = quickNote();
+    detail.meta.sourceMeetingId = "2026-12-04_080000";
+    const { user, onBack } = setup({ detail });
+
+    expect(await screen.findByText(/from a recording/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Ask" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Yes, delete" }));
+
+    expect(core.callsTo("delete_meeting")).toEqual([{ id: "2026-12-04_090500" }]);
+    expect(onBack).toHaveBeenCalled();
   });
 });
