@@ -137,7 +137,7 @@ Ideas and problems the user found while testing, with the research in [17-ideas-
 | 7 | ⬜ **A nicer logo**: app icon, menu bar icon and landing, with proposals to choose from | The current one is provisional | M | Yes | Better with the new name (D49) |
 | 8 | ⬜ **Ideas from Handy's forks**, to discuss one by one: custom words fixed in the transcript itself (fuzzy find and replace), choosing the microphone, starting and stopping from Shortcuts or Raycast (a URL scheme or CLI), subtitles (SRT/VTT) for imported videos, hiding personal data before it reaches a cloud AI. Cloud transcription is not pursued (the audio would leave the Mac) | Ideas other users wanted | S each | Yes | — |
 
-Still pending from before, small and without decisions: the yt-dlp GPG signature (D58). Done: the notes name each person the same way (D66), and the UI in Catalan (0.19.0).
+From before: the yt-dlp signature, built in a pull request (proposal 3 below). Done: the notes name each person the same way (D66), and the UI in Catalan (0.19.0).
 
 ## Pull requests waiting for the user's review
 
@@ -179,6 +179,8 @@ Prepared on December 5 (evening) while the user was away, so each one is a quick
 
 Either library makes `cargo audit` report RUSTSEC-2023-0071 for `rsa`, which concerns private-key operations, not checking signatures. Recommendation: `pgp`, before going public.
 
+  **Update (waiting for review):** built with the minimal option instead. `pgp` 0.21.1 pulls in `rsa` 0.9, `crypto-bigint` 0.5 and `curve25519-dalek` 4, with three advisories in `cargo audit` and no release that fixes them, while `rsa` 0.10 already fixes RUSTSEC-2023-0071. The minimal check adds 10 crates instead of about 90, keeps `cargo audit` at 0 vulnerabilities, and verifies yt-dlp's real signature in the tests and when installing it.
+
 **4. The new name (D49).** Candidates, with a quick check on December 5 that no well-known GitHub project already uses them (domains and stores not checked yet). Short, easy to say in English, Spanish and Catalan, and about writing down what is said:
 
 | Name | Why | Check |
@@ -217,7 +219,7 @@ Decided on December 5 (D63): the command line connectors run without tools; Anti
 - **Open source presentation and a new logo** (items 6 and 7 of December 5, evening), and running the builds for every system in GitHub Actions (item 4, D65), which are ready but not run while the repository is private.
 - **Download page** on GitHub Pages: the one in `landing/` (item 9), with a workflow that runs `npm run landing:build` and publishes `landing/dist`.
 - **Email addresses in the git history** (security review S12): both contributors' personal addresses become public with the repository. Removing them means rewriting the history (`git filter-repo --mailmap`), and the other contributor should agree.
-- **yt-dlp signature:** besides its checksum, check the `SHA2-256SUMS.sig` GPG signature of each yt-dlp release (D58).
+- **yt-dlp signature:** besides its checksum, check the `SHA2-256SUMS.sig` GPG signature of each yt-dlp release (D58). Built in a pull request, waiting for review.
 - **Per-app audio** (D44): record only some apps, or all but some. See [12-per-app-audio.md](research/12-per-app-audio.md).
 - **Whisper on Windows**: building whisper.cpp there also needs LLVM (D40). Once the Windows version has been tested.
 

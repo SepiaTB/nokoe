@@ -26,6 +26,7 @@ pub mod events;
 pub mod meetings;
 pub mod models;
 pub mod notes;
+pub mod openpgp;
 pub mod session;
 pub mod settings;
 pub mod shell;

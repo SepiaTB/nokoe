@@ -508,6 +508,7 @@
     "ytdlpStatus": "No se ha podido descargar yt-dlp: el servidor respondió {{status}}",
     "ytdlpChecksumMissing": "La versión de yt-dlp no tiene suma de comprobación para {{file}}",
     "ytdlpChecksum": "El yt-dlp descargado no coincide con la suma de comprobación de la versión, así que se ha descartado. Inténtalo más tarde",
+    "ytdlpSignature": "Las sumas de comprobación de yt-dlp no están firmadas con la clave de yt-dlp, así que no se ha instalado. Inténtalo más tarde",
     "ytdlpStart": "No se ha podido iniciar yt-dlp",
     "ytdlpFailed": "yt-dlp no ha podido descargar el audio: {{detail}}",
     "emptyQuestion": "Escribe una pregunta",
