@@ -24,7 +24,7 @@ sistema                                    en frases)                │
 ```
 
 1. **Dos canales separados.** Si se capturan micro y sistema por separado, sabemos quién habla sin coste: "Yo" frente a "Otros". No hay que mezclarlos.
-2. **VAD (detección de voz)**, por ejemplo Silero VAD: corta el audio en frases aprovechando los silencios. Parakeet TDT transcribe por bloques, así que lo normal es pasarle cada frase en cuanto termina. Ver [04-transcripcion-en-vivo.md](04-transcripcion-en-vivo.md).
+2. **VAD (detección de voz)**, por ejemplo Silero VAD: corta el audio en frases aprovechando los silencios. Parakeet TDT transcribe por bloques, así que lo normal es pasarle cada frase en cuanto termina. Ver [04-live-transcription.md](04-live-transcription.md).
 3. **Diarización (opcional).** El canal "Otros" mezcla a todos los demás participantes. Para distinguir a una persona de otra hace falta diarización (pyannote, Sortformer, LS-EEND). Para empezar no es necesaria: el LLM se apaña bastante con el contexto.
 4. **El LLM interviene en dos momentos:**
    - **En vivo:** cada pocos minutos recibe las notas que lleva más los segmentos nuevos, y devuelve las notas actualizadas (resumen incremental). Así no hace falta reenviar toda la transcripción cada vez.

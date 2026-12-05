@@ -1,6 +1,6 @@
 # Arquitectura del código
 
-> Estado a 4 de diciembre de 2026 (fases 0–4 implementadas, más los ajustes de D21). Para el porqué de cada elección, ver [decisiones.md](decisiones.md).
+> Estado a 4 de diciembre de 2026 (fases 0–4 implementadas, más los ajustes de D21). Para el porqué de cada elección, ver [decisions.md](decisions.md).
 
 ## Visión general
 
@@ -146,11 +146,11 @@ Llavero: servicio «com.meetingnotes.desktop», cuentas anthropic-api-key / open
 
 ## Pruebas
 
-La estrategia está en D22 y los comandos, en [desarrollo.md](desarrollo.md#tests). En resumen:
+La estrategia está en D22 y los comandos, en [development.md](development.md#tests). En resumen:
 
 - `cd src-tauri && cargo test`: tests unitarios del núcleo y la prueba de integración del pipeline de grabación (audio sintético, motor falso, sin micro).
 - `npm test`: tests de componentes de la interfaz con Vitest y un núcleo falso (`src/test/core.ts`).
-- `cd src-tauri && cargo test --test modelo_real -- --ignored`: voz generada con `say` → Silero → Parakeet, con los modelos reales.
+- `cd src-tauri && cargo test --test real_model -- --ignored`: voz generada con `say` → Silero → Parakeet, con los modelos reales.
 - `cargo run --release --example transcribe_wav -- fichero.wav [--notes claude-cli] [--vocabulary "…"]`: pipeline real sobre un WAV, sin interfaz.
 - `npm run dev` y abrir http://localhost:1420: la interfaz con un **núcleo simulado** (`src/dev/mockCore.ts`) que imita una grabación. No se incluye en las builds.
-- Pruebas manuales con audio real: [pruebas.md](pruebas.md).
+- Pruebas manuales con audio real: [manual-testing.md](manual-testing.md).

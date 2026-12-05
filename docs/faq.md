@@ -16,7 +16,7 @@ No. La transcripción se hace en local con Parakeet. A la IA de las notas solo s
 
 ## ¿Cuánto ocupa?
 
-Unos 220 MB por hora de reunión, casi todo el audio de los dos WAV. Ver [investigacion/10-espacio-en-disco.md](investigacion/10-espacio-en-disco.md).
+Unos 220 MB por hora de reunión, casi todo el audio de los dos WAV. Ver [research/10-disk-space.md](research/10-disk-space.md).
 
 ## ¿Qué idiomas entiende?
 

@@ -6,7 +6,7 @@
 //! El micro suele captar solo un trozo de lo que suena (lo más bajo se pierde) y lo
 //! transcribe con más errores. Por eso no se comparan frase con frase: se buscan las
 //! palabras del segmento del micro, en orden, dentro del texto de todos los segmentos
-//! del sistema que se solapan con él en el tiempo. Ver D20 en `docs/decisiones.md`.
+//! del sistema que se solapan con él en el tiempo. Ver D20 en `docs/decisions.md`.
 
 use crate::audio::Channel;
 use crate::meetings::{fold, Segment};

@@ -1,4 +1,4 @@
-# Tests de la interfaz y del núcleo. Ver docs/compilar-y-publicar.md.
+# Tests de la interfaz y del núcleo. Ver docs/building.md.
 #
 # Existe para cada push y pull request, pero de momento está APAGADO para no gastar
 # cuota de Actions: solo corre si la variable del repositorio CI_ON_PUSH vale "true"

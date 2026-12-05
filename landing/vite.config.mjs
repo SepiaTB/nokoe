@@ -10,7 +10,7 @@ const here = (path) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
   root: here("."),
-  publicDir: here("../docs/imagenes"),
+  publicDir: here("../docs/images"),
   base: "./",
   server: { port: 4321, strictPort: true },
   build: { outDir: here("dist"), emptyOutDir: true },

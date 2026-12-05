@@ -1,7 +1,7 @@
 import { Cpu, Info, ListVideo, Mic, Settings as SettingsIcon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { api, EVENTS } from "./api";
-import icono from "./assets/icono.png";
+import icono from "./assets/icon.png";
 import { AboutView } from "./components/AboutView";
 import { MeetingDetailView } from "./components/MeetingDetailView";
 import { MeetingsView } from "./components/MeetingsView";

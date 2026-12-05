@@ -4,7 +4,7 @@
 //! Ignorado por defecto: necesita los modelos de voces y macOS.
 //!
 //! ```sh
-//! cargo test --test separar_voces -- --ignored
+//! cargo test --test voice_separation -- --ignored
 //! ```
 
 use std::path::PathBuf;

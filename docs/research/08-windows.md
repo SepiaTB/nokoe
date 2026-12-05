@@ -25,7 +25,7 @@ Cerca. No es un cambio de dirección: todas las piezas del núcleo funcionan en 
 
 1. **Código:** hecho (5 de diciembre). Comprobar que compila desde el Mac (`cargo check --target x86_64-pc-windows-msvc`) llega a las dependencias, pero se para en el script de Tauri que compila los recursos de Windows (icono y manifiesto con `tauri-winres`), porque necesita `llvm-rc` o `rc.exe`. Para comprobarlo de verdad hay que compilar en Windows o en un runner de GitHub.
 2. **Compilación:** un trabajo `windows-latest` en el workflow Compilar, que genere el instalador `.msi` o `.exe`. Los runners de Windows gastan cuota más deprisa que los de Linux (menos que los de macOS). Compilar desde el Mac es posible (cargo-xwin), pero frágil.
-3. **Prueba real:** alguien con Windows que lo instale y repase [pruebas.md](../pruebas.md): permisos del micro, audio del sistema, eco y notas.
+3. **Prueba real:** alguien con Windows que lo instale y repase [manual-testing.md](../manual-testing.md): permisos del micro, audio del sistema, eco y notas.
 
 **Para decidir:**
 - ¿Añadimos Windows al workflow Compilar?
@@ -34,4 +34,4 @@ Cerca. No es un cambio de dirección: todas las piezas del núcleo funcionan en 
 
 **Decidido (5 de diciembre, D41):** una guía y un script para compilar en un PC con Windows. Lo prueba alguien con un PC con Windows. De momento, ni workflow ni firma: SmartScreen avisará la primera vez.
 
-**Hecho (5 de diciembre):** guía y script en [compilar-en-windows.md](../compilar-en-windows.md). Falta compilarlo y probarlo en un PC.
+**Hecho (5 de diciembre):** guía y script en [building-windows.md](../building-windows.md). Falta compilarlo y probarlo en un PC.

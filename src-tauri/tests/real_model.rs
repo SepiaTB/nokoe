@@ -5,7 +5,7 @@
 //! la app) y macOS. Para lanzarlo:
 //!
 //! ```sh
-//! cargo test --test modelo_real -- --ignored
+//! cargo test --test real_model -- --ignored
 //! ```
 
 use std::path::{Path, PathBuf};

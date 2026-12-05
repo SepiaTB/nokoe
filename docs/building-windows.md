@@ -1,6 +1,6 @@
 # Compilar y probar en Windows
 
-Guía para compilar meeting-notes en un PC con Windows y probarlo (D41). El código ya está preparado ([investigacion/08-windows.md](investigacion/08-windows.md)); falta comprobarlo en un Windows de verdad. De momento no hay compilación de Windows en GitHub Actions, ni instalador firmado.
+Guía para compilar meeting-notes en un PC con Windows y probarlo (D41). El código ya está preparado ([research/08-windows.md](research/08-windows.md)); falta comprobarlo en un Windows de verdad. De momento no hay compilación de Windows en GitHub Actions, ni instalador firmado.
 
 ## Qué hace falta
 
@@ -23,7 +23,7 @@ En PowerShell:
 ```powershell
 git clone https://github.com/SepiaTB/meeting-notes.git
 cd meeting-notes
-node scripts/compilar-windows.mjs
+node scripts/build-windows.mjs
 ```
 
 El script:
@@ -49,7 +49,7 @@ La app aparece en la **bandeja del sistema** (junto al reloj; puede estar en la 
 
 ## Probar
 
-Sigue [pruebas.md](pruebas.md), con estas diferencias:
+Sigue [manual-testing.md](manual-testing.md), con estas diferencias:
 
 - **Permisos.** No hay permiso de grabación del sistema como en macOS. El micro sí: Configuración → Privacidad y seguridad → Micrófono → «Permitir que las aplicaciones de escritorio accedan al micrófono» tiene que estar activado.
 - **Audio del sistema.** Se graba con el *loopback* de WASAPI sobre la salida por defecto. Comprueba que «Otros» se transcribe con Teams, con un vídeo y con auriculares Bluetooth.

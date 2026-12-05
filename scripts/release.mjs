@@ -2,7 +2,7 @@
 // Release desde tu Mac: comprueba la versión y el repositorio, pasa los tests,
 // compila y sube a GitHub una release EN BORRADOR con el .dmg y la .app comprimida.
 // Publicarla es un paso aparte, después de probar el .dmg. Ver
-// docs/compilar-y-publicar.md.
+// docs/building.md.
 //
 //   npm run release -- 0.2.0            release de verdad (borrador en GitHub)
 //   npm run release -- 0.2.0 --ensayo   todo menos subir; las comprobaciones que
@@ -122,6 +122,6 @@ console.log(`  ${created.out}`);
 
 console.log(`
 ✓ Release ${tag} creada en borrador. Siguientes pasos:
-  1. Prueba el .dmg (está en ${out}) siguiendo docs/pruebas.md.
+  1. Prueba el .dmg (está en ${out}) siguiendo docs/manual-testing.md.
   2. Si va bien, publícala (crea el tag ${tag}):  gh release edit ${tag} --draft=false
      Si no, bórrala y repite tras arreglarlo:      gh release delete ${tag} --yes`);

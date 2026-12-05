@@ -10,7 +10,7 @@ Cada decisión indica la fecha, qué se decidió, por qué y qué se descartó. 
 - **Descartado:**
   - Bots que se unen a la llamada: acoplados a cada plataforma.
   - Extensión de navegador: solo captura pestañas, no las apps de escritorio.
-- **Más detalle:** [investigacion/01-como-funciona.md](investigacion/01-como-funciona.md), [investigacion/02-captura-de-audio.md](investigacion/02-captura-de-audio.md)
+- **Más detalle:** [research/01-how-it-works.md](research/01-how-it-works.md), [research/02-audio-capture.md](research/02-audio-capture.md)
 
 ## D2 · App de escritorio con Tauri v2 en la barra de menús
 
@@ -21,7 +21,7 @@ Cada decisión indica la fecha, qué se decidió, por qué y qué se descartó. 
   - Servidor local + ventana web (estilo lncrawl): sin integración nativa.
   - Electron: pesado.
   - SwiftUI: solo Mac y otro lenguaje.
-- **Más detalle:** [investigacion/05-app-de-escritorio.md](investigacion/05-app-de-escritorio.md)
+- **Más detalle:** [research/05-desktop-app.md](research/05-desktop-app.md)
 
 ## D3 · Núcleo nativo en Rust, sin Python
 
@@ -32,7 +32,7 @@ Cada decisión indica la fecha, qué se decidió, por qué y qué se descartó. 
   - **ownscribe** como núcleo: solo transcribe al final y adaptarlo sería reescribirlo.
   - Ayudante en Swift: queda como posible motor intercambiable en el futuro.
   - Ayudante o servidor en Python.
-- **Más detalle:** [investigacion/03-soluciones-existentes.md](investigacion/03-soluciones-existentes.md)
+- **Más detalle:** [research/03-existing-solutions.md](research/03-existing-solutions.md)
 
 ## D4 · Parakeet TDT v3 como motor por defecto
 
@@ -45,7 +45,7 @@ Cada decisión indica la fecha, qué se decidió, por qué y qué se descartó. 
 - **Fecha:** 4 de diciembre de 2026
 - **Decisión:** Silero VAD corta el audio por frases. La frase en curso se vuelve a transcribir cada ~0,5 s como borrador y se fija al llegar la pausa.
 - **Por qué:** el texto aparece mientras se habla y, si algo falla, no se pierde la reunión.
-- **Más detalle:** [investigacion/04-transcripcion-en-vivo.md](investigacion/04-transcripcion-en-vivo.md)
+- **Más detalle:** [research/04-live-transcription.md](research/04-live-transcription.md)
 
 ## D6 · Canales separados y grabación de seguridad
 
@@ -193,8 +193,8 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 | Unitarios (Rust) | Remuestreo, WAV, niveles, segmentador, eco, cola de transcripción, reuniones, ajustes, prompts y lectura de respuestas de los proveedores | `cargo test` | Sí |
 | Integración (Rust) | Pipeline de grabación completo con audio sintético, motor falso y sin micro | `session.rs` | Sí |
 | Componentes (interfaz) | Grabación (borrador → frase final, eco), detalle de reunión (generar, renombrar, borrar) y Ajustes (interruptor, proveedores, modelos, guardado) | `npm test` (Vitest + Testing Library, con un núcleo falso en `src/test/core.ts`) | Sí |
-| Modelo real (local) | Voz en español generada con `say` → VAD → Parakeet → palabras esperadas | `cargo test --test modelo_real -- --ignored` | No: necesita los modelos y macOS |
-| Manual | Permisos, audio real, eco en llamadas | [pruebas.md](pruebas.md) | — |
+| Modelo real (local) | Voz en español generada con `say` → VAD → Parakeet → palabras esperadas | `cargo test --test real_model -- --ignored` | No: necesita los modelos y macOS |
+| Manual | Permisos, audio real, eco en llamadas | [manual-testing.md](manual-testing.md) | — |
 
 - **Descartado:**
   - E2E de la app real: el driver de WebDriver de Tauri no funciona en macOS.
@@ -212,7 +212,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 - **Por qué:**
   - Al principio del desarrollo no compensa gastar cuota de Actions en cada push, sobre todo en runners de macOS. Pero los workflows existen y se encienden con una variable, sin commits.
   - El borrador separa «está compilado y pasa los tests» de «lo damos por bueno».
-- **Detalles:** `scripts/version.mjs` cambia y comprueba la versión. La firma sigue siendo ad hoc: una app descargada de una release necesita «Abrir igualmente» la primera vez. La guía está en [compilar-y-publicar.md](compilar-y-publicar.md).
+- **Detalles:** `scripts/version.mjs` cambia y comprueba la versión. La firma sigue siendo ad hoc: una app descargada de una release necesita «Abrir igualmente» la primera vez. La guía está en [building.md](building.md).
 
 ## D24 · Release desde el Mac con un script (complementa D23)
 
@@ -362,7 +362,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 
 ## D34 · Ver y liberar espacio a mano
 
-- **Fecha:** 5 de diciembre de 2026 (de madrugada). Análisis en [investigacion/10-espacio-en-disco.md](investigacion/10-espacio-en-disco.md): unos 220 MB por hora, casi todo audio.
+- **Fecha:** 5 de diciembre de 2026 (de madrugada). Análisis en [research/10-disk-space.md](research/10-disk-space.md): unos 220 MB por hora, casi todo audio.
 - **Decisión:** de momento, solo a mano y sin perder nada definitivamente.
   - Ajustes → Datos muestra cuántas reuniones hay, cuánto ocupan y qué parte es audio, y cuánto ocupan los modelos.
   - Un botón manda a la Papelera el audio de las reuniones de más de 7, 30 o 90 días, tras confirmar. Las transcripciones y las notas se conservan.
@@ -403,7 +403,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 
 ## D39 · Importar audio grabado con el móvil
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/07-movil.md](investigacion/07-movil.md).
+- **Fecha:** 5 de diciembre de 2026. Análisis en [research/07-mobile.md](research/07-mobile.md).
 - **Decisión:** «Importar audio» en la app del Mac. Decodifica m4a, mp3 o wav con `symphonia` (Rust puro) y crea una reunión normal, con transcripción, voces separadas y notas. Para las reuniones en persona se graba con la app de notas de voz del móvil.
   - Comparte la transcripción sin grabación con «Volver a transcribir» (D40).
 - **Descartado por ahora:** una app móvil nativa. Es un proyecto aparte: Xcode completo o Android Studio, comprobar el motor en el móvil y distribuirla.
@@ -411,7 +411,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 
 ## D40 · Elegir el modelo de transcripción, con Whisper para catalán
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/09-catalan-y-otros-modelos.md](investigacion/09-catalan-y-otros-modelos.md). El usuario tiene de vez en cuando reuniones en catalán, y Parakeet no lo sabe.
+- **Fecha:** 5 de diciembre de 2026. Análisis en [research/09-catalan-and-other-models.md](research/09-catalan-and-other-models.md). El usuario tiene de vez en cuando reuniones en catalán, y Parakeet no lo sabe.
 - **Decisión:**
   - **Sección de modelos, como en Handy.** Indicas los idiomas que usas y la app te propone modelos según el idioma, la velocidad, la calidad y el tamaño. Se descargan desde la app.
   - **Parakeet sigue por defecto.** Whisper se añade para catalán y otros idiomas, y con él se puede indicar el idioma.
@@ -433,8 +433,8 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 
 ## D41 · Windows: compilar en un PC con guía y script
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/08-windows.md](investigacion/08-windows.md).
-- **Decisión:** una guía para compilar en Windows y un script que lo haga. Lo compila y lo prueba alguien con Windows, siguiendo [pruebas.md](pruebas.md).
+- **Fecha:** 5 de diciembre de 2026. Análisis en [research/08-windows.md](research/08-windows.md).
+- **Decisión:** una guía para compilar en Windows y un script que lo haga. Lo compila y lo prueba alguien con Windows, siguiendo [manual-testing.md](manual-testing.md).
   - De momento no se añade al workflow Compilar ni se firma el instalador: SmartScreen avisará la primera vez.
 
 ## D42 · Primera release: la 0.6.2, para probar
@@ -449,13 +449,13 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 
 ## D44 · Audio por aplicación: por ahora no
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/12-audio-por-aplicacion.md](investigacion/12-audio-por-aplicacion.md).
+- **Fecha:** 5 de diciembre de 2026. Análisis en [research/12-per-app-audio.md](research/12-per-app-audio.md).
 - **Decisión:** se sigue grabando todo el audio del sistema. Incluir o excluir aplicaciones es posible (el tap de Core Audio que crea `cpal` admite una lista de procesos), pero queda para más adelante.
 - **Por qué:** esfuerzo medio, una copia de `cpal` que mantener y un segundo tap para no romper la cancelación de eco, para un caso que de momento no molesta.
 
 ## D45 · Repositorio público, actualizaciones y página de descarga: más adelante
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/13-actualizaciones-y-descargas.md](investigacion/13-actualizaciones-y-descargas.md).
+- **Fecha:** 5 de diciembre de 2026. Análisis en [research/13-updates-and-downloads.md](research/13-updates-and-downloads.md).
 - **Decisión:** el objetivo es que este repositorio sea público y de código abierto (MIT, D43), con actualizaciones desde la app (plugin `updater` de Tauri sobre las releases de GitHub) y una página de descarga en GitHub Pages. Pero no todavía: cuando la app esté más avanzada, más probada y revisada en seguridad.
   - Mientras tanto, el repositorio sigue privado y la página de descarga se desarrolla en local, sin publicar.
 - **Descartado:** un repositorio público solo para las descargas. Se irá directamente a hacer público el código.
@@ -463,7 +463,7 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 
 ## D46 · Rediseño con barra lateral, tomando como referencia Handy
 
-- **Fecha:** 5 de diciembre de 2026. Análisis en [investigacion/14-estetica.md](investigacion/14-estetica.md).
+- **Fecha:** 5 de diciembre de 2026. Análisis en [research/14-look-and-feel.md](research/14-look-and-feel.md).
 - **Decisión:**
   - Ventana algo más ancha (unos 760 × 600) con barra lateral: Grabación, Reuniones, Modelos, Ajustes y Acerca de. Con la ventana estrecha, la barra se queda en iconos.
   - Ajustes en filas con ⓘ, agrupados en tarjetas con títulos en mayúsculas.
@@ -514,12 +514,12 @@ Las decisiones D12–D18 se tomaron durante el desarrollo autónomo del 4 de dic
 ## D53 · Flujos de trabajo como skills de Claude Code
 
 - **Fecha:** 5 de diciembre de 2026. Para que versión, changelog, compilación, tests, release y documentación se hagan siempre igual, desde cualquier ordenador y sin contexto previo.
-- **Decisión:** una skill por flujo en `.claude/skills/`, que explica los pasos y llama a los scripts que ya hay (`version.mjs`, `release.mjs`, `capturas.mjs`…).
+- **Decisión:** una skill por flujo en `.claude/skills/`, que explica los pasos y llama a los scripts que ya hay (`version.mjs`, `release.mjs`, `screenshots.mjs`…).
 
 ## D54 · Compilar: un índice y una guía por sistema
 
 - **Fecha:** 5 de diciembre de 2026.
-- **Decisión:** `compilar-y-publicar.md` pasa a ser un índice que enlaza a una guía por sistema (Mac, Windows y, más adelante, Linux) y a la de publicar.
+- **Decisión:** `building.md` pasa a ser un índice que enlaza a una guía por sistema (Mac, Windows y, más adelante, Linux) y a la de publicar.
 
 ## D55 · Linux, más adelante
 

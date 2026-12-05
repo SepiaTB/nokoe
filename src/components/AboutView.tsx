@@ -1,5 +1,5 @@
 import { api } from "../api";
-import icono from "../assets/icono.png";
+import icono from "../assets/icon.png";
 import type { AppInfo } from "../types";
 import { SettingRow, SettingsSection } from "./settings/SettingRow";
 

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Compila meeting-notes en un PC con Windows y deja el instalador (.exe) listo para
 // probar (D41). Comprueba antes lo que hace falta y explica cómo instalar lo que
-// falte. Ver docs/compilar-en-windows.md.
+// falte. Ver docs/building-windows.md.
 //
-//   node scripts/compilar-windows.mjs              comprobar, instalar dependencias y compilar
-//   node scripts/compilar-windows.mjs --con-tests  además, pasar los tests antes
-//   node scripts/compilar-windows.mjs --comprobar  solo comprobar los requisitos
+//   node scripts/build-windows.mjs              comprobar, instalar dependencias y compilar
+//   node scripts/build-windows.mjs --con-tests  además, pasar los tests antes
+//   node scripts/build-windows.mjs --comprobar  solo comprobar los requisitos
 
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
@@ -43,7 +43,7 @@ const problems = [];
 const ok = (text) => console.log(`  ✓ ${text}`);
 
 if (process.platform !== "win32") {
-  problems.push("Este script es para Windows. En el Mac, ver docs/compilar-y-publicar.md.");
+  problems.push("Este script es para Windows. En el Mac, ver docs/building.md.");
 }
 
 const nodeMajor = Number(process.versions.node.split(".")[0]);
@@ -108,4 +108,4 @@ console.log(`
 
 Instálalo con doble clic. Como no está firmado, Windows SmartScreen avisa la primera
 vez: «Más información» → «Ejecutar de todos modos». Después, repasa
-docs/pruebas.md y la sección de Windows de docs/compilar-en-windows.md.`);
+docs/manual-testing.md y la sección de Windows de docs/building-windows.md.`);

@@ -1,7 +1,7 @@
 /**
  * Tipos compartidos con el núcleo (Rust). Deben coincidir con los `struct` de
  * `src-tauri/src` (serde en camelCase).
- * Contrato completo: docs/arquitectura.md
+ * Contrato completo: docs/architecture.md
  */
 
 export type Channel = "mic" | "system";

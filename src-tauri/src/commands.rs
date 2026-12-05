@@ -1,5 +1,5 @@
 //! Commands de Tauri: la mitad «órdenes» del contrato interfaz ↔ núcleo
-//! (ver `docs/arquitectura.md`). Los tipos equivalentes en
+//! (ver `docs/architecture.md`). Los tipos equivalentes en
 //! TypeScript están en `src/types.ts`.
 
 use serde::{Deserialize, Serialize};

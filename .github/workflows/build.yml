@@ -1,7 +1,7 @@
 # Compila la app para macOS (Apple Silicon): .dmg y .app comprimida.
 # Se lanza a mano (Actions → Compilar → Run workflow) y no publica nada: los ficheros
 # quedan como artefacto de la ejecución durante 14 días. El workflow de release lo
-# reutiliza. Ver docs/compilar-y-publicar.md.
+# reutiliza. Ver docs/building.md.
 name: Compilar
 
 on:

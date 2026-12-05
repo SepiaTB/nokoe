@@ -63,4 +63,4 @@
 
 - **ownscribe queda descartado como núcleo.** Toda su arquitectura es por lotes: `recorder.start()` → espera → `recorder.stop()` → `transcriber.transcribe(fichero_completo)`. Convertirlo a transcripción por bloques supondría reescribir la grabación, la transcripción y el pipeline. Sigue siendo útil como inspiración para las plantillas, el resumen de reuniones largas por trozos y el comando `ask`.
 - **Meetily es nuestra referencia de código** para la captura (`core_audio.rs`), la segmentación (`vad.rs`, `pipeline.rs`) y la transcripción (`audio/transcription/`). Su licencia MIT permite copiar código manteniendo la atribución.
-- Ver las decisiones en [../decisiones.md](../decisiones.md).
+- Ver las decisiones en [../decisions.md](../decisions.md).

@@ -1,5 +1,5 @@
 //! Eventos del núcleo hacia la interfaz (mitad «eventos» del contrato,
-//! ver `docs/arquitectura.md`). Los tipos equivalentes en
+//! ver `docs/architecture.md`). Los tipos equivalentes en
 //! TypeScript están en `src/types.ts`.
 
 use serde::Serialize;

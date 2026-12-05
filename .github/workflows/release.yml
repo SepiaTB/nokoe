@@ -1,7 +1,7 @@
 # Prepara una release: comprueba la versión, pasa los tests, compila y crea una
 # release en BORRADOR con el tag vX.Y.Z y el .dmg. Publicarla es una decisión manual,
 # después de probar el .dmg (Releases → Edit → Publish release).
-# Ver docs/compilar-y-publicar.md.
+# Ver docs/building.md.
 name: Release
 run-name: Release v${{ inputs.version }}
 

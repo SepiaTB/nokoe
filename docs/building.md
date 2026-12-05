@@ -1,12 +1,12 @@
 # Compilar y publicar
 
-Cómo se compila la app, qué hacen los workflows de GitHub y los pasos para publicar una versión, desde tu Mac o con GitHub Actions. Las decisiones detrás están en D23 y D24 de [decisiones.md](decisiones.md).
+Cómo se compila la app, qué hacen los workflows de GitHub y los pasos para publicar una versión, desde tu Mac o con GitHub Actions. Las decisiones detrás están en D23 y D24 de [decisions.md](decisions.md).
 
 ## Compilar en tu Mac
 
 Necesitas macOS 14.6 o posterior con Apple Silicon, Rust (stable), Node.js 22, las Xcode Command Line Tools (`xcode-select --install`) y `cmake` (`brew install cmake`), que compila whisper.cpp para los modelos Whisper (D40). No hace falta Xcode completo. Los runners de macOS de GitHub ya traen `cmake`.
 
-> Para compilar y probar en un PC con Windows, ver [compilar-en-windows.md](compilar-en-windows.md).
+> Para compilar y probar en un PC con Windows, ver [building-windows.md](building-windows.md).
 
 ```bash
 npm ci
@@ -133,7 +133,7 @@ gh workflow run release.yml -f version=0.2.0
 
 ### 3. Probar y publicar
 
-1. **Prueba el borrador.** Aparece en Releases como borrador (solo lo ven quienes tienen acceso de escritura). Instala el `.dmg` y repasa [pruebas.md](pruebas.md).
+1. **Prueba el borrador.** Aparece en Releases como borrador (solo lo ven quienes tienen acceso de escritura). Instala el `.dmg` y repasa [manual-testing.md](manual-testing.md).
 2. **Si va bien, publícala.** Al publicarla se crea el tag `v0.2.0` sobre el commit compilado:
 
    ```bash

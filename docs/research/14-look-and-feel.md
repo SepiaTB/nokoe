@@ -37,7 +37,7 @@ Análisis para decidir (5 de diciembre de 2026). El usuario quiere una app más 
    - el resto como iconos en la cabecera (copiar, exportar, carpeta, borrar);
    - la plantilla, como un selector pequeño junto al título.
 4. **Un color de acento propio**, sacado del icono, y modo oscuro cuidado.
-5. **Barra inferior** con el modelo activo y la versión, y ahí el aviso de actualización (ver [13-actualizaciones-y-descargas.md](13-actualizaciones-y-descargas.md)).
+5. **Barra inferior** con el modelo activo y la versión, y ahí el aviso de actualización (ver [13-updates-and-downloads.md](13-updates-and-downloads.md)).
 6. De paso, como en Handy: **«Abrir al iniciar sesión»** en Ajustes → General.
 
 **Cómo hacerlo:** primero una maqueta navegable con el núcleo simulado (`npm run dev`) para verla y ajustarla. Después se pasa a la app, pantalla por pantalla, con los tests de componentes y las capturas del README al día.

@@ -1,8 +1,8 @@
 # meeting-notes: contexto para Claude
 
 - **Idioma:** de momento, documentación, commits, textos de la interfaz y comentarios en español. Está decidido pasar todo lo que queda en el repositorio a inglés, con la interfaz en inglés y castellano (D47, D48), de una vez en la fase 0 de la hoja de ruta; hasta entonces no se mezclan idiomas. La conversación, en el idioma de cada uno.
-- **Qué es:** app Tauri v2 de barra de menús que transcribe en local el micro y el audio del sistema y genera notas con IA. Ver `README.md` (landing, en español y en inglés); el código, en `docs/arquitectura.md`; comandos, estructura y convenciones, en `docs/desarrollo.md`; compilar y publicar, en `docs/compilar-y-publicar.md`.
-- **Antes de proponer cambios de arquitectura**, leer `docs/decisiones.md`. Si una decisión cambia, se marca como sustituida y se añade la nueva; no se borra.
+- **Qué es:** app Tauri v2 de barra de menús que transcribe en local el micro y el audio del sistema y genera notas con IA. Ver `README.md` (landing, en español y en inglés); el código, en `docs/architecture.md`; comandos, estructura y convenciones, en `docs/development.md`; compilar y publicar, en `docs/building.md`.
+- **Antes de proponer cambios de arquitectura**, leer `docs/decisions.md`. Si una decisión cambia, se marca como sustituida y se añade la nueva; no se borra.
 
 ## Decisiones cerradas
 
@@ -27,7 +27,7 @@
 
 - `cd src-tauri && cargo test`: tiene que pasar sin avisos.
 - `npm test` (tests de componentes con Vitest), `npx tsc --noEmit` y `npm run build`.
-- Si se toca el pipeline de audio o el motor: `cd src-tauri && cargo test --test modelo_real -- --ignored` (necesita los modelos descargados).
+- Si se toca el pipeline de audio o el motor: `cd src-tauri && cargo test --test real_model -- --ignored` (necesita los modelos descargados).
 - Estrategia de tests: D22. Los tests de componentes usan el núcleo falso de `src/test/core.ts`, no `mockCore.ts`.
 - Interfaz: `npm run dev` abre la app con el núcleo simulado (`src/dev/mockCore.ts`). Si se añade un command o un evento, hay que añadirlo también allí.
 - Pipeline real sin interfaz: `cargo run --release --example transcribe_wav -- fichero.wav`. Con `say -v "Eddy (Español (España))" -o x.aiff "…"` y `afconvert` se generan audios de prueba.
@@ -45,10 +45,10 @@ Meetily y Handy (MIT). Para consultarlos, clonarlos en una carpeta temporal, no 
 
 ## Documentar sobre la marcha
 
-- Las decisiones nuevas van a `docs/decisiones.md`.
-- Los hallazgos de investigación, a `docs/investigacion/`.
-- El estado de las fases, a `docs/requisitos-y-hoja-de-ruta.md`.
+- Las decisiones nuevas van a `docs/decisions.md`.
+- Los hallazgos de investigación, a `docs/research/`.
+- El estado de las fases, a `docs/roadmap.md`.
 - Los cambios visibles para el usuario, a la sección de la versión nueva en `CHANGELOG.md`.
-- Si cambia la interfaz, regenerar las capturas del README con `node scripts/capturas.mjs` (con `npm run dev` en marcha). Si cambia lo que hace la app, actualizar también `README.en.md`.
+- Si cambia la interfaz, regenerar las capturas del README con `node scripts/screenshots.mjs` (con `npm run dev` en marcha). Si cambia lo que hace la app, actualizar también `README.en.md`.
 
 **Nunca subir a git** `archivo/` (exportaciones de conversaciones), modelos ni grabaciones.

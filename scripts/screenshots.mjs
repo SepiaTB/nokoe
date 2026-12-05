@@ -4,9 +4,9 @@
 // DevTools, sin dependencias.
 //
 //   npm run dev                  (en otra terminal)
-//   node scripts/capturas.mjs    → docs/imagenes/<vista>-<claro|oscuro>.png
+//   node scripts/screenshots.mjs    → docs/images/<vista>-<claro|oscuro>.png
 //
-// Otra ruta de Chrome: CHROME=/ruta/al/binario node scripts/capturas.mjs
+// Otra ruta de Chrome: CHROME=/ruta/al/binario node scripts/screenshots.mjs
 
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";

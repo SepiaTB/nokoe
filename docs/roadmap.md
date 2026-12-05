@@ -29,7 +29,7 @@
 
 ## Mejoras de las pruebas reales
 
-De la prueba con un podcast ([investigacion/06-prueba-podcast.md](investigacion/06-prueba-podcast.md)) y de los comentarios del usuario, sin priorizar todavía:
+De la prueba con un podcast ([research/06-podcast-test.md](research/06-podcast-test.md)) y de los comentarios del usuario, sin priorizar todavía:
 
 - ✅ **Cancelación de eco** con AEC3 de WebRTC (D25), en lugar de detectarlo por nivel.
 - ✅ **Corte inteligente de frases** (D26).
@@ -56,10 +56,10 @@ De los apuntes del usuario del 4 de diciembre (noche) y de lo que quedaba pendie
 2. ✅ **Plantillas de notas** por tipo de reunión (D32), por defecto en Ajustes y por reunión.
 3. ✅ **Preguntar a una reunión** (D33): pestaña «Preguntar» con la IA configurada; la conversación se guarda.
 4. ✅ **Espacio en disco** (D34): ver cuánto ocupa y mandar el audio a la Papelera, de una reunión o de las de más de N días.
-5. ✅ **Portabilidad a Windows en el código:** Claude Code con `cmd /C`, portapapeles de Tauri e icono de la bandeja en color (ver [08-windows.md](investigacion/08-windows.md)).
+5. ✅ **Portabilidad a Windows en el código:** Claude Code con `cmd /C`, portapapeles de Tauri e icono de la bandeja en color (ver [08-windows.md](research/08-windows.md)).
 6. ✅ **Avisar si el motor de transcripción falla** a mitad de una grabación: aviso en la ventana, como mucho una vez por minuto.
 7. ✅ **Exportar** una reunión a Markdown (cabecera YAML, notas y transcripción) con el diálogo de guardar. Exportar automáticamente a una carpeta: decidido (D38).
-8. **Probar con llamadas reales**, siguiendo [pruebas.md](pruebas.md). Incluye comprobar que Teams sigue usando el micro mientras se graba.
+8. **Probar con llamadas reales**, siguiendo [manual-testing.md](manual-testing.md). Incluye comprobar que Teams sigue usando el micro mientras se graba.
 
 ## Decidido el 5 de diciembre
 
@@ -73,7 +73,7 @@ Los temas que estaban para decidir, hablados en una entrevista con el usuario (D
 | 4 | ✅ **Plantilla según la reunión** | Plantilla «Automática» por defecto: la IA elige la estructura (D36) | 0.7.0 |
 | 5 | ✅ **Plantillas propias** | Duplicar y editar en Ajustes (D37) | 0.7.0 |
 | 6 | ✅ **Exportar a una carpeta** | Automático al generar las notas, si hay carpeta en Ajustes (D38) | 0.7.0 |
-| 7 | ✅ **Windows** | Guía y script para compilar en un PC ([compilar-en-windows.md](compilar-en-windows.md)); falta que lo pruebe alguien con Windows (D41) | — |
+| 7 | ✅ **Windows** | Guía y script para compilar en un PC ([building-windows.md](building-windows.md)); falta que lo pruebe alguien con Windows (D41) | — |
 | 8 | ✅ **Rediseño** | Barra lateral, ajustes en filas y acento propio, como Handy; primero una maqueta (D46) | 0.8.0 |
 | 9 | ✅ **Página de descarga en local** | En `landing/` (`npm run landing`); se publicará en GitHub Pages cuando el repositorio sea público (D45) | — |
 | 10 | ✅ **Móvil** | «Importar audio» en el Mac (D39) | 0.9.0 |
@@ -101,7 +101,7 @@ flowchart LR
 
 | Paso | Qué | Depende de | En paralelo con | Rama |
 |---|---|---|---|---|
-| **0.1** | **Todo a inglés** (D47): documentación (con nombres de fichero en inglés), comentarios del código, CLAUDE.md y convención de commits. `README.md` en inglés y `README.es.md`. `compilar-y-publicar.md` pasa a índice con una guía por sistema (D54) | — | Nada: toca casi todos los ficheros, así que va sola y primero | `english` |
+| **0.1** | **Todo a inglés** (D47): documentación (con nombres de fichero en inglés), comentarios del código, CLAUDE.md y convención de commits. `README.md` en inglés y `README.es.md`. `building.md` pasa a índice con una guía por sistema (D54) | — | Nada: toca casi todos los ficheros, así que va sola y primero | `english` |
 | **0.2** | **Skills de los flujos** (D53): versión nueva y CHANGELOG, compilar, tests, release, documentación y capturas | 0.1 (se escriben en inglés y con las convenciones nuevas) | 0.3 y la revisión de seguridad: solo toca `.claude/skills/` | `skills` |
 | **0.3** | **Interfaz en inglés y castellano** (D48), con selector en Ajustes y los textos de «Reuniones» generalizados | 0.1 | 0.2 y la revisión de seguridad | `i18n` |
 | **A** | **Conectores de IA** (D51): conectores declarativos, Codex CLI y Antigravity (agy), modelo y razonamiento por conector, por defecto Sonnet con razonamiento bajo en Claude Code | 0.3, para que sus textos nazcan traducidos. La parte del núcleo puede empezar antes | B y C | `connectors` |
@@ -124,7 +124,7 @@ flowchart LR
   - comprobar que no hay datos de reuniones en el repositorio.
 - **Actualizaciones desde la app** con el plugin `updater` de Tauri: clave de firma propia, `latest.json` en el script de release y aviso «Actualización disponible» en la barra inferior.
 - **Página de descarga** en GitHub Pages: la de `landing/` (punto 9), con un workflow que haga `npm run landing:build` y publique `landing/dist`.
-- **Audio por aplicación** (D44): grabar solo algunas apps o todas menos algunas. Ver [12-audio-por-aplicacion.md](investigacion/12-audio-por-aplicacion.md).
+- **Audio por aplicación** (D44): grabar solo algunas apps o todas menos algunas. Ver [12-per-app-audio.md](research/12-per-app-audio.md).
 - **Whisper en Windows**: compilar whisper.cpp allí necesita además LLVM (D40). Cuando la versión de Windows esté probada.
 
 - **Linux** (D55): guía de compilación y comprobar que `cpal` captura el audio del sistema (PipeWire o PulseAudio).
