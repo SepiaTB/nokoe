@@ -126,7 +126,7 @@ See the [roadmap](docs/roadmap.md) for the full status and the [CHANGELOG](CHANG
 
 ## Development
 
-Commands, code structure, tests and documentation: [docs/development.md](docs/development.md). Usage questions (sharing the microphone with Teams, headphones, languages): [docs/faq.md](docs/faq.md). Design decisions and their reasons: [docs/decisions.md](docs/decisions.md).
+Commands, code structure, tests and documentation: [docs/development.md](docs/development.md). How to report a bug or propose a change: [CONTRIBUTING.md](CONTRIBUTING.md); security problems: [SECURITY.md](SECURITY.md). Usage questions (sharing the microphone with Teams, headphones, languages): [docs/faq.md](docs/faq.md). Design decisions and their reasons: [docs/decisions.md](docs/decisions.md).
 
 Built with [Tauri](https://tauri.app) (Rust core, React + TypeScript window), [`cpal`](https://github.com/RustAudio/cpal) for audio and [`transcribe-rs`](https://docs.rs/crate/transcribe-rs) for Silero VAD and Parakeet.
 
