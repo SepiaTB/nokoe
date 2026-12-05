@@ -2,7 +2,11 @@
 
 What is built but still needs a real try, in the order that gives the most for the least time. Each line links to its steps in [manual-testing.md](manual-testing.md). Tick it here when done, and write down anything odd as the last section of that guide says.
 
-Last updated: December 5, 2026, with version 0.20.0. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.20.0.
+Last updated: December 5, 2026, with version 0.21.0. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.21.0.
+
+## New in 0.21.0
+
+- [ ] **The rename to Nokoe:** quit meeting-notes, open Nokoe. Your transcripts, notes, settings and models are there; Settings shows your API keys as saved (macOS may ask once to allow the Keychain); macOS asks again for the microphone and system audio. Then delete meeting-notes from Applications. If something is missing, the log (`~/Library/Logs/app.nokoe/`) says what was moved and what was left.
 
 ## New in 0.20.0
 
@@ -11,7 +15,7 @@ Last updated: December 5, 2026, with version 0.20.0. Quit the app with "Quit" fr
 - [ ] **Templates:** regenerate the notes of an imported video and a podcast with "Automatic": they should get "Class or training", "Talk or presentation" or "Podcast or conversation", not "Meeting". A team meeting should still get "Daily".
 - [ ] **Transcript buttons:** the template and "Regenerate notes" under the Notes tab, "Re-transcribe" in the Transcript tab. Does it read clearly now?
 - [ ] **Subtitles:** export the imported video as `.srt`, open it in a video player or QuickTime. [Section 7b](manual-testing.md#7b-import-from-a-url)
-- [ ] **Shortcuts or Raycast:** `…/meeting-notes.app/Contents/MacOS/meeting-notes --toggle-recording` with the app open and closed. [Section 11b](manual-testing.md#11b-from-the-command-line-shortcuts-raycast)
+- [ ] **Shortcuts or Raycast:** `…/Nokoe.app/Contents/MacOS/nokoe --toggle-recording` with the app open and closed. [Section 11b](manual-testing.md#11b-from-the-command-line-shortcuts-raycast)
 - [ ] **Codex or Claude installed with npm under nvm** (if you have one installed that way): Test connection finds it.
 
 ## From earlier versions

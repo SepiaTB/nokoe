@@ -1,10 +1,10 @@
 # Privacy
 
-meeting-notes runs on your computer. Its authors do not run any server for it and collect nothing: no accounts, no analytics, no crash reports.
+Nokoe runs on your computer. Its authors do not run any server for it and collect nothing: no accounts, no analytics, no crash reports.
 
 ## What stays on your computer
 
-- **Audio.** The microphone and the system audio are recorded to two WAV files in the app's data folder (on macOS, `~/Library/Application Support/com.meetingnotes.desktop/meetings/`). Transcription, voice separation and echo cancellation run locally.
+- **Audio.** The microphone and the system audio are recorded to two WAV files in the app's data folder (on macOS, `~/Library/Application Support/app.nokoe/meetings/`). Transcription, voice separation and echo cancellation run locally.
 - **Transcripts, notes and the questions you ask about them,** in the same folder, as plain files you can open, back up or delete.
 - **Settings,** in the app's configuration folder. **API keys** are stored in the system keychain, never in files.
 - **Logs,** in the system's logs folder. They describe what the app did (devices, timings, errors) and contain no meeting content.

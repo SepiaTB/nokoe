@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="Icona de meeting-notes">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Icona de Nokoe">
 </p>
 
-<h1 align="center">meeting-notes</h1>
+<h1 align="center">Nokoe</h1>
 
 <p align="center">
   <strong>Reunions, vídeos i notes de veu, transcrits al teu Mac i amb les notes ja escrites.</strong><br>
@@ -77,21 +77,21 @@ L'app viu a la barra de menús. Ctrl+⌥+R comença i atura la gravació des de 
 També la poden fer servir Dreceres, Raycast o un script, obrint l'app amb una acció: `--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note` o `--show`. Per exemple:
 
 ```bash
-/Applications/meeting-notes.app/Contents/MacOS/meeting-notes --toggle-recording
+/Applications/Nokoe.app/Contents/MacOS/nokoe --toggle-recording
 ```
 
 Si l'app és oberta, ho fa sense mostrar la finestra; si no, s'obre i ho fa tan bon punt carrega el model. Només ho pot fer un programa del teu Mac: no hi ha cap enllaç que pugui fer servir una pàgina web.
 
 ## Privadesa
 
-- **L'àudio no surt mai del teu Mac.** Es transcriu en local i es desa a `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
+- **L'àudio no surt mai del teu Mac.** Es transcriu en local i es desa a `~/Library/Application Support/app.nokoe/meetings/`.
 - **Importar des d'una URL baixa yt-dlp** de les seves versions a GitHub la primera vegada, el comprova amb les sumes i la signatura de la versió i només l'executa amb l'adreça que escrius. Res del teu àudio s'envia enlloc.
 - **A la IA només li arriba el text** de la transcripció, i només si actives les notes. Amb un model local, no en surt res.
 - **Les API keys es desen al Clauer** de macOS, mai en fitxers.
 
 ## Ús responsable
 
-meeting-notes és una eina, i com es fa servir depèn de qui la fa servir:
+Nokoe és una eina, i com es fa servir depèn de qui la fa servir:
 
 - **Gravar altres persones.** En molts llocs cal avisar qui és en una trucada, o demanar-li permís, abans de gravar-la. Mira què s'aplica on sou i avisa'ls.
 - **Serveis d'IA.** Les notes les escriu el servei que connectis, amb el teu compte, els seus costos i les seves condicions. Vigila l'ús si és de pagament.
@@ -115,7 +115,7 @@ Arrossega l'app a Aplicacions. Més detalls, inclosa la signatura i els permisos
 
 ## Primers passos
 
-1. **Obre meeting-notes** des d'Aplicacions o Spotlight. Apareix a la barra de menús, no al Dock.
+1. **Obre Nokoe** des d'Aplicacions o Spotlight. Apareix a la barra de menús, no al Dock.
 2. **Baixa el model** de transcripció des de la mateixa app (uns 670 MB, només la primera vegada).
 3. **Prem «Començar a gravar»** o Ctrl+⌥+R. macOS et demanarà permís per al micròfon i per a l'àudio del sistema.
 4. **Per generar notes**, activa «Notes amb IA» a Configuració i tria un proveïdor. «Provar la connexió» et diu si està a punt.

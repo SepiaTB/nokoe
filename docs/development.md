@@ -6,7 +6,7 @@ Everything you need to work on the code. To build the app, see [building.md](bui
 
 - macOS 14.6 or later on Apple Silicon.
 - Rust (stable), Node.js 22, the Xcode Command Line Tools and `cmake` (`brew install cmake`), which builds whisper.cpp for the Whisper models (D40). Full Xcode is not needed.
-- For the examples and the real-model test: the models downloaded from the app (in `~/Library/Application Support/com.meetingnotes.desktop/models/`).
+- For the examples and the real-model test: the models downloaded from the app (in `~/Library/Application Support/app.nokoe/models/`).
 
 ## Commands
 

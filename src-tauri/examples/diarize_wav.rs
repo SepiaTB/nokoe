@@ -13,9 +13,9 @@
 use std::path::PathBuf;
 use std::time::Instant;
 
-use meeting_notes_lib::audio::wav;
-use meeting_notes_lib::diarization::{assign, DiarizeOptions, Diarizer};
-use meeting_notes_lib::meetings::Segment;
+use nokoe_lib::audio::wav;
+use nokoe_lib::diarization::{assign, DiarizeOptions, Diarizer};
+use nokoe_lib::meetings::Segment;
 
 fn arg(args: &[String], name: &str) -> Option<String> {
     args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned()
@@ -29,7 +29,7 @@ fn main() -> anyhow::Result<()> {
         max_speakers: arg(&args, "--speakers").map(|v| v.parse().unwrap()),
     };
     let models = PathBuf::from(std::env::var("HOME")?)
-        .join("Library/Application Support/com.meetingnotes.desktop/models");
+        .join("Library/Application Support/app.nokoe/models");
 
     let (audio, rate) = wav::read_mono(&dir.join("system.wav"))?;
     anyhow::ensure!(rate == 16_000, "expected a 16 kHz WAV file");
@@ -80,7 +80,7 @@ fn main() -> anyhow::Result<()> {
     // --turns: unidentified turns, their cluster and the similarity to each cluster.
     if args.iter().any(|a| a == "--turns") {
         let (raw, emb) = diarizer.turns_with_embeddings(&audio)?;
-        let labels = meeting_notes_lib::diarization::cluster(
+        let labels = nokoe_lib::diarization::cluster(
             &emb.iter().map(|(_, e)| e.clone()).collect::<Vec<_>>(),
             options,
         );

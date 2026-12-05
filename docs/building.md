@@ -1,6 +1,6 @@
 # Building
 
-How to build meeting-notes on each operating system, and where to find the release process. The decisions behind this are D23, D24, D41, D54 and D55 in [decisions.md](decisions.md).
+How to build Nokoe on each operating system, and where to find the release process. The decisions behind this are D23, D24, D41, D54 and D55 in [decisions.md](decisions.md).
 
 | System | What you need | Guide |
 |---|---|---|

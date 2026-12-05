@@ -17,17 +17,17 @@ npm install
 npm run tauri dev
 ```
 
-In development mode, macOS grants the permissions to the app the command is launched from (Terminal, iTerm…), not to meeting-notes.
+In development mode, macOS grants the permissions to the app the command is launched from (Terminal, iTerm…), not to Nokoe.
 
 **Option B: packaged app** (recommended for testing the permissions the way a user will see them)
 
 ```bash
 npm run tauri build -- --bundles app
-open src-tauri/target/release/bundle/macos/meeting-notes.app
+open src-tauri/target/release/bundle/macos/Nokoe.app
 ```
 
 - [ ] The waveform icon appears in the menu bar and there is no Dock icon.
-- [ ] Left-clicking the icon shows and hides the window. Right-clicking opens the menu: the version and status (Ready to record), Start recording, Quick note, Recent transcripts, Recent notes, Copy the latest notes, Open the transcripts folder, Open meeting-notes, Settings… and Quit.
+- [ ] Left-clicking the icon shows and hides the window. Right-clicking opens the menu: the version and status (Ready to record), Start recording, Quick note, Recent transcripts, Recent notes, Copy the latest notes, Open the transcripts folder, Open Nokoe, Settings… and Quit.
 - [ ] Ctrl+⌥+N shows and hides the window.
 - [ ] **Single instance:** with the app running (also with the window closed, so it is only in the tray), open it again from the Start menu, Finder or Spotlight: no second process appears and the window comes to the front.
 - [ ] With Ctrl+⌥+N already taken by another app, the app still starts and the log has a "Could not register the global shortcut" warning.
@@ -54,7 +54,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 ## 4. Real meeting
 
 - [ ] A Teams, Meet or Slack call with **headphones**: Me and Others are separated correctly.
-- [ ] While meeting-notes is recording, **Teams can still hear you** (the mic is shared, not locked).
+- [ ] While Nokoe is recording, **Teams can still hear you** (the mic is shared, not locked).
 - [ ] The same call **without headphones**: the other people's lines shouldn't come out as "Me" (echo cancellation). The Me meter should barely move when only the others are speaking.
 - [ ] **Without headphones, talking over** someone or over a video: your line comes out as "Me" and is transcribed correctly. Write down the cases where it fails.
 - [ ] Ctrl+⌥+R starts and stops recording; "● REC" appears in the menu bar.
@@ -69,7 +69,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] **Claude Code:** the check says Claude Code … installed. When you stop, the notes are generated and the default title changes to the one the AI suggests.
 - [ ] **Codex CLI:** installed with `brew install --cask codex` (on Windows, `npm i -g @openai/codex`) and signed in with `codex`. Test connection says Codex CLI … installed and the model becomes a list with Codex's models (0.16.0). Generate notes with one of them.
 - [ ] **Antigravity CLI:** with `agy` installed and signed in, Test connection lists its models. Generate notes.
-- [ ] **Claude via API:** save the API key (it is stored in the Keychain; check it in Keychain Access by searching for "com.meetingnotes.desktop"). The check changes to Connected and the model is picked from the list. Generate notes.
+- [ ] **Claude via API:** save the API key (it is stored in the Keychain; check it in Keychain Access by searching for "app.nokoe"). The check changes to Connected and the model is picked from the list. Generate notes.
 - [ ] **Local model:** with Ollama open and a model downloaded, choose Local model → Ollama. Your models appear in the list. With Ollama closed, the check warns that it isn't responding.
 - [ ] **Another service:** for example Gemini with a Google AI Studio API key. Without a key, the check says it is missing.
 - [ ] **Live notes:** turn them on with a 1-minute interval and check that they appear during the recording.
@@ -98,7 +98,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] In Transcripts, Import from URL: the field says that yt-dlp is downloaded the first time and that downloading content is your responsibility.
 - [ ] Paste a short video with a free license, for example `https://www.youtube.com/watch?v=aqz-KE-bpKQ` (Big Buck Bunny, CC BY). The first time you see downloading yt-dlp N%, then downloading the audio N%, reading the audio and transcribing N%.
 - [ ] The transcript opens titled with the video's title, dated with the time of the import, with the address as a link under the date (it opens in the browser). Export it: the front matter has `fuente`.
-- [ ] `models/yt-dlp/` has the executable and `checked`; the temporary `meeting-notes-url-*` folder is gone.
+- [ ] `models/yt-dlp/` has the executable and `checked`; the temporary `nokoe-url-*` folder is gone.
 - [ ] A site with no audio-only stream the app can read, such as TED (`https://www.ted.com/talks/matt_cutts_try_something_new_for_30_days`), imports through its small video file (0.15.1).
 - [ ] A direct link to an audio file, such as a LibriVox chapter on archive.org, imports too, and its title is the one in the notes, not the file name (0.16.0).
 - [ ] Import another URL: yt-dlp is not downloaded again (it is checked again after a week: change the date of `checked` to test it).
@@ -140,7 +140,7 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 
 - [ ] In Settings, Meeting detection → Offer to record meetings is off by default. Turn it on: the apps appear, with only Microsoft Teams ticked.
 - [ ] Join a Teams call (or open Teams' device test). A few seconds after Teams opens the microphone, a panel under the menu bar icon says "Looks like you're in a Teams meeting", without taking the focus from Teams. Write down whether it already appears on the pre-join screen.
-- [ ] The log (`~/Library/Logs/com.meetingnotes.desktop/`) has "Watched apps on the microphone: [...]" with the Teams process that opened it (`com.microsoft.teams2`, `.helper` or `.modulehost`): write down which one.
+- [ ] The log (`~/Library/Logs/app.nokoe/`) has "Watched apps on the microphone: [...]" with the Teams process that opened it (`com.microsoft.teams2`, `.helper` or `.modulehost`): write down which one.
 - [ ] Not now hides it, and it doesn't come back during that call. Leave it alone instead: it hides on its own after a minute.
 - [ ] Record starts the recording. Mute yourself in Teams for a while: the recording goes on.
 - [ ] Hang up: the panel says "The Teams call has ended" and counts down from about 20 seconds; at 0 the recording stops and the notes are generated as usual. In another call, Keep recording cancels the stop.
@@ -150,13 +150,13 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 
 ## 11b. From the command line (Shortcuts, Raycast)
 
-- [ ] With the app open, run `"<the app>/Contents/MacOS/meeting-notes" --toggle-recording`: it starts recording without showing the window (the menu bar says ● REC). Run it again: it stops and saves.
+- [ ] With the app open, run `"<the app>/Contents/MacOS/nokoe" --toggle-recording`: it starts recording without showing the window (the menu bar says ● REC). Run it again: it stops and saves.
 - [ ] `--start-recording` while recording, or `--stop-recording` while not, does nothing. `--quick-note` takes a quick note; `--show` shows the window.
 - [ ] With the app closed, `--start-recording` opens it and starts once the model has loaded, without showing the window.
 - [ ] Opening the app again with no action still shows the window.
 
 ## 12. What to write down if something fails
 
-- Logs: `~/Library/Logs/com.meetingnotes.desktop/`, in local time. When each recording stops there is a summary line with the lines per channel, the ones flagged as echo and the engine's workload. If the share of recording time spent computing gets close to 100 %, the engine is saturated and drafts will arrive late. When notes are generated, the provider and how long it took are logged.
+- Logs: `~/Library/Logs/app.nokoe/`, in local time. When each recording stops there is a summary line with the lines per channel, the ones flagged as echo and the engine's workload. If the share of recording time spent computing gets close to 100 %, the engine is saturated and drafts will arrive late. When notes are generated, the provider and how long it took are logged.
 - If the transcript lags behind or lines are cut off, write down how long the meeting was and whether there was music or noise.
 - The WAV files in the meeting folder let you reproduce the problem with the `transcribe_wav` example.

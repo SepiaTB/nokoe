@@ -11,19 +11,19 @@
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use meeting_notes_lib::audio::resample::Resampler;
-use meeting_notes_lib::audio::{wav, TARGET_SAMPLE_RATE};
-use meeting_notes_lib::models;
-use meeting_notes_lib::transcription::echo::words;
-use meeting_notes_lib::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
-use meeting_notes_lib::transcription::{ParakeetEngine, SpeechEngine};
+use nokoe_lib::audio::resample::Resampler;
+use nokoe_lib::audio::{wav, TARGET_SAMPLE_RATE};
+use nokoe_lib::models;
+use nokoe_lib::transcription::echo::words;
+use nokoe_lib::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
+use nokoe_lib::transcription::{ParakeetEngine, SpeechEngine};
 use transcribe_rs::vad::SileroVad;
 
 const VOICE: &str = "Eddy (Español (España))";
 
 fn models_dir() -> PathBuf {
     PathBuf::from(std::env::var("HOME").expect("HOME"))
-        .join("Library/Application Support/com.meetingnotes.desktop/models")
+        .join("Library/Application Support/app.nokoe/models")
 }
 
 /// Generates a WAV with `say` and `afconvert`. Returns `None` if they are missing or the
@@ -115,15 +115,15 @@ fn imported_m4a_voice_note_is_transcribed() {
         .unwrap()
         .success());
 
-    let audio = meeting_notes_lib::audio::import::decode_16k(&m4a).unwrap();
+    let audio = nokoe_lib::audio::import::decode_16k(&m4a).unwrap();
     let engine = ParakeetEngine::load(&models::parakeet_dir(&models_dir())).expect("model");
-    let (handle, _thread) = meeting_notes_lib::transcription::worker::spawn(Box::new(engine));
-    let vad = meeting_notes_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
-    let segments = meeting_notes_lib::transcription::offline::transcribe(
+    let (handle, _thread) = nokoe_lib::transcription::worker::spawn(Box::new(engine));
+    let vad = nokoe_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
+    let segments = nokoe_lib::transcription::offline::transcribe(
         &handle,
         vad,
         &audio,
-        meeting_notes_lib::audio::Channel::System,
+        nokoe_lib::audio::Channel::System,
         |_| {},
     )
     .unwrap();
@@ -156,16 +156,16 @@ fn whisper_transcribes_catalan() {
         eprintln!("Voice Montse not available: skipping");
         return;
     }
-    let audio = meeting_notes_lib::audio::import::decode_16k(&aiff).unwrap();
-    let engine = meeting_notes_lib::transcription::WhisperSpeechEngine::load(&model, Some("ca".into())).unwrap();
-    let (handle, _thread) = meeting_notes_lib::transcription::worker::spawn(Box::new(engine));
-    let vad = meeting_notes_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
+    let audio = nokoe_lib::audio::import::decode_16k(&aiff).unwrap();
+    let engine = nokoe_lib::transcription::WhisperSpeechEngine::load(&model, Some("ca".into())).unwrap();
+    let (handle, _thread) = nokoe_lib::transcription::worker::spawn(Box::new(engine));
+    let vad = nokoe_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
     let started = std::time::Instant::now();
-    let segments = meeting_notes_lib::transcription::offline::transcribe(
+    let segments = nokoe_lib::transcription::offline::transcribe(
         &handle,
         vad,
         &audio,
-        meeting_notes_lib::audio::Channel::System,
+        nokoe_lib::audio::Channel::System,
         |_| {},
     )
     .unwrap();

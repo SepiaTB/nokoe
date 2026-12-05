@@ -2,7 +2,7 @@
 
 Every place the app's name lives, what changes when it is renamed and what moves on the user's computer. It is written for any name: `<Name>` is the name people see (for example `Nokoe`), `<name>` the lowercase one for files and packages (`nokoe`) and `<identifier>` the app identifier (`app.nokoe`). The old ones are `meeting-notes` and `com.meetingnotes.desktop`.
 
-Status (December 5, 2026): the name is Nokoe (D72). Nothing is switched on `main` yet; the `rename` branch has the code part done for Nokoe, with the migration and its tests.
+Status: renamed to Nokoe in 0.21.0 (D72): sections 1 to 3 are done. What is left is section 4, on the day the repository goes public.
 
 ## 1. What the user's computer keeps under the old name
 
@@ -19,7 +19,7 @@ The identifier names the folders the system gives the app, the Keychain entry an
 
 Moving the models (about 670 MB, more with Whisper) is instant on the same disk. The Keychain is only touched on the launch that moved a folder, so later launches never ask for it.
 
-## 2. Code and configuration (done on the `rename` branch)
+## 2. Code and configuration (done in 0.21.0)
 
 | Where | What changes |
 |---|---|
@@ -41,7 +41,7 @@ Moving the models (about 670 MB, more with Whisper) is instant on the same disk.
 | `scripts/release.mjs`, `scripts/build-windows.mjs` | File names of the `.dmg` and the zipped `.app` (`<Name>_<version>_aarch64…`), release title |
 | `.github/workflows/build.yml`, `release.yml` | Artifact names, the `.app` path, release title |
 
-## 3. Texts and documentation (still to do)
+## 3. Texts and documentation (done in 0.21.0)
 
 | Where | What changes |
 |---|---|

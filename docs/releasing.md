@@ -37,7 +37,7 @@ They live in `.github/workflows/`. Building publishes nothing; the release workf
 | Workflow | When it runs | What it does | Runner |
 |---|---|---|---|
 | **Tests** (`tests.yml`) | On every push to `main` and every pull request, **only if enabled** (see below). Always when started by hand or from the other two | UI: `tsc`, `npm test` and `npm run build`. Core: `cargo test` with warnings as errors | Linux (UI) and macOS (core) |
-| **Build** (`build.yml`) | By hand | Tests, then, one job per system: the `.dmg` and a zipped `.app` (macOS, Apple Silicon), the `-setup.exe` installer (Windows x64), and the `.deb` and the AppImage (Linux x64, built on Ubuntu 24.04). Artifacts `meeting-notes-macos`, `-windows` and `-linux`, kept 14 days. One system failing does not stop the others | macOS, Windows and Linux |
+| **Build** (`build.yml`) | By hand | Tests, then, one job per system: the `.dmg` and a zipped `.app` (macOS, Apple Silicon), the `-setup.exe` installer (Windows x64), and the `.deb` and the AppImage (Linux x64, built on Ubuntu 24.04). Artifacts `Nokoe-macos`, `-windows` and `-linux`, kept 14 days. One system failing does not stop the others | macOS, Windows and Linux |
 | **Release** (`release.yml`) | By hand, with the version | Checks the version and the CHANGELOG, builds with the previous workflow **without the Rust cache** (no stale library in a published file) and creates a **draft release** tagged `vX.Y.Z` with every system's files | Linux, macOS and Windows |
 
 > [!WARNING]
@@ -66,8 +66,8 @@ gh workflow run build.yml
 Then download the files from the run, one system or all of them:
 
 ```bash
-gh run download --name meeting-notes-windows
-gh run download --pattern 'meeting-notes-*'
+gh run download --name nokoe-windows
+gh run download --pattern 'nokoe-*'
 ```
 
 ### When the repository is public

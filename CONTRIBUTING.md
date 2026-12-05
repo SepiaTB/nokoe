@@ -1,6 +1,6 @@
-# Contributing to meeting-notes
+# Contributing to Nokoe
 
-Thanks for wanting to help. meeting-notes is a menu bar app that transcribes the microphone and the computer's audio locally and writes notes with the AI you choose. These are the few things worth knowing before you open an issue or a pull request.
+Thanks for wanting to help. Nokoe is a menu bar app that transcribes the microphone and the computer's audio locally and writes notes with the AI you choose. These are the few things worth knowing before you open an issue or a pull request.
 
 ## What the app tries to be
 

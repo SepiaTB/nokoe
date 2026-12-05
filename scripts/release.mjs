@@ -93,13 +93,13 @@ if (!run("npm", ["run", "tauri", "build", "--", "--bundles", "app,dmg"], { env: 
 
 step("Gather the files");
 const appVersion = run("node", ["-p", "require('./package.json').version"], { capture: true }).out;
-const dmg = join(bundle, "dmg", `meeting-notes_${appVersion}_aarch64.dmg`);
+const dmg = join(bundle, "dmg", `Nokoe_${appVersion}_aarch64.dmg`);
 if (!existsSync(dmg)) fail(`cannot find ${dmg}`);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-const files = [join(out, `meeting-notes_${appVersion}_aarch64.dmg`), join(out, `meeting-notes_${appVersion}_aarch64.app.zip`)];
+const files = [join(out, `Nokoe_${appVersion}_aarch64.dmg`), join(out, `Nokoe_${appVersion}_aarch64.app.zip`)];
 cpSync(dmg, files[0]);
-if (!run("ditto", ["-c", "-k", "--keepParent", join(bundle, "macos/meeting-notes.app"), files[1]]).ok) {
+if (!run("ditto", ["-c", "-k", "--keepParent", join(bundle, "macos/Nokoe.app"), files[1]]).ok) {
   fail("could not zip the .app");
 }
 const notes = run("node", ["scripts/version.mjs", "notes", version], { capture: true });
@@ -107,7 +107,7 @@ const notesFile = join(out, "notes.md");
 writeFileSync(notesFile, notes.ok ? notes.out : `(Missing section ${version} in CHANGELOG.md)`);
 for (const f of files) console.log(`  ${f}`);
 
-const create = ["release", "create", tag, ...files, "--draft", "--target", sha, "--title", `meeting-notes ${version}`, "--notes-file", notesFile];
+const create = ["release", "create", tag, ...files, "--draft", "--target", sha, "--title", `Nokoe ${version}`, "--notes-file", notesFile];
 if (dryRun) {
   step("Dry run finished: nothing was uploaded");
   console.log(`  It would have run: gh ${create.map((a) => (a.includes(" ") ? `"${a}"` : a)).join(" ")}`);

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="docs/images/icon.png" width="128" height="128" alt="meeting-notes icon">
+  <img src="docs/images/icon.png" width="128" height="128" alt="Nokoe icon">
 </p>
 
-<h1 align="center">meeting-notes</h1>
+<h1 align="center">Nokoe</h1>
 
 <p align="center">
   <strong>Meetings, videos and voice notes, transcribed on your Mac, with the notes already written.</strong><br>
@@ -77,14 +77,14 @@ The app lives in the menu bar. Ctrl+⌥+R starts and stops recording from anywhe
 Shortcuts, Raycast or a script can drive it too, by running the app with an action: `--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note` or `--show`. For example:
 
 ```bash
-/Applications/meeting-notes.app/Contents/MacOS/meeting-notes --toggle-recording
+/Applications/Nokoe.app/Contents/MacOS/nokoe --toggle-recording
 ```
 
 If the app is open, it does it without showing the window; if not, it opens and does it once the model has loaded. Only a program on your Mac can do this: there is no link a web page could use.
 
 ## Privacy
 
-- **Audio never leaves your Mac.** It is transcribed locally and stored in `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
+- **Audio never leaves your Mac.** It is transcribed locally and stored in `~/Library/Application Support/app.nokoe/meetings/`.
 - **Import from a URL downloads yt-dlp** from its GitHub releases the first time, checks it against the release's checksums and their signature, and runs it only on the address you type. Nothing of your audio is sent anywhere.
 - **The AI only gets the transcript text**, and only if you turn notes on. With a local model, nothing leaves your Mac.
 - **API keys are stored in the macOS Keychain**, never in files.
@@ -93,7 +93,7 @@ The details are in [PRIVACY.md](PRIVACY.md).
 
 ## Responsible use
 
-meeting-notes is a tool, and how it is used is up to whoever uses it:
+Nokoe is a tool, and how it is used is up to whoever uses it:
 
 - **Recording other people.** In many places the people in a call must be told, or must agree, before it is recorded. Check what applies where you and they are, and tell them.
 - **AI services.** The notes are written by the service you connect, with your own account, its costs and its terms. Watch your usage if it is paid.
@@ -117,7 +117,7 @@ Drag the app to Applications. More details, including signing and permissions, i
 
 ## Getting started
 
-1. **Open meeting-notes** from Applications or Spotlight. It shows up in the menu bar, not in the Dock.
+1. **Open Nokoe** from Applications or Spotlight. It shows up in the menu bar, not in the Dock.
 2. **Download the transcription model** from the app itself (about 670 MB, only the first time).
 3. **Click Start recording** or press Ctrl+⌥+R. macOS will ask for microphone and system audio permission.
 4. **To get notes**, turn on AI notes in Settings and pick a provider. Test connection tells you whether it is ready.

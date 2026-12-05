@@ -39,19 +39,19 @@ jobs:
           - name: macOS app (Apple Silicon)
             os: macos-latest
             bundles: app,dmg
-            artifact: meeting-notes-macos
+            artifact: nokoe-macos
           - name: Windows installer (x64)
             # Whisper also runs on Windows (D71): the runner already has cmake and LLVM.
             os: windows-latest
             bundles: nsis
-            artifact: meeting-notes-windows
+            artifact: nokoe-windows
           - name: Linux packages (x64)
             # Ubuntu 24.04: on 22.04 the link fails, because the ONNX Runtime that `ort`
             # downloads needs a newer C++ runtime (`__cxa_call_terminate`); checked in
             # Docker. The build exists, but system audio capture on Linux is unchecked (D55).
             os: ubuntu-24.04
             bundles: deb,appimage
-            artifact: meeting-notes-linux
+            artifact: nokoe-linux
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -107,8 +107,8 @@ jobs:
           version=$(node -p 'require("./package.json").version')
           mkdir out
           cp src-tauri/target/release/bundle/dmg/*.dmg out/
-          ditto -c -k --keepParent src-tauri/target/release/bundle/macos/meeting-notes.app \
-            "out/meeting-notes_${version}_aarch64.app.zip"
+          ditto -c -k --keepParent src-tauri/target/release/bundle/macos/Nokoe.app \
+            "out/Nokoe_${version}_aarch64.app.zip"
           ls -lh out
       - name: Gather the files (Windows)
         if: runner.os == 'Windows'

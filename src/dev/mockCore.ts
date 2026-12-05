@@ -493,7 +493,7 @@ function addMeeting(
     segments,
     notes,
     liveNotes: null,
-    dir: `/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings/${id}`,
+    dir: `/Users/demo/Library/Application Support/app.nokoe/meetings/${id}`,
     audioBytes: kind === "note" ? 1_300_000 : 84_000_000,
     processing: null,
   });
@@ -613,13 +613,13 @@ function startSession(kind: MeetingKind): SessionInfo {
 
 const handlers: Record<string, Handler> = {
   get_app_info: () => ({
-    name: "meeting-notes",
+    name: "Nokoe",
     version: `${pkg.version}-dev`,
     toggleShortcut: "Ctrl+⌥+N",
     recordShortcut: "Ctrl+⌥+R",
     quickNoteShortcut: "Ctrl+⌥+K",
-    meetingsDir: "/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings",
-    logsDir: "/Users/demo/Library/Logs/com.meetingnotes.desktop",
+    meetingsDir: "/Users/demo/Library/Application Support/app.nokoe/meetings",
+    logsDir: "/Users/demo/Library/Logs/app.nokoe",
     systemLanguage: SYSTEM_LANGUAGE,
   }),
   get_model_status: () => ({ ready: true, diarizationReady: true, totalBytes: 672_427_325, missingBytes: 0, dir: "/models" }),
@@ -931,4 +931,4 @@ Object.assign(window, {
   },
 });
 
-console.info("meeting-notes: using the simulated core (src/dev/mockCore.ts)");
+console.info("Nokoe: using the simulated core (src/dev/mockCore.ts)");

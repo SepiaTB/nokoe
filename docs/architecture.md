@@ -144,7 +144,7 @@ The quoted names are the thread names set in the code.
 ## Data on disk
 
 ```
-~/Library/Application Support/com.meetingnotes.desktop/
+~/Library/Application Support/app.nokoe/
   models/
     parakeet-tdt-0.6b-v3-int8/   int8 encoder/decoder, nemo128.onnx, vocab.txt (~670 MB)
     silero_vad_v4.onnx           (~1.8 MB)
@@ -159,9 +159,9 @@ The quoted names are the thread names set in the code.
       preguntas.json    conversation with the AI about the meeting (if any)
       mic.wav           microphone (16 kHz)
       system.wav        system audio (16 kHz)
-~/Library/Application Support/com.meetingnotes.desktop/settings.json   (config folder)
-Keychain: service "com.meetingnotes.desktop", accounts anthropic-api-key / openai-api-key
-~/Library/Logs/com.meetingnotes.desktop/                               logs
+~/Library/Application Support/app.nokoe/settings.json   (config folder)
+Keychain: service "app.nokoe", accounts anthropic-api-key / openai-api-key
+~/Library/Logs/app.nokoe/                               logs
 ```
 
 Quick notes (D59) live in the same folder and with the same files; one taken from a recording has no WAVs.

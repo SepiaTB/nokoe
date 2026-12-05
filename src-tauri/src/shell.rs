@@ -59,7 +59,7 @@ fn navigate(app: &AppHandle, view: &'static str, meeting_id: Option<String>) {
 }
 
 /// What the app can be asked to do from the command line, so Shortcuts, Raycast or a
-/// script can drive it: `meeting-notes --toggle-recording`. Run while the app is open,
+/// script can drive it: `nokoe --toggle-recording`. Run while the app is open,
 /// the single-instance plugin hands the arguments to it. Only flags: a URL scheme
 /// would let any web page start a recording.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -222,7 +222,7 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuItem<Wry>)> {
     };
     let separator = || PredefinedMenuItem::separator(app);
 
-    let version = format!("meeting-notes v{}", app.package_info().version);
+    let version = format!("Nokoe v{}", app.package_info().version);
     let version_i = MenuItem::with_id(app, "version", &version, false, None::<&str>)?;
     let status_i = MenuItem::with_id(app, "status", status_line(app), false, None::<&str>)?;
 
@@ -344,7 +344,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     *app.state::<TrayStatus>().0.lock().unwrap() = Some(status);
 
     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip(format!("meeting-notes v{}", app.package_info().version))
+        .tooltip(format!("Nokoe v{}", app.package_info().version))
         .menu(&menu)
         // Left click: show/hide the window. Right click: menu.
         .show_menu_on_left_click(false)
@@ -459,12 +459,12 @@ mod tests {
 
     #[test]
     fn reads_the_command_line_action() {
-        assert_eq!(cli_action(&args(&["meeting-notes", "--toggle-recording"])), Some(CliAction::ToggleRecording));
-        assert_eq!(cli_action(&args(&["meeting-notes", "--oculta", "--stop-recording"])), Some(CliAction::StopRecording));
-        assert_eq!(cli_action(&args(&["meeting-notes", "--quick-note"])), Some(CliAction::QuickNote));
+        assert_eq!(cli_action(&args(&["nokoe", "--toggle-recording"])), Some(CliAction::ToggleRecording));
+        assert_eq!(cli_action(&args(&["nokoe", "--oculta", "--stop-recording"])), Some(CliAction::StopRecording));
+        assert_eq!(cli_action(&args(&["nokoe", "--quick-note"])), Some(CliAction::QuickNote));
         // Opening the app again, or at login: no action.
-        assert_eq!(cli_action(&args(&["meeting-notes"])), None);
-        assert_eq!(cli_action(&args(&["meeting-notes", START_HIDDEN_ARG])), None);
-        assert_eq!(cli_action(&args(&["meeting-notes", "--record"])), None);
+        assert_eq!(cli_action(&args(&["nokoe"])), None);
+        assert_eq!(cli_action(&args(&["nokoe", START_HIDDEN_ARG])), None);
+        assert_eq!(cli_action(&args(&["nokoe", "--record"])), None);
     }
 }

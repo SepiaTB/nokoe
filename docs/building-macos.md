@@ -1,6 +1,6 @@
 # Building on macOS
 
-How to build meeting-notes on a Mac, install it, and what ad hoc signing means for permissions. To build on a Windows PC, see [building-windows.md](building-windows.md); to publish a version, [releasing.md](releasing.md).
+How to build Nokoe on a Mac, install it, and what ad hoc signing means for permissions. To build on a Windows PC, see [building-windows.md](building-windows.md); to publish a version, [releasing.md](releasing.md).
 
 ## What you need
 
@@ -20,13 +20,13 @@ This leaves two things in `src-tauri/target/release/bundle/`:
 
 | File | What for |
 |---|---|
-| `macos/meeting-notes.app` | The app, ready to open |
-| `dmg/meeting-notes_<version>_aarch64.dmg` | The installer: open it and drag the app to Applications |
+| `macos/Nokoe.app` | The app, ready to open |
+| `dmg/Nokoe_<version>_aarch64.dmg` | The installer: open it and drag the app to Applications |
 
 To install it without the `.dmg`:
 
 ```bash
-ditto src-tauri/target/release/bundle/macos/meeting-notes.app /Applications/meeting-notes.app
+ditto src-tauri/target/release/bundle/macos/Nokoe.app /Applications/Nokoe.app
 ```
 
 ## Signing and permissions
@@ -37,7 +37,7 @@ The app is signed **ad hoc** (no Apple certificate: `signingIdentity: "-"` in `t
 - **Downloaded apps:** an app built on your Mac opens without problems. One downloaded from GitHub carries the quarantine flag, and macOS blocks it the first time. Open it from System Settings → Privacy & Security → "Open Anyway", or with:
 
   ```bash
-  xattr -dr com.apple.quarantine /Applications/meeting-notes.app
+  xattr -dr com.apple.quarantine /Applications/Nokoe.app
   ```
 
 To avoid this, the app would have to be signed with a Developer ID certificate and notarized by Apple (a paid Apple Developer account). It is on the to-do list.

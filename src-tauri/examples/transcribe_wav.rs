@@ -8,19 +8,19 @@
 //!
 //! With `--notes claude-cli` it also generates the notes with Claude Code (`claude -p`).
 //! It looks for the models where the app downloads them:
-//!   ~/Library/Application Support/com.meetingnotes.desktop/models
+//!   ~/Library/Application Support/app.nokoe/models
 
 use std::path::PathBuf;
 use std::time::Instant;
 
 use chrono::Local;
-use meeting_notes_lib::audio::resample::Resampler;
-use meeting_notes_lib::audio::{wav, Channel, TARGET_SAMPLE_RATE};
-use meeting_notes_lib::meetings::{MeetingMeta, Segment};
-use meeting_notes_lib::notes::{prompts, providers};
-use meeting_notes_lib::settings::Settings;
-use meeting_notes_lib::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
-use meeting_notes_lib::transcription::{ParakeetEngine, SpeechEngine};
+use nokoe_lib::audio::resample::Resampler;
+use nokoe_lib::audio::{wav, Channel, TARGET_SAMPLE_RATE};
+use nokoe_lib::meetings::{MeetingMeta, Segment};
+use nokoe_lib::notes::{prompts, providers};
+use nokoe_lib::settings::Settings;
+use nokoe_lib::transcription::segmenter::{SegmentEvent, Segmenter, SegmenterConfig};
+use nokoe_lib::transcription::{ParakeetEngine, SpeechEngine};
 use transcribe_rs::vad::SileroVad;
 
 fn main() -> anyhow::Result<()> {
@@ -31,7 +31,7 @@ fn main() -> anyhow::Result<()> {
         .position(|a| a == "--notes")
         .and_then(|i| args.get(i + 1))
         .cloned();
-    let models = dirs_home().join("Library/Application Support/com.meetingnotes.desktop/models");
+    let models = dirs_home().join("Library/Application Support/app.nokoe/models");
 
     let (audio, rate) = wav::read_mono(&wav_path)?;
     println!("Audio: {:.1} s at {rate} Hz", audio.len() as f32 / rate as f32);
@@ -167,7 +167,7 @@ fn main() -> anyhow::Result<()> {
             .cloned()
             .unwrap_or_default();
         // In the system language, like the app with its default settings.
-        let language = meeting_notes_lib::i18n::system_language();
+        let language = nokoe_lib::i18n::system_language();
         let (system, user) = prompts::final_notes(&meta, &segments, "", &vocabulary, "", "reunion", &[], language);
         let t = Instant::now();
         let notes = tokio::runtime::Runtime::new()?

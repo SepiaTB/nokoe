@@ -12,7 +12,7 @@ export function AboutView({ info }: { info: AppInfo | null }) {
       <div className="about-header">
         <img src={icono} alt="" width={56} height={56} />
         <div>
-          <h2>meeting-notes</h2>
+          <h2>Nokoe</h2>
           <p className="help">{t("about.tagline")}</p>
         </div>
       </div>

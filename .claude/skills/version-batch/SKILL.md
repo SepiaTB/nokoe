@@ -59,7 +59,7 @@ CI=true npm run tauri build -- --bundles app
 ```
 
 - It takes several minutes (much longer in a fresh worktree, which has its own `target/`): run it in the background. It needs `cmake` (D40).
-- The app ends up in `src-tauri/target/release/bundle/macos/meeting-notes.app`.
+- The app ends up in `src-tauri/target/release/bundle/macos/Nokoe.app`.
 - If it fails, fix it before committing: `main` must always build (D56).
 
 ## 6. Commit and push

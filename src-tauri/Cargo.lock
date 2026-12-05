@@ -2832,46 +2832,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "meeting-notes"
-version = "0.20.0"
-dependencies = [
- "anyhow",
- "base64 0.22.1",
- "chrono",
- "cpal",
- "crossbeam-channel",
- "futures-util",
- "hound",
- "keyring",
- "log",
- "objc2-core-audio",
- "objc2-core-foundation",
- "ort",
- "reqwest",
- "rsa",
- "rustfft",
- "serde",
- "serde_json",
- "sha2",
- "sonora",
- "strsim",
- "symphonia",
- "sys-locale",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-clipboard-manager",
- "tauri-plugin-dialog",
- "tauri-plugin-global-shortcut",
- "tauri-plugin-log",
- "tauri-plugin-opener",
- "tauri-plugin-single-instance",
- "tokio",
- "transcribe-rs",
- "trash",
-]
-
-[[package]]
 name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3044,6 +3004,47 @@ dependencies = [
  "cfg-if",
  "cfg_aliases",
  "libc",
+]
+
+[[package]]
+name = "nokoe"
+version = "0.20.0"
+dependencies = [
+ "anyhow",
+ "auto-launch",
+ "base64 0.22.1",
+ "chrono",
+ "cpal",
+ "crossbeam-channel",
+ "futures-util",
+ "hound",
+ "keyring",
+ "log",
+ "objc2-core-audio",
+ "objc2-core-foundation",
+ "ort",
+ "reqwest",
+ "rsa",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sonora",
+ "strsim",
+ "symphonia",
+ "sys-locale",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-clipboard-manager",
+ "tauri-plugin-dialog",
+ "tauri-plugin-global-shortcut",
+ "tauri-plugin-log",
+ "tauri-plugin-opener",
+ "tauri-plugin-single-instance",
+ "tokio",
+ "transcribe-rs",
+ "trash",
 ]
 
 [[package]]
