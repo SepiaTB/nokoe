@@ -493,6 +493,7 @@
     "ytdlpStatus": "Could not download yt-dlp: the server answered {{status}}",
     "ytdlpChecksumMissing": "The yt-dlp release has no checksum for {{file}}",
     "ytdlpChecksum": "The downloaded yt-dlp does not match the release checksum, so it was discarded. Try again later",
+    "ytdlpSignature": "The yt-dlp checksums are not signed by yt-dlp's key, so it was not installed. Try again later",
     "ytdlpStart": "Could not start yt-dlp",
     "ytdlpFailed": "yt-dlp could not download the audio: {{detail}}",
     "emptyQuestion": "Type a question",
