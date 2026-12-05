@@ -24,7 +24,7 @@ Everything you need to work on the code. To build the app, see [building.md](bui
 | `cd src-tauri && cargo run --release --example transcribe_wav -- audio.wav [--notes claude-cli]` | The real pipeline on a WAV and, optionally, the notes. Useful to reproduce problems with a meeting's WAV files |
 | `cd src-tauri && cargo test --lib detection::macos -- --ignored --nocapture` | Meeting detection against the real system: lists Core Audio's audio processes and which use the microphone (D64) |
 | `npm run dev` and open http://localhost:1420/panel.html | The meeting detection panel with the mock core: the offer, or the countdown with `?panel=ending` |
-| `node scripts/screenshots.mjs [--lang en\|es]` | Regenerates the README screenshots in English (`docs/images/`) and Spanish (`docs/images/es/`), with `npm run dev` running and Chrome installed |
+| `node scripts/screenshots.mjs [--lang en\|es\|ca]` | Regenerates the README screenshots in English (`docs/images/`), Spanish (`docs/images/es/`) and Catalan (`docs/images/ca/`), with `npm run dev` running and Chrome installed |
 | `swift scripts/icon.swift src-tauri/icons/app-icon.png` and `npx tauri icon src-tauri/icons/app-icon.png` | Regenerates the app icon |
 | `node scripts/version.mjs` | The app version in each file |
 | `npm run release -- X.Y.Z [--dry-run]` | Release from your Mac: runs the checks and the tests, builds and uploads a draft to GitHub (see [releasing.md](releasing.md#release-from-your-mac)) |
@@ -77,7 +77,7 @@ To add a language: copy `en.json` to `<code>.json`, translate it (including `lan
 
 ## Conventions
 
-- Code, comments, documentation and commits in English (D47). What the user sees goes through the translation files (see above). `README.md` is in English, with a Spanish version in `README.es.md`.
+- Code, comments, documentation and commits in English (D47). What the user sees goes through the translation files (see above). `README.md` is in English, with a Spanish version in `README.es.md` and a Catalan one in `README.ca.md` (D68).
 - Atomic commits with a prefix (`feat`, `fix`, `docs`, `test`, `ci`…) and the scope in parentheses: `fix(echo): …`.
 - If you add a command or an event, add it to `src/api.ts`, `src/types.ts` and the mock core as well.
 - Every batch of changes bumps the version and gets its own section in `CHANGELOG.md`, even if it is not released (D27). See [releasing.md](releasing.md#versions-during-development).
@@ -91,7 +91,7 @@ The workflows we repeat are Claude Code skills in `.claude/skills/` (D53), one f
 | Skill | When | What it does |
 |---|---|---|
 | `checks` | Before committing, opening or merging a PR | `tsc`, Vitest, `npm run build` and `cargo test` with no warnings, plus the real-model tests when the audio pipeline or an engine changes (D22) |
-| `docs-update` | When finishing a change | Decisions, research, roadmap, CHANGELOG, both READMEs, screenshots, and new commands and events in the mock core |
+| `docs-update` | When finishing a change | Decisions, research, roadmap, CHANGELOG, the three READMEs, screenshots, and new commands and events in the mock core |
 | `feature-branch` | To start a feature or open its PR | One branch and worktree per feature, a PR to `main` with a proposed CHANGELOG entry and a test plan; the version is set on merge (D56) |
 | `version-batch` | After merging into `main` | New CHANGELOG section, `npm run version:set`, rebuild the `.app`, commit, push and announce the version (D27) |
 | `release` | To publish a version on GitHub | `npm run release` (a draft with the `.dmg` and the zipped `.app`), notes for every version since the last published release, and publishing as a prerelease once the `.dmg` is tested (D24, D42) |

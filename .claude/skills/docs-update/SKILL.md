@@ -17,8 +17,8 @@ Go through this list and do the items that apply to the change.
 | A research finding, comparison or test with real data | `docs/research/NN-kebab-title.md` |
 | A phase or requirement that changes status | `docs/roadmap.md` |
 | A change people who use the app will notice | The CHANGELOG, through the `version-batch` skill |
-| What the app does, how to install it or use it | `README.md` and `README.es.md` |
-| What the UI looks like | The README screenshots in `docs/images/` (English) and `docs/images/es/` (Spanish) |
+| What the app does, how to install it or use it | `README.md`, `README.es.md` and `README.ca.md`, and the landing pages (`landing/index.html`, `landing/es/`, `landing/ca/`) |
+| What the UI looks like | The README screenshots in `docs/images/` (English), `docs/images/es/` (Spanish) and `docs/images/ca/` (Catalan) |
 | A text the user sees | Every file in `src/i18n/locales/` (`t("…")` in the window, `tr!("…")` in the core) |
 | A command or an event between the UI and the core | `src/api.ts`, `src/types.ts`, `src/dev/mockCore.ts` and `docs/architecture.md` |
 | A developer command, script or test | The commands table in `docs/development.md` |
@@ -49,7 +49,8 @@ Go through this list and do the items that apply to the change.
 
 ## READMEs
 
-- `README.md` (English) and `README.es.md` (Spanish) have the same sections and the same facts. When one changes, change the other in the same commit.
+- `README.md` (English), `README.es.md` (Spanish) and `README.ca.md` (Catalan) have the same sections and the same facts (D68). When one changes, change the others in the same commit.
+- The landing page is the same in three files, `landing/index.html`, `landing/es/index.html` and `landing/ca/index.html`: keep them in step too.
 - The version badge is updated by `npm run version:set`, not by hand.
 
 ## Screenshots, when the UI changes

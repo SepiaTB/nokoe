@@ -16,7 +16,7 @@ It does not make anyone immune to a lawsuit, but it makes clear that whoever use
 
 ### What is the user's responsibility, said clearly
 
-Besides the license, the README and the app should say plainly who is responsible for what (drafts in the "Responsible use" section of both READMEs):
+Besides the license, the README and the app should say plainly who is responsible for what (drafts in the "Responsible use" section of the READMEs):
 
 - **Recording consent.** Whether people must be told, or must agree, before a call is recorded depends on the country: some only need one party's consent, others need everyone's. The app records what the user decides to record; telling the others and asking for consent is the user's job.
 - **AI costs and terms.** The notes go to the AI service the user configures, with their own account, costs and terms. The app sends text only when notes are on, and the user chooses the service.
@@ -64,7 +64,7 @@ The app does not include them: it downloads them from their sources when the use
 **Ready or in progress:**
 
 - [x] License (MIT), code of conduct, CONTRIBUTING, SECURITY, issue and pull request templates (D67).
-- [x] English for code, docs and commits; READMEs in English and Spanish (D47, D48).
+- [x] English for code, docs and commits; READMEs and landing in English, Spanish and Catalan (D47, D48, D68).
 - [x] Security review, with the audits rerun on December 5 (no vulnerabilities, no leaks).
 - [x] Build and release workflows for macOS, Windows and Linux, ready to run (D65).
 - [x] "Responsible use" in the READMEs, PRIVACY.md and THIRD_PARTY.md (drafts to review).
@@ -77,14 +77,15 @@ The app does not include them: it downloads them from their sources when the use
 1. Rename, if the name is decided, and migrate the data folder.
 2. Rewrite the history: the authors' email addresses (D68). Then publish it as a new repository with the new name, or ask GitHub Support to remove the old commits the pull requests keep.
 3. Run the audits again: `cargo audit`, `npm audit`, `gitleaks git --log-opts=--all`.
-4. Make the repository public (Settings → General → Danger Zone).
-5. Repository settings:
+4. Remove the notes that say the repository is private: the warning and the license line in the three READMEs, and the Git row in `building-windows.md`.
+5. Make the repository public (Settings → General → Danger Zone).
+6. Repository settings:
    - description and topics (proposed in a pull request);
    - private vulnerability reporting, secret scanning with push protection, and Dependabot alerts and security updates (Settings → Code security);
    - "Automatically delete head branches";
    - a rule on `main` that blocks force pushes;
    - a social preview image (Settings → General);
    - the wiki and Discussions off (D68).
-6. Run the Build workflow and fix what fails (D65), then publish the first release from Actions.
-7. Publish the landing page on GitHub Pages (D45).
-8. Turn on the tests on every push (`CI_ON_PUSH`, D23), now that minutes are free.
+7. Run the Build workflow and fix what fails (D65), then publish the first release from Actions.
+8. Publish the landing page on GitHub Pages (D45).
+9. Turn on the tests on every push (`CI_ON_PUSH`, D23), now that minutes are free.

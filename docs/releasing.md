@@ -11,7 +11,7 @@ How versions work during development, what the GitHub workflows do, and the step
   - **Fixes only:** bump the third (0.3.0 → 0.3.1).
 - For each batch:
   1. Add a `## [0.3.0] - YYYY-MM-DD` section at the top of [CHANGELOG.md](../CHANGELOG.md) with what changes for people who use the app.
-  2. Change the version in the five files where it appears (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` and `tauri.conf.json`) and in the badge of both READMEs:
+  2. Change the version in the five files where it appears (`package.json`, `package-lock.json`, `Cargo.toml`, `Cargo.lock` and `tauri.conf.json`) and in the badge of the three READMEs:
 
      ```bash
      npm run version:set -- 0.3.0

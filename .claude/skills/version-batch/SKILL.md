@@ -50,7 +50,7 @@ Add it at the top of `CHANGELOG.md`, above the previous version, in English ([Ke
 npm run version:set -- X.Y.Z
 ```
 
-It changes `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json` and the badge in both READMEs. Then `node scripts/version.mjs check X.Y.Z` must say the version is correct in every file and in the CHANGELOG.
+It changes `package.json`, `package-lock.json`, `src-tauri/Cargo.toml`, `src-tauri/Cargo.lock`, `src-tauri/tauri.conf.json` and the badge in the three READMEs. Then `node scripts/version.mjs check X.Y.Z` must say the version is correct in every file and in the CHANGELOG.
 
 ## 5. Rebuild the app
 
@@ -65,7 +65,7 @@ CI=true npm run tauri build -- --bundles app
 ## 6. Commit and push
 
 ```bash
-git add CHANGELOG.md package.json package-lock.json src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json README.md README.es.md
+git add CHANGELOG.md package.json package-lock.json src-tauri/Cargo.toml src-tauri/Cargo.lock src-tauri/tauri.conf.json README.md README.es.md README.ca.md
 git commit
 git push origin main
 ```
