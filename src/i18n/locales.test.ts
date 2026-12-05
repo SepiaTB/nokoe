@@ -55,10 +55,12 @@ describe("Translations", () => {
   it("lists every language with its own name, English first", () => {
     expect(APP_LANGUAGES[0]).toEqual({ code: "en", name: "English" });
     expect(APP_LANGUAGES).toContainEqual({ code: "es", name: "Español" });
+    expect(APP_LANGUAGES).toContainEqual({ code: "ca", name: "Català" });
   });
 
   it("picks the first supported language, or English", () => {
-    expect(resolveLanguage(["ca-ES", "es-ES", "en-US"])).toBe("es");
+    expect(resolveLanguage(["ca-ES", "es-ES", "en-US"])).toBe("ca");
+    expect(resolveLanguage(["eu-ES", "es-ES", "en-US"])).toBe("es");
     expect(resolveLanguage(["de_DE"])).toBe("en");
     expect(resolveLanguage([])).toBe("en");
     expect(effectiveLanguage("", "es")).toBe("es");

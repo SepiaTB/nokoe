@@ -116,7 +116,7 @@ flowchart LR
 
 - ~~**Prompts and templates in English**~~ Done (D62): the prompts are in English and the built-in structures live in the locale files, one per language, so the notes come out with their titles in the app language and "New from" copies the structure in it.
 - **Exported Markdown and the transcript sent to the AI:** the YAML keys (`titulo`, `fecha`…), "## Transcripción" and the "Yo", "Otros" and "Persona N" labels. They are a file format, and reading the AI's voice names depends on "Persona N", so it is better decided with the rename (D49).
-- **More languages:** Catalan is the obvious next one; it only needs `ca.json` and a line in `src-tauri/src/i18n.rs`.
+- ~~**More languages:** Catalan is the obvious next one; it only needs `ca.json` and a line in `src-tauri/src/i18n.rs`.~~ Catalan done (0.19.0): the UI, the menu bar menu, the core's messages and the built-in templates, so the notes come out in Catalan too.
 
 ## Meeting detection (0.17.0)
 
@@ -137,7 +137,7 @@ Ideas and problems the user found while testing, with the research in [17-ideas-
 | 7 | ⬜ **A nicer logo**: app icon, menu bar icon and landing, with proposals to choose from | The current one is provisional | M | Yes | Better with the new name (D49) |
 | 8 | ⬜ **Ideas from Handy's forks**, to discuss one by one: custom words fixed in the transcript itself (fuzzy find and replace), choosing the microphone, starting and stopping from Shortcuts or Raycast (a URL scheme or CLI), subtitles (SRT/VTT) for imported videos, hiding personal data before it reaches a cloud AI. Cloud transcription is not pursued (the audio would leave the Mac) | Ideas other users wanted | S each | Yes | — |
 
-Still pending from before, small and without decisions: the yt-dlp GPG signature (D58) and the UI in Catalan (`ca.json`). Done: the notes name each person the same way (D66).
+Still pending from before, small and without decisions: the yt-dlp GPG signature (D58). Done: the notes name each person the same way (D66), and the UI in Catalan (0.19.0).
 
 ## Waiting for the user
 

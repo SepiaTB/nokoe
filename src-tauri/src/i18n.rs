@@ -22,6 +22,7 @@ use serde_json::Value;
 pub(crate) const LOCALES: &[(&str, &str)] = &[
     ("en", include_str!("../../src/i18n/locales/en.json")),
     ("es", include_str!("../../src/i18n/locales/es.json")),
+    ("ca", include_str!("../../src/i18n/locales/ca.json")),
 ];
 
 pub const DEFAULT_LANGUAGE: &str = "en";
@@ -186,7 +187,9 @@ mod tests {
 
     #[test]
     fn resolves_like_the_ui() {
-        assert_eq!(resolve(["ca-ES", "es-ES", "en-US"]), "es");
+        // Catalan first: the app is in Catalan; a language it lacks is skipped.
+        assert_eq!(resolve(["ca-ES", "es-ES", "en-US"]), "ca");
+        assert_eq!(resolve(["eu-ES", "es-ES", "en-US"]), "es");
         assert_eq!(resolve(["es_ES"]), "es");
         assert_eq!(resolve(["de-DE"]), "en");
         assert_eq!(resolve(Vec::<String>::new()), "en");

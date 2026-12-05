@@ -209,7 +209,8 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
     notFound: "No se encontró la transcripción",
   },
 };
-const sample = (lang: string) => (lang === "es" ? SAMPLES.es : SAMPLES.en);
+// Catalan gets the Spanish sample meeting: closer than the English one.
+const sample = (lang: string) => (lang === "es" || lang === "ca" ? SAMPLES.es : SAMPLES.en);
 const SAMPLE = sample(SYSTEM_LANGUAGE);
 /** Texts of the core in the app language, which can change in Settings. */
 const messages = () => sample(effectiveLanguage(settings.appLanguage, SYSTEM_LANGUAGE));

@@ -58,7 +58,7 @@
 - 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
 - 🔗 **También vídeos y podcasts.** Pega una URL (YouTube, Vimeo, podcasts y cientos de sitios más): la app descarga el audio con yt-dlp, que ella misma descarga y mantiene al día, y lo transcribe. Descargar contenido es responsabilidad tuya, según las condiciones de cada sitio.
 - 🗂️ **Todas tus transcripciones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, y una carpeta por transcripción con el audio.
-- 🌍 **En español o en inglés.** La app usa el idioma del sistema, o el que elijas en Ajustes, y la IA escribe las notas en él.
+- 🌍 **En español, catalán o inglés.** La app usa el idioma del sistema, o el que elijas en Ajustes, y la IA escribe las notas en él.
 
 ## Cómo funciona
 
@@ -102,7 +102,7 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 3. **Pulsa «Empezar a grabar»** o Ctrl+⌥+R. macOS te pedirá permiso para el micrófono y para el audio del sistema.
 4. **Para generar notas**, activa «Notas con IA» en Ajustes y elige un proveedor. «Probar conexión» te dice si está listo.
 
-La app usa el idioma del sistema (español o inglés; si es otro, inglés). Para cambiarlo, ve a «Idioma de la app» en Ajustes.
+La app usa el idioma del sistema (español, catalán o inglés; si es otro, inglés). Para cambiarlo, ve a «Idioma de la app» en Ajustes.
 
 ## Hoja de ruta
 
@@ -116,7 +116,7 @@ La app usa el idioma del sistema (español o inglés; si es otro, inglés). Para
 - [x] Importar audio grabado con el móvil
 - [x] Importar desde una URL (YouTube, Vimeo, podcasts…) con yt-dlp
 - [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac)
-- [x] Interfaz en español y en inglés
+- [x] Interfaz en español, catalán e inglés
 - [x] Notas rápidas, con su propia lista
 - [x] Detección de reuniones: ofrece grabar cuando Teams abre el micrófono (en Mac)
 - [ ] Windows, y firma y notarización de Apple

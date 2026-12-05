@@ -58,7 +58,7 @@
 - 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
 - 🔗 **Videos and podcasts too.** Paste a URL (YouTube, Vimeo, podcasts and hundreds of sites): the app downloads the audio with yt-dlp, which it fetches and updates by itself, and transcribes it. Downloading content is your responsibility, under each site's terms.
 - 🗂️ **All your transcripts at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per transcript with the audio.
-- 🌍 **In English or Spanish.** The app follows your system's language, or the one you pick in Settings, and the AI writes the notes in it.
+- 🌍 **In English, Spanish or Catalan.** The app follows your system's language, or the one you pick in Settings, and the AI writes the notes in it.
 
 ## How it works
 
@@ -102,7 +102,7 @@ Drag the app to Applications. More details, including signing and permissions, i
 3. **Click Start recording** or press Ctrl+⌥+R. macOS will ask for microphone and system audio permission.
 4. **To get notes**, turn on AI notes in Settings and pick a provider. Test connection tells you whether it is ready.
 
-The app speaks your system's language (English or Spanish, otherwise English). To change it, use App language in Settings.
+The app speaks your system's language (English, Spanish or Catalan, otherwise English). To change it, use App language in Settings.
 
 ## Roadmap
 
@@ -116,7 +116,7 @@ The app speaks your system's language (English or Spanish, otherwise English). T
 - [x] Import audio recorded on your phone
 - [x] Import from a URL (YouTube, Vimeo, podcasts…) with yt-dlp
 - [x] Choose the transcription model, with Whisper for Catalan (on Mac)
-- [x] Interface in English and Spanish
+- [x] Interface in English, Spanish and Catalan
 - [x] Quick notes, with their own list
 - [x] Meeting detection: offers to record when Teams opens the microphone (on Mac)
 - [ ] Windows, and Apple signing and notarization

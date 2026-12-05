@@ -28,7 +28,7 @@ With Parakeet v3, the default model, the 25 European languages, including Spanis
 
 For Catalan, Basque, Galician and almost 100 other languages, download a Whisper model in the **Models** section (the recommended one is Large v3 Turbo, 574 MB) and use it, or choose Re-transcribe on a meeting you already recorded. If the whole meeting is in one language, set it in Transcription language: on short sentences, Whisper can mistake Catalan for Spanish. For now, Whisper is only available in the Mac version.
 
-The app itself is in English and Spanish: it follows the system's language, and App language in Settings → General changes it. The AI writes the notes in that language; to get them in the language of the meeting, add "Write the notes in the language of the recording" to the instructions for the AI.
+The app itself is in English, Spanish and Catalan: it follows the system's language, and App language in Settings → General changes it. The AI writes the notes in that language; to get them in the language of the meeting, add "Write the notes in the language of the recording" to the instructions for the AI.
 
 ## What about in-person meetings?
 
