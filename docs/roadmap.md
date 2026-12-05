@@ -179,6 +179,19 @@ Prepared on December 5 (evening) while the user was away, so each one is a quick
 
 Either library makes `cargo audit` report RUSTSEC-2023-0071 for `rsa`, which concerns private-key operations, not checking signatures. Recommendation: `pgp`, before going public.
 
+**4. The new name (D49).** Candidates, with a quick check on December 5 that no well-known GitHub project already uses them (domains and stores not checked yet). Short, easy to say in English, Spanish and Catalan, and about writing down what is said:
+
+| Name | Why | Check |
+|---|---|---|
+| **Acta** | The minutes of a meeting, in Spanish and Catalan ("levantar acta"); Latin for "things done" | Free on GitHub: no repository with that name and any stars |
+| **Minuta** | Minutes, a draft record | Free: one 6-star repository, also a minutes generator |
+| **Escriba** | Scribe, someone who writes down what is said | A small Sketch plugin (32 stars) |
+| **Relata** | "It tells", from relate or report | Unrelated libraries |
+| **Apunte** | A note taken in a hurry | Generic "apuntes" (study notes) repositories |
+| **Notario** | Notary: a faithful record | A small Python library (9 stars) |
+
+Ruled out: **Quill** (a WYSIWYG editor with 47k stars), **Murmur** (*murmure*, a local speech-to-text app with 1k stars), **Parlo** (*parlor*, on-device AI with 2k stars). Recommendation: **Acta**. Whatever the choice, the rename changes the identifier and the data folder, which need a migration (D49), and goes together with the logo (item 7) and the GitHub About.
+
 ## Waiting for the user
 
 **Tried on December 5** with 0.15.0, following [manual-testing.md](manual-testing.md): a recording re-transcribed with Parakeet (the same voices and names suggested by the AI), a quick note, Ask, the native Export dialog, Codex and Antigravity connecting, and importing from YouTube and from a direct mp3 link. What came up was fixed the same day: TED could not be imported (0.15.1), Codex had no model list, and a direct link was titled with its file name (0.16.0).
