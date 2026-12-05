@@ -402,6 +402,7 @@ function addMeeting(
     liveNotes: null,
     dir: `/Users/demo/Library/Application Support/com.meetingnotes.desktop/meetings/${id}`,
     audioBytes: kind === "note" ? 1_300_000 : 84_000_000,
+    processing: null,
   });
 }
 

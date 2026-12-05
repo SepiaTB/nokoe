@@ -132,6 +132,7 @@
     "generate": "Generar notas",
     "regenerate": "Regenerar notas",
     "generating": "Generando notas…",
+    "separatingVoices": "Separando las voces; después, las notas…",
     "enableNotesTitle": "Activa las notas con IA en Ajustes",
     "enableNotes": "Para generar notas, activa las notas con IA en <settings>Ajustes</settings>.",
     "tabNotes": "Notas",

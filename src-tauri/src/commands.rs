@@ -131,7 +131,9 @@ pub fn delete_meeting(app: AppHandle, state: State<'_, AppState>, id: String) ->
 
 #[tauri::command]
 pub fn get_meeting(state: State<'_, AppState>, id: String) -> CmdResult<MeetingDetail> {
-    state.store.detail(&id).map_err(err)
+    let mut detail = state.store.detail(&id).map_err(err)?;
+    detail.processing = state.processing(&id);
+    Ok(detail)
 }
 
 /// Separates the voices of an already saved meeting. Returns how many people there

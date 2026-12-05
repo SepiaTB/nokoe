@@ -2,7 +2,7 @@
 //! starting and stopping recordings, generating notes). The commands and the menu
 //! bar icon call these functions.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
@@ -87,6 +87,9 @@ pub struct AppState {
     /// An audio import is in progress (D39): one at a time.
     pub importing: AtomicBool,
     pub notes_jobs: Mutex<HashSet<String>>,
+    /// Meetings in the steps that follow a recording or an import (voices, then
+    /// notes), with the step they are in, so a view that opens late knows.
+    pub after_jobs: Mutex<HashMap<String, &'static str>>,
 }
 
 impl AppState {
@@ -107,6 +110,7 @@ impl AppState {
             downloading: AtomicBool::new(false),
             importing: AtomicBool::new(false),
             notes_jobs: Mutex::new(HashSet::new()),
+            after_jobs: Mutex::new(HashMap::new()),
         }
     }
 
@@ -159,6 +163,29 @@ impl AppState {
 
     pub fn is_recording(&self) -> bool {
         self.recording.lock().unwrap().is_some()
+    }
+
+    /// What is being done with a meeting now: `notes` while its notes are being
+    /// generated, `voices` while its voices are separated with the notes to follow.
+    pub fn processing(&self, id: &str) -> Option<&'static str> {
+        step_of(id, &self.notes_jobs.lock().unwrap(), &self.after_jobs.lock().unwrap())
+    }
+
+    fn set_after_step(&self, id: &str, step: Option<&'static str>) {
+        let mut jobs = self.after_jobs.lock().unwrap();
+        match step {
+            Some(step) => jobs.insert(id.to_string(), step),
+            None => jobs.remove(id),
+        };
+    }
+}
+
+/// Generating notes wins, whoever started it; otherwise the step after the recording.
+fn step_of(id: &str, notes_jobs: &HashSet<String>, after_jobs: &HashMap<String, &'static str>) -> Option<&'static str> {
+    if notes_jobs.contains(id) {
+        Some("notes")
+    } else {
+        after_jobs.get(id).copied()
     }
 }
 
@@ -519,26 +546,34 @@ fn after_meeting(app: &AppHandle, meeting_id: &str) {
         .dir(&id)
         .map(|d| d.join("system.wav").exists())
         .unwrap_or(false);
+    let separate = !is_note && settings.diarization_enabled && has_system_audio;
+    let notes = settings.notes_enabled && (is_note || settings.auto_notes);
+    // Before anything runs, so a view opened right now already shows it in progress.
+    let first_step = if separate { Some("voices") } else if notes { Some("notes") } else { None };
+    state.set_after_step(&id, first_step);
     tauri::async_runtime::spawn(async move {
-        if is_note {
-            if settings.notes_enabled {
-                if let Err(e) = generate_notes(&app, &id).await {
-                    log::warn!("Quick note cleanup: {e:#}");
-                }
-            }
-            return;
-        }
-        if settings.diarization_enabled && has_system_audio {
+        if separate {
             match diarize_meeting(&app, &id).await {
                 Ok(Some(n)) => log::info!("Voices of {id} separated: {n} people"),
                 Ok(None) => {}
                 Err(e) => log::warn!("Voice separation for {id}: {e:#}"),
             }
         }
-        if settings.auto_notes && settings.notes_enabled {
+        let state = app.state::<AppState>();
+        if notes {
+            state.set_after_step(&id, Some("notes"));
             if let Err(e) = generate_notes(&app, &id).await {
-                log::warn!("Automatic notes: {e:#}");
+                if is_note {
+                    log::warn!("Quick note cleanup: {e:#}");
+                } else {
+                    log::warn!("Automatic notes: {e:#}");
+                }
             }
+        }
+        state.set_after_step(&id, None);
+        // A view that saw the voices step learns that it is over.
+        if separate && !notes {
+            notify_meetings_changed(&app);
         }
     });
 }
@@ -799,8 +834,9 @@ async fn run_import(
 
     match result {
         Ok(id) => {
-            emit("done", 1.0, Some(id.clone()), None);
+            // First, so the transcript that opens on "done" shows the notes in progress.
             after_meeting(app, &id);
+            emit("done", 1.0, Some(id.clone()), None);
             Ok(id)
         }
         Err(e) => {
@@ -1038,6 +1074,18 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_transcript_says_which_step_it_is_in() {
+        let mut notes = HashSet::new();
+        let mut after = HashMap::new();
+        assert_eq!(step_of("a", &notes, &after), None);
+        after.insert("a".to_string(), "voices");
+        assert_eq!(step_of("a", &notes, &after), Some("voices"));
+        assert_eq!(step_of("b", &notes, &after), None);
+        notes.insert("a".to_string());
+        assert_eq!(step_of("a", &notes, &after), Some("notes"));
+    }
 
     #[test]
     fn the_quick_note_button_depends_on_what_is_being_recorded() {

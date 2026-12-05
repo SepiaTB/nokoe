@@ -132,6 +132,7 @@
     "generate": "Generate notes",
     "regenerate": "Regenerate notes",
     "generating": "Generating notes…",
+    "separatingVoices": "Separating voices, then the notes…",
     "enableNotesTitle": "Turn on AI notes in Settings",
     "enableNotes": "To generate notes, turn on AI notes in <settings>Settings</settings>.",
     "tabNotes": "Notes",

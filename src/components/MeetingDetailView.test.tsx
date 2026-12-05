@@ -47,6 +47,25 @@ describe("Meeting detail", () => {
     expect(screen.getByRole("button", { name: "Regenerate notes" })).toBeInTheDocument();
   });
 
+  it("opened while the notes are already being generated (after an import), shows them in progress", async () => {
+    setup({ detail: meeting({ processing: "notes" }) });
+    const button = await screen.findByRole("button", { name: "Generating notes…" });
+    expect(button).toBeDisabled();
+
+    // Done: the core no longer reports it in progress.
+    core.on("get_meeting", meeting());
+    core.emit(EVENTS.notesStatus, { meetingId: meeting().meta.id, status: "ready", error: null });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate notes" })).toBeEnabled());
+  });
+
+  it("opened while the voices are being separated, says the notes come next", async () => {
+    setup({ detail: meeting({ processing: "voices" }) });
+    expect(await screen.findByRole("button", { name: "Separating voices, then the notes…" })).toBeDisabled();
+
+    core.emit(EVENTS.notesStatus, { meetingId: meeting().meta.id, status: "generating", error: null });
+    expect(await screen.findByRole("button", { name: "Generating notes…" })).toBeDisabled();
+  });
+
   it("renames with Enter", async () => {
     const { user } = setup();
 

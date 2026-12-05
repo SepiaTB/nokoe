@@ -163,6 +163,8 @@ export type MeetingDetail = {
   dir: string;
   /** Size of the saved audio, in bytes (0 if it was deleted). */
   audioBytes: number;
+  /** What the app is doing with it now: separating the voices (the notes follow) or generating the notes. */
+  processing: "voices" | "notes" | null;
 };
 
 /** What the user chose in one AI connector; empty fields use the connector's default (D60). */

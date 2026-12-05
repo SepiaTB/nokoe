@@ -83,6 +83,7 @@ export function quickNote(extra: Partial<MeetingDetail> = {}): MeetingDetail {
       segment("system-1", "Después añade dos ejemplos."),
     ],
     audioBytes: 0,
+    processing: null,
     dir: "/tmp/reuniones/2026-12-04_090500",
     ...extra,
   });
@@ -104,6 +105,7 @@ export function meeting(extra: Partial<MeetingDetail> = {}): MeetingDetail {
     liveNotes: null,
     dir: "/tmp/reuniones/2026-12-03_100000",
     audioBytes: 47_000_000,
+    processing: null,
     ...extra,
   };
 }

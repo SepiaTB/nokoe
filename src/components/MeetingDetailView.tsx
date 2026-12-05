@@ -32,6 +32,8 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [tab, setTab] = useState<Tab>("notes");
   const [generating, setGenerating] = useState(false);
+  // The voices are being separated after the recording or import; the notes follow.
+  const [separating, setSeparating] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -51,6 +53,9 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       .then((d) => {
         setDetail(d);
         setTitle(d.meta.title);
+        // Steps that started before the view opened (after an import, for example).
+        setSeparating(d.processing === "voices");
+        if (d.processing === "notes") setGenerating(true);
         // A quick note without AI notes opens on what was said.
         if (firstLoad.current && d.meta.kind === "note" && !d.notes) setTab("transcript");
         firstLoad.current = false;
@@ -398,12 +403,14 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         <button
           className="primary"
           onClick={generate}
-          disabled={generating || noProvider || visibleSegments === 0}
+          disabled={generating || separating || noProvider || visibleSegments === 0}
           title={noProvider ? t("detail.enableNotesTitle") : undefined}
         >
           {generating
             ? t("detail.generating")
-            : isNote
+            : separating
+              ? t("detail.separatingVoices")
+              : isNote
               ? detail.notes
                 ? t("detail.regenerateNote")
                 : t("detail.generateNote")
@@ -445,7 +452,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             <Markdown text={detail.notes} />
           ) : (
             <p className="placeholder">
-              {generating ? t("detail.generating") : t("detail.noNotes")}
+              {generating ? t("detail.generating") : separating ? t("detail.separatingVoices") : t("detail.noNotes")}
             </p>
           ))}
         {tab === "transcript" && (

@@ -141,6 +141,10 @@ pub struct MeetingDetail {
     pub live_notes: Option<String>,
     pub dir: String,
     pub audio_bytes: u64,
+    /// What the app is doing with it now: `voices` (separating them, with the notes
+    /// to follow) or `notes` (generating them). The store does not know; the command
+    /// fills it in from the app state.
+    pub processing: Option<&'static str>,
 }
 
 #[derive(Clone)]
@@ -338,6 +342,7 @@ impl MeetingStore {
             live_notes: self.load_live_notes(id)?,
             dir: self.dir(id)?.to_string_lossy().to_string(),
             audio_bytes: self.audio_bytes(id)?,
+            processing: None,
         })
     }
 
