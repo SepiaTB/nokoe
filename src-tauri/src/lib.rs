@@ -34,7 +34,18 @@ use tauri::{Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    // Single instance: opening the app again shows the window of the one that is already
+    // running (closing the window only hides it, and the app stays in the tray). Without
+    // this, the second instance would try to register the global shortcuts again and fail
+    // at startup. It has to be the first plugin.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        shell::show_main_window(app);
+    }));
+
+    builder
         .plugin(
             tauri_plugin_log::Builder::new()
                 .timezone_strategy(tauri_plugin_log::TimezoneStrategy::UseLocal)

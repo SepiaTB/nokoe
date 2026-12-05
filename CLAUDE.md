@@ -4,6 +4,7 @@
   - The strings the user sees live in `src/i18n/locales/<lang>.json` (English and Spanish, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. The AI prompts and templates are still Spanish (a follow-up in the roadmap).
 - **What it is:** a Tauri v2 menu-bar app that transcribes the microphone and the system audio locally and writes notes with AI. See `README.md`; the code in `docs/architecture.md`; commands, structure and conventions in `docs/development.md`; building in `docs/building.md` (one guide per OS) and releasing in `docs/releasing.md`.
 - **Before proposing architecture changes**, read `docs/decisions.md`. When a decision changes, mark it as superseded and add the new one; never delete it.
+- **Workflows are skills** (D53) in `.claude/skills/`: `checks`, `docs-update`, `feature-branch`, `version-batch` and `release`. Use them instead of doing those steps from memory; the sections below are the short version.
 
 ## Settled decisions
 

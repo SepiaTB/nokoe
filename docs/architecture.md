@@ -41,8 +41,8 @@
 | `i18n.rs` | The app language for the core's texts (D57): it builds in the UI's translation files (`src/i18n/locales/*.json`) and translates with `tr!("key", name = value)`. The language is `appLanguage` from the settings or, if empty, the system's (`sys-locale`). Used by the menu, the default titles, the messages that reach the window and the notes language |
 | `state.rs` | Global state and actions: load the engine, start and stop, generate notes |
 | `commands.rs` / `events.rs` | The contract with the UI |
-| `lib.rs` | Startup: plugins (log, opener, clipboard, dialogs, and autostart with `--oculta`, which opens the app without showing the window), state and commands |
-| `shell.rs` | Menu bar icon (with "● REC"), its menu and the global shortcuts. The menu shows the version, the status (with the recording time), record or stop, recent transcripts, copy the latest notes, the folder, open the window, settings and quit, in the app language; it is rebuilt when the recording, the engine, the meetings or the language change |
+| `lib.rs` | Startup: plugins (single instance, which must be the first one: opening the app again shows the window of the running instance and exits; log, opener, clipboard, dialogs, and autostart with `--oculta`, which opens the app without showing the window), state and commands |
+| `shell.rs` | Menu bar icon (with "● REC"), its menu and the global shortcuts (one that another app already holds is logged as a warning and does not stop the app from starting). The menu shows the version, the status (with the recording time), record or stop, recent transcripts, copy the latest notes, the folder, open the window, settings and quit, in the app language; it is rebuilt when the recording, the engine, the meetings or the language change |
 
 ## Threads during a recording
 
