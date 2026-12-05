@@ -10,6 +10,7 @@ How the new name (D49) was chosen on December 5, 2026, and what was checked for 
 4. Stenography, quills and memory, including the Akashic records. StenoAI, Sokki, Quill Meetings and others already do much the same; Akasha is free in this field but busy elsewhere.
 5. Japanese, easy to say syllable by syllable, with a geeky twist and *koe* as a pun. Nekoe came from here.
 6. Rita Skeeter's Quick-Quotes Quill (*Vuelapluma* in Spanish) from Harry Potter, which writes as people speak, as the app does. Its official names belong to Harry Potter, so it stays as an idea for the look, not the name.
+7. Nekoe was chosen for now (D70), and the user kept exploring: Japanese words for parrot, voice, quill, write, listen, memory and notes, mixed together (the table below).
 
 ## How each name was checked
 
@@ -20,6 +21,22 @@ How the new name (D49) was chosen on December 5, 2026, and what was checked for 
 
 Domains were checked on December 5 and can change.
 
+## Japanese words to combine
+
+The user's method after Nekoe: mix Japanese words about what the app does, with their different readings, without being tied to cat + voice. A friend's parrot + voice gave Koemu and Inkoe.
+
+| Idea | Words and readings |
+|---|---|
+| Parrot, bird | オウム *ōmu* (parrot), インコ *inko* (parakeet), 九官鳥 *kyūkanchō* (myna, a famous talker), 鳥 *tori*, 小鳥 *kotori*; 鸚鵡返し *ōmugaeshi*, repeating exactly what was said |
+| Voice, sound, word | 声 *koe* (also *sei*, *kowa-*), 音 *oto*, 言 *koto*, 言葉 *kotoba*, 語り *katari* (telling), 話 *hanashi* |
+| Quill, pen, ink | 羽 / 羽根 *hane* (feather), 筆 *fude* (brush; *hitsu* in compounds), 墨 *sumi* (ink), ペン *pen*, インク *inku* |
+| Write | 書く *kaku* (*kaki-*), 記す *shirusu* (note down), 綴る *tsuzuru*, 写す *utsusu* (copy), 筆記 *hikki* (note-taking), 速記 *sokki* (shorthand) |
+| Listen | 聞く / 聴く *kiku* (*kiki-*), 聞こえ *kikoe*, 耳 *mimi* (ear), 傾聴 *keichō* |
+| Memory | 記憶 *kioku*, 覚え *oboe*, 思い出 *omoide* |
+| Notes, record | メモ *memo*, 控え *hikae*, 帳 *chō* (notebook), 録 *roku* (record, as in 議事録 *gijiroku*, minutes, and 録音 *rokuon*, recording) |
+
+The real words for this are taken by Japanese transcription apps: *kikigaki* (聞き書き, writing down what is heard: "Kikigaki – Offline Minutes"), *kikitori* (聞き取り, catching what is said: "Kikitori: AI Transcribe Notes", also on the Mac), *hikki* (a Mac app), *utsushi*, *sokki*, *kiroku*. Invented mixes are free.
+
 ## The quill in other languages
 
 The official names of the Quick-Quotes Quill, from the Harry Potter wiki and CJV Lang: *Vuelapluma* (Spanish), *Plume à Papote* (French), *Flotte-Schreibe-Feder* (German), *Penna Prendiappunti* (Italian), *Прытко-Пишущее перо* (Russian), *自動速記羽根ペン* (Japanese, "automatic shorthand quill"), *速记羽毛笔* (Chinese, "shorthand quill"). In the books it twists what people say, which the app does not.
@@ -28,6 +45,14 @@ The official names of the Quick-Quotes Quill, from the Harry Potter wiki and CJV
 
 | Name | Meaning | What uses it |
 |---|---|---|
+| **Inkoe** | インコ *inko* (parakeet) + 声 *koe* (voice), and *ink* in English: a bird that repeats what it hears, and the ink it writes with. A friend's idea | Nothing found; .app, .dev and .io available. A Mac whiteboard app is called Inko |
+| **Hanekoe** | 羽根 *hane* (feather, quill) + *koe*: the quill of voices, the Quick-Quotes Quill idea in Japanese | Nothing found; every domain available, .com included |
+| **Kotodori** | 言 *koto* (word) + 鳥 *tori* (bird): a bird that catches words | Nothing found in apps; .app and .dev available |
+| **Koeroku** | *Koe* + 録 *roku* (record), like 議事録 *gijiroku*, minutes: a record of voices | Nothing found; .app, .dev and .io available |
+| **Sumikoe** | 墨 *sumi* (ink) + *koe* | Nothing found; every domain available, .com included |
+| **Fudekoe** | 筆 *fude* (brush) + *koe* | Nothing found; every domain available, .com included |
+| **Kakikoe** | 書き *kaki* (write) + *koe* | Nothing found; every domain available, .com included |
+| **Koemu** | *Koe* + オウム *ōmu* (parrot). A friend's idea | Nothing with the name, but very close to Koemo, an AI transcription app, and Coemo, a talking toy |
 | **Volapenna** | Italian *vola* (it flies) + *penna* (quill): a calque of *Vuelapluma*, the Spanish name of Rita Skeeter's Quick-Quotes Quill in Harry Potter, which writes as people speak. The official Italian name is different (*Penna Prendiappunti*) | Nothing found; every domain available, .com included |
 | **Tobihane** | Japanese *tobi* (flying) + *hane* (feather): the same calque. Japanese speakers will also read *tobihane*, hopping about | Nothing found; every domain available, .com included |
 | **Nekohane** | Japanese *neko* (cat) + *hane* (feather): a cat and a quill, Nekoe and the quill together | Nothing found in apps; .app and .dev available (nekohane.com sells cat feather toys) |
@@ -53,4 +78,4 @@ The official names of the Quick-Quotes Quill, from the Harry Potter wiki and CJV
 | **Skald** | Old Norse: the poet who kept the record of deeds | Several AI startups |
 | **Notarius** | Latin: the Roman shorthand writer | Notarius, a Canadian digital-signature software company |
 
-Ruled out because a meeting, transcription or notes product already has the name: **Steno** (StenoAI, local meeting notes for the Mac), **Sokki** and **Shoki** (Japanese for shorthand and for the minute-taker: a menu bar dictation app and "YouTube Scribe"), **Quill** (Quill Meetings), **Pinna** and **Penna** (a meeting transcription startup, and apps), **Plume** (a menu bar notes app), **Kalamos** (offline transcription for the Mac), **Thoth** and **Anamnesis** (private AI scribe and transcriber apps), **Notula** (AI meeting minutes), **Shruti**, **Kotodama** and **Engram** (AI assistants), **Akoe** (Akoé, a transcription service with speaker separation and subtitles, and an iPhone live-captions app), **Koe** (among others, an AI meeting-minutes app), **Kikoe**, **KoeNote** and **Koeru** (voice and notes apps), **Koebako** (an adult audio site), **Koekata** (an AR camera app for spoken words), **Papote** and **Hanepen**, **Kiite**, **Musubi** and **Zawa**, **Akouo** (an audiobook platform), **Kiroku**, **Kakitori** and **Kotonoha**, **Tiro** (a commercial AI meeting-notes app), **Scripta**, **Afterword** and **Overheard** (local meeting recorders), **Précis**, **Parley** and **Verbatim** (Mac transcription or meeting apps), **Rhema** (a Tauri app that transcribes sermons live), **Notae** (a KDE notes app), **Epitome** (an AI summarizer). Also out: **Earshot**, **Mimir**, **Gist**, **Verba**, **Tabula**, **Stylus** (big projects), **Akashic** and **Akashi** (AI memory projects, and Akashi for AI decisions), **Mnemosyne**, **Seshat**, **Smriti**, **Kioku**, **Exceptor**, **Hearsay** (it means rumour), **Colloquy** and **Sermo** (known products), **Ekoe**, **Hark**, **Earmark**, **Marginalia**, **Scribe**, **Kalamos**, **Volant**, **Lector** and **Mnemo**.
+Ruled out because a meeting, transcription or notes product already has the name: **Kikigaki** and **Kikitori** (Japanese transcription apps), **Hikki** and **Utsushi**, **Steno** (StenoAI, local meeting notes for the Mac), **Sokki** and **Shoki** (Japanese for shorthand and for the minute-taker: a menu bar dictation app and "YouTube Scribe"), **Quill** (Quill Meetings), **Pinna** and **Penna** (a meeting transcription startup, and apps), **Plume** (a menu bar notes app), **Kalamos** (offline transcription for the Mac), **Thoth** and **Anamnesis** (private AI scribe and transcriber apps), **Notula** (AI meeting minutes), **Shruti**, **Kotodama** and **Engram** (AI assistants), **Akoe** (Akoé, a transcription service with speaker separation and subtitles, and an iPhone live-captions app), **Koe** (among others, an AI meeting-minutes app), **Kikoe**, **KoeNote** and **Koeru** (voice and notes apps), **Koebako** (an adult audio site), **Koekata** (an AR camera app for spoken words), **Papote** and **Hanepen**, **Kiite**, **Musubi** and **Zawa**, **Akouo** (an audiobook platform), **Kiroku**, **Kakitori** and **Kotonoha**, **Tiro** (a commercial AI meeting-notes app), **Scripta**, **Afterword** and **Overheard** (local meeting recorders), **Précis**, **Parley** and **Verbatim** (Mac transcription or meeting apps), **Rhema** (a Tauri app that transcribes sermons live), **Notae** (a KDE notes app), **Epitome** (an AI summarizer). Also out: **Earshot**, **Mimir**, **Gist**, **Verba**, **Tabula**, **Stylus** (big projects), **Akashic** and **Akashi** (AI memory projects, and Akashi for AI decisions), **Mnemosyne**, **Seshat**, **Smriti**, **Kioku**, **Exceptor**, **Hearsay** (it means rumour), **Colloquy** and **Sermo** (known products), **Ekoe**, **Hark**, **Earmark**, **Marginalia**, **Scribe**, **Kalamos**, **Volant**, **Lector** and **Mnemo**.
