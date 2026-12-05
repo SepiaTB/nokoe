@@ -52,7 +52,7 @@ type Props = {
 };
 
 /**
- * The AI connectors (D58): a list grouped by kind and, under the chosen one, its
+ * The AI connectors (D59): a list grouped by kind and, under the chosen one, its
  * fields, built from what the core says about it. Nothing here is specific to one
  * provider.
  */

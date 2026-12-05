@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 o posterior" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripción en local" src="https://img.shields.io/badge/transcripci%C3%B3n-en%20local-2e8540">
-  <img alt="Versión 0.11.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.11.0%20(sin%20publicar)-8a4fd8">
+  <img alt="Versión 0.12.0, sin publicar" src="https://img.shields.io/badge/versi%C3%B3n-0.12.0%20(sin%20publicar)-8a4fd8">
 </p>
 
 <p align="center">
@@ -45,11 +45,12 @@
 - 🎙️ **Separa quién habla sin configurar nada.** Graba tu micrófono («Yo») y el audio del ordenador («Otros») por separado, así que funciona con cualquier app de videollamadas, sin bots ni conectores.
 - ⚡ **Transcribe mientras se habla.** Ves cada frase en borrador y se fija en cuanto hay una pausa.
 - 🔒 **El audio no sale de tu Mac.** La transcripción la hace Parakeet v3 en local, unas 30 veces más rápido que el tiempo real, en 25 idiomas europeos. Para catalán y otros idiomas, descarga un modelo Whisper desde la propia app.
-- 📝 **Notas con la IA que prefieras.** Al terminar (o en vivo, cada pocos minutos): resumen, decisiones, tareas y preguntas abiertas. Con Claude Code, Claude por API, un modelo local (Ollama, LM Studio) o Gemini, OpenRouter, Groq u OpenAI.
+- 📝 **Notas con la IA que prefieras.** Al terminar (o en vivo, cada pocos minutos): resumen, decisiones, tareas y preguntas abiertas. Con Claude Code, Codex, Antigravity, Claude por API, un modelo local (Ollama, LM Studio) o Gemini, OpenRouter, Groq u OpenAI.
 - 🔁 **Sin auriculares también.** Cancela el eco de los altavoces, como Teams o Meet, para que lo que dicen los demás no aparezca como tuyo.
 - 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
 - 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
 - 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
+- 🔗 **También vídeos y podcasts.** Pega una URL (YouTube, Vimeo, podcasts y cientos de sitios más): la app descarga el audio con yt-dlp, que ella misma descarga y mantiene al día, y lo transcribe. Descargar contenido es responsabilidad tuya, según las condiciones de cada sitio.
 - 🗂️ **Todas tus transcripciones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, y una carpeta por transcripción con el audio.
 - 🌍 **En español o en inglés.** La app usa el idioma del sistema, o el que elijas en Ajustes, y la IA escribe las notas en él.
 
@@ -70,6 +71,7 @@ La app vive en la barra de menús. Ctrl+⌥+R empieza y para la grabación desde
 ## Privacidad
 
 - **El audio nunca sale de tu Mac.** Se transcribe en local y se guarda en `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
+- **Importar desde una URL descarga yt-dlp** de sus versiones en GitHub la primera vez, lo comprueba con las sumas de la versión y solo lo ejecuta con la dirección que escribes. Nada de tu audio se envía a ningún sitio.
 - **A la IA solo le llega el texto** de la transcripción, y solo si activas las notas. Con un modelo local, no sale nada.
 - **Las API keys se guardan en el Llavero** de macOS, nunca en ficheros.
 
@@ -106,6 +108,7 @@ La app usa el idioma del sistema (español o inglés; si es otro, inglés). Para
 - [x] Nombres de las voces sugeridos por la IA, plantilla automática, plantillas propias y exportar a una carpeta
 - [x] Nueva estética, con barra lateral
 - [x] Importar audio grabado con el móvil
+- [x] Importar desde una URL (YouTube, Vimeo, podcasts…) con yt-dlp
 - [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac)
 - [x] Interfaz en español y en inglés
 - [ ] Windows, y firma y notarización de Apple

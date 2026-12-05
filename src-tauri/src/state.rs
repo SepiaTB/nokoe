@@ -466,11 +466,30 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
     }
 }
 
-/// Imports an audio file as a new meeting (D39): decodes it, saves it as
-/// `system.wav` (in person everyone speaks on the same channel, and that way the
-/// voices can be separated), transcribes it and then continues as when a recording
-/// stops. Returns the id.
-pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<String> {
+/// Where an import came from when it was a URL (D52, D58).
+pub struct UrlSource {
+    pub url: String,
+    pub title: Option<String>,
+    /// When the video was published, if the site says so.
+    pub published_at: Option<chrono::DateTime<Local>>,
+}
+
+type ImportEmitter = Box<dyn Fn(&'static str, f32, Option<String>, Option<String>) + Send + Sync>;
+
+/// Emits the progress of an import (`import-progress`) for `file`.
+fn import_emitter(app: &AppHandle, file: String) -> ImportEmitter {
+    let app = app.clone();
+    Box::new(move |stage, progress, meeting_id, error| {
+        let _ = app.emit(
+            events::IMPORT_PROGRESS,
+            events::ImportProgressEvent { file: file.clone(), stage, progress, meeting_id, error },
+        );
+    })
+}
+
+/// The checks every import starts with. Takes the "importing" flag, which the caller
+/// has to release (`run_import` does), and returns the loaded engine.
+fn begin_import(app: &AppHandle) -> Result<EngineHandle> {
     let state = app.state::<AppState>();
     if state.recording.lock().unwrap().is_some() {
         return Err(anyhow!(tr!("errors.stopBeforeImport")));
@@ -482,20 +501,73 @@ pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<Str
     if state.importing.swap(true, Ordering::SeqCst) {
         return Err(anyhow!(tr!("errors.importInProgress")));
     }
+    Ok(engine)
+}
+
+/// Imports an audio file as a new meeting (D39): decodes it, saves it as
+/// `system.wav` (in person everyone speaks on the same channel, and that way the
+/// voices can be separated), transcribes it and then continues as when a recording
+/// stops. Returns the id.
+pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<String> {
+    let engine = begin_import(app)?;
     let file = path
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_default();
-    let emit = {
-        let app = app.clone();
-        let file = file.clone();
-        move |stage: &'static str, progress: f32, meeting_id: Option<String>, error: Option<String>| {
-            let _ = app.emit(
-                events::IMPORT_PROGRESS,
-                events::ImportProgressEvent { file: file.clone(), stage, progress, meeting_id, error },
-            );
+    run_import(app, engine, path, file, None).await
+}
+
+/// Imports the audio of a URL (D52, D58): fetches yt-dlp if it is missing or old,
+/// downloads the audio into a scratch folder and goes on as "Import audio", with the
+/// video's title, its date and the URL in the meeting.
+pub async fn import_url(app: &AppHandle, url: &str) -> Result<String> {
+    let url = crate::ytdlp::validate_url(url)?;
+    let engine = begin_import(app)?;
+    let state = app.state::<AppState>();
+    let emit = import_emitter(app, url.to_string());
+    emit("preparing", 0.0, None, None);
+
+    let download = async {
+        let tool = crate::ytdlp::ensure_tool(&state.models_dir, |p| {
+            let fraction = if p.total_bytes > 0 { p.downloaded_bytes as f32 / p.total_bytes as f32 } else { 0.0 };
+            emit("preparing", fraction, None, None);
+        })
+        .await?;
+        let scratch = crate::ytdlp::ScratchDir::create()?;
+        emit("downloading", 0.0, None, None);
+        let (audio, info) =
+            crate::ytdlp::download_audio(&tool, &url, scratch.path(), |p| emit("downloading", p, None, None)).await?;
+        Ok::<_, anyhow::Error>((scratch, audio, info))
+    }
+    .await;
+
+    match download {
+        Err(e) => {
+            state.importing.store(false, Ordering::SeqCst);
+            emit("error", 0.0, None, Some(format!("{e:#}")));
+            Err(e)
         }
-    };
+        Ok((scratch, audio, info)) => {
+            let title = info.clean_title();
+            let source = UrlSource { url: url.to_string(), title: title.clone(), published_at: info.published_at() };
+            let shown = title.unwrap_or_else(|| url.to_string());
+            let result = run_import(app, engine, &audio, shown, Some(source)).await;
+            drop(scratch); // removes the downloaded audio
+            result
+        }
+    }
+}
+
+/// Decodes, saves, transcribes and finishes an import; releases the "importing" flag.
+async fn run_import(
+    app: &AppHandle,
+    engine: EngineHandle,
+    path: &std::path::Path,
+    file: String,
+    source: Option<UrlSource>,
+) -> Result<String> {
+    let state = app.state::<AppState>();
+    let emit = std::sync::Arc::new(import_emitter(app, file));
     emit("decoding", 0.0, None, None);
 
     let store = state.store.clone();
@@ -506,18 +578,28 @@ pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<Str
         let started = std::time::Instant::now();
         let audio = crate::audio::import::decode_16k(&path)?;
         let duration_ms = audio.len() as u64 * 1_000 / TARGET_SAMPLE_RATE as u64;
-        // The meeting date: the file's, which is usually when it was recorded.
-        let started_at = std::fs::metadata(&path)
-            .and_then(|m| m.created().or_else(|_| m.modified()))
-            .map(chrono::DateTime::<Local>::from)
-            .map(|end| end - chrono::Duration::milliseconds(duration_ms as i64))
-            .unwrap_or_else(|_| Local::now());
+        let started_at = match &source {
+            // The video's date, or now if the site does not say.
+            Some(source) => source.published_at.unwrap_or_else(Local::now),
+            // The meeting date: the file's, which is usually when it was recorded.
+            None => std::fs::metadata(&path)
+                .and_then(|m| m.created().or_else(|_| m.modified()))
+                .map(chrono::DateTime::<Local>::from)
+                .map(|end| end - chrono::Duration::milliseconds(duration_ms as i64))
+                .unwrap_or_else(|_| Local::now()),
+        };
         let (mut meta, dir) = store.create(started_at)?;
         let mut wav = crate::audio::wav::WavRecorder::create(&dir.join("system.wav"), TARGET_SAMPLE_RATE)?;
         wav.write(&audio)?;
         wav.finalize()?;
         meta.duration_ms = duration_ms;
         meta.ended_at = Some(started_at + chrono::Duration::milliseconds(duration_ms as i64));
+        if let Some(source) = source {
+            if let Some(title) = source.title {
+                meta.title = title;
+            }
+            meta.source_url = Some(source.url);
+        }
         store.save_meta(&meta)?;
 
         progress_emit("transcribing", 0.0, Some(meta.id.clone()), None);

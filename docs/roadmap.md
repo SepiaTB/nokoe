@@ -104,10 +104,10 @@ flowchart LR
 | **0.1** | ✅ **Everything in English** (D47): documentation (with English file names), code comments, CLAUDE.md and commit convention. `README.md` in English and `README.es.md`. `building.md` becomes an index with one guide per OS (D54) | — | Nothing: it touches almost every file, so it goes alone and first | `english` |
 | **0.2** | ✅ **Workflow skills** (D53): new version and CHANGELOG, build, tests, release, documentation and screenshots | 0.1 (they're written in English and with the new conventions) | 0.3 and the security review: it only touches `.claude/skills/` | `skills` |
 | **0.3** | ✅ **UI in English and Spanish** (D48, D57): i18next with one JSON file per language, shared with the core (menu bar menu, messages, default titles); "App language" in Settings, the system's by default; "Meetings" becomes "Transcripts"; the AI writes in the app language | 0.1 | 0.2 and the security review | `i18n` |
-| **A** | **AI connectors** (D51): declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
+| **A** | ✅ **AI connectors** (D51, D59): declarative connectors, Codex CLI and Antigravity (agy), model and reasoning per connector, Sonnet with low reasoning by default in Claude Code | 0.3, so their texts are translated from the start. The core part can start earlier | B and C | `connectors` |
 | **B** | **Quick notes** (D50): button and shortcut, list of notes, AI bullet points and a snippet of the ongoing recording | 0.3 | A and C | `quick-notes` |
-| **C** | **Import from a URL** (D52): yt-dlp downloaded by the app, then the "Import audio" flow | 0.3 | A and B | `url-import` |
-| — | **Security review**: CSP, permissions, `cargo audit` and `npm audit`, secrets in the history, no meeting data (see "Later") | 0.1 | 0.2, 0.3, A, B and C | `security` |
+| **C** | 🟡 **Import from a URL** (D52, D58): yt-dlp downloaded and verified by the app, then the "Import audio" flow. Done in its PR; pending: a real try on Windows and with sites other than YouTube | 0.3 | A and B | `url-import` |
+| — | ✅ **Security review**: CSP, permissions, `cargo audit` and `npm audit`, secrets in the history, no meeting data (see "Later"). Findings and what remains in [15-security-review.md](research/15-security-review.md) | 0.1 | 0.2, 0.3, A, B and C | `security` |
 | — | **New name** (D49) and migration of the data folder | A, B and C (once it's clear what the app is used for) | — | `rename` |
 
 **Files shared by tracks A, B and C:** `src/types.ts`, `src/api.ts`, `src/dev/mockCore.ts`, `src/App.tsx`, `src/App.css`, the translations (`src/i18n/locales/`) and the CHANGELOG. The changes are additive, so merge conflicts are small; the version and the CHANGELOG are set on merge. New texts go into every translation file, in the window (`t("…")`) and in the core (`tr!("…")`).
@@ -122,12 +122,10 @@ flowchart LR
 
 **Make the repository public** (D45), once the app is more advanced and tested, with the code in English (D47) and the new name (D49):
 
-- **Security review** before opening it. It includes:
-  - defining a CSP, which is currently `null` in `tauri.conf.json`;
-  - going over the `capabilities` permissions;
-  - `cargo audit` and `npm audit`;
-  - searching the whole git history for secrets;
-  - checking that there's no meeting data in the repository.
+- ✅ **Security review** before opening it ([15-security-review.md](research/15-security-review.md)): a strict CSP, the window's permissions narrowed, `cargo audit` and `npm audit` clean, no secrets or meeting data in the history, and `claude -p` without tools. Still to do before opening it:
+  - pin the model downloads to a commit and check their SHA-256;
+  - decide about the authors' email addresses in the history;
+  - run `cargo audit`, `npm audit` and `gitleaks` again.
 - **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` in the release script and an "Update available" notice in the bottom bar.
 - **Download page** on GitHub Pages: the one in `landing/` (item 9), with a workflow that runs `npm run landing:build` and publishes `landing/dist`.
 - **Per-app audio** (D44): record only some apps, or all but some. See [12-per-app-audio.md](research/12-per-app-audio.md).

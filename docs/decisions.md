@@ -509,12 +509,14 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Decision:** notes providers become declarative connectors. Each one states its type (command line or API), what it needs (key, URL, model, reasoning level) and which models it offers, and the UI is built from that. Adding one does not touch the others.
   - First new connectors: **Codex CLI** and **Antigravity (agy)**, alongside the existing ones.
   - Each connector lets you choose the model and the reasoning level, with a default that works well. For Claude Code: **Sonnet with low reasoning**, which is faster; for an important meeting, you regenerate with another model.
+  - How it is built: D59.
 
 ## D52 · Transcribe from a URL (YouTube and other sites)
 
 - **Date:** December 5, 2026. To use the tool with videos too: transcribe, summarize, take notes and ask questions.
 - **Decision:** "Import" also accepts a URL. The app fetches the audio with **yt-dlp**, which is downloaded the first time, like the models (the official executable, no Python), and kept up to date. It works for YouTube, Vimeo, podcasts and hundreds of sites. From there it continues like "Import audio" (D39).
   - Downloading content is the user's responsibility, under each site's terms.
+  - How it is built: D58.
 
 ## D53 · Workflows as Claude Code skills
 
@@ -553,4 +555,42 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - TypeScript translation files: the compiler would check the keys, but the core could not read them; a test checks the JSON files instead.
   - Separate files for the core's texts: two files per language.
 - **Pending** (in the roadmap): English prompts and templates, and the exported Markdown and the transcript sent to the AI, which still say "## Transcripción" and "Yo"/"Otros"/"Persona N".
+
+## D58 · Import from a URL: how yt-dlp is fetched and run (how D52 is built)
+
+- **Date:** December 5, 2026.
+- **Decision:**
+  - **The tool.** The official standalone executable from the [yt-dlp releases](https://github.com/yt-dlp/yt-dlp/releases): `yt-dlp_macos` on macOS, `yt-dlp.exe` (`yt-dlp_arm64.exe` on ARM) on Windows, no Python. Linux has no build for now (D55): importing from a URL answers that it is not available. It is downloaded the first time the user imports a URL (about 37 MB), into `<app data>/models/yt-dlp/`, with the progress in the import's own event.
+  - **Checked before it is used.** The `SHA2-256SUMS` file of the same release (lines of `<sha256>  <asset name>`) gives the expected hash. The file is downloaded as `.part`, hashed while it is written, and renamed and made executable only if it matches; otherwise it is discarded. This protects against a corrupt or truncated download. The `SHA2-256SUMS.sig` signature is not checked, so a compromised release would not be noticed.
+  - **Kept up to date.** Once a week, when it is used, the hash of the installed file is compared with the one in the latest release; if it differs, the new one is downloaded and verified. No GitHub API and no version parsing. If the check fails (no network), the installed one is used. The check is marked by the modification time of `yt-dlp/checked`. Sites change often and yt-dlp is updated to follow them, so a stale copy is the usual reason for an import to fail.
+  - **The download.** In a scratch folder in the system's temp folder, removed afterwards (also on errors). Best stereo AAC-LC (m4a) or mp3 stream, which `symphonia` decodes, and no post-processing, since it would need ffmpeg. The selector excludes what `symphonia` cannot read and yt-dlp would otherwise pick as "the best audio": 5.1 AAC ("aac too complex" in a real test with YouTube) and HE-AAC. If a site has no audio-only stream, a small mp4 stands in. Opus and webm are not decoded (D39).
+  - **Then it is "Import audio".** The same decoding, transcription, voices and notes (D39). The audio is saved as `system.wav` like any import and the downloaded file is discarded.
+  - **What the meeting gets from the video.** The title comes from the `.info.json` that yt-dlp writes (`--write-info-json`), cleaned of control characters and cut at 200 characters; the date is the video's publication time (`timestamp`, else `upload_date`, else now), which is the recording's date as far as the site knows; the address goes in `meeting.json` as `sourceUrl`, the detail view shows it as a link, and the exported Markdown has `fuente: "<url>"` in the front matter (the Spanish key, as `titulo` and `fecha`, until the format is decided with the rename, D57). So a video from years ago sits where it belongs by date; the window opens it as soon as it is ready.
+  - **Progress.** `import-progress` has two new stages, `preparing` (fetching or updating yt-dlp) and `downloading` (the audio, from yt-dlp's own progress template), before `decoding` and `transcribing`.
+  - **Security.** All the network work is in the core (the window's CSP and capabilities stay narrow). Only `http(s)` URLs with a host, no spaces or control characters, no credentials and at most 2048 characters. yt-dlp is started directly, never through a shell, with a fixed list of arguments (`--ignore-config`, `--no-plugin-dirs`, `--no-exec`, `--no-cache-dir`, `--no-update`, `--no-playlist` and `--playlist-items 1`, `--max-filesize 2G`, `--socket-timeout 30`) and the normalized URL as the only user value, after `--`, so it can never be read as an option. The output goes to `-P <scratch folder>` with the fixed name `audio.<ext>`, so no file name comes from the site. Imports run one at a time, as with audio files.
+  - **Responsibility.** Downloading content is the user's responsibility, under each site's terms. The window says so next to the field, the README and the FAQ too.
+- **Rejected:**
+  - Asking the user to install yt-dlp (`brew`, `pip`): the app has to work alone.
+  - Bundling yt-dlp in the app: sites change every few weeks and the app would be outdated with each release.
+  - Converting with ffmpeg (for example `-x --audio-format`): the user has none.
+  - Checking the latest version with the GitHub API: rate-limited and it needs parsing; comparing hashes needs neither.
+- **Not verified here:** Windows (`yt-dlp.exe`) was not run, and sites other than YouTube were not tried.
+
+## D59 · AI connectors: a registry the window is built from (how D51 is built)
+
+- **Date:** December 5, 2026.
+- **Decision:**
+  - **A registry.** `notes/providers.rs` has `CONNECTORS`, a list where each connector declares its `id`, its kind (`cli` or `http`), its fields and how it runs. The fields are an API key (kept in the Keychain, one account per key), a base URL (with well-known servers as presets), a model (with suggestions) and a reasoning level (with its levels), each with a default. A field left empty in the settings uses the default. Adding a connector is one entry plus, for a program, one `CliSpec`; the others and the window are not touched.
+  - **Built from the description.** `list_connectors` sends the registry to the window, which draws a list grouped by kind (command line, API and servers) and, under the chosen one, only the fields it declares, with "Test connection", a model picker and a reasoning picker. The names and descriptions are translation keys (`connectors.<id>.name`, `.description`, `.install`).
+  - **Settings.** `notesProvider` is the connector's id and `connectors.<id>` holds `baseUrl`, `model` and `reasoning`. Settings version 2 moves the old `anthropicModel`, `localBaseUrl`, `localModel`, `openaiBaseUrl` and `openaiModel` into it, so whoever had a provider, a server or a model keeps it; the keys were already in the Keychain under the same accounts. `get_secrets_status` and `set_secret` work by account, and only the accounts of the registry can be written.
+  - **Connectors.**
+    - Claude Code (`claude -p`): `--model` (default `sonnet`; `opus`, `haiku` or a full name) and `--effort` (`low` by default, up to `max`), as in `claude --help`. The prompt goes through stdin.
+    - Codex (`codex exec -`): `--model` (empty: Codex's own) and `-c model_reasoning_effort="<level>"` (`low` by default). It cannot list its models, so the model is a text field.
+    - Antigravity (`agy`): `--model` and `--effort` (`low` by default). `agy models` lists the models with the level as a suffix (`claude-sonnet-5-5-low`), which `--model` refuses together with `--effort`, so the picker lists them without it. `-p` wants the prompt as an argument, which a long transcript could overflow, so it goes to stdin as a `stream-json` message (`{"event":"user","message":{"content":…}}`) and the answer is the `result` event.
+    - Claude API (default `claude-opus-5-5`, reasoning `medium`) and local model, Gemini, OpenRouter, Groq and OpenAI as before. The "other service" connector now requires its key to run, as its check already did; a server with no key is the "local model" connector with another URL.
+  - **Reasoning only where it is understood.** The OpenAI-compatible connectors have no reasoning field: servers differ and some reject unknown parameters.
+  - **Arguments are never free text.** The model and the level of a program must be plain tokens (letters, digits and `. _ : / @ + -`, not starting with `-`), checked when saving and again before running, because `settings.json` can be edited by hand. The program gets its arguments as they are (`"$@"` in the login shell), with no quoting.
+- **Rejected:**
+  - A trait with one implementation per provider: the programs differ only in arguments, input and output, so a declarative `CliSpec` is shorter and easier to test.
+  - Keeping one field per provider in `Settings`: each new connector would touch the type, the migration, the window and the mock.
 

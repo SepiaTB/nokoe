@@ -63,6 +63,7 @@ export const api = {
   openLogsFolder: () => invoke<void>("open_logs_folder"),
   importAudio: (path: string) => invoke<string>("import_audio", { path }),
   importExtensions: () => invoke<string[]>("import_extensions"),
+  importUrl: (url: string) => invoke<string>("import_url", { url }),
   listSpeechModels: () => invoke<SpeechModelInfo[]>("list_speech_models"),
   downloadSpeechModel: (id: string) => invoke<void>("download_speech_model", { id }),
   deleteSpeechModel: (id: string) => invoke<void>("delete_speech_model", { id }),

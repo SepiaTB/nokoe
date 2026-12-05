@@ -2799,7 +2799,7 @@ dependencies = [
 
 [[package]]
 name = "meeting-notes"
-version = "0.11.0"
+version = "0.12.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -2814,6 +2814,7 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
+ "sha2",
  "sonora",
  "strsim",
  "symphonia",

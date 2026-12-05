@@ -22,6 +22,11 @@ vi.mock("@tauri-apps/plugin-dialog", async () => {
   };
 });
 
+vi.mock("@tauri-apps/plugin-opener", async () => {
+  const { core } = await import("./core");
+  return { openUrl: (url: string) => core.invoke("plugin:opener|open_url", { url }) };
+});
+
 vi.mock("@tauri-apps/plugin-autostart", async () => {
   const { core } = await import("./core");
   return {

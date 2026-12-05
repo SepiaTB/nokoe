@@ -155,6 +155,7 @@ fn main() -> anyhow::Result<()> {
             speaker_suggestions: Default::default(),
             template_used: None,
             exported_file: None,
+            source_url: None,
             template: None,
         };
         let vocabulary = args

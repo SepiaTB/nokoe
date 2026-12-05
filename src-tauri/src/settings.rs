@@ -156,7 +156,7 @@ impl Settings {
 /// - Version 1 (0.7.0): the default template changes from "Reunión" (meeting) to
 ///   "Automática" (automatic) (D36). Until then nobody had chosen it on purpose: it
 ///   was the only default.
-/// - Version 2 (D58): the fields of each provider (`anthropicModel`, `localBaseUrl`,
+/// - Version 2 (D59): the fields of each provider (`anthropicModel`, `localBaseUrl`,
 ///   `localModel`, `openaiBaseUrl`, `openaiModel`) move into `connectors.<id>`, so
 ///   whoever had a provider, a server or a model keeps it. The API keys were already
 ///   in the Keychain, under the same accounts.

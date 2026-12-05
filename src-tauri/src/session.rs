@@ -938,6 +938,7 @@ mod tests {
             speaker_suggestions: Default::default(),
             template_used: None,
             exported_file: None,
+            source_url: None,
             template: None,
             duration_ms: 100_000,
         };

@@ -13,7 +13,7 @@
   <img alt="macOS 14.6 or later" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
-  <img alt="Version 0.11.0, unreleased" src="https://img.shields.io/badge/version-0.11.0%20(unreleased)-8a4fd8">
+  <img alt="Version 0.12.0, unreleased" src="https://img.shields.io/badge/version-0.12.0%20(unreleased)-8a4fd8">
 </p>
 
 <p align="center">
@@ -45,11 +45,12 @@
 - 🎙️ **Knows who is speaking, with zero setup.** It records your microphone as Me and your computer's audio as Others, separately, so it works with any video call app: no bots, no per-app integrations.
 - ⚡ **Transcribes as people speak.** Each phrase shows up as a draft and is finalized at the next pause.
 - 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages. For Catalan and other languages, download a Whisper model from the app itself.
-- 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
+- 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, Codex, Antigravity, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
 - 👥 **Who said what.** When the meeting ends, it tells the other voices apart as Person 1, Person 2… and the AI suggests their names from context.
 - 💬 **Ask the meeting.** "Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and notes, citing the minute.
 - 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
+- 🔗 **Videos and podcasts too.** Paste a URL (YouTube, Vimeo, podcasts and hundreds of sites): the app downloads the audio with yt-dlp, which it fetches and updates by itself, and transcribes it. Downloading content is your responsibility, under each site's terms.
 - 🗂️ **All your transcripts at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, and one folder per transcript with the audio.
 - 🌍 **In English or Spanish.** The app follows your system's language, or the one you pick in Settings, and the AI writes the notes in it.
 
@@ -70,6 +71,7 @@ The app lives in the menu bar. Ctrl+⌥+R starts and stops recording from anywhe
 ## Privacy
 
 - **Audio never leaves your Mac.** It is transcribed locally and stored in `~/Library/Application Support/com.meetingnotes.desktop/meetings/`.
+- **Import from a URL downloads yt-dlp** from its GitHub releases the first time, checks it against the release's checksums and runs it only on the address you type. Nothing of your audio is sent anywhere.
 - **The AI only gets the transcript text**, and only if you turn notes on. With a local model, nothing leaves your Mac.
 - **API keys are stored in the macOS Keychain**, never in files.
 
@@ -106,6 +108,7 @@ The app speaks your system's language (English or Spanish, otherwise English). T
 - [x] AI-suggested names for the voices, automatic template, your own templates and export to a folder
 - [x] New look, with a sidebar
 - [x] Import audio recorded on your phone
+- [x] Import from a URL (YouTube, Vimeo, podcasts…) with yt-dlp
 - [x] Choose the transcription model, with Whisper for Catalan (on Mac)
 - [x] Interface in English and Spanish
 - [ ] Windows, and Apple signing and notarization

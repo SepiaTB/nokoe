@@ -88,6 +88,8 @@ export type MeetingMeta = {
   templateUsed?: string | null;
   /** File from the last automatic export to the folder set in Settings (D38). */
   exportedFile?: string | null;
+  /** Where it was imported from, if it came from a URL (D52). */
+  sourceUrl?: string | null;
 };
 
 /** A question asked to the meeting and its answer. */
@@ -134,7 +136,7 @@ export type MeetingDetail = {
   audioBytes: number;
 };
 
-/** What the user chose in one AI connector; empty fields use the connector's default (D58). */
+/** What the user chose in one AI connector; empty fields use the connector's default (D59). */
 export type ConnectorConfig = {
   baseUrl: string;
   model: string;
@@ -192,7 +194,7 @@ export type ConnectorField = {
   secretAccount: string | null;
 };
 
-/** An AI connector, as the core describes it (`list_connectors`, D58). */
+/** An AI connector, as the core describes it (`list_connectors`, D59). */
 export type ConnectorInfo = {
   id: string;
   /** `cli` runs a program on the computer; `http` calls an API. */
@@ -239,11 +241,12 @@ export type NotesStatusEvent = {
   error: string | null;
 };
 
-/** Progress of "Import audio" (D39). */
+/** Progress of "Import audio" (D39) and "Import from URL" (D52). */
 export type ImportProgressEvent = {
   file: string;
-  stage: "decoding" | "transcribing" | "done" | "error";
-  /** From 0 to 1 while transcribing. */
+  /** `preparing` (fetching yt-dlp) and `downloading` (the audio) only happen when importing a URL. */
+  stage: "preparing" | "downloading" | "decoding" | "transcribing" | "done" | "error";
+  /** From 0 to 1 while preparing, downloading or transcribing. */
   progress: number;
   meetingId: string | null;
   error: string | null;

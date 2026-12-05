@@ -23,6 +23,7 @@
 | `audio/resample.rs` | Streaming resampling to 16 kHz: low-pass FIR (Blackman-windowed sinc, 127 taps) + linear interpolation |
 | `audio/wav.rs` | Safety WAV (16 kHz, 16-bit); rewrites the header every 5 s |
 | `audio/import.rs` | Reads audio files for "Import audio" (m4a, mp3, wav, flac, ogg) with `symphonia`, as mono at 16 kHz (D39) |
+| `ytdlp.rs` | Import from a URL (D52, D58): validates the URL, downloads and verifies yt-dlp (SHA-256 against the release's `SHA2-256SUMS`) into `models/yt-dlp/`, updates it weekly, runs it with fixed arguments in a scratch folder and reads the title and date of the video |
 | `audio/level.rs` | RMS → level 0..1 (−60..0 dBFS) for the meters |
 | `audio/aec.rs` | Echo cancellation (WebRTC AEC3 via `sonora`): cleans the mic using the system audio as the reference (D25) |
 | `transcription/segmenter.rs` | Smoothed Silero VAD and sentence splitting: emits a `Draft` every 700 ms and a `Final` when the sentence closes |
@@ -36,7 +37,7 @@
 | `models.rs` | Downloads Parakeet v3 and Silero VAD |
 | `notes/prompts.rs` | Prompts for final and live notes, vocabulary, title extraction |
 | `notes/templates.rs` | Note templates by meeting type (D32) and the "Automatic" one, where the AI picks (D36) |
-| `notes/providers.rs` | Claude API (HTTP), local model and other OpenAI-compatible services, and Claude Code (`claude -p`). `check` tests the provider without generating anything (D21) |
+| `notes/providers.rs` | The AI connectors (D59): a registry (`CONNECTORS`) where each one declares its kind (`cli` or `http`), its fields (API key in the Keychain, URL, model, reasoning level, with defaults) and how it runs. HTTP: Claude API and any OpenAI-compatible server (local model, Gemini, OpenRouter, Groq, OpenAI). Command line, one `CliSpec` each (arguments, how the prompt goes in, how the answer is read, how to list models): Claude Code, Codex and Antigravity, run without tools, MCP servers or a saved session, from an empty folder, because the transcript is untrusted input (see [15-security-review.md](research/15-security-review.md)). `check` tests the connector without generating anything (D21) |
 | `settings.rs` | Settings in JSON; API keys in the Keychain (`keyring`) |
 | `i18n.rs` | The app language for the core's texts (D57): it builds in the UI's translation files (`src/i18n/locales/*.json`) and translates with `tr!("key", name = value)`. The language is `appLanguage` from the settings or, if empty, the system's (`sys-locale`). Used by the menu, the default titles, the messages that reach the window and the notes language |
 | `state.rs` | Global state and actions: load the engine, start and stop, generate notes |
@@ -73,6 +74,7 @@ The quoted names are the thread names set in the code.
 - `i18n/`: the UI texts (D48, D57). `locales/<code>.json` has every text in one language; `index.ts` sets up i18next, picks the language (`appLanguage` or the system's, from `get_app_info`) and translates built-in template and model names by id. Components use `useTranslation()` and `t("section.key")`; texts with links or bold use `<Trans>`.
 - `components/settings/SettingRow.tsx`: `SettingsSection` (uppercase title and card) and `SettingRow` (name, explanation behind an ⓘ, and the control on the right), the building blocks of Settings and About.
 - "Open at login" uses Tauri's `autostart` plugin from the window itself (`GeneralSettings.tsx`); it is stored in the system, not in `settings.json`.
+- The window has a strict CSP (`tauri.conf.json`: its own assets and IPC only, no remote images) and only the permissions it calls (`capabilities/default.json`). Anything new it needs, for example another plugin command, has to be added there. See [15-security-review.md](research/15-security-review.md).
 
 ## UI ↔ core contract
 
@@ -93,18 +95,20 @@ The quoted names are the thread names set in the code.
 | `accept_speaker_suggestions(id)` | `MeetingMeta` with the names suggested by the AI already accepted (D35) |
 | `dismiss_speaker_suggestion(id, speaker)` | `MeetingMeta` without that person's name suggestion |
 | `get_questions` / `ask_meeting(id, question)` / `clear_questions(id)` | Conversation with the AI about a meeting (D33) |
-| `export_meeting(id, path)` | Saves the meeting as Markdown: YAML header, notes and transcript. With `exportFolder` set in the settings, the core also exports it on its own when the notes are generated, when it is renamed, when the voices are separated, and when their names or the participants change (`state::auto_export`, D38) |
+| `export_meeting(id, path)` | Saves the meeting as Markdown: YAML header, notes and transcript. `path` must be an absolute `.md` file in an existing folder. With `exportFolder` set in the settings, the core also exports it on its own when the notes are generated, when it is renamed, when the voices are separated, and when their names or the participants change (`state::auto_export`, D38) |
 | `get_storage(days)` / `delete_meeting_audio(id)` / `delete_old_audio(days)` | Space used by meetings and models / moves audio to the Trash, for one meeting or for those older than N days (D34) |
 | `list_templates` / `set_meeting_template(id, template)` | Note templates, built-in and custom (`customTemplates` in the settings, D37), with their structure / picks the one for a meeting (`null`: the default one) (D32) |
 | `delete_meeting(id)` | Moves the meeting folder to the Trash (refuses to delete the one being recorded) |
 | `generate_notes(id)` | Notes in Markdown |
 | `open_meeting_folder(id)` / `open_meetings_folder` | Opens a meeting's folder / the folder with all of them in Finder |
 | `import_audio(path)` / `import_extensions` | Imports an audio file as a new meeting and returns its id: it is saved as `system.wav`, transcribed, and then goes on as when a recording stops (voices and notes) / extensions for the file dialog (D39) |
+| `import_url(url)` | Imports the audio of a URL (YouTube, Vimeo, podcasts…): fetches or updates yt-dlp, downloads the audio into a temporary folder and goes on as `import_audio`, with the video's title and date and the URL in `meeting.json` (`sourceUrl`). Returns the meeting id (D52, D58) |
 | `list_speech_models` / `download_speech_model(id)` / `delete_speech_model(id)` | Catalog of transcription models with what is downloaded / downloads one (progress in `model-download`) / deletes a Whisper model that is not in use (D40). Changing `speechModel` or `transcriptionLanguage` in `save_settings` reloads the engine |
 | `retranscribe_meeting(id, model, language)` | Transcribes a meeting again from its WAVs with another model or language; saves `transcript.anterior.jsonl` and goes on with voices and notes (D40) |
 | `open_logs_folder` | Opens the logs folder (About). The path comes in `get_app_info` (`logsDir`) |
 | `get_settings` / `save_settings(settings)` | `Settings`. Changing `appLanguage` switches the core's language and rebuilds the menu |
-| `get_secrets_status` / `set_secret({kind, value})` | Which keys are in the Keychain (never their value) |
+| `list_connectors` | The AI connectors with their fields and defaults (`ConnectorInfo`), from which the window builds the notes settings (D59) |
+| `get_secrets_status` / `set_secret({account, value})` | Which keys are in the Keychain, by account (never their value). Only the accounts the connectors declare can be written |
 | `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` or `error`, a message and the available models. Generates nothing (D21) |
 
 ### Events (`events.rs` ↔ `EVENTS` in `src/api.ts`)
@@ -123,7 +127,7 @@ The quoted names are the thread names set in the code.
 | `meetings-changed` | — (reload the lists) |
 | `navigate` | `{ view: settings/meetings/meeting, meetingId }`: the menu bar icon's menu asks to show a view |
 | `retranscribe-progress` | Same as `import-progress`, with the model name in `file`: progress of "Re-transcribe" |
-| `import-progress` | `{ file, stage: decoding/transcribing/done/error, progress, meetingId, error }`: progress of "Import audio" |
+| `import-progress` | `{ file, stage: preparing/downloading/decoding/transcribing/done/error, progress, meetingId, error }`: progress of "Import audio" and "Import from URL" (`preparing` is fetching yt-dlp and `downloading` the audio; both only for a URL) |
 
 ## Data on disk
 
@@ -133,9 +137,10 @@ The quoted names are the thread names set in the code.
     parakeet-tdt-0.6b-v3-int8/   int8 encoder/decoder, nemo128.onnx, vocab.txt (~670 MB)
     silero_vad_v4.onnx           (~1.8 MB)
     diarizacion/                 segmentation-3.0.onnx and wespeaker_en_voxceleb_CAM++.onnx (~35 MB, optional)
+    yt-dlp/                      yt-dlp_macos (~37 MB), downloaded the first time a URL is imported (D58)
   meetings/
     2026-12-04_173000/
-      meeting.json      title, start, end, duration, participants and voice names
+      meeting.json      title, start, end, duration, participants, voice names and, if imported from a URL, `sourceUrl`
       transcript.jsonl  one final sentence per line (with channel, times, echo flag and person)
       notes.md          final notes
       live-notes.md     latest live notes

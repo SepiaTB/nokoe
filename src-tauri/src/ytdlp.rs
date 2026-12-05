@@ -1,0 +1,595 @@
+//! Import from a URL (D52, D58): downloads the audio of a video or podcast with
+//! yt-dlp, which the app fetches itself the first time, like the models.
+//!
+//! - The tool is the official standalone executable from the yt-dlp GitHub releases
+//!   (`yt-dlp_macos` or `yt-dlp.exe`, no Python), verified against the release's
+//!   `SHA2-256SUMS` before it is used, and stored in `<models>/yt-dlp/`.
+//! - It is kept up to date by comparing the hash of the installed file with the one
+//!   in the latest release's `SHA2-256SUMS`, at most once a week. If the check fails
+//!   (no network), the installed one is used.
+//! - It runs without a shell, with a fixed list of arguments, only the validated URL
+//!   after `--`, and writing only into a scratch folder.
+//!
+//! Everything here that does not touch the network or run the tool is pure, so it is
+//! tested without network access.
+
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::process::Stdio;
+use std::time::{Duration, SystemTime};
+
+use anyhow::{anyhow, Context, Result};
+use chrono::{DateTime, Local, TimeZone};
+use futures_util::StreamExt;
+use reqwest::Url;
+use serde::Deserialize;
+use sha2::{Digest, Sha256};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
+
+use crate::models::DownloadProgress;
+
+/// Folder inside the models folder.
+pub const TOOL_DIR: &str = "yt-dlp";
+const CHECKSUMS_FILE: &str = "SHA2-256SUMS";
+const RELEASE_BASE: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/download";
+/// The installed tool is compared with the latest release at most this often.
+const UPDATE_AFTER: Duration = Duration::from_secs(7 * 24 * 3600);
+/// Marks the last time the tool was checked (its modification time is what matters).
+const STAMP_FILE: &str = "checked";
+/// Name of the downloaded file inside the scratch folder (`audio.m4a`).
+const OUTPUT_STEM: &str = "audio";
+const MAX_URL_LEN: usize = 2048;
+
+/// Format selector: stereo AAC-LC (m4a) or mp3, which `symphonia` decodes. It must not
+/// take "the best audio" without this: on YouTube that is 5.1 AAC, which it cannot read,
+/// and HE-AAC (`mp4a.40.5`), which it cannot either. `<=?2` also accepts sites that do
+/// not say the channels. If there is no audio-only stream, a small mp4 stands in.
+const AUDIO_FORMAT: &str = "ba[acodec=mp4a.40.2][audio_channels<=?2]/ba[acodec=aac][audio_channels<=?2]\
+/ba[ext=mp3]/ba[acodec=mp3]/ba[ext=m4a][acodec!^=mp4a.40.5][audio_channels<=?2]\
+/b[ext=mp4][height<=480][acodec=mp4a.40.2][audio_channels<=?2]/b[ext=mp3]";
+
+/// Name of the release asset for this system, as listed in the GitHub releases.
+pub fn asset_name() -> Option<&'static str> {
+    if cfg!(target_os = "macos") {
+        Some("yt-dlp_macos")
+    } else if cfg!(all(target_os = "windows", target_arch = "aarch64")) {
+        Some("yt-dlp_arm64.exe")
+    } else if cfg!(target_os = "windows") {
+        Some("yt-dlp.exe")
+    } else {
+        None
+    }
+}
+
+/// Where the tool is stored.
+pub fn tool_path(models_dir: &Path) -> Option<PathBuf> {
+    asset_name().map(|name| models_dir.join(TOOL_DIR).join(name))
+}
+
+// ── URL ─────────────────────────────────────────────────────────────────────
+
+/// Accepts only a plain http(s) URL: no spaces or control characters, no credentials,
+/// and a host. What yt-dlp receives is the normalized form, after `--`.
+pub fn validate_url(input: &str) -> Result<Url> {
+    let input = input.trim();
+    if input.is_empty() || input.len() > MAX_URL_LEN || input.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err(anyhow!(tr!("errors.urlInvalid")));
+    }
+    let url = Url::parse(input).map_err(|_| anyhow!(tr!("errors.urlInvalid")))?;
+    if !matches!(url.scheme(), "http" | "https") {
+        return Err(anyhow!(tr!("errors.urlScheme")));
+    }
+    if url.host_str().is_none_or(str::is_empty) || !url.username().is_empty() || url.password().is_some() {
+        return Err(anyhow!(tr!("errors.urlInvalid")));
+    }
+    Ok(url)
+}
+
+/// The arguments for yt-dlp. A fixed list: the only user-controlled value is the URL,
+/// already validated and placed after `--` so it can never be read as an option.
+///
+/// - `--ignore-config`, `--no-plugin-dirs`, `--no-exec` and `--no-cache-dir`: nothing
+///   is read from the user's configuration or plugins, no command runs after the
+///   download and nothing is written outside the scratch folder.
+/// - The format is audio that `symphonia` decodes (m4a or mp3), with no post-processing
+///   (that would need ffmpeg). If there is no audio-only stream, a small mp4 stands in.
+/// - `--write-info-json` leaves the title and the date next to the audio.
+pub fn build_args(url: &Url, dir: &Path) -> Vec<OsString> {
+    let fixed = [
+        "--ignore-config",
+        "--no-plugin-dirs",
+        "--no-exec",
+        "--no-cache-dir",
+        "--no-update",
+        "--no-playlist",
+        "--playlist-items",
+        "1",
+        "--no-mtime",
+        "--no-colors",
+        "--max-filesize",
+        "2G",
+        "--socket-timeout",
+        "30",
+        "--write-info-json",
+        "--quiet",
+        "--progress",
+        "--newline",
+        "--progress-template",
+        "download:MN %(progress.downloaded_bytes)s %(progress.total_bytes)s %(progress.total_bytes_estimate)s",
+        "-f",
+        AUDIO_FORMAT,
+        "-o",
+        // Fixed template: the file name never comes from the video.
+        "audio.%(ext)s",
+        "-P",
+    ];
+    let mut args: Vec<OsString> = fixed.iter().map(OsString::from).collect();
+    args.push(dir.as_os_str().to_owned());
+    args.push("--".into());
+    args.push(url.as_str().into());
+    args
+}
+
+/// Fraction (0 to 1) from a progress line of the template in `build_args`
+/// ("MN <downloaded> <total> <estimated total>", with `NA` for what is unknown).
+pub fn parse_progress(line: &str) -> Option<f32> {
+    let mut parts = line.split_whitespace();
+    if parts.next()? != "MN" {
+        return None;
+    }
+    let mut numbers = parts.map(|p| p.parse::<f64>().ok());
+    let downloaded = numbers.next()??;
+    let total = numbers.next().flatten().or(numbers.next().flatten())?;
+    (total > 0.0).then(|| (downloaded / total).clamp(0.0, 1.0) as f32)
+}
+
+// ── What the video says about itself ────────────────────────────────────────
+
+/// The part of the info JSON that is used.
+#[derive(Debug, Default, Deserialize)]
+pub struct VideoInfo {
+    pub title: Option<String>,
+    /// Unix time of the upload.
+    pub timestamp: Option<i64>,
+    /// `YYYYMMDD`.
+    pub upload_date: Option<String>,
+}
+
+impl VideoInfo {
+    pub fn parse(json: &str) -> Result<Self> {
+        Ok(serde_json::from_str(json)?)
+    }
+
+    /// Title for the meeting: no control characters and not too long.
+    pub fn clean_title(&self) -> Option<String> {
+        let title: String = self
+            .title
+            .as_deref()?
+            .chars()
+            .map(|c| if c.is_control() { ' ' } else { c })
+            .collect::<String>()
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        let title: String = title.chars().take(200).collect();
+        (!title.is_empty()).then_some(title)
+    }
+
+    /// When it was published: the exact time if known, else the day.
+    pub fn published_at(&self) -> Option<DateTime<Local>> {
+        if let Some(local) = self.timestamp.and_then(|t| Local.timestamp_opt(t, 0).single()) {
+            return Some(local);
+        }
+        let date = chrono::NaiveDate::parse_from_str(self.upload_date.as_deref()?, "%Y%m%d").ok()?;
+        Local.from_local_datetime(&date.and_hms_opt(0, 0, 0)?).earliest()
+    }
+}
+
+// ── Checksums ───────────────────────────────────────────────────────────────
+
+/// The hash of `asset` in a `SHA2-256SUMS` file: lines of "<64 hex digits>  <name>"
+/// (or " *<name>" in binary mode).
+pub fn parse_checksum(sums: &str, asset: &str) -> Option<String> {
+    sums.lines().find_map(|line| {
+        let (hash, name) = line.split_once(char::is_whitespace)?;
+        let name = name.trim_start().trim_start_matches('*');
+        let valid = hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit());
+        (valid && name == asset).then(|| hash.to_ascii_lowercase())
+    })
+}
+
+pub fn sha256_hex(bytes: &[u8]) -> String {
+    hex(&Sha256::digest(bytes))
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn sha256_file(path: &Path) -> Result<String> {
+    use std::io::Read;
+    let mut file = std::fs::File::open(path)?;
+    let mut hasher = Sha256::new();
+    let mut buf = vec![0u8; 1 << 16];
+    loop {
+        let n = file.read(&mut buf)?;
+        if n == 0 {
+            break;
+        }
+        hasher.update(&buf[..n]);
+    }
+    Ok(hex(&hasher.finalize()))
+}
+
+// ── Installing and updating the tool ────────────────────────────────────────
+
+fn is_recent(stamp: &Path) -> bool {
+    std::fs::metadata(stamp)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| SystemTime::now().duration_since(t).ok())
+        .is_some_and(|age| age < UPDATE_AFTER)
+}
+
+fn touch_stamp(dir: &Path) {
+    let _ = std::fs::write(dir.join(STAMP_FILE), Local::now().to_rfc3339());
+}
+
+#[cfg(unix)]
+fn make_executable(path: &Path) -> Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755))?;
+    Ok(())
+}
+
+#[cfg(not(unix))]
+fn make_executable(_path: &Path) -> Result<()> {
+    Ok(())
+}
+
+async fn fetch_checksums(client: &reqwest::Client) -> Result<String> {
+    let url = format!("{RELEASE_BASE}/{CHECKSUMS_FILE}");
+    let response = client.get(&url).send().await.with_context(|| tr!("errors.ytdlpDownload"))?;
+    if !response.status().is_success() {
+        return Err(anyhow!(tr!("errors.ytdlpStatus", status = response.status())));
+    }
+    Ok(response.text().await?)
+}
+
+/// Returns the path of the tool, downloading it if it is missing and updating it if
+/// it has not been checked for a week. `on_progress` reports the download.
+pub async fn ensure_tool(models_dir: &Path, mut on_progress: impl FnMut(DownloadProgress)) -> Result<PathBuf> {
+    let asset = asset_name().ok_or_else(|| anyhow!(tr!("errors.ytdlpUnsupported")))?;
+    let dir = models_dir.join(TOOL_DIR);
+    let bin = dir.join(asset);
+    let present = bin.is_file();
+    if present && is_recent(&dir.join(STAMP_FILE)) {
+        return Ok(bin);
+    }
+
+    match install_or_update(&dir, &bin, asset, present, &mut on_progress).await {
+        Ok(()) => Ok(bin),
+        // Offline or GitHub down: what is installed still works.
+        Err(e) if present => {
+            log::warn!("yt-dlp could not be updated, the installed one is used: {e:#}");
+            Ok(bin)
+        }
+        Err(e) => Err(e),
+    }
+}
+
+async fn install_or_update(
+    dir: &Path,
+    bin: &Path,
+    asset: &str,
+    present: bool,
+    on_progress: &mut impl FnMut(DownloadProgress),
+) -> Result<()> {
+    let client = reqwest::Client::builder()
+        .connect_timeout(Duration::from_secs(20))
+        .timeout(Duration::from_secs(600))
+        .build()?;
+    let sums = fetch_checksums(&client).await?;
+    let expected = parse_checksum(&sums, asset).ok_or_else(|| anyhow!(tr!("errors.ytdlpChecksumMissing", file = asset)))?;
+
+    tokio::fs::create_dir_all(dir).await?;
+    if present && sha256_file(bin).is_ok_and(|h| h == expected) {
+        log::info!("yt-dlp is up to date");
+        touch_stamp(dir);
+        return Ok(());
+    }
+
+    let url = format!("{RELEASE_BASE}/{asset}");
+    log::info!("Downloading {url}");
+    let response = client.get(&url).send().await.with_context(|| tr!("errors.ytdlpDownload"))?;
+    if !response.status().is_success() {
+        return Err(anyhow!(tr!("errors.ytdlpStatus", status = response.status())));
+    }
+    let total = response.content_length().unwrap_or(0);
+    let part = dir.join(format!("{asset}.part"));
+    let mut out = tokio::fs::File::create(&part).await?;
+    let mut hasher = Sha256::new();
+    let mut written: u64 = 0;
+    let mut last_emit = std::time::Instant::now() - Duration::from_secs(1);
+    let mut stream = response.bytes_stream();
+    let result: Result<()> = async {
+        while let Some(chunk) = stream.next().await {
+            let chunk = chunk.with_context(|| tr!("errors.ytdlpDownload"))?;
+            hasher.update(&chunk);
+            out.write_all(&chunk).await?;
+            written += chunk.len() as u64;
+            if last_emit.elapsed() >= Duration::from_millis(250) {
+                last_emit = std::time::Instant::now();
+                on_progress(DownloadProgress { file: asset.to_string(), downloaded_bytes: written, total_bytes: total });
+            }
+        }
+        out.flush().await?;
+        Ok(())
+    }
+    .await;
+    drop(out);
+    if let Err(e) = result {
+        let _ = tokio::fs::remove_file(&part).await;
+        return Err(e);
+    }
+    // Never run what does not match the release's checksum.
+    if hex(&hasher.finalize()) != expected {
+        let _ = tokio::fs::remove_file(&part).await;
+        return Err(anyhow!(tr!("errors.ytdlpChecksum")));
+    }
+    make_executable(&part)?;
+    tokio::fs::rename(&part, bin).await?;
+    touch_stamp(dir);
+    on_progress(DownloadProgress { file: asset.to_string(), downloaded_bytes: written, total_bytes: written });
+    Ok(())
+}
+
+// ── Downloading the audio ───────────────────────────────────────────────────
+
+/// A scratch folder that is removed, with whatever is in it, when it goes out of scope.
+pub struct ScratchDir(PathBuf);
+
+impl ScratchDir {
+    pub fn create() -> Result<Self> {
+        let nanos = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
+        let path = std::env::temp_dir().join(format!("meeting-notes-url-{}-{nanos}", std::process::id()));
+        std::fs::create_dir(&path)?;
+        Ok(Self(path))
+    }
+
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for ScratchDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// The audio file yt-dlp left in `dir` (the largest `audio.*` that can be decoded).
+pub fn find_audio(dir: &Path) -> Option<PathBuf> {
+    std::fs::read_dir(dir)
+        .ok()?
+        .filter_map(|e| e.ok())
+        .filter(|e| {
+            let name = e.file_name().to_string_lossy().to_lowercase();
+            name.strip_prefix(&format!("{OUTPUT_STEM}."))
+                .is_some_and(|ext| crate::audio::import::EXTENSIONS.contains(&ext))
+        })
+        .max_by_key(|e| e.metadata().map(|m| m.len()).unwrap_or(0))
+        .map(|e| e.path())
+}
+
+/// Downloads the audio of `url` into `dir`. `on_progress` receives a fraction from 0
+/// to 1. Returns the audio file and what the video says about itself.
+pub async fn download_audio(
+    tool: &Path,
+    url: &Url,
+    dir: &Path,
+    mut on_progress: impl FnMut(f32),
+) -> Result<(PathBuf, VideoInfo)> {
+    let mut command = tokio::process::Command::new(tool);
+    command
+        .args(build_args(url, dir))
+        .current_dir(dir)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    #[cfg(windows)]
+    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    let mut child = command.spawn().with_context(|| tr!("errors.ytdlpStart"))?;
+
+    let mut stderr = child.stderr.take().expect("piped");
+    let stderr_task = tokio::spawn(async move {
+        let mut text = String::new();
+        // Enough to find the error, without keeping a runaway output in memory.
+        let _ = (&mut stderr).take(64 * 1024).read_to_string(&mut text).await;
+        text
+    });
+    let mut lines = BufReader::new(child.stdout.take().expect("piped")).lines();
+    while let Some(line) = lines.next_line().await? {
+        if let Some(p) = parse_progress(&line) {
+            on_progress(p);
+        }
+    }
+    let status = child.wait().await?;
+    let stderr = stderr_task.await.unwrap_or_default();
+    if !status.success() {
+        return Err(anyhow!(tr!("errors.ytdlpFailed", detail = error_detail(&stderr))));
+    }
+
+    let audio = find_audio(dir).ok_or_else(|| anyhow!(tr!("errors.urlNoAudio")))?;
+    let info = std::fs::read_to_string(dir.join(format!("{OUTPUT_STEM}.info.json")))
+        .ok()
+        .and_then(|json| VideoInfo::parse(&json).ok())
+        .unwrap_or_default();
+    Ok((audio, info))
+}
+
+/// The reason yt-dlp gives: its last "ERROR:" line, or the last line.
+fn error_detail(stderr: &str) -> String {
+    let line = stderr
+        .lines()
+        .rev()
+        .find(|l| l.trim_start().starts_with("ERROR:"))
+        .or_else(|| stderr.lines().rev().find(|l| !l.trim().is_empty()))
+        .unwrap_or("");
+    let line = line.trim().trim_start_matches("ERROR:").trim();
+    line.chars().take(300).collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_http_and_https_urls() {
+        for ok in [
+            "https://www.youtube.com/watch?v=aqz-KE-bpKQ",
+            "  http://example.com/podcast/ep1.mp3  ",
+            "https://vimeo.com/76979871#t=30s",
+        ] {
+            assert!(validate_url(ok).is_ok(), "{ok}");
+        }
+        assert_eq!(validate_url(" https://EXAMPLE.com ").unwrap().as_str(), "https://example.com/");
+    }
+
+    #[test]
+    fn rejects_everything_else() {
+        for bad in [
+            "",
+            "   ",
+            "youtube.com/watch?v=1",
+            "file:///etc/passwd",
+            "ftp://example.com/a.mp3",
+            "javascript:alert(1)",
+            "-o /tmp/x",
+            "--exec rm -rf ~ https://example.com",
+            "https://example.com/a b",
+            "https://example.com/\nsecond",
+            "https://user:pass@example.com/",
+            "https://",
+            "http://",
+        ] {
+            assert!(validate_url(bad).is_err(), "{bad:?}");
+        }
+        let long = format!("https://example.com/{}", "a".repeat(MAX_URL_LEN));
+        assert!(validate_url(&long).is_err());
+    }
+
+    #[test]
+    fn the_url_goes_last_after_the_separator_and_never_as_an_option() {
+        let url = validate_url("https://example.com/watch?v=1&list=--exec").unwrap();
+        let args = build_args(&url, Path::new("/tmp/scratch"));
+        let n = args.len();
+        assert_eq!(args[n - 2], "--");
+        assert_eq!(args[n - 1], "https://example.com/watch?v=1&list=--exec");
+        assert_eq!(args.iter().filter(|a| *a == "https://example.com/watch?v=1&list=--exec").count(), 1);
+    }
+
+    #[test]
+    fn the_arguments_ignore_the_user_config_and_write_only_to_the_scratch_folder() {
+        let url = validate_url("https://example.com/").unwrap();
+        let args: Vec<String> =
+            build_args(&url, Path::new("/tmp/scratch")).iter().map(|a| a.to_string_lossy().into_owned()).collect();
+        for flag in ["--ignore-config", "--no-exec", "--no-plugin-dirs", "--no-cache-dir", "--no-playlist"] {
+            assert!(args.iter().any(|a| a == flag), "{flag}");
+        }
+        // Nothing that needs ffmpeg and no shell-like options.
+        for forbidden in ["-x", "--extract-audio", "--audio-format", "--exec", "--merge-output-format", "--embed-thumbnail"] {
+            assert!(!args.iter().any(|a| a == forbidden), "{forbidden}");
+        }
+        let at = |flag: &str| args.iter().position(|a| a == flag).unwrap();
+        assert_eq!(args[at("-P") + 1], "/tmp/scratch");
+        assert_eq!(args[at("-o") + 1], "audio.%(ext)s");
+        // Stereo AAC-LC first: the 5.1 and HE-AAC streams cannot be decoded.
+        assert!(args[at("-f") + 1].starts_with("ba[acodec=mp4a.40.2][audio_channels<=?2]/"));
+        assert!(!args[at("-f") + 1].contains(' '));
+    }
+
+    #[test]
+    fn finds_the_hash_in_the_release_checksums() {
+        let sums = "\
+e8665ed64d6b9172773e812f891fb707a0cb1ee8d9ef4fc1acb00cabee4c5256  yt-dlp
+622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c  yt-dlp.exe
+57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb  yt-dlp_macos
+43fc87fc581f64b48c366ce20b9cacb9c2949cc1ac4b9eca56fe25ac52dbb63b  yt-dlp_macos.zip
+";
+        assert_eq!(
+            parse_checksum(sums, "yt-dlp_macos").as_deref(),
+            Some("57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb")
+        );
+        assert_eq!(
+            parse_checksum(sums, "yt-dlp.exe").as_deref(),
+            Some("622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c")
+        );
+        assert_eq!(parse_checksum(sums, "yt-dlp_linux"), None);
+        assert_eq!(parse_checksum("not a checksum  yt-dlp_macos", "yt-dlp_macos"), None);
+    }
+
+    #[test]
+    fn computes_and_compares_sha256() {
+        // Known value: SHA-256 of "abc".
+        let abc = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+        assert_eq!(sha256_hex(b"abc"), abc);
+        let path = std::env::temp_dir().join(format!("mn-ytdlp-sha-{}", std::process::id()));
+        std::fs::write(&path, b"abc").unwrap();
+        assert_eq!(sha256_file(&path).unwrap(), abc);
+        std::fs::write(&path, b"abd").unwrap();
+        assert_ne!(sha256_file(&path).unwrap(), abc);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn reads_the_progress_lines() {
+        assert_eq!(parse_progress("MN 50 100 NA"), Some(0.5));
+        assert_eq!(parse_progress("MN 50 NA 200"), Some(0.25));
+        assert_eq!(parse_progress("MN 300 100 NA"), Some(1.0));
+        assert_eq!(parse_progress("MN 10 NA NA"), None);
+        assert_eq!(parse_progress("[download] 50%"), None);
+        assert_eq!(parse_progress(""), None);
+    }
+
+    #[test]
+    fn takes_title_and_date_from_the_info() {
+        let info = VideoInfo::parse(
+            r#"{"title": "  Big Buck\u0000 Bunny\n 60fps ", "timestamp": 1415628355, "upload_date": "20141110", "other": 1}"#,
+        )
+        .unwrap();
+        assert_eq!(info.clean_title().as_deref(), Some("Big Buck Bunny 60fps"));
+        assert_eq!(info.published_at().unwrap().timestamp(), 1415628355);
+
+        let only_day = VideoInfo::parse(r#"{"title": "x", "upload_date": "20141110"}"#).unwrap();
+        assert_eq!(only_day.published_at().unwrap().format("%Y-%m-%d").to_string(), "2014-11-10");
+
+        let nothing = VideoInfo::parse(r#"{"title": "   "}"#).unwrap();
+        assert_eq!(nothing.clean_title(), None);
+        assert!(nothing.published_at().is_none());
+        let long = VideoInfo { title: Some("a".repeat(500)), ..Default::default() };
+        assert_eq!(long.clean_title().unwrap().chars().count(), 200);
+    }
+
+    #[test]
+    fn the_error_is_the_last_error_line() {
+        let stderr = "WARNING: something\nERROR: [youtube] abc: Video unavailable\n";
+        assert_eq!(error_detail(stderr), "[youtube] abc: Video unavailable");
+        assert_eq!(error_detail("just text\n"), "just text");
+        assert_eq!(error_detail(""), "");
+    }
+
+    #[test]
+    fn finds_the_audio_and_the_scratch_folder_cleans_up_after_itself() {
+        let scratch = ScratchDir::create().unwrap();
+        let dir = scratch.path().to_path_buf();
+        std::fs::write(dir.join("audio.info.json"), b"{}").unwrap();
+        std::fs::write(dir.join("audio.m4a.part"), b"partial").unwrap();
+        assert_eq!(find_audio(&dir), None);
+        std::fs::write(dir.join("audio.m4a"), b"data").unwrap();
+        assert_eq!(find_audio(&dir), Some(dir.join("audio.m4a")));
+        drop(scratch);
+        assert!(!dir.exists());
+    }
+}

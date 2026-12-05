@@ -1352,6 +1352,42 @@ kbd {
   margin-left: auto;
 }
 
+.meetings-toolbar .import-buttons {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.import-buttons button {
+  margin-left: 0;
+}
+
+.url-import {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.url-import .url-row {
+  display: flex;
+  gap: 8px;
+}
+
+.url-import input {
+  flex: 1;
+  min-width: 0;
+}
+
+.url-import .hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 button.with-icon {
   display: inline-flex;
   flex: none;
@@ -1530,7 +1566,7 @@ button.with-icon {
   color: var(--accent);
 }
 
-/* ── AI connectors (D58) ─────────────────────────────────────────────────── */
+/* ── AI connectors (D59) ─────────────────────────────────────────────────── */
 
 .connectors {
   display: flex;

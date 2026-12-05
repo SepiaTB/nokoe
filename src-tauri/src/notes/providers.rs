@@ -11,7 +11,7 @@
 //! - **HTTP** (`Runner::Anthropic`, `Runner::OpenAi`): the Anthropic Messages API and
 //!   any OpenAI-compatible server (Ollama, LM Studio, Gemini, OpenRouter, Groq…).
 //!
-//! The command line connectors run hardened (D58, proposed): no tools, no MCP
+//! The command line connectors run hardened (proposed in the PR, on top of S1): no tools, no MCP
 //! servers and no saved session where the CLI allows it, from an empty folder, so
 //! the transcript, which is untrusted text, cannot drive anything.
 //!
