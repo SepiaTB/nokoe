@@ -155,7 +155,7 @@ Built on December 5 (evening) while the user was away, each in its own branch, *
 | #21 | Find CLI connectors installed with npm under nvm (found while setting up Codex) | Testing, December 5 |
 | #22 | Corrections (`wrong = right`) that fix the transcript itself, not only the notes | Item 8 |
 
-#14 and #18 both touch the transcript header: whichever is merged second needs a small merge.
+**They combine.** A trial merge of all nine on a local branch (December 5) gave conflicts only where two PRs add lines at the same spot (#16 in this roadmap, #18 with #14 in the transcript header and the mock core, #22 with #17 in the settings fields); with both sides kept, 214 core tests, 109 UI tests and the build pass.
 
 ## Proposals waiting for the user's decision
 
