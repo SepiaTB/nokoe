@@ -1,3 +1,5 @@
+import { open } from "@tauri-apps/plugin-dialog";
+import { useState } from "react";
 import type { TemplateInfo } from "../../types";
 import { ChipsInput, splitItems } from "../ChipsInput";
 
@@ -93,6 +95,44 @@ export function InstructionsField({ value, onChange }: { value: string; onChange
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/** Carpeta a la que se exporta cada reunión al generar sus notas (D38). */
+export function ExportFolderField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [error, setError] = useState<string | null>(null);
+
+  async function choose() {
+    setError(null);
+    try {
+      const folder = await open({ directory: true, multiple: false, defaultPath: value || undefined });
+      if (typeof folder === "string") onChange(folder);
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
+  return (
+    <div className="field">
+      <span className="field-label">Exportar a una carpeta</span>
+      <div className="export-folder">
+        <span className={value ? "path" : "help"} title={value || undefined}>
+          {value || "Sin carpeta: solo se exporta a mano"}
+        </span>
+        <button onClick={choose}>{value ? "Cambiar…" : "Elegir carpeta…"}</button>
+        {value && (
+          <button className="link inline" onClick={() => onChange("")}>
+            Quitar
+          </button>
+        )}
+      </div>
+      <span className="help">
+        Cada reunión se guarda ahí en Markdown (por ejemplo, en tu bóveda de Obsidian) al generar sus notas, y se
+        actualiza al regenerarlas o al poner nombre a las voces. Si editas el fichero, se sobrescribe en la siguiente
+        actualización.
+      </span>
+      {error && <p className="error">{error}</p>}
     </div>
   );
 }

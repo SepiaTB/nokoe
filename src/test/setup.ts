@@ -8,7 +8,10 @@ vi.mock("@tauri-apps/api/event", async () => ({ listen: (await import("./core"))
 // Los plugins llaman a su propio `invoke` desde node_modules: se simulan aparte.
 vi.mock("@tauri-apps/plugin-dialog", async () => {
   const { core } = await import("./core");
-  return { save: (options: unknown) => core.invoke("plugin:dialog|save", { options }) };
+  return {
+    save: (options: unknown) => core.invoke("plugin:dialog|save", { options }),
+    open: (options: unknown) => core.invoke("plugin:dialog|open", { options }),
+  };
 });
 
 afterEach(() => {

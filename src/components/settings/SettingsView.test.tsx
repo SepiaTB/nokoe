@@ -135,6 +135,20 @@ describe("Ajustes de notas", () => {
     expect(screen.queryByLabelText("Nombre de la plantilla")).not.toBeInTheDocument();
   });
 
+  it("elige y quita la carpeta a la que se exportan las reuniones", async () => {
+    const { user, saved } = setup({ notesEnabled: true });
+    core.on("plugin:dialog|open", "/Users/ana/Obsidian/Reuniones");
+
+    await user.click(await screen.findByRole("button", { name: "Elegir carpeta…" }));
+    expect(core.callsTo("plugin:dialog|open")[0]).toMatchObject({ options: { directory: true } });
+    await waitFor(() => expect(saved().exportFolder).toBe("/Users/ana/Obsidian/Reuniones"));
+    expect(screen.getByText("/Users/ana/Obsidian/Reuniones")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Quitar" }));
+    await waitFor(() => expect(saved().exportFolder).toBe(""));
+    expect(screen.getByText("Sin carpeta: solo se exporta a mano")).toBeInTheDocument();
+  });
+
   it("guarda tu nombre para las notas", async () => {
     const { user, saved } = setup({ notesEnabled: true });
 

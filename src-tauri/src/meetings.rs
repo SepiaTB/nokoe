@@ -65,6 +65,10 @@ pub struct MeetingMeta {
     /// la que eligió la IA.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template_used: Option<String>,
+    /// Fichero con el que se exportó por última vez a la carpeta de Ajustes (D38), para
+    /// quitar el anterior si cambia el título.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exported_file: Option<String>,
 }
 
 /// Una pregunta hecha a la reunión y su respuesta (D33).
@@ -156,6 +160,7 @@ impl MeetingStore {
             speaker_names: Default::default(),
             speaker_suggestions: Default::default(),
             template_used: None,
+            exported_file: None,
             template: None,
         };
         self.save_meta(&meta)?;
@@ -407,6 +412,39 @@ impl MeetingStore {
         Ok(meta)
     }
 
+    /// Exporta la reunión a una carpeta (D38) y devuelve la ruta del fichero. Si cambió
+    /// el título, el fichero anterior se renombra al nuevo nombre antes de escribirlo.
+    pub fn export_to_folder(&self, id: &str, folder: &Path) -> Result<PathBuf> {
+        if !folder.is_dir() {
+            return Err(anyhow!("No existe la carpeta de exportación: {}", folder.display()));
+        }
+        let detail = self.detail(id)?;
+        let mut meta = detail.meta;
+        let mut name = export_file_name(&meta);
+        if meta.exported_file.as_deref() != Some(name.as_str()) && folder.join(&name).exists() {
+            // Ya hay otra reunión con la misma fecha y título: se distingue por la hora.
+            name = format!(
+                "{} ({}).md",
+                name.trim_end_matches(".md"),
+                meta.started_at.format("%H.%M")
+            );
+        }
+        let path = folder.join(&name);
+        if let Some(old) = meta.exported_file.as_deref().filter(|old| *old != name) {
+            let old = folder.join(old);
+            if old.exists() {
+                fs::rename(&old, &path)?;
+            }
+        }
+        let markdown = export_markdown(&meta, detail.notes.as_deref(), &detail.segments);
+        write_atomic(&path, markdown.as_bytes())?;
+        if meta.exported_file.as_deref() != Some(name.as_str()) {
+            meta.exported_file = Some(name);
+            self.save_meta(&meta)?;
+        }
+        Ok(path)
+    }
+
     /// Apunta con qué plantilla se generaron las notas.
     pub fn set_template_used(&self, id: &str, template: Option<String>) -> Result<MeetingMeta> {
         let mut meta = self.load_meta(id)?;
@@ -550,6 +588,18 @@ pub fn export_markdown(meta: &MeetingMeta, notes: Option<&str>, segments: &[Segm
     out.trim_end().to_string() + "\n"
 }
 
+/// Nombre del fichero al exportar: «2026-12-04 Título.md», sin los caracteres que no
+/// admiten los sistemas de ficheros. El mismo que propone «Exportar» en la ventana.
+pub fn export_file_name(meta: &MeetingMeta) -> String {
+    let raw = format!("{} {}", meta.started_at.format("%Y-%m-%d"), meta.title);
+    let clean: String = raw
+        .chars()
+        .map(|c| if "\\/:*?\"<>|".contains(c) || c.is_control() { '-' } else { c })
+        .take(120)
+        .collect();
+    format!("{}.md", clean.trim())
+}
+
 /// Minúsculas y sin tildes, para buscar «reunion» y encontrar «Reunión».
 pub fn fold(text: &str) -> String {
     text.chars()
@@ -667,6 +717,39 @@ mod tests {
         assert!(accepted.speaker_suggestions.is_empty());
         assert_eq!(accepted.speaker_names.get(&1).map(String::as_str), Some("Brais"));
         assert_eq!(accepted.speaker_names.get(&0).map(String::as_str), Some("Ana"));
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn export_to_folder_follows_the_title() {
+        let (store, root) = temp_store();
+        let folder = root.join("boveda");
+        let (meta, _) = store.create(Local::now()).unwrap();
+        assert!(store.export_to_folder(&meta.id, &folder).is_err(), "la carpeta no existe");
+        std::fs::create_dir_all(&folder).unwrap();
+        store.save_transcript(&meta.id, &[seg(Channel::Mic, 0, "Hola", false)]).unwrap();
+        store.save_notes(&meta.id, "# Daily: ¿bloqueos?").unwrap();
+        store.rename(&meta.id, "Daily: ¿bloqueos?").unwrap();
+
+        let first = store.export_to_folder(&meta.id, &folder).unwrap();
+        let date = meta.started_at.format("%Y-%m-%d");
+        assert_eq!(first, folder.join(format!("{date} Daily- ¿bloqueos-.md")));
+        assert!(std::fs::read_to_string(&first).unwrap().contains("[00:00] Yo: Hola"));
+
+        // Otro título: el fichero anterior desaparece y el nuevo queda apuntado.
+        store.rename(&meta.id, "Daily del equipo").unwrap();
+        let second = store.export_to_folder(&meta.id, &folder).unwrap();
+        assert!(!first.exists());
+        assert!(second.exists());
+        let saved = store.load_meta(&meta.id).unwrap();
+        assert_eq!(saved.exported_file.as_deref(), Some(format!("{date} Daily del equipo.md").as_str()));
+
+        // Otra reunión con la misma fecha y título no lo pisa.
+        let (other, _) = store.create(meta.started_at + chrono::Duration::hours(2)).unwrap();
+        store.rename(&other.id, "Daily del equipo").unwrap();
+        let third = store.export_to_folder(&other.id, &folder).unwrap();
+        assert_ne!(third, second);
+        assert!(second.exists() && third.exists());
         std::fs::remove_dir_all(root).ok();
     }
 

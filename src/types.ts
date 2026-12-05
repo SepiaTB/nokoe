@@ -82,6 +82,8 @@ export type MeetingMeta = {
   template?: string | null;
   /** Plantilla con la que se generaron las notas; con «Automática», la que eligió la IA (D36). */
   templateUsed?: string | null;
+  /** Fichero de la última exportación automática a la carpeta de Ajustes (D38). */
+  exportedFile?: string | null;
 };
 
 /** Una pregunta hecha a la reunión y su respuesta. */
@@ -155,6 +157,8 @@ export type Settings = {
   defaultTemplate: string;
   /** Plantillas de notas escritas por el usuario (D37). */
   customTemplates: CustomTemplate[];
+  /** Carpeta a la que se exporta cada reunión al generar sus notas (D38); vacía: no se exporta. */
+  exportFolder: string;
   /** Versión del formato de los ajustes (la gestiona el núcleo). */
   version: number;
 };

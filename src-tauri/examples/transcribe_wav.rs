@@ -160,6 +160,7 @@ fn main() -> anyhow::Result<()> {
             speaker_names: Default::default(),
             speaker_suggestions: Default::default(),
             template_used: None,
+            exported_file: None,
             template: None,
         };
         let vocabulary = args

@@ -207,13 +207,17 @@ pub fn set_speaker_name(
     speaker: u32,
     name: String,
 ) -> CmdResult<MeetingMeta> {
-    state.store.set_speaker_name(&id, speaker, &name).map_err(err)
+    let meta = state.store.set_speaker_name(&id, speaker, &name).map_err(err)?;
+    state::auto_export(&state, &id);
+    Ok(meta)
 }
 
 /// Acepta todos los nombres que sugiere la IA para las voces (D35).
 #[tauri::command]
 pub fn accept_speaker_suggestions(state: State<'_, AppState>, id: String) -> CmdResult<MeetingMeta> {
-    state.store.accept_speaker_suggestions(&id).map_err(err)
+    let meta = state.store.accept_speaker_suggestions(&id).map_err(err)?;
+    state::auto_export(&state, &id);
+    Ok(meta)
 }
 
 /// Descarta el nombre que sugiere la IA para una voz.
@@ -232,7 +236,9 @@ pub fn set_participants(
     id: String,
     participants: Vec<String>,
 ) -> CmdResult<MeetingMeta> {
-    state.store.set_participants(&id, &participants).map_err(err)
+    let meta = state.store.set_participants(&id, &participants).map_err(err)?;
+    state::auto_export(&state, &id);
+    Ok(meta)
 }
 
 #[tauri::command]
@@ -243,6 +249,7 @@ pub fn rename_meeting(
     title: String,
 ) -> CmdResult<MeetingMeta> {
     let meta = state.store.rename(&id, &title).map_err(err)?;
+    state::auto_export(&state, &id);
     state::notify_meetings_changed(&app);
     Ok(meta)
 }

@@ -80,7 +80,7 @@
 | `accept_speaker_suggestions(id)` | `MeetingMeta` con los nombres que sugirió la IA ya aceptados (D35) |
 | `dismiss_speaker_suggestion(id, speaker)` | `MeetingMeta` sin la sugerencia de nombre de esa persona |
 | `get_questions` / `ask_meeting(id, question)` / `clear_questions(id)` | Conversación con la IA sobre una reunión (D33) |
-| `export_meeting(id, path)` | Guarda la reunión en Markdown: cabecera YAML, notas y transcripción |
+| `export_meeting(id, path)` | Guarda la reunión en Markdown: cabecera YAML, notas y transcripción. Con `exportFolder` en los ajustes, el núcleo además la exporta solo al generar las notas, al renombrarla, al separar las voces y al cambiar sus nombres o los participantes (`state::auto_export`, D38) |
 | `get_storage(days)` / `delete_meeting_audio(id)` / `delete_old_audio(days)` | Espacio de reuniones y modelos / audio a la Papelera, de una reunión o de las de más de N días (D34) |
 | `list_templates` / `set_meeting_template(id, template)` | Plantillas de notas, de serie y propias (`customTemplates` de los ajustes, D37), con su estructura / elegir la de una reunión (`null`: la de por defecto) (D32) |
 | `delete_meeting(id)` | Mueve la carpeta de la reunión a la Papelera (no deja borrar la que se está grabando) |

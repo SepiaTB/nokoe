@@ -338,6 +338,7 @@ pub async fn diarize_meeting(app: &AppHandle, meeting_id: &str) -> Result<Option
     })
     .await
     .map_err(|e| anyhow!("Error al separar las voces: {e}"))??;
+    auto_export(&state, meeting_id);
     notify_meetings_changed(app);
     Ok(Some(count))
 }
@@ -350,6 +351,22 @@ pub fn stop_recording_blocking(app: &AppHandle) {
         if let Err(e) = session.stop() {
             log::error!("Error al guardar la grabación al salir: {e:#}");
         }
+    }
+}
+
+/// Exporta la reunión a la carpeta de Ajustes, si hay una (D38). Solo las reuniones con
+/// notas; un fallo se apunta en el log y no interrumpe lo demás.
+pub fn auto_export(state: &AppState, id: &str) {
+    let folder = state.settings.lock().unwrap().export_folder.trim().to_string();
+    if folder.is_empty() {
+        return;
+    }
+    if !matches!(state.store.load_notes(id), Ok(Some(notes)) if !notes.trim().is_empty()) {
+        return;
+    }
+    match state.store.export_to_folder(id, std::path::Path::new(&folder)) {
+        Ok(path) => log::info!("Reunión {id} exportada a {}", path.display()),
+        Err(e) => log::warn!("No se pudo exportar la reunión {id}: {e:#}"),
     }
 }
 
@@ -427,6 +444,9 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
     .await;
 
     state.notes_jobs.lock().unwrap().remove(meeting_id);
+    if result.is_ok() {
+        auto_export(&state, meeting_id);
+    }
     match &result {
         Ok(_) => emit("ready", None),
         Err(e) => emit("error", Some(format!("{e:#}"))),

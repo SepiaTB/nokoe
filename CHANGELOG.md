@@ -11,6 +11,7 @@ Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión
 - Nombres sugeridos para las voces: al generar las notas, la IA deduce por el contexto cómo se llama cada «Persona N» y lo sugiere en «Personas». Se acepta con un clic, todos a la vez o se descarta.
 - Plantilla «Automática», la nueva por defecto: la IA elige la estructura que encaja con cada reunión (daily, 1:1, entrevista…) y el selector de la reunión muestra cuál usó. Si tenías «Reunión» por defecto, pasa a «Automática»; puedes volver a elegirla en Ajustes.
 - Plantillas propias: en Ajustes → Notas con IA, «Nueva a partir de» duplica una plantilla de serie para cambiarle el nombre y la estructura. Aparecen en cada reunión, se pueden elegir por defecto y «Automática» también las tiene en cuenta.
+- Exportar a una carpeta: en Ajustes → Notas con IA → Exportar, elige una carpeta (por ejemplo, tu bóveda de Obsidian). Cada reunión se guarda ahí en Markdown al generar sus notas, y se actualiza al regenerarlas, al cambiar el título o al poner nombre a las voces.
 
 ### Cambiado
 

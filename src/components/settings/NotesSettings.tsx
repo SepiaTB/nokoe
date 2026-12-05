@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../../api";
 import type { NotesProvider, ProviderCheck, SecretsStatus, Settings, TemplateInfo } from "../../types";
 import { Switch } from "../Switch";
-import { InstructionsField, TemplateField, UserNameField, VocabularyField } from "./PersonalizeFields";
+import {
+  ExportFolderField,
+  InstructionsField,
+  TemplateField,
+  UserNameField,
+  VocabularyField,
+} from "./PersonalizeFields";
 import { SecretField } from "./SecretField";
 import { TemplatesEditor } from "./TemplatesEditor";
 
@@ -204,6 +210,9 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
             value={settings.notesInstructions}
             onChange={(notesInstructions) => onUpdate({ notesInstructions })}
           />
+
+          <h3>Exportar</h3>
+          <ExportFolderField value={settings.exportFolder} onChange={(exportFolder) => onUpdate({ exportFolder })} />
         </>
       )}
     </div>

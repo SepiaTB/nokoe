@@ -73,6 +73,7 @@ let settings: Settings = {
   diarizationEnabled: true,
   defaultTemplate: "automatica",
   customTemplates: [],
+  exportFolder: "",
   version: 1,
 };
 
@@ -243,6 +244,7 @@ const handlers: Record<string, Handler> = {
     ...settings.customTemplates.map((t) => ({ ...t, custom: true })),
   ],
   "plugin:dialog|save": () => "/Users/demo/Documents/Obsidian/Reunión.md",
+  "plugin:dialog|open": () => "/Users/demo/Documents/Obsidian/Reuniones",
   export_meeting: () => undefined,
   get_storage: ({ days }) => {
     const all = [...meetings.values()];

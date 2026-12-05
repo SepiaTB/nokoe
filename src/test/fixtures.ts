@@ -18,6 +18,7 @@ export const settings: Settings = {
   diarizationEnabled: true,
   defaultTemplate: "reunion",
   customTemplates: [],
+  exportFolder: "",
   version: 1,
 };
 

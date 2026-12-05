@@ -56,6 +56,9 @@ pub struct Settings {
     pub default_template: String,
     /// Plantillas de notas escritas por el usuario (D37).
     pub custom_templates: Vec<CustomTemplate>,
+    /// Carpeta a la que se exporta cada reunión al generar sus notas (D38). Vacía:
+    /// no se exporta.
+    pub export_folder: String,
     /// Versión del formato de los ajustes, para migrar los antiguos (ver `migrate`).
     pub version: u32,
 }
@@ -82,6 +85,7 @@ impl Default for Settings {
             diarization_enabled: true,
             default_template: templates::DEFAULT_TEMPLATE.to_string(),
             custom_templates: Vec::new(),
+            export_folder: String::new(),
             version: SETTINGS_VERSION,
         }
     }
