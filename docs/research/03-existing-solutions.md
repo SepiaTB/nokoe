@@ -64,3 +64,19 @@
 - **ownscribe is ruled out as the core.** Its whole architecture is batch-based: `recorder.start()` → wait → `recorder.stop()` → `transcriber.transcribe(whole_file)`. Turning it into chunked transcription would mean rewriting the recording, the transcription and the pipeline. It is still useful as inspiration for templates, summarizing long meetings in chunks, and the `ask` command.
 - **Meetily is our code reference** for capture (`core_audio.rs`), segmentation (`vad.rs`, `pipeline.rs`) and transcription (`audio/transcription/`). Its MIT license allows copying code as long as the attribution is kept.
 - See the decisions in [../decisions.md](../decisions.md).
+
+## Found later: similar apps (December 5, 2026)
+
+Checking names for the app (D49) turned up apps that do much of what this one does. Only their public descriptions were read, not their code.
+
+| App | What it says it does |
+|---|---|
+| **StenoAI** (`stenolabs/stenoai`, open source) | The closest: local meeting notes on the Mac with nothing leaving the computer, no bot in the call, it offers to record when a meeting starts, chat with the transcript, Markdown output and Shortcuts through a URL scheme. Windows in alpha |
+| **Tiro** | A commercial AI meeting-notes app (iOS, Android, desktop and web) that captures system audio without a bot; cloud transcription |
+| **Akoé** | A cloud transcription service hosted in the EU, with speaker separation, subtitles and an editor |
+| **Kalamos** | Offline transcription software for the Mac |
+| **Sokki** (`modakbul-gongbang/sokki`) | Local dictation in the menu bar with Whisper, for Korean and English |
+| **Quill Meetings**, **Thoth**, **Notula** | AI meeting notetakers: Quill on the App Store, Thoth as a "private AI scribe" for the Mac, Notula for meetings in Indonesian |
+
+The field is crowded. What still sets this app apart: microphone and system audio as separate channels with echo cancellation, voices separated after the meeting, any AI connector including local models, notes for any kind of content, and an interface in English, Spanish and Catalan.
+
