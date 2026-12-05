@@ -11,6 +11,7 @@ Cada tanda de cambios sube la versión, aunque no se publique (D27): la versión
 - Sección «Modelos», como la de Handy: eliges tus idiomas y ves qué modelos tienes, cuáles valen para tus idiomas y a cuáles les falta alguno, con una nota por idioma, la velocidad y el tamaño.
 - Whisper para catalán y casi 100 idiomas más (Large v3 Turbo, Small y Large v3), con la GPU del Mac. Se descarga desde Modelos y transcribe también en vivo. Con Whisper puedes fijar el idioma de la transcripción.
 - «Volver a transcribir» en cada reunión, con el modelo y el idioma que elijas: por ejemplo, una reunión en catalán que se grabó con Parakeet. Se guarda la transcripción anterior.
+- «Importar audio» lee también aiff y caf.
 
 ### Cambiado
 
