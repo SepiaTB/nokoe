@@ -5,7 +5,7 @@
 // See docs/releasing.md.
 //
 //   node scripts/version.mjs              shows the version in each file
-//   node scripts/version.mjs set 0.2.0    changes it in all of them
+//   node scripts/version.mjs set 0.2.0    changes it in all of them, or in none if any fails
 //   node scripts/version.mjs check 0.2.0  fails if any file has a different one or if
 //                                         its CHANGELOG.md section is missing (used by the release)
 //   node scripts/version.mjs notes 0.2.0  prints its CHANGELOG.md section
@@ -101,11 +101,16 @@ switch (command) {
 
   case "set": {
     const version = requireVersion(arg);
-    for (const f of FILES) {
+    // Transform and validate every file in memory first: if one cannot be changed,
+    // nothing is written and the files stay in sync.
+    const updates = FILES.map((f) => {
       const updated = f.set(read(f.file), version);
       if (f.get(updated) !== version) fail(`could not change the version in ${f.file}`);
-      write(f.file, updated);
-      console.log(`${version}\t${f.file}`);
+      return { file: f.file, updated };
+    });
+    for (const { file, updated } of updates) {
+      write(file, updated);
+      console.log(`${version}\t${file}`);
     }
     if (!changelogNotes(version)) {
       console.log(`\nAdd the "## [${version}] - YYYY-MM-DD" section to CHANGELOG.md before the release.`);
