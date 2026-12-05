@@ -26,7 +26,7 @@ import { TranscriptList, type ViewSegment } from "./TranscriptList";
 type Props = {
   info: AppInfo | null;
   onOpenMeeting: (id: string) => void;
-  /** Opens a quick note in the Notes section (D58). */
+  /** Opens a quick note in the Notes section (D59). */
   onOpenNote: (id: string) => void;
 };
 
@@ -106,7 +106,7 @@ export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
     setRecording(status);
   });
   useTauriEvent<AudioLevelEvent>(EVENTS.audioLevel, setLevels);
-  // A quick note was saved, from the button or from the shortcut (D58).
+  // A quick note was saved, from the button or from the shortcut (D59).
   useTauriEvent<QuickNoteSavedEvent>(EVENTS.quickNoteSaved, setSavedNote);
   useTauriEvent<TranscriptSegmentEvent>(EVENTS.transcriptSegment, (e) => {
     if (e.meetingId !== shownMeeting.current) return;
@@ -240,7 +240,7 @@ export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
         />
       </div>
 
-      {isRecording && (
+      {isRecording && !ownNote && (
         <ChipsInput
           id="participantes-grabacion"
           label={t("recording.participants")}

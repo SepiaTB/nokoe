@@ -219,7 +219,7 @@ pub fn final_notes(
     (system, user)
 }
 
-/// Prompt for the cleanup of a quick note (D58): a title and bullet points.
+/// Prompt for the cleanup of a quick note (D59): a title and bullet points.
 pub fn quick_note(
     meta: &MeetingMeta,
     segments: &[Segment],
@@ -338,6 +338,7 @@ mod tests {
             speaker_suggestions: Default::default(),
             template_used: None,
             exported_file: None,
+            source_url: None,
             template: None,
             duration_ms: 125_000,
         }

@@ -34,7 +34,7 @@ pub const IMPORT_PROGRESS: &str = "import-progress";
 /// the model name in `file`, D40).
 pub const RETRANSCRIBE_PROGRESS: &str = "retranscribe-progress";
 
-/// A quick note has been saved (`QuickNoteSavedEvent`, D58).
+/// A quick note has been saved (`QuickNoteSavedEvent`, D59).
 pub const QUICK_NOTE_SAVED: &str = "quick-note-saved";
 
 #[derive(Debug, Clone, Serialize)]
@@ -49,9 +49,10 @@ pub struct QuickNoteSavedEvent {
 pub struct ImportProgressEvent {
     /// Name of the file being imported.
     pub file: String,
+    /// `preparing` (fetching yt-dlp), `downloading` (the audio of a URL, D52),
     /// `decoding`, `transcribing`, `done` or `error`.
     pub stage: &'static str,
-    /// From 0 to 1 while transcribing.
+    /// From 0 to 1 while downloading or transcribing.
     pub progress: f32,
     pub meeting_id: Option<String>,
     pub error: Option<String>,

@@ -133,7 +133,7 @@ describe("Recording", () => {
     expect(core.callsTo("set_participants")).toEqual([{ id: session.meetingId, participants: ["Ana"] }]);
   });
 
-  describe("Quick note (D58)", () => {
+  describe("Quick note (D59)", () => {
     const noteSession = { ...session, meetingId: "2026-12-04_090000", kind: "note" as const };
 
     it("with nothing recording, starts a note of its own that the same button finishes", async () => {

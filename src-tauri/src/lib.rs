@@ -29,6 +29,7 @@ pub mod settings;
 pub mod shell;
 pub mod state;
 pub mod transcription;
+pub mod ytdlp;
 
 use tauri::{Manager, WindowEvent};
 
@@ -134,6 +135,7 @@ pub fn run() {
             commands::open_logs_folder,
             commands::import_audio,
             commands::import_extensions,
+            commands::import_url,
             commands::list_speech_models,
             commands::download_speech_model,
             commands::delete_speech_model,

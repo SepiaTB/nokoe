@@ -21,7 +21,7 @@ const TRAY_ID: &str = "main-tray";
 pub const TOGGLE_WINDOW_SHORTCUT_LABEL: &str = "Ctrl+⌥+N";
 /// Shortcut to start or stop recording.
 pub const TOGGLE_RECORDING_SHORTCUT_LABEL: &str = "Ctrl+⌥+R";
-/// Shortcut for a quick note (D58). Not Q: Ctrl+Alt+Q is AltGr+Q, which types "@" on
+/// Shortcut for a quick note (D59). Not Q: Ctrl+Alt+Q is AltGr+Q, which types "@" on
 /// some Windows keyboards.
 pub const QUICK_NOTE_SHORTCUT_LABEL: &str = "Ctrl+⌥+K";
 
@@ -76,7 +76,7 @@ pub fn toggle_recording(app: &AppHandle) {
     });
 }
 
-/// Quick note (D58): from the tray menu or the shortcut. Starts a note of its own, or
+/// Quick note (D59): from the tray menu or the shortcut. Starts a note of its own, or
 /// marks and takes a fragment of the recording in progress.
 pub fn toggle_quick_note(app: &AppHandle) {
     let app = app.clone();

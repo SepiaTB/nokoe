@@ -289,9 +289,36 @@ describe("Meeting detail", () => {
     await user.click(screen.getByRole("button", { name: "Transcript" }));
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
+
+  it("shows where an imported URL came from and opens it in the browser", async () => {
+    const detail = meeting();
+    detail.meta.sourceUrl = "https://www.youtube.com/watch?v=aqz-KE-bpKQ";
+    core.on("plugin:opener|open_url", null);
+    const { user } = setup({ detail });
+
+    const link = await screen.findByRole("button", { name: detail.meta.sourceUrl });
+    expect(screen.getByText(/Source:/)).toBeInTheDocument();
+    await user.click(link);
+    expect(core.callsTo("plugin:opener|open_url")).toEqual([{ url: detail.meta.sourceUrl }]);
+  });
+
+  it("shows no source for a recording", async () => {
+    setup();
+    await screen.findByText(/2 sentences/);
+    expect(screen.queryByText(/Source:/)).not.toBeInTheDocument();
+  });
+
+  it("does not make a link out of what is not http(s)", async () => {
+    const detail = meeting();
+    detail.meta.sourceUrl = "file:///etc/passwd";
+    setup({ detail });
+
+    expect(await screen.findByText(/file:\/\/\/etc\/passwd/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /file:/ })).not.toBeInTheDocument();
+  });
 });
 
-describe("Quick note detail (D58)", () => {
+describe("Quick note detail (D59)", () => {
   it("has no participants, voices or templates, and goes back to Notes", async () => {
     const { user, onBack } = setup({ detail: quickNote() });
 

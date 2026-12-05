@@ -38,7 +38,7 @@ pub struct Segment {
     pub speaker: Option<u32>,
 }
 
-/// What a stored item is (D58). Notes are stored like meetings, in the same folder and
+/// What a stored item is (D59). Notes are stored like meetings, in the same folder and
 /// with the same files, so that export, "Ask" and search work on them too.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -48,7 +48,7 @@ pub enum MeetingKind {
     Meeting,
     /// Imported audio (D39).
     Import,
-    /// A quick note (D58).
+    /// A quick note (D59).
     Note,
 }
 
@@ -59,7 +59,7 @@ pub struct MeetingMeta {
     /// Old folders have no kind: they are meetings.
     #[serde(default)]
     pub kind: MeetingKind,
-    /// For a quick note taken from a recording in progress: that recording (D58).
+    /// For a quick note taken from a recording in progress: that recording (D59).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_meeting_id: Option<String>,
     pub title: String,
@@ -89,6 +89,9 @@ pub struct MeetingMeta {
     /// removed if the title changes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub exported_file: Option<String>,
+    /// Where it was imported from, if it came from a URL (D52, D58).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_url: Option<String>,
 }
 
 /// A question asked about the meeting and its answer (D33).
@@ -195,6 +198,7 @@ impl MeetingStore {
             speaker_suggestions: Default::default(),
             template_used: None,
             exported_file: None,
+            source_url: None,
             template: None,
         };
         self.save_meta(&meta)?;
@@ -302,7 +306,7 @@ impl MeetingStore {
         truncate_preview(&text)
     }
 
-    /// Saves a quick note taken from a recording (D58): a new item of kind `Note` with
+    /// Saves a quick note taken from a recording (D59): a new item of kind `Note` with
     /// the sentences of the fragment `start_ms..end_ms` of `source`, shifted so that the
     /// note starts at 0. It has no audio. Fails if the fragment has no speech.
     pub fn create_fragment_note(
@@ -591,7 +595,7 @@ impl MeetingStore {
 }
 
 /// The sentences of a recording that fall within `start_ms..end_ms` (a quick note taken
-/// from a recording in progress, D58), without echoes and shifted so that the fragment
+/// from a recording in progress, D59), without echoes and shifted so that the fragment
 /// starts at 0. A sentence that overlaps the limits counts: the person pressing the
 /// button does so in the middle of a sentence.
 pub fn fragment(segments: &[Segment], start_ms: u64, end_ms: u64) -> Vec<Segment> {
@@ -718,6 +722,9 @@ pub fn export_markdown(meta: &MeetingMeta, notes: Option<&str>, segments: &[Segm
     out.push_str(&format!("titulo: {}\n", yaml_string(&meta.title)));
     out.push_str(&format!("fecha: {}\n", meta.started_at.format("%Y-%m-%d %H:%M")));
     out.push_str(&format!("duracion: {} min\n", (meta.duration_ms / 60_000).max(1)));
+    if let Some(url) = &meta.source_url {
+        out.push_str(&format!("fuente: \"{}\"\n", url.replace('"', "%22")));
+    }
     if !meta.participants.is_empty() {
         out.push_str("participantes:\n");
         for p in &meta.participants {
@@ -960,6 +967,23 @@ mod tests {
         assert!(md.contains("## Transcripción\n\n[00:00] Otros: Empezamos"), "{md}");
         let without_notes = export_markdown(&meta, None, &[]);
         assert!(without_notes.contains(&format!("# {}", meta.title)));
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn the_source_url_goes_to_the_front_matter_and_survives_saving() {
+        let (store, root) = temp_store();
+        let (mut meta, _) = store.create(Local::now()).unwrap();
+        // Without a source the key is not written, nor saved in meeting.json.
+        assert!(!export_markdown(&meta, None, &[]).contains("fuente:"));
+        let raw = std::fs::read_to_string(store.dir(&meta.id).unwrap().join("meeting.json")).unwrap();
+        assert!(!raw.contains("sourceUrl"), "{raw}");
+
+        meta.source_url = Some("https://www.youtube.com/watch?v=aqz-KE-bpKQ".into());
+        store.save_meta(&meta).unwrap();
+        assert_eq!(store.load_meta(&meta.id).unwrap().source_url, meta.source_url);
+        let md = export_markdown(&meta, None, &[]);
+        assert!(md.contains("duracion: 1 min\nfuente: \"https://www.youtube.com/watch?v=aqz-KE-bpKQ\"\n---"), "{md}");
         std::fs::remove_dir_all(root).ok();
     }
 

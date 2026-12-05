@@ -33,7 +33,7 @@ export const api = {
   getRecordingStatus: () => invoke<RecordingStatus>("get_recording_status"),
   startRecording: () => invoke<SessionInfo>("start_recording"),
   stopRecording: () => invoke<MeetingMeta>("stop_recording"),
-  /** Quick note (D58): starts one, marks the start or end of a fragment of the recording, or stops. */
+  /** Quick note (D59): starts one, marks the start or end of a fragment of the recording, or stops. */
   toggleQuickNote: () => invoke<QuickNoteOutcome>("toggle_quick_note"),
   cancelQuickNote: () => invoke<void>("cancel_quick_note"),
 
@@ -67,6 +67,7 @@ export const api = {
   openLogsFolder: () => invoke<void>("open_logs_folder"),
   importAudio: (path: string) => invoke<string>("import_audio", { path }),
   importExtensions: () => invoke<string[]>("import_extensions"),
+  importUrl: (url: string) => invoke<string>("import_url", { url }),
   listSpeechModels: () => invoke<SpeechModelInfo[]>("list_speech_models"),
   downloadSpeechModel: (id: string) => invoke<void>("download_speech_model", { id }),
   deleteSpeechModel: (id: string) => invoke<void>("delete_speech_model", { id }),

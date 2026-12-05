@@ -14,7 +14,7 @@ type Props = {
 };
 
 /**
- * The "Quick note" button (D58). One button for every state, like the shortcut:
+ * The "Quick note" button (D59). One button for every state, like the shortcut:
  * - nothing recording: starts a note of its own;
  * - a meeting is being recorded: marks where the note starts, then saves the fragment;
  * - a note of its own is being recorded: finishes it.

@@ -1,5 +1,6 @@
 import { Copy, FileDown, FolderOpen, RefreshCw, Trash2 } from "lucide-react";
 import { save } from "@tauri-apps/plugin-dialog";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
@@ -23,7 +24,7 @@ type Tab = "notes" | "transcript" | "live" | "ask";
 
 /**
  * A transcript or a quick note: notes, transcript, live notes and questions (a meeting
- * in the code, D49). A quick note (kind `note`, D58) is the same screen without what only
+ * in the code, D49). A quick note (kind `note`, D59) is the same screen without what only
  * makes sense for a meeting: participants, voices and templates.
  */
 export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
@@ -313,6 +314,18 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             t("detail.noAudio")
           )}
         </span>
+        {detail.meta.sourceUrl && (
+          <span className="meeting-meta source-url">
+            {t("detail.source")}:{" "}
+            {/^https?:\/\//.test(detail.meta.sourceUrl) ? (
+              <button className="link inline" onClick={() => openUrl(detail.meta.sourceUrl!).catch((e) => setError(String(e)))}>
+                {detail.meta.sourceUrl}
+              </button>
+            ) : (
+              detail.meta.sourceUrl
+            )}
+          </span>
+        )}
       </div>
 
       {retranscribe && (

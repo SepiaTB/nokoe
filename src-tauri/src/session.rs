@@ -82,7 +82,7 @@ fn emit<E: EventSink, T: Serialize>(sink: &E, event: &str, payload: T) {
 #[serde(rename_all = "camelCase")]
 pub struct SessionInfo {
     pub meeting_id: String,
-    /// `meeting`, or `note` for a quick note recorded on its own (D58).
+    /// `meeting`, or `note` for a quick note recorded on its own (D59).
     pub kind: MeetingKind,
     pub title: String,
     pub started_at: DateTime<Local>,
@@ -897,7 +897,7 @@ mod tests {
             .all(|(_, p)| p["meetingId"] == serde_json::Value::String(meta.id.clone())));
         assert!(level.take() > 0.0);
 
-        // Quick note from a recording in progress (D58): the collector's live transcript
+        // Quick note from a recording in progress (D59): the collector's live transcript
         // is what the session hands out, and only the sentences inside the marks go in.
         let live = transcript.lock().unwrap().segments.clone();
         let fragment = crate::meetings::fragment(&live, 2_300, 3_500);
@@ -966,6 +966,7 @@ mod tests {
             speaker_suggestions: Default::default(),
             template_used: None,
             exported_file: None,
+            source_url: None,
             template: None,
             duration_ms: 100_000,
         };

@@ -1,6 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
-import { FileAudio } from "lucide-react";
-import { useEffect, useState } from "react";
+import { FileAudio, Link as LinkIcon } from "lucide-react";
+import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
 import { formatDateTime, formatDuration, formatPercent } from "../format";
@@ -10,7 +10,7 @@ import { QuickNoteControl } from "./QuickNoteControl";
 
 type Props = {
   onOpen: (id: string) => void;
-  /** Which list: the recordings and imported audio, or the quick notes (D58). Transcripts by default. */
+  /** Which list: the recordings and imported audio, or the quick notes (D59). Transcripts by default. */
   section?: "transcripts" | "notes";
   /** Shortcut of the quick note, for the button's tooltip. */
   quickNoteShortcut?: string;
@@ -19,7 +19,7 @@ type Props = {
 /**
  * The "Transcripts" list (recordings and imported audio) or the "Notes" list (quick
  * notes). Both are meetings in the code and on disk (D49); they are told apart by their
- * kind (D58).
+ * kind (D59).
  */
 export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcut }: Props) {
   const { t } = useTranslation();
@@ -30,6 +30,8 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
   const [importing, setImporting] = useState<ImportProgressEvent | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const notes = section === "notes";
+  const [urlOpen, setUrlOpen] = useState(false);
+  const [url, setUrl] = useState("");
 
   useTauriEvent<ImportProgressEvent>(EVENTS.importProgress, (e) => {
     setImporting(e.stage === "done" || e.stage === "error" ? null : e);
@@ -45,6 +47,25 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
       if (typeof path !== "string") return;
       setImporting({ file: path.split(/[\\/]/).pop() ?? path, stage: "decoding", progress: 0, meetingId: null, error: null });
       const id = await api.importAudio(path);
+      setImporting(null);
+      onOpen(id);
+    } catch (e) {
+      setImporting(null);
+      setImportError(String(e));
+    }
+  }
+
+  /** "Import from URL" (D52): the core downloads the audio with yt-dlp and goes on as "Import audio". */
+  async function importUrl(e: FormEvent) {
+    e.preventDefault();
+    const address = url.trim();
+    if (!address) return;
+    setImportError(null);
+    setUrlOpen(false);
+    setUrl("");
+    try {
+      setImporting({ file: address, stage: "preparing", progress: 0, meetingId: null, error: null });
+      const id = await api.importUrl(address);
       setImporting(null);
       onOpen(id);
     } catch (e) {
@@ -90,24 +111,62 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
         {notes ? (
           <QuickNoteControl shortcut={quickNoteShortcut} onError={setImportError} />
         ) : (
-          <button
-            className="with-icon"
-            onClick={importAudio}
-            disabled={importing !== null}
-            title={t("transcripts.importTitle")}
-          >
-            <FileAudio size={16} aria-hidden />
-            {t("transcripts.import")}
-          </button>
+          <div className="import-buttons">
+            <button
+              className="with-icon"
+              onClick={importAudio}
+              disabled={importing !== null}
+              title={t("transcripts.importTitle")}
+            >
+              <FileAudio size={16} aria-hidden />
+              {t("transcripts.import")}
+            </button>
+            <button
+              className="with-icon"
+              onClick={() => setUrlOpen((open) => !open)}
+              disabled={importing !== null}
+              aria-expanded={urlOpen}
+              title={t("transcripts.importUrlTitle")}
+            >
+              <LinkIcon size={16} aria-hidden />
+              {t("transcripts.importUrl")}
+            </button>
+          </div>
         )}
       </div>
+      {!notes && urlOpen && importing === null && (
+        <form className="url-import" onSubmit={importUrl}>
+          <div className="url-row">
+            <input
+              type="text"
+              inputMode="url"
+              autoFocus
+              aria-label={t("transcripts.urlLabel")}
+              placeholder={t("transcripts.urlPlaceholder")}
+              value={url}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+            <button type="submit" className="primary" disabled={!url.trim()}>
+              {t("transcripts.urlSubmit")}
+            </button>
+            <button type="button" onClick={() => setUrlOpen(false)}>
+              {t("transcripts.urlCancel")}
+            </button>
+          </div>
+          <p className="hint">{t("transcripts.urlNotice")}</p>
+        </form>
+      )}
       {importing && (
         <div className="import-progress" role="status">
           <span>
             {t("transcripts.importing", { file: importing.file })}{" "}
             {importing.stage === "decoding"
               ? t("transcripts.decoding")
-              : t("transcripts.transcribing", { percent: formatPercent(importing.progress) })}
+              : importing.stage === "preparing"
+                ? t("transcripts.preparing", { percent: formatPercent(importing.progress) })
+                : importing.stage === "downloading"
+                  ? t("transcripts.downloading", { percent: formatPercent(importing.progress) })
+                  : t("transcripts.transcribing", { percent: formatPercent(importing.progress) })}
           </span>
           <progress value={importing.stage === "decoding" ? undefined : importing.progress} max={1} />
         </div>

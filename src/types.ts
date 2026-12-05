@@ -28,7 +28,7 @@ export type AppInfo = {
   logsDir: string;
   /** App language that matches the system ("es", "en"…), English if none does (D48). */
   systemLanguage: string;
-  /** Global shortcut for a quick note (D58). */
+  /** Global shortcut for a quick note (D59). */
   quickNoteShortcut: string;
 };
 
@@ -59,12 +59,12 @@ export type SourceInfo = {
   deviceName: string;
 };
 
-/** What a stored item is (D58): a recording, imported audio or a quick note. */
+/** What a stored item is (D59): a recording, imported audio or a quick note. */
 export type MeetingKind = "meeting" | "import" | "note";
 
 export type SessionInfo = {
   meetingId: string;
-  /** `note` for a quick note recorded on its own; absent or `meeting` otherwise (D58). */
+  /** `note` for a quick note recorded on its own; absent or `meeting` otherwise (D59). */
   kind?: MeetingKind;
   title: string;
   startedAt: string;
@@ -75,18 +75,18 @@ export type SessionInfo = {
 export type RecordingStatus = {
   state: "idle" | "recording" | "stopping";
   session: SessionInfo | null;
-  /** A quick note taken from the recording in progress is open (D58). */
+  /** A quick note taken from the recording in progress is open (D59). */
   quickNote?: QuickNoteMark | null;
 };
 
-/** Where a quick note taken from a recording in progress started (D58). */
+/** Where a quick note taken from a recording in progress started (D59). */
 export type QuickNoteMark = {
   /** Milliseconds into the recording. */
   startMs: number;
   startedAt: string;
 };
 
-/** What the quick note button did (`toggle_quick_note`, D58). */
+/** What the quick note button did (`toggle_quick_note`, D59). */
 export type QuickNoteOutcome = {
   /** `started` (its own recording), `marked` (start of a fragment) or `saved`. */
   action: "started" | "marked" | "saved";
@@ -95,9 +95,9 @@ export type QuickNoteOutcome = {
 
 export type MeetingMeta = {
   id: string;
-  /** Absent (old folders) means `meeting` (D58). */
+  /** Absent (old folders) means `meeting` (D59). */
   kind?: MeetingKind;
-  /** For a quick note taken from a recording: that recording (D58). */
+  /** For a quick note taken from a recording: that recording (D59). */
   sourceMeetingId?: string | null;
   title: string;
   startedAt: string;
@@ -115,6 +115,8 @@ export type MeetingMeta = {
   templateUsed?: string | null;
   /** File from the last automatic export to the folder set in Settings (D38). */
   exportedFile?: string | null;
+  /** Where it was imported from, if it came from a URL (D52). */
+  sourceUrl?: string | null;
 };
 
 /** A question asked to the meeting and its answer. */
@@ -135,7 +137,7 @@ export type TemplateInfo = {
 export type CustomTemplate = { id: string; name: string; description: string; structure: string };
 
 export type MeetingSummary = MeetingMeta & {
-  /** First lines of a quick note (its notes, or its transcript), for the list (D58). */
+  /** First lines of a quick note (its notes, or its transcript), for the list (D59). */
   preview?: string | null;
   hasNotes: boolean;
   segmentCount: number;
@@ -237,7 +239,7 @@ export type NavigateEvent = {
   meetingId: string | null;
 };
 
-/** A quick note has been saved (D58). */
+/** A quick note has been saved (D59). */
 export type QuickNoteSavedEvent = { meetingId: string; title: string };
 
 export type LiveNotesEvent = { meetingId: string; markdown: string };
@@ -248,11 +250,12 @@ export type NotesStatusEvent = {
   error: string | null;
 };
 
-/** Progress of "Import audio" (D39). */
+/** Progress of "Import audio" (D39) and "Import from URL" (D52). */
 export type ImportProgressEvent = {
   file: string;
-  stage: "decoding" | "transcribing" | "done" | "error";
-  /** From 0 to 1 while transcribing. */
+  /** `preparing` (fetching yt-dlp) and `downloading` (the audio) only happen when importing a URL. */
+  stage: "preparing" | "downloading" | "decoding" | "transcribing" | "done" | "error";
+  /** From 0 to 1 while preparing, downloading or transcribing. */
   progress: number;
   meetingId: string | null;
   error: string | null;

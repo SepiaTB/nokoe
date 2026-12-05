@@ -67,7 +67,7 @@ export const session: SessionInfo = {
   warnings: [],
 };
 
-/** A quick note (D58): no audio, a short transcript. */
+/** A quick note (D59): no audio, a short transcript. */
 export function quickNote(extra: Partial<MeetingDetail> = {}): MeetingDetail {
   return meeting({
     meta: {

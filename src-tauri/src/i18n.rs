@@ -130,7 +130,7 @@ pub fn default_title(lang: &str, started_at: chrono::DateTime<chrono::Local>) ->
     text(lang, "core.defaultTitle", &[("date", started_at.format(&format).to_string())])
 }
 
-/// Default title of a new quick note ("Quick note 2026-12-04 10:00", D58).
+/// Default title of a new quick note ("Quick note 2026-12-04 10:00", D59).
 pub fn default_note_title(lang: &str, started_at: chrono::DateTime<chrono::Local>) -> String {
     let format = text(lang, "core.titleDateFormat", &[]);
     text(lang, "core.defaultNoteTitle", &[("date", started_at.format(&format).to_string())])

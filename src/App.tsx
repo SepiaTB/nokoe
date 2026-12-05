@@ -24,7 +24,7 @@ const SECTIONS: {
   { id: "recording", label: "nav.recording", icon: <Mic size={18} /> },
   // "meetings" in the code and on disk; "Transcripts" in the UI, which also holds imported audio (D48, D49).
   { id: "meetings", label: "nav.transcripts", icon: <ListVideo size={18} /> },
-  // Quick notes (D58): meetings of kind `note`, in their own list.
+  // Quick notes (D59): meetings of kind `note`, in their own list.
   { id: "notes", label: "nav.notes", icon: <StickyNote size={18} /> },
   { id: "models", label: "nav.models", icon: <Cpu size={18} /> },
   { id: "settings", label: "nav.settings", icon: <SettingsIcon size={18} /> },
