@@ -624,6 +624,22 @@ textarea {
   font-size: 12px;
 }
 
+.meeting-preview {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.control-buttons,
+.quick-note-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .badge {
   grid-column: 2;
   grid-row: 1 / span 2;
@@ -1348,8 +1364,13 @@ kbd {
   flex: 1;
 }
 
-.meetings-toolbar button {
+.meetings-toolbar button,
+.meetings-toolbar .quick-note-control {
   margin-left: auto;
+}
+
+.meetings-toolbar .quick-note-control button {
+  margin-left: 0;
 }
 
 button.with-icon {

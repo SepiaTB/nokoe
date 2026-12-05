@@ -28,6 +28,7 @@ pub struct AppInfo {
     version: String,
     toggle_shortcut: String,
     record_shortcut: String,
+    quick_note_shortcut: String,
     meetings_dir: String,
     logs_dir: String,
     /// App language that matches the system, for "System" in Settings (D48).
@@ -42,6 +43,7 @@ pub fn get_app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
         version: package.version.to_string(),
         toggle_shortcut: shell::TOGGLE_WINDOW_SHORTCUT_LABEL.to_string(),
         record_shortcut: shell::TOGGLE_RECORDING_SHORTCUT_LABEL.to_string(),
+        quick_note_shortcut: shell::QUICK_NOTE_SHORTCUT_LABEL.to_string(),
         meetings_dir: state.store.root().to_string_lossy().to_string(),
         logs_dir: app
             .path()
@@ -84,6 +86,19 @@ pub async fn start_recording(app: AppHandle) -> CmdResult<SessionInfo> {
 #[tauri::command]
 pub async fn stop_recording(app: AppHandle) -> CmdResult<MeetingMeta> {
     state::stop_recording(&app).await.map_err(err)
+}
+
+/// Quick note (D58): starts one of its own, or marks the start or the end of a fragment of
+/// the recording in progress. See `state::toggle_quick_note`.
+#[tauri::command]
+pub async fn toggle_quick_note(app: AppHandle) -> CmdResult<state::QuickNoteOutcome> {
+    state::toggle_quick_note(&app).await.map_err(err)
+}
+
+/// Discards the start of a quick note taken from the recording in progress.
+#[tauri::command]
+pub fn cancel_quick_note(app: AppHandle) {
+    state::cancel_quick_note(&app);
 }
 
 // ── Meetings ────────────────────────────────────────────────────────────────

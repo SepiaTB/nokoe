@@ -34,6 +34,16 @@ pub const IMPORT_PROGRESS: &str = "import-progress";
 /// the model name in `file`, D40).
 pub const RETRANSCRIBE_PROGRESS: &str = "retranscribe-progress";
 
+/// A quick note has been saved (`QuickNoteSavedEvent`, D58).
+pub const QUICK_NOTE_SAVED: &str = "quick-note-saved";
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuickNoteSavedEvent {
+    pub meeting_id: String,
+    pub title: String,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ImportProgressEvent {
@@ -50,7 +60,7 @@ pub struct ImportProgressEvent {
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NavigateEvent {
-    /// `settings`, `meetings` or `meeting`.
+    /// `settings`, `meetings`, `meeting`, `notes` or `note`.
     pub view: &'static str,
     pub meeting_id: Option<String>,
 }

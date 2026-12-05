@@ -15,8 +15,9 @@ function setup({ modelReady = true } = {}) {
     .on("start_recording", session)
     .on("stop_recording", { id: session.meetingId, title: session.title, startedAt: session.startedAt, endedAt: null, durationMs: 61_000 });
   const onOpenMeeting = vi.fn();
-  render(<RecordingView info={null} onOpenMeeting={onOpenMeeting} />);
-  return { onOpenMeeting, user: userEvent.setup() };
+  const onOpenNote = vi.fn();
+  render(<RecordingView info={null} onOpenMeeting={onOpenMeeting} onOpenNote={onOpenNote} />);
+  return { onOpenMeeting, onOpenNote, user: userEvent.setup() };
 }
 
 function sendSegment(s: Segment, isFinal: boolean, meetingId = session.meetingId) {
@@ -130,6 +131,85 @@ describe("Recording", () => {
     await user.type(screen.getByLabelText("Participants (optional)"), "Ana{Enter}");
 
     expect(core.callsTo("set_participants")).toEqual([{ id: session.meetingId, participants: ["Ana"] }]);
+  });
+
+  describe("Quick note (D58)", () => {
+    const noteSession = { ...session, meetingId: "2026-12-04_090000", kind: "note" as const };
+
+    it("with nothing recording, starts a note of its own that the same button finishes", async () => {
+      const { user } = setup();
+      core.on("toggle_quick_note", { action: "started", meetingId: noteSession.meetingId });
+      await user.click(await screen.findByRole("button", { name: "Quick note" }));
+      expect(core.callsTo("toggle_quick_note")).toHaveLength(1);
+
+      core.emit(EVENTS.recordingState, { state: "recording", session: noteSession, quickNote: null });
+      expect(await screen.findByText(/Quick note · [\d:]+/)).toBeInTheDocument();
+      // It is a note, not a meeting: no "Start recording" or "Stop".
+      expect(screen.queryByRole("button", { name: "Start recording" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Cancel note" })).not.toBeInTheDocument();
+
+      core.on("toggle_quick_note", { action: "saved", meetingId: noteSession.meetingId });
+      await user.click(screen.getByRole("button", { name: "Finish note" }));
+      expect(core.callsTo("toggle_quick_note")).toHaveLength(2);
+    });
+
+    it("during a recording, marks the start and takes the fragment when pressed again", async () => {
+      const { user } = setup();
+      core.on("toggle_quick_note", { action: "marked", meetingId: null });
+      await startRecording(user);
+
+      await user.click(screen.getByRole("button", { name: "Quick note" }));
+      expect(core.callsTo("toggle_quick_note")).toHaveLength(1);
+      // The core reports the open note; the recording goes on.
+      core.emit(EVENTS.recordingState, {
+        state: "recording",
+        session,
+        quickNote: { startMs: 12_000, startedAt: new Date().toISOString() },
+      });
+      expect(await screen.findByText(/Recording · [\d:]+ · quick note 00:0\d/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Stop" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Quick note" })).not.toBeInTheDocument();
+
+      core.on("toggle_quick_note", { action: "saved", meetingId: "2026-12-03_100012" });
+      await user.click(screen.getByRole("button", { name: "Finish note" }));
+      expect(core.callsTo("toggle_quick_note")).toHaveLength(2);
+    });
+
+    it("a mark can be cancelled", async () => {
+      const { user } = setup();
+      core.on("cancel_quick_note", null);
+      await startRecording(user);
+      core.emit(EVENTS.recordingState, {
+        state: "recording",
+        session,
+        quickNote: { startMs: 5_000, startedAt: new Date().toISOString() },
+      });
+
+      await user.click(await screen.findByRole("button", { name: "Cancel note" }));
+
+      expect(core.callsTo("cancel_quick_note")).toHaveLength(1);
+    });
+
+    it("when a note is saved, offers to open it in Notes", async () => {
+      const { onOpenNote } = setup();
+      await screen.findByRole("button", { name: "Quick note" });
+
+      core.emit(EVENTS.quickNoteSaved, { meetingId: "2026-12-04_090000-2", title: "Quick note 2026-12-04 09:00" });
+
+      expect(screen.getByText("Quick note saved")).toBeInTheDocument();
+      await userEvent.click(screen.getByRole("button", { name: "Open note" }));
+      expect(onOpenNote).toHaveBeenCalledWith("2026-12-04_090000-2");
+    });
+
+    it("shows the core's error, for example if there is no speech in the fragment", async () => {
+      const { user } = setup();
+      core.on("toggle_quick_note", () => Promise.reject("No speech was transcribed in that part of the recording"));
+
+      await user.click(await screen.findByRole("button", { name: "Quick note" }));
+
+      expect(await screen.findByText(/No speech was transcribed/)).toBeInTheDocument();
+    });
   });
 
   it("a recording started with the shortcut clears the previous view", async () => {

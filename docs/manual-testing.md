@@ -27,12 +27,12 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 ```
 
 - [ ] The waveform icon appears in the menu bar and there is no Dock icon.
-- [ ] Left-clicking the icon shows and hides the window. Right-clicking opens the menu: the version and status (Ready to record), Start recording, Recent transcripts, Copy the latest notes, Open the transcripts folder, Open meeting-notes, Settings… and Quit.
+- [ ] Left-clicking the icon shows and hides the window. Right-clicking opens the menu: the version and status (Ready to record), Start recording, Quick note, Recent transcripts, Recent notes, Copy the latest notes, Open the transcripts folder, Open meeting-notes, Settings… and Quit.
 - [ ] Ctrl+⌥+N shows and hides the window.
 - [ ] **Single instance:** with the app running (also with the window closed, so it is only in the tray), open it again from the Start menu, Finder or Spotlight: no second process appears and the window comes to the front.
 - [ ] With Ctrl+⌥+N already taken by another app, the app still starts and the log has a "Could not register the global shortcut" warning.
 
-- [ ] The window has a sidebar with Recording, Transcripts, Models, Settings and About, and the model and version at the bottom. When you make the window narrower, the sidebar shrinks to icons.
+- [ ] The window has a sidebar with Recording, Transcripts, Notes, Models, Settings and About, and the model and version at the bottom. When you make the window narrower, the sidebar shrinks to icons.
 - [ ] **Open at login:** turn it on in Settings → General, log out and log back in. The app appears in the menu bar without opening the window. Turn it off and check that it no longer starts on its own.
 
 ## 2. Model
@@ -104,7 +104,19 @@ open src-tauri/target/release/bundle/macos/meeting-notes.app
 - [ ] A new recording is titled "Recording 2026-12-04 10:00" in English and "Grabación del 04/12/2026 10:00" in Spanish; generating the notes replaces it with the AI's title (also for old "Reunión del …" titles).
 - [ ] An error from the core comes out in the app language: for example, start a recording while another one is being saved, or test a local model with Ollama closed.
 
-## 10. What to write down if something fails
+## 10. Quick notes
+
+- [ ] With nothing recording, press Quick note in the Recording tab (or Ctrl+⌥+K). The mic and system meters move, the status says "Quick note · 00:05" and there is no Start recording button. Say a few sentences and press Finish note (or the shortcut again).
+- [ ] The note appears in the Notes list (not in Transcripts) with the default title "Quick note <date>". If AI notes are on, a few seconds later its title becomes the one the AI suggests and the list shows the bullet points; if they are off, it shows the start of the transcript.
+- [ ] Open the note: Note and Transcript tabs, Copy notes (without AI notes, Copy transcript), Export, Ask and Delete work, and there are no participants, voices or templates. Its folder has `mic.wav`, `system.wav`, `transcript.jsonl` and `meeting.json` (with `"kind": "note"`).
+- [ ] The Notes list search finds the note by a word from its transcript.
+- [ ] The menu bar menu has Quick note (which turns into Finish quick note while one is open) and a Recent notes submenu that opens the note.
+- [ ] **During a recording:** press Quick note while recording a call. The status says "Recording · … · quick note 00:07" and the recording goes on with no second capture. Press Finish note: a few seconds later the note exists, with only the sentences said between the two presses, and the recording's transcript is intact. Cancel note discards the start. The note's detail says "from a recording" and has no audio.
+- [ ] Press Quick note and stop the recording without finishing the note: the note is saved with everything said since the start.
+- [ ] Finish a fragment with nothing said in it: an error says there was no speech and no note is created.
+- [ ] Press the shortcut while the model is still loading: a clear warning, no crash.
+
+## 11. What to write down if something fails
 
 - Logs: `~/Library/Logs/com.meetingnotes.desktop/`, in local time. When each recording stops there is a summary line with the lines per channel, the ones flagged as echo and the engine's workload. If the share of recording time spent computing gets close to 100 %, the engine is saturated and drafts will arrive late. When notes are generated, the provider and how long it took are logged.
 - If the transcript lags behind or lines are cut off, write down how long the meeting was and whether there was music or noise.

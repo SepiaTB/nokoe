@@ -130,9 +130,18 @@ pub fn default_title(lang: &str, started_at: chrono::DateTime<chrono::Local>) ->
     text(lang, "core.defaultTitle", &[("date", started_at.format(&format).to_string())])
 }
 
+/// Default title of a new quick note ("Quick note 2026-12-04 10:00", D58).
+pub fn default_note_title(lang: &str, started_at: chrono::DateTime<chrono::Local>) -> String {
+    let format = text(lang, "core.titleDateFormat", &[]);
+    text(lang, "core.defaultNoteTitle", &[("date", started_at.format(&format).to_string())])
+}
+
 /// Whether the title is still the default one, in any language (it can be replaced
 /// with the one from the notes).
 pub fn is_default_title(title: &str, started_at: chrono::DateTime<chrono::Local>) -> bool {
+    if LOCALES.iter().any(|(lang, _)| title == default_note_title(lang, started_at)) {
+        return true;
+    }
     // Before the app was translated (D48), they were always "Reunión del …".
     let legacy = format!("Reunión del {}", started_at.format("%d/%m/%Y %H:%M"));
     title == legacy || LOCALES.iter().any(|(lang, _)| title == default_title(lang, started_at))
@@ -200,6 +209,11 @@ mod tests {
             assert!(is_default_title(&default_title(lang, at), at));
         }
         assert!(is_default_title("Reunión del 04/12/2026 10:30", at));
+        assert_eq!(default_note_title("en", at), "Quick note 2026-12-04 10:30");
+        assert_eq!(default_note_title("es", at), "Nota rápida del 04/12/2026 10:30");
+        for (lang, _) in LOCALES {
+            assert!(is_default_title(&default_note_title(lang, at), at));
+        }
         assert!(!is_default_title("Recording studio plan", at));
     }
 

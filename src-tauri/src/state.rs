@@ -13,8 +13,8 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::audio::{Channel, TARGET_SAMPLE_RATE};
-use crate::events::{self, NotesStatusEvent};
-use crate::meetings::{MeetingMeta, MeetingStore};
+use crate::events::{self, NotesStatusEvent, QuickNoteSavedEvent};
+use crate::meetings::{MeetingKind, MeetingMeta, MeetingStore};
 use crate::models;
 use crate::notes::{prompts, providers, templates};
 use crate::session::{RecordingSession, SessionInfo};
@@ -45,7 +45,31 @@ pub struct RecordingStatus {
     /// `idle`, `recording` or `stopping`.
     pub state: &'static str,
     pub session: Option<SessionInfo>,
+    /// A quick note taken from the recording in progress is open (D58).
+    pub quick_note: Option<QuickNoteMark>,
 }
+
+/// Where a quick note taken from a recording in progress started (D58).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct QuickNoteMark {
+    /// Milliseconds into the recording, on the clock of the transcript segments.
+    pub start_ms: u64,
+    pub started_at: chrono::DateTime<Local>,
+}
+
+/// What the quick note button or shortcut did (D58).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QuickNoteOutcome {
+    /// `started` (its own recording), `marked` (the start of a fragment of the
+    /// recording in progress) or `saved` (the note exists; its sentences are in).
+    pub action: &'static str,
+    pub meeting_id: Option<String>,
+}
+
+/// How long to wait, when a quick note ends, for the sentence being said to become final.
+const QUICK_NOTE_TAIL: std::time::Duration = std::time::Duration::from_millis(1_500);
 
 pub struct AppState {
     pub models_dir: PathBuf,
@@ -57,6 +81,8 @@ pub struct AppState {
     pub loaded_model: Mutex<Option<(String, String)>>,
     pub recording: Mutex<Option<RecordingSession>>,
     pub stopping: Mutex<Option<SessionInfo>>,
+    /// Start of the quick note being taken from the recording in progress (D58).
+    pub quick_mark: Mutex<Option<QuickNoteMark>>,
     pub downloading: AtomicBool,
     /// An audio import is in progress (D39): one at a time.
     pub importing: AtomicBool,
@@ -77,6 +103,7 @@ impl AppState {
             loaded_model: Mutex::new(None),
             recording: Mutex::new(None),
             stopping: Mutex::new(None),
+            quick_mark: Mutex::new(None),
             downloading: AtomicBool::new(false),
             importing: AtomicBool::new(false),
             notes_jobs: Mutex::new(HashSet::new()),
@@ -113,17 +140,20 @@ impl AppState {
             return RecordingStatus {
                 state: "recording",
                 session: Some(session.info.clone()),
+                quick_note: self.quick_mark.lock().unwrap().clone(),
             };
         }
         if let Some(info) = self.stopping.lock().unwrap().as_ref() {
             return RecordingStatus {
                 state: "stopping",
                 session: Some(info.clone()),
+                quick_note: None,
             };
         }
         RecordingStatus {
             state: "idle",
             session: None,
+            quick_note: None,
         }
     }
 
@@ -279,6 +309,11 @@ pub async fn download_models(app: &AppHandle) -> Result<()> {
 }
 
 pub fn start_recording(app: &AppHandle) -> Result<SessionInfo> {
+    start_session(app, MeetingKind::Meeting)
+}
+
+/// Starts a recording of the given kind: a meeting, or a quick note on its own (D58).
+fn start_session(app: &AppHandle, kind: MeetingKind) -> Result<SessionInfo> {
     let state = app.state::<AppState>();
     if state.stopping.lock().unwrap().is_some() {
         return Err(anyhow!(tr!("errors.previousStillSaving")));
@@ -300,8 +335,9 @@ pub fn start_recording(app: &AppHandle) -> Result<SessionInfo> {
         };
         let settings = state.settings.lock().unwrap().clone();
         let session =
-            RecordingSession::start(app, &state.store, engine, &state.models_dir, &settings)?;
+            RecordingSession::start(app, &state.store, engine, &state.models_dir, &settings, kind)?;
         let info = session.info.clone();
+        *state.quick_mark.lock().unwrap() = None;
         *slot = Some(session);
         info
     };
@@ -313,8 +349,12 @@ pub fn start_recording(app: &AppHandle) -> Result<SessionInfo> {
 /// Same as `start_recording`, but off the main thread: opening the audio devices
 /// can take a while (and the first time, macOS asks for permissions).
 pub async fn start_recording_async(app: &AppHandle) -> Result<SessionInfo> {
+    start_session_async(app, MeetingKind::Meeting).await
+}
+
+async fn start_session_async(app: &AppHandle, kind: MeetingKind) -> Result<SessionInfo> {
     let app = app.clone();
-    tauri::async_runtime::spawn_blocking(move || start_recording(&app))
+    tauri::async_runtime::spawn_blocking(move || start_session(&app, kind))
         .await
         .map_err(|e| anyhow!(tr!("errors.startFailed", error = e)))?
 }
@@ -337,23 +377,157 @@ pub async fn stop_recording(app: &AppHandle) -> Result<MeetingMeta> {
 
     let meta = result.map_err(|e| anyhow!(tr!("errors.stopFailed", error = e)))??;
 
+    // A quick note still open when the recording ends takes everything up to the end.
+    let pending = state.quick_mark.lock().unwrap().take();
+    if let Some(mark) = pending {
+        match save_pending_fragment(&state, &mark, &meta) {
+            Ok(note) => finish_note(app, &note),
+            Err(e) => {
+                log::warn!("Quick note at the end of {}: {e:#}", meta.id);
+                let _ = app.emit(events::APP_WARNING, format!("{e:#}"));
+            }
+        }
+    }
+    if meta.kind == MeetingKind::Note {
+        let _ = app.emit(
+            events::QUICK_NOTE_SAVED,
+            QuickNoteSavedEvent { meeting_id: meta.id.clone(), title: meta.title.clone() },
+        );
+    }
     after_meeting(app, &meta.id);
     Ok(meta)
 }
 
+/// Saves as a note the part of a finished recording that a quick note had left open.
+fn save_pending_fragment(state: &AppState, mark: &QuickNoteMark, meta: &MeetingMeta) -> Result<MeetingMeta> {
+    let segments = state.store.load_transcript(&meta.id)?;
+    state.store.create_fragment_note(meta, &segments, mark.start_ms, meta.duration_ms)
+}
+
+/// A quick note taken from a recording has been saved: tells the window and starts
+/// its AI cleanup (D58).
+fn finish_note(app: &AppHandle, note: &MeetingMeta) {
+    let _ = app.emit(
+        events::QUICK_NOTE_SAVED,
+        QuickNoteSavedEvent { meeting_id: note.id.clone(), title: note.title.clone() },
+    );
+    notify_meetings_changed(app);
+    after_meeting(app, &note.id);
+}
+
+/// What the quick note button does, from what is being recorded and whether a fragment is open.
+#[derive(Debug, PartialEq, Eq)]
+enum QuickAction {
+    Start,
+    StopOwn,
+    Mark,
+    Finish,
+}
+
+fn quick_action(recording: Option<MeetingKind>, mark_open: bool) -> QuickAction {
+    match recording {
+        None => QuickAction::Start,
+        Some(MeetingKind::Note) => QuickAction::StopOwn,
+        Some(_) if mark_open => QuickAction::Finish,
+        Some(_) => QuickAction::Mark,
+    }
+}
+
+/// The quick note button and shortcut (D58), one action that depends on the state:
+/// - idle: starts a recording of its own, of kind `note`;
+/// - a meeting is being recorded: marks where the note starts, or, if it was already
+///   marked, saves the fragment since then as a note;
+/// - a quick note is being recorded on its own: stops it and saves it.
+pub async fn toggle_quick_note(app: &AppHandle) -> Result<QuickNoteOutcome> {
+    enum Plan {
+        Start,
+        StopOwn,
+        Mark(u64),
+        Finish(QuickNoteMark, u64, String),
+    }
+    let state = app.state::<AppState>();
+    let plan = {
+        let recording = state.recording.lock().unwrap();
+        let mut mark = state.quick_mark.lock().unwrap();
+        let kind = recording.as_ref().map(|s| s.info.kind);
+        match (quick_action(kind, mark.is_some()), recording.as_ref()) {
+            (QuickAction::Start, _) | (_, None) => Plan::Start,
+            (QuickAction::StopOwn, _) => Plan::StopOwn,
+            (QuickAction::Finish, Some(s)) => {
+                Plan::Finish(mark.take().expect("open mark"), s.elapsed_ms(), s.info.meeting_id.clone())
+            }
+            (QuickAction::Mark, Some(s)) => Plan::Mark(s.elapsed_ms()),
+        }
+    };
+    match plan {
+        Plan::Start => {
+            let info = start_session_async(app, MeetingKind::Note).await?;
+            Ok(QuickNoteOutcome { action: "started", meeting_id: Some(info.meeting_id) })
+        }
+        Plan::StopOwn => {
+            let meta = stop_recording(app).await?;
+            Ok(QuickNoteOutcome { action: "saved", meeting_id: Some(meta.id) })
+        }
+        Plan::Mark(start_ms) => {
+            *state.quick_mark.lock().unwrap() = Some(QuickNoteMark { start_ms, started_at: Local::now() });
+            emit_recording_status(app);
+            Ok(QuickNoteOutcome { action: "marked", meeting_id: None })
+        }
+        Plan::Finish(mark, end_ms, source) => {
+            emit_recording_status(app);
+            // The sentence being said when the button was pressed is not final yet.
+            tokio::time::sleep(QUICK_NOTE_TAIL).await;
+            let live = state
+                .recording
+                .lock()
+                .unwrap()
+                .as_ref()
+                .filter(|s| s.info.meeting_id == source)
+                .map(|s| s.segments());
+            // If the recording ended in the meantime, its transcript is already on disk.
+            let segments = match live {
+                Some(segments) => segments,
+                None => state.store.load_transcript(&source)?,
+            };
+            let meta = state.store.load_meta(&source)?;
+            let note = state.store.create_fragment_note(&meta, &segments, mark.start_ms, end_ms)?;
+            finish_note(app, &note);
+            Ok(QuickNoteOutcome { action: "saved", meeting_id: Some(note.id) })
+        }
+    }
+}
+
+/// Discards the start of a quick note taken from the recording in progress.
+pub fn cancel_quick_note(app: &AppHandle) {
+    let state = app.state::<AppState>();
+    if state.quick_mark.lock().unwrap().take().is_some() {
+        emit_recording_status(app);
+    }
+}
+
 /// After saving a meeting (recorded or imported): separate the voices, if possible,
-/// and then generate the notes, so they already know who said what.
+/// and then generate the notes, so they already know who said what. A quick note
+/// skips the voices and only gets its AI cleanup, if AI notes are enabled (D58).
 fn after_meeting(app: &AppHandle, meeting_id: &str) {
     let state = app.state::<AppState>();
     let settings = state.settings.lock().unwrap().clone();
     let app = app.clone();
     let id = meeting_id.to_string();
+    let is_note = state.store.load_meta(&id).is_ok_and(|m| m.kind == MeetingKind::Note);
     let has_system_audio = state
         .store
         .dir(&id)
         .map(|d| d.join("system.wav").exists())
         .unwrap_or(false);
     tauri::async_runtime::spawn(async move {
+        if is_note {
+            if settings.notes_enabled {
+                if let Err(e) = generate_notes(&app, &id).await {
+                    log::warn!("Quick note cleanup: {e:#}");
+                }
+            }
+            return;
+        }
         if settings.diarization_enabled && has_system_audio {
             match diarize_meeting(&app, &id).await {
                 Ok(Some(n)) => log::info!("Voices of {id} separated: {n} people"),
@@ -512,7 +686,7 @@ pub async fn import_audio(app: &AppHandle, path: &std::path::Path) -> Result<Str
             .map(chrono::DateTime::<Local>::from)
             .map(|end| end - chrono::Duration::milliseconds(duration_ms as i64))
             .unwrap_or_else(|_| Local::now());
-        let (mut meta, dir) = store.create(started_at)?;
+        let (mut meta, dir) = store.create_kind(started_at, MeetingKind::Import)?;
         let mut wav = crate::audio::wav::WavRecorder::create(&dir.join("system.wav"), TARGET_SAMPLE_RATE)?;
         wav.write(&audio)?;
         wav.finalize()?;
@@ -628,9 +802,17 @@ pub async fn diarize_meeting(app: &AppHandle, meeting_id: &str) -> Result<Option
 pub fn stop_recording_blocking(app: &AppHandle) {
     let state = app.state::<AppState>();
     let session = state.recording.lock().unwrap().take();
+    let pending = state.quick_mark.lock().unwrap().take();
     if let Some(session) = session {
-        if let Err(e) = session.stop() {
-            log::error!("Failed to save the recording on exit: {e:#}");
+        match session.stop() {
+            Ok(meta) => {
+                if let Some(mark) = pending {
+                    if let Err(e) = save_pending_fragment(&state, &mark, &meta) {
+                        log::warn!("Quick note on exit: {e:#}");
+                    }
+                }
+            }
+            Err(e) => log::error!("Failed to save the recording on exit: {e:#}"),
         }
     }
 }
@@ -649,6 +831,38 @@ pub fn auto_export(state: &AppState, id: &str) {
         Ok(path) => log::info!("Meeting {id} exported to {}", path.display()),
         Err(e) => log::warn!("Could not export meeting {id}: {e:#}"),
     }
+}
+
+/// The AI cleanup of a quick note (D58): a title and a few bullet points, in the app
+/// language. The title replaces the default one.
+async fn generate_quick_note(
+    state: &AppState,
+    settings: &Settings,
+    meta: &MeetingMeta,
+    segments: &[crate::meetings::Segment],
+) -> Result<String> {
+    let (system, user) = prompts::quick_note(
+        meta,
+        segments,
+        &settings.vocabulary,
+        &settings.user_name,
+        crate::i18n::current(),
+    );
+    let started = std::time::Instant::now();
+    let markdown = providers::complete(settings, &system, &user).await?;
+    log::info!(
+        "Quick note {} cleaned up with {:?} in {:.0} s",
+        meta.id,
+        settings.notes_provider,
+        started.elapsed().as_secs_f64()
+    );
+    state.store.save_notes(&meta.id, &markdown)?;
+    if crate::i18n::is_default_title(&meta.title, meta.started_at) {
+        if let Some(title) = prompts::extract_title(&markdown) {
+            state.store.rename(&meta.id, &title)?;
+        }
+    }
+    Ok(markdown.trim().to_string())
 }
 
 /// Generates (or regenerates) the final notes of a meeting and saves them in `notes.md`.
@@ -675,6 +889,9 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
         let segments = state.store.load_transcript(meeting_id)?;
         if segments.iter().all(|s| s.echo) {
             return Err(anyhow!(tr!("errors.noTranscript")));
+        }
+        if meta.kind == MeetingKind::Note {
+            return generate_quick_note(&state, &settings, &meta, &segments).await;
         }
         let template = meta.template.clone().unwrap_or_else(|| settings.default_template.clone());
         let (system, user) = prompts::final_notes(
@@ -735,4 +952,32 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
     }
     notify_meetings_changed(app);
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_quick_note_button_depends_on_what_is_being_recorded() {
+        // Nothing recording: a note of its own.
+        assert_eq!(quick_action(None, false), QuickAction::Start);
+        // A meeting is recording: first press marks the start, the second saves the fragment.
+        assert_eq!(quick_action(Some(MeetingKind::Meeting), false), QuickAction::Mark);
+        assert_eq!(quick_action(Some(MeetingKind::Meeting), true), QuickAction::Finish);
+        // A note of its own is recording: pressing again stops it.
+        assert_eq!(quick_action(Some(MeetingKind::Note), false), QuickAction::StopOwn);
+    }
+
+    #[test]
+    fn the_status_carries_the_open_note_in_camel_case() {
+        let status = RecordingStatus {
+            state: "recording",
+            session: None,
+            quick_note: Some(QuickNoteMark { start_ms: 12_000, started_at: Local::now() }),
+        };
+        let json = serde_json::to_value(&status).unwrap();
+        assert_eq!(json["quickNote"]["startMs"], 12_000);
+        assert!(json["quickNote"]["startedAt"].is_string());
+    }
 }

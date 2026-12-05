@@ -8,6 +8,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{AppHandle, Emitter, Manager, Wry};
 
 use crate::events::{self, NavigateEvent};
+use crate::meetings::MeetingKind;
 use crate::state;
 
 /// Label of the main window (defined in `tauri.conf.json`).
@@ -20,6 +21,9 @@ const TRAY_ID: &str = "main-tray";
 pub const TOGGLE_WINDOW_SHORTCUT_LABEL: &str = "Ctrl+⌥+N";
 /// Shortcut to start or stop recording.
 pub const TOGGLE_RECORDING_SHORTCUT_LABEL: &str = "Ctrl+⌥+R";
+/// Shortcut for a quick note (D58). Not Q: Ctrl+Alt+Q is AltGr+Q, which types "@" on
+/// some Windows keyboards.
+pub const QUICK_NOTE_SHORTCUT_LABEL: &str = "Ctrl+⌥+K";
 
 /// Transcripts shown in "Recent transcripts".
 const RECENT_MEETINGS: usize = 5;
@@ -72,17 +76,36 @@ pub fn toggle_recording(app: &AppHandle) {
     });
 }
 
+/// Quick note (D58): from the tray menu or the shortcut. Starts a note of its own, or
+/// marks and takes a fragment of the recording in progress.
+pub fn toggle_quick_note(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Err(e) = state::toggle_quick_note(&app).await {
+            log::warn!("{e:#}");
+            show_main_window(&app);
+            let _ = app.emit(events::APP_WARNING, format!("{e:#}"));
+        }
+    });
+}
+
 /// Text of the status line, which says whether it is recording.
 fn status_line(app: &AppHandle) -> String {
     let state = app.state::<state::AppState>();
     let recording = state.recording_status();
+    let is_note = recording.session.as_ref().is_some_and(|s| s.kind == MeetingKind::Note);
     match recording.state {
         "recording" => {
             let elapsed = recording
                 .session
                 .map(|s| (chrono::Local::now() - s.started_at).num_seconds().max(0))
                 .unwrap_or(0);
-            tr!("tray.recording", elapsed = format!("{:02}:{:02}", elapsed / 60, elapsed % 60))
+            let elapsed = format!("{:02}:{:02}", elapsed / 60, elapsed % 60);
+            if is_note {
+                tr!("tray.quickNoteRecording", elapsed = elapsed)
+            } else {
+                tr!("tray.recording", elapsed = elapsed)
+            }
         }
         "stopping" => tr!("tray.saving"),
         _ => match state.engine_status().state {
@@ -103,13 +126,39 @@ fn short_title(title: &str) -> String {
     }
 }
 
+/// Submenu with the latest items of a list (transcripts or notes) and a "See all" entry.
+/// `prefix` and `see_all` are the ids of the menu events that open an item or the list.
+fn recent_submenu(
+    app: &AppHandle,
+    id: &str,
+    title: &str,
+    prefix: &str,
+    see_all: &str,
+    items: &[crate::meetings::MeetingSummary],
+) -> tauri::Result<Submenu<Wry>> {
+    let submenu = Submenu::with_id(app, id, title, !items.is_empty())?;
+    let date_format = tr!("core.shortDateFormat");
+    for m in items.iter().take(RECENT_MEETINGS) {
+        let label = format!("{} · {}", short_title(&m.meta.title), m.meta.started_at.format(&date_format));
+        submenu.append(&MenuItem::with_id(app, format!("{prefix}:{}", m.meta.id), label, true, None::<&str>)?)?;
+    }
+    submenu.append(&PredefinedMenuItem::separator(app)?)?;
+    submenu.append(&MenuItem::with_id(app, see_all, tr!("tray.seeAll"), true, None::<&str>)?)?;
+    Ok(submenu)
+}
+
 /// Builds the menu with the current state (version, recording and latest transcripts),
 /// in the app language.
 fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuItem<Wry>)> {
     let state = app.state::<state::AppState>();
     let recording = state.recording_status().state;
-    let meetings = state.store.list().unwrap_or_default();
-    let last_with_notes = meetings.iter().find(|m| m.has_notes).is_some();
+    let all = state.store.list().unwrap_or_default();
+    let (notes, meetings): (Vec<_>, Vec<_>) = all.iter().cloned().partition(|m| m.meta.kind == MeetingKind::Note);
+    let last_with_notes = all.iter().any(|m| m.has_notes);
+    let quick_open = {
+        let status = state.recording_status();
+        status.quick_note.is_some() || status.session.is_some_and(|s| s.kind == MeetingKind::Note)
+    };
     let separator = || PredefinedMenuItem::separator(app);
 
     let version = format!("meeting-notes v{}", app.package_info().version);
@@ -123,14 +172,16 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuItem<Wry>)> {
     };
     let record_i = MenuItem::with_id(app, "record", record_label, record_enabled, Some("Ctrl+Alt+R"))?;
 
-    let recent = Submenu::with_id(app, "recent", tr!("tray.recent"), !meetings.is_empty())?;
-    let date_format = tr!("core.shortDateFormat");
-    for m in meetings.iter().take(RECENT_MEETINGS) {
-        let label = format!("{} · {}", short_title(&m.meta.title), m.meta.started_at.format(&date_format));
-        recent.append(&MenuItem::with_id(app, format!("meeting:{}", m.meta.id), label, true, None::<&str>)?)?;
-    }
-    recent.append(&separator()?)?;
-    recent.append(&MenuItem::with_id(app, "meetings", tr!("tray.seeAll"), true, None::<&str>)?)?;
+    let (quick_label, quick_enabled) = match (recording, quick_open) {
+        ("stopping", _) => (tr!("tray.quickNote"), false),
+        (_, true) => (tr!("tray.finishQuickNote"), true),
+        ("recording", false) => (tr!("tray.quickNote"), true),
+        _ => (tr!("tray.quickNote"), state.engine_status().state == "ready"),
+    };
+    let quick_i = MenuItem::with_id(app, "quick_note", quick_label, quick_enabled, Some("Ctrl+Alt+K"))?;
+
+    let recent = recent_submenu(app, "recent", &tr!("tray.recent"), "meeting", "meetings", &meetings)?;
+    let recent_notes = recent_submenu(app, "recent_notes", &tr!("tray.recentNotes"), "note", "notes", &notes)?;
 
     let copy_i = MenuItem::with_id(app, "copy_notes", tr!("tray.copyNotes"), last_with_notes, None::<&str>)?;
     let folder_i = MenuItem::with_id(app, "folder", tr!("tray.openFolder"), true, None::<&str>)?;
@@ -145,8 +196,10 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuItem<Wry>)> {
             &status_i,
             &separator()?,
             &record_i,
+            &quick_i,
             &separator()?,
             &recent,
+            &recent_notes,
             &copy_i,
             &folder_i,
             &separator()?,
@@ -237,8 +290,10 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
         .on_menu_event(|app, event| match event.id.as_ref() {
             "open" => show_main_window(app),
             "record" => toggle_recording(app),
+            "quick_note" => toggle_quick_note(app),
             "settings" => navigate(app, "settings", None),
             "meetings" => navigate(app, "meetings", None),
+            "notes" => navigate(app, "notes", None),
             "copy_notes" => copy_last_notes(app),
             "folder" => open_meetings_folder(app),
             "quit" => {
@@ -249,6 +304,8 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
             id => {
                 if let Some(meeting) = id.strip_prefix("meeting:") {
                     navigate(app, "meeting", Some(meeting.to_string()));
+                } else if let Some(note) = id.strip_prefix("note:") {
+                    navigate(app, "note", Some(note.to_string()));
                 }
             }
         })
@@ -293,6 +350,7 @@ pub fn setup_global_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error:
     let toggle_window = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyN);
     let toggle_recording_shortcut =
         Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyR);
+    let quick_note_shortcut = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyK);
 
     app.plugin(
         tauri_plugin_global_shortcut::Builder::new()
@@ -304,13 +362,15 @@ pub fn setup_global_shortcuts(app: &AppHandle) -> Result<(), Box<dyn std::error:
                     toggle_main_window(app);
                 } else if shortcut == &toggle_recording_shortcut {
                     toggle_recording(app);
+                } else if shortcut == &quick_note_shortcut {
+                    toggle_quick_note(app);
                 }
             })
             .build(),
     )?;
     let shortcuts = app.global_shortcut();
     // A shortcut taken by another app must not stop the app from starting: log it instead.
-    for shortcut in [toggle_window, toggle_recording_shortcut] {
+    for shortcut in [toggle_window, toggle_recording_shortcut, quick_note_shortcut] {
         if let Err(error) = shortcuts.register(shortcut) {
             log::warn!("Could not register the global shortcut {shortcut:?}: {error}");
         }

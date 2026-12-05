@@ -35,7 +35,7 @@ use crate::audio::{Channel, TARGET_SAMPLE_RATE};
 use crate::events::{
     self, AudioLevelEvent, LiveNotesEvent, SegmentRemovedEvent, TranscriptSegmentEvent,
 };
-use crate::meetings::{MeetingMeta, MeetingStore, Segment};
+use crate::meetings::{MeetingKind, MeetingMeta, MeetingStore, Segment};
 use crate::models;
 use crate::notes::{prompts, providers};
 use crate::settings::Settings;
@@ -82,6 +82,8 @@ fn emit<E: EventSink, T: Serialize>(sink: &E, event: &str, payload: T) {
 #[serde(rename_all = "camelCase")]
 pub struct SessionInfo {
     pub meeting_id: String,
+    /// `meeting`, or `note` for a quick note recorded on its own (D58).
+    pub kind: MeetingKind,
     pub title: String,
     pub started_at: DateTime<Local>,
     pub sources: Vec<SourceInfo>,
@@ -124,6 +126,7 @@ impl RecordingSession {
         engine: EngineHandle,
         models_dir: &Path,
         settings: &Settings,
+        kind: MeetingKind,
     ) -> Result<Self> {
         let silero = models::silero_path(models_dir);
         if !silero.exists() {
@@ -132,7 +135,7 @@ impl RecordingSession {
 
         let started_at = Local::now();
         let engine_before = engine.stats();
-        let (meta, dir) = store.create(started_at)?;
+        let (meta, dir) = store.create_kind(started_at, kind)?;
         let started = Instant::now();
         let running = Arc::new(AtomicBool::new(true));
         let (stop_tx, stop_rx) = bounded::<()>(1);
@@ -225,8 +228,8 @@ impl RecordingSession {
             })?
         };
 
-        // 5. Live notes (optional).
-        if settings.live_notes && settings.notes_enabled {
+        // 5. Live notes (optional). A quick note is short: it has none.
+        if settings.live_notes && settings.notes_enabled && kind == MeetingKind::Meeting {
             let app = app.clone();
             let running = running.clone();
             let store = store.clone();
@@ -240,6 +243,7 @@ impl RecordingSession {
 
         let info = SessionInfo {
             meeting_id: meta.id.clone(),
+            kind,
             title: meta.title.clone(),
             started_at,
             sources: infos,
@@ -262,6 +266,16 @@ impl RecordingSession {
             collector: Some(collector),
             levels: Some(levels),
         })
+    }
+
+    /// Milliseconds since the recording started, on the clock the segments use.
+    pub fn elapsed_ms(&self) -> u64 {
+        self.started.elapsed().as_millis() as u64
+    }
+
+    /// The final sentences transcribed so far (a copy), sorted by start time.
+    pub fn segments(&self) -> Vec<Segment> {
+        self.transcript.lock().unwrap().segments.clone()
     }
 
     /// Stops the recording and waits for pending audio to be transcribed. Blocks for a
@@ -883,6 +897,18 @@ mod tests {
             .all(|(_, p)| p["meetingId"] == serde_json::Value::String(meta.id.clone())));
         assert!(level.take() > 0.0);
 
+        // Quick note from a recording in progress (D58): the collector's live transcript
+        // is what the session hands out, and only the sentences inside the marks go in.
+        let live = transcript.lock().unwrap().segments.clone();
+        let fragment = crate::meetings::fragment(&live, 2_300, 3_500);
+        assert_eq!(fragment.len(), 1, "{live:?}");
+        assert_eq!(fragment[0].id, "system-1");
+        assert!(fragment[0].start_ms < 1_500, "shifted to the start of the note: {fragment:?}");
+        let note = store.create_fragment_note(&meta, &live, 2_300, 3_500).unwrap();
+        assert_eq!(note.kind, MeetingKind::Note);
+        assert_eq!(store.load_transcript(&note.id).unwrap().len(), 1);
+        assert_eq!(store.load_transcript(&meta.id).unwrap().len(), 2, "the recording keeps everything");
+
         std::fs::remove_dir_all(root).ok();
     }
 
@@ -929,6 +955,8 @@ mod tests {
     #[test]
     fn summary_reports_phrases_and_engine_load() {
         let meta = MeetingMeta {
+            kind: Default::default(),
+            source_meeting_id: None,
             id: "r".into(),
             title: "t".into(),
             started_at: Local::now(),

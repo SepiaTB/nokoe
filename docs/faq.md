@@ -33,3 +33,9 @@ Record with your phone's voice memo app and move the file to the Mac (AirDrop, i
 ## Why does the app version change so often?
 
 Every batch of changes bumps the version, even if it isn't released (D27). That way, the version shown at the bottom of the window tells you whether you have the latest build open.
+
+## How is a quick note different from a recording?
+
+A quick note is for one moment: a brainstorm, some feedback, someone explaining how to write a prompt. Press Quick note (or Ctrl+⌥+K), speak, and press it again: the app transcribes it and, if AI notes are on, turns it into a title and a few bullet points. It goes to Notes, a list of its own, not to Transcripts. It doesn't separate voices or use templates.
+
+If you are already recording a meeting, Quick note doesn't start a second capture: the first press marks where the note starts and the second saves the sentences said in between as a note. The meeting keeps its whole transcript.
