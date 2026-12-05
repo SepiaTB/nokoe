@@ -131,8 +131,7 @@ impl MeetingStore {
     }
 
     pub fn dir(&self, id: &str) -> Result<PathBuf> {
-        // Prevents paths outside the meetings folder.
-        if id.is_empty() || id.contains('/') || id.contains('\\') || id.contains("..") {
+        if !is_valid_id(id) {
             return Err(anyhow!(tr!("errors.invalidId")));
         }
         Ok(self.root.join(id))
@@ -517,6 +516,39 @@ impl MeetingStore {
     }
 }
 
+/// Meeting ids come from the webview, so they are checked against what `create` makes
+/// (`2026-12-04_093000`, `2026-12-04_093000-2`): an allow-list rather than a deny-list,
+/// so nothing can point outside the meetings folder. That includes `.`, `..`, separators
+/// and, on Windows, drive prefixes (`C:x`) and alternate data streams (`id:stream`).
+fn is_valid_id(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 128
+        && !id.starts_with('.')
+        && id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+/// Checks the path the webview asks `export_meeting` to write to. It comes from the
+/// save dialog, which only offers Markdown, but the command trusts nothing from the
+/// webview: an absolute path to a `.md` (or `.markdown`) file whose folder exists. That
+/// keeps a compromised webview from writing shell profiles, launch agents and the like.
+pub fn check_export_path(path: &Path) -> Result<()> {
+    let is_markdown = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("md") || e.eq_ignore_ascii_case("markdown"));
+    let hidden = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_none_or(|n| n.starts_with('.'));
+    if !path.is_absolute() || !is_markdown || hidden {
+        return Err(anyhow!(tr!("errors.exportNotMarkdown")));
+    }
+    if !path.parent().is_some_and(Path::is_dir) {
+        return Err(anyhow!(tr!("errors.folderMissing", folder = path.parent().unwrap_or(path).display())));
+    }
+    Ok(())
+}
+
 /// Text files end with a newline, as any editor expects.
 fn with_final_newline(text: &str) -> String {
     format!("{}\n", text.trim_end())
@@ -566,13 +598,13 @@ pub fn format_transcript_with_names(
 /// Obsidian reads as properties), the notes and the transcript.
 pub fn export_markdown(meta: &MeetingMeta, notes: Option<&str>, segments: &[Segment]) -> String {
     let mut out = String::from("---\n");
-    out.push_str(&format!("titulo: \"{}\"\n", meta.title.replace('"', "'")));
+    out.push_str(&format!("titulo: {}\n", yaml_string(&meta.title)));
     out.push_str(&format!("fecha: {}\n", meta.started_at.format("%Y-%m-%d %H:%M")));
     out.push_str(&format!("duracion: {} min\n", (meta.duration_ms / 60_000).max(1)));
     if !meta.participants.is_empty() {
         out.push_str("participantes:\n");
         for p in &meta.participants {
-            out.push_str(&format!("  - \"{}\"\n", p.replace('"', "'")));
+            out.push_str(&format!("  - {}\n", yaml_string(p)));
         }
     }
     out.push_str("---\n\n");
@@ -586,6 +618,21 @@ pub fn export_markdown(meta: &MeetingMeta, notes: Option<&str>, segments: &[Segm
         out.push_str("  \n");
     }
     out.trim_end().to_string() + "\n"
+}
+
+/// A value for the YAML front matter, in double quotes. Double quotes become single
+/// ones (as before), backslashes are escaped and line breaks become spaces, so a title
+/// or a name cannot end the value early or add keys of its own.
+fn yaml_string(value: &str) -> String {
+    let clean: String = value
+        .chars()
+        .map(|c| match c {
+            '"' => '\'',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect();
+    format!("\"{}\"", clean.replace('\\', "\\\\"))
 }
 
 /// File name when exporting: "2026-12-04 Title.md", without the characters file systems
@@ -888,8 +935,61 @@ mod tests {
     #[test]
     fn rejects_path_traversal() {
         let (store, _) = temp_store();
-        assert!(store.dir("../etc").is_err());
-        assert!(store.dir("a/b").is_err());
+        for bad in [
+            "", ".", "..", "../etc", "a/b", "a\\b", "/etc", "~", ".hidden", "C:evil", "id:stream",
+            "a\0b", "a b", "reunión",
+        ] {
+            assert!(store.dir(bad).is_err(), "{bad:?} must be rejected");
+        }
+        assert!(store.dir(&"a".repeat(129)).is_err());
+        for good in ["2026-12-04_093000", "2026-12-04_093000-2"] {
+            assert_eq!(store.dir(good).unwrap(), store.root().join(good));
+        }
+    }
+
+    #[test]
+    fn meeting_ids_from_create_are_valid() {
+        let (store, root) = temp_store();
+        let now = Local::now();
+        let (a, _) = store.create(now).unwrap();
+        let (b, _) = store.create(now).unwrap();
+        assert!(store.dir(&a.id).is_ok() && store.dir(&b.id).is_ok(), "{} {}", a.id, b.id);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn export_path_must_be_a_markdown_file_in_an_existing_folder() {
+        let (_, root) = temp_store();
+        fs::create_dir_all(&root).unwrap();
+        assert!(check_export_path(&root.join("2026-12-04 Daily.md")).is_ok());
+        assert!(check_export_path(&root.join("Notas.MARKDOWN")).is_ok());
+        for bad in [
+            root.join(".zshrc"),
+            root.join(".md"),
+            root.join("evil.plist"),
+            root.join("notes.md.sh"),
+            root.join("notes"),
+            root.join("missing-folder").join("notes.md"),
+            PathBuf::from("relative.md"),
+        ] {
+            assert!(check_export_path(&bad).is_err(), "{} must be rejected", bad.display());
+        }
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn front_matter_values_cannot_break_out() {
+        let (store, root) = temp_store();
+        let (mut meta, _) = store.create(Local::now()).unwrap();
+        meta.title = "Daily\"\nevil: true\\".into();
+        meta.participants = vec!["Ana\r\n- Intrusa".into()];
+        let md = export_markdown(&meta, None, &[]);
+        let front_matter = md.split("---\n").nth(1).unwrap();
+        assert_eq!(
+            front_matter.lines().filter(|l| !l.starts_with("fecha") && !l.starts_with("duracion")).collect::<Vec<_>>(),
+            ["titulo: \"Daily' evil: true\\\\\"", "participantes:", "  - \"Ana  - Intrusa\""]
+        );
+        fs::remove_dir_all(root).ok();
     }
 
     #[test]
