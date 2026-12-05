@@ -37,6 +37,25 @@ The user's method after Nekoe: mix Japanese words about what the app does, with 
 
 The real words for this are taken by Japanese transcription apps: *kikigaki* (聞き書き, writing down what is heard: "Kikigaki – Offline Minutes"), *kikitori* (聞き取り, catching what is said: "Kikitori: AI Transcribe Notes", also on the Mac), *hikki* (a Mac app), *utsushi*, *sokki*, *kiroku*. Invented mixes are free.
 
+## Inkoe and Nokoe in depth (December 5)
+
+The two the user liked most after the Japanese word table: **Inkoe** (インコ *inko*, parakeet, the model the app uses, + 声 *koe*, voice, sharing the "ko"; and *ink*) and **Nokoe** (残す *nokosu*, keep, + *koe*: the voice that is kept; and の声 *no koe*, "the voice of…").
+
+| Check | Inkoe | Nokoe |
+|---|---|---|
+| GitHub account | `inkoe`: a personal account (2021, 2 repositories) | `nokoe`: a personal account (2015, empty) |
+| GitHub repositories | Nothing with the name and stars | Nothing |
+| npm, crates.io, PyPI, Homebrew | Free | Free |
+| App Store (Mac, iPhone, iPad) | Nothing called Inkoe. Several "Inko" apps: a Mac whiteboard, a Japanese AI English tutor, games | Nothing called Nokoe. "Noko" apps: time tracking, printing, flashcards |
+| Google Play | Nothing found | Nothing found |
+| The web | Nothing called Inkoe. Inko is also a Japanese brand of thin heaters | A Spanish-speaking voice actress who makes ASMR anime audio as "Nokoe" (YouTube, Patreon, since February 2025), with the same no + koe meaning; a Ghanaian politician's surname |
+| .com | Registered in 2015, no site | Registered in 2021, an empty page |
+| .app, .dev, .io, .ai, .org, .eu, .jp | Available | Available |
+| .net | Available | Registered in November 2025 through a Japanese registrar, parked |
+| Trademarks | Not checked in the registries | Not checked in the registries |
+
+Verdict: both are free as software names. Inkoe is cleaner: nothing with its exact name anywhere, only the common word Inko nearby. Nokoe is shared, in a nearby field (voice), with a Spanish-speaking creator who already uses it with the same meaning, so searches and social handles would be shared.
+
 ## The quill in other languages
 
 The official names of the Quick-Quotes Quill, from the Harry Potter wiki and CJV Lang: *Vuelapluma* (Spanish), *Plume à Papote* (French), *Flotte-Schreibe-Feder* (German), *Penna Prendiappunti* (Italian), *Прытко-Пишущее перо* (Russian), *自動速記羽根ペン* (Japanese, "automatic shorthand quill"), *速记羽毛笔* (Chinese, "shorthand quill"). In the books it twists what people say, which the app does not.
