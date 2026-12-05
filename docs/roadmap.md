@@ -167,18 +167,18 @@ Either library makes `cargo audit` report RUSTSEC-2023-0071 for `rsa`, which con
 
   **Update (merged in 0.20.0, D67):** built with the minimal option instead. `pgp` 0.21.1 pulls in `rsa` 0.9, `crypto-bigint` 0.5 and `curve25519-dalek` 4, with three advisories in `cargo audit` and no release that fixes them, while `rsa` 0.10 already fixes RUSTSEC-2023-0071. The minimal check adds 10 crates instead of about 90, keeps `cargo audit` at 0 vulnerabilities, and verifies yt-dlp's real signature in the tests and when installing it.
 
-**4. The new name (D49).** Candidates, with a quick check on December 5 that no well-known GitHub project already uses them (domains and stores not checked yet). Short, easy to say in English, Spanish and Catalan, and about writing down what is said:
+**4. The new name (D49).** In English or an old language, not Spanish (D68), so the first list (Acta, Minuta, Escriba, Relata, Apunte, Notario) is out. Candidates about writing down or remembering what is said, checked on GitHub on December 5 (domains and stores not checked yet):
 
-| Name | Why | Check |
+| Name | Meaning | On GitHub |
 |---|---|---|
-| **Acta** | The minutes of a meeting, in Spanish and Catalan ("levantar acta"); Latin for "things done" | Free on GitHub: no repository with that name and any stars |
-| **Minuta** | Minutes, a draft record | Free: one 6-star repository, also a minutes generator |
-| **Escriba** | Scribe, someone who writes down what is said | A small Sketch plugin (32 stars) |
-| **Relata** | "It tells", from relate or report | Unrelated libraries |
-| **Apunte** | A note taken in a hurry | Generic "apuntes" (study notes) repositories |
-| **Notario** | Notary: a faithful record | A small Python library (9 stars) |
+| **Notarius** | Latin: the Roman shorthand writer who took down speeches as they were given | Free: two logging libraries with a handful of stars |
+| **Muninn** | Old Norse: Odin's raven of memory, who flies out and comes back to tell what he heard | A database and an HTML parser (a few hundred stars), nothing about notes |
+| **Auris** | Latin: ear | Small unrelated projects |
+| **Scriba** | Latin: scribe | A few tiny note apps already use it, and `scriban` (4k stars) is close |
+| **Mneme** | Greek: the muse of memory | Free in this field, but hard to say and spell |
+| **Verbatim** | Latin, used in English: word for word | A common word, hard to stand out in searches |
 
-Ruled out: **Quill** (a WYSIWYG editor with 47k stars), **Murmur** (*murmure*, a local speech-to-text app with 1k stars), **Parlo** (*parlor*, on-device AI with 2k stars). Recommendation: **Acta**. Whatever the choice, the rename changes the identifier and the data folder, which need a migration (D49), and goes together with the logo (item 7) and the GitHub About.
+Ruled out: **Scripta** (a small local meeting transcriber for macOS already has the name), **Overheard** (so does a Mac menu bar meeting recorder), **Hearsay** (it means rumour), **Verba**, **Tabula** and **Stylus** (big projects with those names), **Earmark**, **Marginalia**, **Scribe**, **Kalamos**, **Volant**, **Lector** and **Mnemo**. Recommendation: **Notarius**, then **Muninn**. Whatever the choice, the rename changes the identifier and the data folder, which need a migration (D49), and goes together with the logo (item 7) and the GitHub About.
 
 ## Waiting for the user
 
