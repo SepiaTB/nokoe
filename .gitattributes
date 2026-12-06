@@ -1,0 +1,5 @@
+# Files whose exact bytes are checked (a hash, a signature): git must never convert
+# their line endings. With `core.autocrlf` on Windows they came out with CRLF and the
+# tests that pin them failed.
+src-tauri/src/ytdlp-signing-key.asc -text
+src-tauri/tests/fixtures/ytdlp/* -text

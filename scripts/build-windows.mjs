@@ -8,7 +8,7 @@
 //   node scripts/build-windows.mjs --check  only check the requirements
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -145,8 +145,11 @@ mkdirSync(dirname(stamp), { recursive: true });
 writeFileSync(stamp, flags);
 
 const dir = join(root, "src-tauri", "target", "release", "bundle", "nsis");
-const installer = existsSync(dir) ? readdirSync(dir).find((f) => f.endsWith("-setup.exe")) : undefined;
-if (!installer) fail(`cannot find the installer in ${dir}`);
+// The folder keeps the installers of earlier versions, so look for the exact one this
+// build produces: `<productName>_<version>_x64-setup.exe`, from tauri.conf.json.
+const { productName, version } = JSON.parse(readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8"));
+const installer = `${productName}_${version}_x64-setup.exe`;
+if (!existsSync(join(dir, installer))) fail(`cannot find ${installer} in ${dir}`);
 
 console.log(`
 ✓ Installer ready:

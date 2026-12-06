@@ -1270,6 +1270,9 @@ mod tests {
         assert_eq!(agy_models(out), ["claude-sonnet-5-5", "gemini-4-carbon", "gemini-pro-orchestrator"]);
     }
 
+    // `fallback_path` is for the login shell of macOS and Linux (`:` between folders);
+    // Windows goes through `cmd /C` and never uses it.
+    #[cfg(not(windows))]
     #[test]
     fn the_clis_are_also_looked_for_where_npm_under_nvm_puts_them() {
         let home = std::env::temp_dir().join(format!("mn-home-{}", std::process::id()));
