@@ -75,7 +75,7 @@ The strategy is in D22 in [decisions.md](decisions.md). In short:
 
 The texts the user sees are in `src/i18n/locales/<code>.json`, one file per language (D48, D57). The window uses them with `t("section.key")` and the core with `tr!("section.key")` (`src-tauri/src/i18n.rs`), so a new text goes into every file. `npx vitest run` checks that every file has the same keys, variables and tags as `en.json`, and `cargo test` that the core lists every file.
 
-To add a language: copy `en.json` to `<code>.json`, translate it (including `language.name` and the date formats in `core`) and add a line to `LOCALES` in `src-tauri/src/i18n.rs`.
+To add a language: copy `en.json` to `<code>.json`, translate it (including `language.name` and the date formats in `core`) and add a line to `LOCALES` in `src-tauri/src/i18n.rs`. Add the macOS permission translations in `src-tauri/locales/macos/<code>.lproj/InfoPlist.strings` and register the file in `bundle.macOS.files` and the language in `CFBundleLocalizations`.
 
 ## Conventions
 

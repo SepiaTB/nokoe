@@ -46,6 +46,7 @@ open src-tauri/target/release/bundle/macos/Nokoe.app
 ## 3. Permissions and capture
 
 - [ ] When you press Start recording, macOS asks for permission to use the **microphone** and to **record system audio**. Accept both.
+- [ ] **The prompts follow the system's language** (packaged app, option C): reset the permissions so macOS asks again (`tccutil reset Microphone app.nokoe` and `tccutil reset AudioCapture app.nokoe`), open the app and start a recording: with macOS in English, both prompts are in English. Set Spanish first in System Settings → General → Language & Region, reset again and open the app: the prompts are in Spanish. The same with Catalan. macOS's own dialogs and menus (the file dialogs, the right-click menu) follow that language too.
 - [ ] If system audio is denied, there is no error: the Others meter stays at zero. Check System Settings → Privacy & Security → Screen & System Audio Recording.
 - [ ] With a YouTube video playing, the Others meter moves and lines appear as "Others".
 - [ ] When you speak into the mic, the Me meter moves and lines appear as "Me".
