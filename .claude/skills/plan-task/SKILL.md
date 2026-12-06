@@ -20,7 +20,7 @@ A task in the backlog is a GitHub issue labelled `task` with a plan in it (D77).
 - Note how similar things are already done, so the plan can say "like `X` in `file.rs`".
 - Check what can be tested automatically and what needs a person (real audio, permissions, a call).
 - **Think through the edges the implementer will not:**
-  - A change on startup, exit or a lifecycle: list every way it happens. The app ends through the tray's Quit (`app.exit`), and through Cmd+Q from the app menu, logout, shutdown or an AppleScript quit (`NSApp terminate:`, which only emits `RunEvent::Exit`).
+  - A change on startup, exit or a lifecycle: list every way it happens. The app ends through the tray's Quit (`app.exit`), and through Cmd+Q from the app menu, logout, shutdown or an AppleScript quit (`NSApp terminate:`, which only emits `RunEvent::Exit`). Comments and doc texts the plan writes out must match that list: never say a path is handled unless the planned code handles it.
   - Anything that loads a model: list every place that loads one (`ensure_engine`, re-transcription's temporary engine, imports) and what happens while it is loading.
   - A limit meant to bound a resource (memory, disk, time): state the bound in numbers and check every input that scales it (sample rate, channels, compression, file size), not only the one the finding names.
   - A change to `Info.plist`, the bundle or a capability: what else it affects (declaring localizations changes the language of macOS's own dialogs; a new capability permission applies to every page of that window).
@@ -41,15 +41,15 @@ Use the "Task with a plan" form's sections (`.github/ISSUE_TEMPLATE/task.yml`), 
 - **Planned against:** `node -p "require('./package.json').version"` and `git rev-parse --short HEAD`.
 - **Where it goes:** each file and function involved, with what it does today.
 - **Steps:** in order, each naming its file. Concrete: names of new functions, commands, events, settings fields and locale keys, with the English, Spanish and Catalan texts written out. Say which existing code to follow as a model.
-  - Everything the implementer must copy is written out in full (code, doc comments, decision text, docs sentences, manual-testing steps, the CHANGELOG entry): the implementer copies it word for word.
-  - **Where exactly:** when a step inserts into an existing paragraph, list or file (`Cargo.toml`, a JSON file), quote the line it goes after.
+  - Everything the implementer must copy is written out in full (code, doc comments, decision text, docs sentences, manual-testing steps, the CHANGELOG entry): the implementer copies it word for word. So it must read correctly after the change: no "today", "now" or "new" relative to the plan, and every factual claim checked against what the repository already says (an amendment must not contradict the decision it amends).
+  - **Where exactly:** when a step inserts into an existing paragraph, list or file (`Cargo.toml`, a JSON file), quote the line it goes after. A text that goes inside an existing sentence or paragraph is given as the whole resulting sentence, never a fragment to fit in.
   - **Docs:** for every row of the `docs-update` skill's table, say what changes or "no change", the READMEs and landing pages included. The implementer changes nothing that is not listed.
   - **Not in the pull request** (D81): the version, `CHANGELOG.md`, the roadmap's status lines and the status columns of the review tables. Write them under "On merge", for the maintainer.
 - **Tests and checks:** the tests to add (file, name and what each asserts), the commands to run (the `checks` skill), and what the user must try by hand.
   - A test must fail if the feature is wired wrong, not only if a helper's truth table changes. Give concrete values for each case, chosen so it fails under a plausible wrong implementation.
   - A consistency test takes its list from the source of truth (`LOCALES`, `invoke_handler`, a `read_dir`), not a hard-coded copy.
   - Every security item in "Done when" (for example "no window can send notifications") gets an automated check.
-  - Say which checks an agent can run in the built app (inspect the `.app`, quit it with `osascript` and look for a crash report, drive the mock UI), and leave to a person only what needs one.
+  - Say which checks an agent can run in the built app (inspect the `.app`, quit it with `osascript` and look for a crash report, drive the mock UI), and leave to a person only what needs one. A check that starts or quits Nokoe only runs when the user's own copy is not running.
 - **Done when:** the conditions to merge.
 - **Already decided, and out of scope.**
 - **Size:** S, M or L. L for the core, the audio pipeline, the AI connectors, paths and files, the workflows or anything security-sensitive: those need a strong model and a careful review.
