@@ -511,6 +511,7 @@
     "engineNotReady": "El motor de transcripción no está listo: descarga el modelo o espera a que cargue",
     "importInProgress": "Ya se está importando otro audio",
     "importTooLong": "El audio dura más de {{hours}} horas, lo máximo que Nokoe puede importar de una vez",
+    "importSampleRate": "La frecuencia de muestreo de este audio ({{rate}} Hz) supera la que importa Nokoe (192.000 Hz).",
     "importFailed": "Error al importar el audio: {{error}}",
     "urlInvalid": "No es una dirección web válida",
     "urlScheme": "Solo se aceptan direcciones http:// y https://",

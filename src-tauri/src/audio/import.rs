@@ -24,6 +24,12 @@ pub const EXTENSIONS: &[&str] = &["m4a", "mp3", "wav", "aac", "flac", "ogg", "mp
 /// before they are decoded whole into memory.
 pub const MAX_IMPORT_SECONDS: u64 = 6 * 3600;
 
+/// The highest sample rate that can be imported (S26, D78): 192 kHz. The limit while
+/// decoding counts samples (`MAX_IMPORT_SECONDS` at the file's rate), and a header can
+/// declare up to 655,350 Hz (FLAC) with no length, so a higher rate is refused before
+/// anything is decoded.
+pub const MAX_IMPORT_SAMPLE_RATE: u32 = 192_000;
+
 fn too_long() -> anyhow::Error {
     anyhow!(tr!("errors.importTooLong", hours = MAX_IMPORT_SECONDS / 3600))
 }
@@ -76,6 +82,9 @@ fn open(path: &Path) -> Result<Opened> {
         .codec_params
         .sample_rate
         .ok_or_else(|| anyhow!(tr!("errors.noSampleRate")))?;
+    if rate > MAX_IMPORT_SAMPLE_RATE {
+        return Err(anyhow!(tr!("errors.importSampleRate", rate = rate)));
+    }
     let declared_seconds = declared_seconds(&track.codec_params);
     let decoder = symphonia::default::get_codecs()
         .make(&track.codec_params, &DecoderOptions::default())
@@ -260,6 +269,22 @@ mod tests {
         assert_eq!((mono.len(), rate), (24_000, 8_000));
         let err = decode_mono_within(&path, 2).unwrap_err();
         assert!(err.to_string().contains("longer than 6 hours"), "{err}");
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn a_sample_rate_over_192_khz_is_refused_before_decoding() {
+        let path = temp("high-rate.wav");
+        wav_claiming(&path, 384_000, 1, 1);
+        // `open` reads only the header: it fails before a decoder is made.
+        let err = open(&path).err().expect("a 384 kHz file is refused when it is opened");
+        assert!(err.to_string().contains("sample rate (384000 Hz)"), "{err}");
+        let err = decode_16k(&path).unwrap_err();
+        assert!(err.to_string().contains("sample rate (384000 Hz)"), "{err}");
+
+        wav_claiming(&path, MAX_IMPORT_SAMPLE_RATE, 1, 1);
+        let (mono, rate) = decode_mono(&path).unwrap();
+        assert_eq!((mono.len(), rate), (192_000, 192_000));
         std::fs::remove_file(path).ok();
     }
 

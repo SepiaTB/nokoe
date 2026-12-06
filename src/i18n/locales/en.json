@@ -511,6 +511,7 @@
     "engineNotReady": "The transcription engine is not ready: download the model or wait for it to load",
     "importInProgress": "Another audio file is already being imported",
     "importTooLong": "The audio is longer than {{hours}} hours, the most Nokoe can import at once",
+    "importSampleRate": "This audio's sample rate ({{rate}} Hz) is above what Nokoe imports (192,000 Hz).",
     "importFailed": "Error importing the audio: {{error}}",
     "urlInvalid": "That is not a valid web address",
     "urlScheme": "Only http:// and https:// addresses are accepted",
