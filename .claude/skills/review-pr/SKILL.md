@@ -1,0 +1,67 @@
+---
+name: review-pr
+description: Review a pull request before it is merged (D81) - the mechanical checks, the plan followed step by step, the code and its edge cases, the tests (including a mutation that must make them fail), a dry merge with the other open pull requests, and a report by severity; then fix it or ask for changes, and turn every problem into a rule in implement-task, plan-task, AGENTS.md or the template so it does not happen again. Use when the user asks to review, check or merge a pull request, "revisa la PR", or after an agent opens one.
+argument-hint: "[pull request number(s)]"
+---
+
+# Review a pull request
+
+The goal is twofold: a pull request the maintainer can merge without surprises, and a process that produces better ones next time. Every problem found gets a fix in the pull request **and** a question: which rule would have prevented it?
+
+Reviewing reads only, until the user says to fix or merge. Use a separate worktree for anything that builds or runs (`git worktree add /tmp/…-<n> pr-<n>`), and remove it afterwards.
+
+## 1. Gather
+
+```bash
+gh pr view <n> --json title,body,commits,files,closingIssuesReferences
+gh pr checks <n>
+gh issue view <issue> --comments          # the plan
+git fetch origin pull/<n>/head:pr-<n>
+npm run pr-check -- --pr <n>              # the mechanical checks
+```
+
+`pr-check` finds typographic quotes, a version or CHANGELOG change, roadmap edits, decisions without a reserved number and missing sections in the description. Its findings are already problems.
+
+## 2. The plan, step by step
+
+Walk the plan's steps and its "Done when" list against the diff:
+
+- Every step is there, in the place it names. Text the plan writes out (code, comments, docs sentences, translations, decision text, the CHANGELOG entry) is word for word, or the difference is listed under "Deviations from the plan".
+- Nothing outside the plan: no file the plan does not name, no deleted or reworded sentence it does not mention. Typical slips: the READMEs and landing pages, a "stale" sentence rewritten, a comment moved away from its section.
+- Every "Done when" item is met, or the pull request says why not.
+
+## 3. The code
+
+Read it as if you had to maintain it:
+
+- Correctness and edge cases. Go through the lifecycle (every way the app starts and ends: tray Quit, Cmd+Q, logout, AppleScript quit), every place that loads a model, every input that scales a resource limit, Windows and Linux paths and file locks, panics (the release build aborts on one), races, and security (capabilities, paths, what reaches the AI).
+- Comments claim only what the code does.
+- The project's rules (`AGENTS.md`): the three locale files with good Spanish and Catalan, the commands and events contract, commit type (`feat` if the user sees it change, `fix` for a bug).
+
+## 4. The tests
+
+- Every test the plan asked for is there, with its cases.
+- **Mutation:** break what the main test guards (comment out the check, invert the condition, use `>=` for `>`), run it, and see it fail. A test that still passes tests nothing.
+- Run the checks yourself in the worktree (the `checks` skill), and the real-model tests if the audio pipeline or an engine changed.
+- The test plan's claims are backed by committed tests or marked "ad hoc, not committed" with their command. Evidence that proves less than it claims (a test that joins a thread does not test the app's exit) is a finding.
+
+## 5. The other open pull requests
+
+```bash
+git checkout -B merge-test origin/main      # in a worktree
+for n in <open pull requests in merge order>; do git merge --no-edit pr-$n || { git diff --name-only --diff-filter=U; git merge --abort; }; done
+```
+
+Conflicts in shared docs are usually trivial; conflicts in code or capability files need the combined final text, which goes in the pull request (and the plan, next time).
+
+## 6. Report
+
+Per pull request: findings by severity, **blocker** (must not merge), **should fix**, **nice to have**, each with `file:line`, what is wrong and the concrete fix. Then the verdict: merge as is, merge after fixes, or rework.
+
+Then the process: for each finding, the rule that would have prevented it and where it goes (`implement-task`, `plan-task`, `AGENTS.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `scripts/pr-check.mjs` if a machine can catch it). Propose the exact text. Decisions the user has to take go to the user, with a recommendation.
+
+## 7. Fix, then merge (only when the user says so)
+
+- **Fixing:** commits on the pull request's branch (`git switch -c fix-<n> pr-<n>`, fix, `git push origin HEAD:<branch>`), one per topic, with a body that says why. Update the description to the template. Run `pr-check` and the checks again.
+- **Process fixes** go to `main` in their own commit, before or with the merge, so the next pull request already follows them.
+- **Merging** (the maintainer's call): in an order that keeps conflicts small; merge the latest `main` into each branch first, resolve conflicts keeping both sides, and let CI pass. Then do what the description lists under "On merge" (roadmap line, status columns), and the version and CHANGELOG with the `version-batch` skill.
