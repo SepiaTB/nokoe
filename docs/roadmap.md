@@ -52,7 +52,7 @@ The detailed work lives in the backlog: GitHub issues labelled `task`, each with
 - ⬜ **Whisper crashes when the app quits** on macOS 15 or later [#5](https://github.com/SepiaTB/nokoe/issues/5).
 - ⬜ **Security follow-ups** from the second review ([15-security-review.md](research/15-security-review.md)): per-window command permissions [#9](https://github.com/SepiaTB/nokoe/issues/9), a notification when a recording starts from the command line [#8](https://github.com/SepiaTB/nokoe/issues/8), never an older yt-dlp [#6](https://github.com/SepiaTB/nokoe/issues/6), imports longer than 6 hours refused [#7](https://github.com/SepiaTB/nokoe/issues/7).
 - ⬜ **Windows:** meeting detection [#16](https://github.com/SepiaTB/nokoe/issues/16), faster Whisper on the CPU [#17](https://github.com/SepiaTB/nokoe/issues/17), and a full test pass by a person [#1](https://github.com/SepiaTB/nokoe/issues/1).
-- ⬜ **To decide first:** suggested transcript corrections [#4](https://github.com/SepiaTB/nokoe/issues/4), and hiding personal data before a cloud AI [#3](https://github.com/SepiaTB/nokoe/issues/3).
+- ⬜ **To decide first:** suggested transcript corrections [#4](https://github.com/SepiaTB/nokoe/issues/4).
 
 ## Later
 
@@ -66,6 +66,7 @@ The detailed work lives in the backlog: GitHub issues labelled `task`, each with
 - **A calendar** for meeting detection: turned down by the user (D64).
 - **A mobile app:** importing the phone's recordings does the job (D39, [research](research/07-mobile.md)).
 - **Detecting laughter:** it would complicate the core (D65).
+- **Hiding personal data before a cloud AI** ([research](research/17-ideas-from-handy-and-forks.md)): whoever does not want the transcript to reach a cloud service can use a local model, and AI notes are off unless turned on.
 - **Dictation into any app**, like Handy: it would widen the app's focus, and Handy already does it well.
 - **Turning features on and off as modules**: whoever does not set up the AI or meeting detection does not get them; one app is simpler to use and to maintain.
 - **Paid code signing** (Apple Developer Program, a Windows certificate): the app stays free to make; macOS and Windows warn on the first launch, and the READMEs and the landing page say how to open it (D76).
