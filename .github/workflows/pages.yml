@@ -1,8 +1,6 @@
-# Publishes the landing page (landing/) on GitHub Pages (D45), with the domain nokoe.app.
-# Settings → Pages → Source must be "GitHub Actions". Run by hand, or on a push to main
-# that changes the page or the screenshots it uses. While the repository is private it
-# only runs by hand, like the tests (CI_ON_PUSH): Pages needs a public repository on
-# GitHub's free plan. See docs/going-public.md.
+# Publishes the landing page (landing/) on GitHub Pages at nokoe.app (D45, D75): on a
+# push to main that changes the page or the screenshots it uses, and by hand. The
+# custom domain is set in Settings → Pages, whose source is "GitHub Actions".
 name: Pages
 on:
   push:
@@ -21,7 +19,6 @@ concurrency:
 jobs:
   build:
     name: Build the page
-    if: github.event_name == 'workflow_dispatch' || vars.CI_ON_PUSH == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
