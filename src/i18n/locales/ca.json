@@ -289,7 +289,11 @@
     "transcripts": "Transcripcions",
     "transcriptsInfo": "Una carpeta per a cadascuna, amb l'àudio, la transcripció i les notes.",
     "logs": "Registres",
-    "logsInfo": "Els registres de l'app. Si alguna cosa falla, adjunta'ls quan avisis.",
+    "logsInfo": "Els registres de l'app. Si alguna cosa falla, «Informar d'un problema…», més avall, n'emplena les últimes línies per tu.",
+    "feedback": "Comentaris",
+    "report": "Informar d'un problema…",
+    "idea": "Proposar una idea",
+    "feedbackPrivacy": "Nokoe no envia res pel seu compte: tots dos obren un formulari de GitHub al navegador, i no es publica res fins que l'envies allà. Necessites un compte de GitHub, i el que hi publiques és públic.",
     "shortcuts": "Dreceres",
     "toggleRecording": "Començar o aturar la gravació",
     "toggleWindow": "Mostrar o amagar aquesta finestra",
@@ -297,6 +301,17 @@
     "creditsModels": "<strong>Parakeet TDT v3</strong> de NVIDIA, convertit a ONNX per istupakov. <strong>Silero VAD</strong>. Models de veus de <strong>pyannote</strong> i <strong>WeSpeaker</strong>. Cancel·lació d'eco amb <strong>sonora</strong> (WebRTC). Icones de <strong>Lucide</strong>.",
     "creditsBuilt": "Fet amb Tauri, Rust i React. Meetily i Handy van servir de referència. Llicència MIT.",
     "quickNote": "Nota ràpida"
+  },
+  "feedback": {
+    "title": "Informar d'un problema",
+    "intro": "Això és el que s'emplenarà al formulari de GitHub. Canvia o treu el que vulguis abans; el problema el descrius allà.",
+    "version": "Versió de l'app",
+    "system": "Sistema",
+    "setup": "Configuració",
+    "log": "Últimes línies del registre",
+    "includeLog": "Incloure el registre",
+    "logWarning": "Llegeix-lo abans: pot incloure noms de fitxers, el nom del teu micròfon i adreces que vas importar. La teva carpeta personal ja apareix com a ~.",
+    "open": "Obrir a GitHub"
   },
   "settings": {
     "saveError": "No s'ha pogut desar: {{error}}",

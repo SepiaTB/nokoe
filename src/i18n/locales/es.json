@@ -289,7 +289,11 @@
     "transcripts": "Transcripciones",
     "transcriptsInfo": "Una carpeta para cada una, con el audio, la transcripción y las notas.",
     "logs": "Registros",
-    "logsInfo": "Los logs de la app. Si algo falla, adjúntalos al avisar.",
+    "logsInfo": "Los logs de la app. Si algo falla, «Informar de un problema…», más abajo, rellena sus últimas líneas por ti.",
+    "feedback": "Comentarios",
+    "report": "Informar de un problema…",
+    "idea": "Proponer una idea",
+    "feedbackPrivacy": "Nokoe no envía nada por su cuenta: los dos abren un formulario de GitHub en tu navegador, y no se publica nada hasta que lo envías allí. Necesitas una cuenta de GitHub, y lo que publicas es público.",
     "shortcuts": "Atajos",
     "toggleRecording": "Empezar o parar la grabación",
     "toggleWindow": "Mostrar u ocultar esta ventana",
@@ -297,6 +301,17 @@
     "creditsModels": "<strong>Parakeet TDT v3</strong> de NVIDIA, convertido a ONNX por istupakov. <strong>Silero VAD</strong>. Modelos de voces de <strong>pyannote</strong> y <strong>WeSpeaker</strong>. Cancelación de eco con <strong>sonora</strong> (WebRTC). Iconos de <strong>Lucide</strong>.",
     "creditsBuilt": "Hecho con Tauri, Rust y React. Meetily y Handy sirvieron de referencia. Licencia MIT.",
     "quickNote": "Nota rápida"
+  },
+  "feedback": {
+    "title": "Informar de un problema",
+    "intro": "Esto es lo que se rellenará en el formulario de GitHub. Cambia o quita lo que quieras antes; el problema lo describes allí.",
+    "version": "Versión de la app",
+    "system": "Sistema",
+    "setup": "Configuración",
+    "log": "Últimas líneas del registro",
+    "includeLog": "Incluir el registro",
+    "logWarning": "Léelo antes: puede incluir nombres de archivo, el nombre de tu micrófono y direcciones que importaste. Tu carpeta personal ya aparece como ~.",
+    "open": "Abrir en GitHub"
   },
   "settings": {
     "saveError": "No se pudo guardar: {{error}}",

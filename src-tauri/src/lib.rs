@@ -14,6 +14,7 @@
 //!   `events`: events sent to the UI; `shell`: menu bar and shortcuts.
 //! - `i18n`: the app language for the core's texts (menu, titles, messages).
 //! - `detection`: offers to record when a meeting app opens the microphone (D64).
+//! - `feedback`: system, setup and log tail for "Report a problem" in About (D83).
 //! - `rename`: moves what meeting-notes left to Nokoe's places (D70).
 
 // First, so that every module can use `tr!`.
@@ -24,6 +25,7 @@ pub mod commands;
 pub mod detection;
 pub mod diarization;
 pub mod events;
+pub mod feedback;
 pub mod meetings;
 pub mod models;
 pub mod notes;
@@ -159,6 +161,7 @@ pub fn run() {
             commands::set_meeting_template,
             commands::open_meetings_folder,
             commands::open_logs_folder,
+            commands::get_feedback_info,
             commands::import_audio,
             commands::import_extensions,
             commands::import_url,

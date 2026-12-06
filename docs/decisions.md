@@ -874,9 +874,12 @@ Decisions D12–D18 were made during the autonomous development session on the a
 
 - Planned in [#10](https://github.com/SepiaTB/nokoe/issues/10); the pull request that implements it writes this entry.
 
-## D83 · Feedback without a backend: a pre-filled GitHub issue (reserved for #11)
+## D83 · Feedback without a backend: a pre-filled GitHub issue (decided with the user)
 
-- Planned in [#11](https://github.com/SepiaTB/nokoe/issues/11); the pull request that implements it writes this entry.
+- **Date:** December 6, 2026.
+- **Decision:** no telemetry, usage data or crash reports, ever; no backend. About has a Feedback section with two actions: "Report a problem…" opens an inline panel that shows what will be filled in (app version, system, setup and the end of the log with the home folder replaced by `~`), lets the user edit every field or leave the log out, and only on "Open on GitHub" opens GitHub's bug form in the browser with those fields in the URL (kept under 6,000 characters by dropping the oldest log lines first); "Suggest an idea" opens GitHub's idea form, empty. The app itself sends nothing.
+- **Why:** reporting a bug is one click instead of hunting down the repository, version, system details and logs, while keeping full user visibility and control over what leaves the computer (S27).
+- **Rejected:** a feedback backend or automatic crash reporting (adds a server and collects data); sending the log without showing it first.
 
 ## D84 · A first-run setup (reserved for #14)
 

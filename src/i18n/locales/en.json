@@ -289,7 +289,11 @@
     "transcripts": "Transcripts",
     "transcriptsInfo": "One folder each, with the audio, the transcript and the notes.",
     "logs": "Logs",
-    "logsInfo": "The app's logs. If something goes wrong, attach them when you report it.",
+    "logsInfo": "The app's logs. If something goes wrong, \"Report a problem…\" below fills in their last lines for you.",
+    "feedback": "Feedback",
+    "report": "Report a problem…",
+    "idea": "Suggest an idea",
+    "feedbackPrivacy": "Nokoe sends nothing by itself: both open a GitHub form in your browser, and nothing is published until you submit it there. You need a GitHub account, and issues are public.",
     "shortcuts": "Shortcuts",
     "toggleRecording": "Start or stop recording",
     "toggleWindow": "Show or hide this window",
@@ -297,6 +301,17 @@
     "creditsModels": "<strong>Parakeet TDT v3</strong> by NVIDIA, converted to ONNX by istupakov. <strong>Silero VAD</strong>. Voice models from <strong>pyannote</strong> and <strong>WeSpeaker</strong>. Echo cancellation with <strong>sonora</strong> (WebRTC). Icons by <strong>Lucide</strong>.",
     "creditsBuilt": "Made with Tauri, Rust and React. Meetily and Handy served as references. MIT license.",
     "quickNote": "Quick note"
+  },
+  "feedback": {
+    "title": "Report a problem",
+    "intro": "This is what will be filled in on GitHub's form. Change or remove anything first; you describe the problem there.",
+    "version": "App version",
+    "system": "System",
+    "setup": "Setup",
+    "log": "Last lines of the log",
+    "includeLog": "Include the log",
+    "logWarning": "Read it first: it can contain file names, your microphone's name and addresses you imported. Your home folder already shows as ~.",
+    "open": "Open on GitHub"
   },
   "settings": {
     "saveError": "Could not save: {{error}}",

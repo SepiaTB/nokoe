@@ -1,6 +1,7 @@
 name: Bug report
 description: Something does not work as it should
 labels: [bug]
+# The app fills in version, system, setup and logs from About → Report a problem (src/feedback.ts): keep these ids.
 body:
   - type: markdown
     attributes:
@@ -55,5 +56,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: From About → Logs. They have no meeting content, but read them before pasting.
+      description: Filled in by About → Report a problem…, or copy them from About → Logs. They have no meeting content, but they can include file names and the microphone's name: read them before submitting.
       render: text

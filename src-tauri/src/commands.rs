@@ -402,6 +402,28 @@ pub fn open_logs_folder(app: AppHandle) -> CmdResult<()> {
         .map_err(|e| e.to_string())
 }
 
+/// What "Report a problem" fills in (About): the system, the setup and the end of
+/// the log, which the window shows and lets the user edit before anything leaves the app.
+#[tauri::command]
+pub fn get_feedback_info(app: AppHandle, state: State<'_, AppState>) -> crate::feedback::FeedbackInfo {
+    use crate::feedback::{self, LOG_TAIL_CHARS, LOG_TAIL_LINES};
+    let settings = state.settings.lock().unwrap().clone();
+    // The file tauri-plugin-log writes with its default target (lib.rs).
+    let text = app
+        .path()
+        .app_log_dir()
+        .ok()
+        .and_then(|dir| std::fs::read(dir.join(format!("{}.log", app.package_info().name))).ok())
+        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+        .unwrap_or_default();
+    let home = app.path().home_dir().ok().map(|h| h.to_string_lossy().into_owned());
+    feedback::FeedbackInfo {
+        system: feedback::system_description(),
+        setup: feedback::setup_description(&settings),
+        log: feedback::log_tail(&text, home.as_deref(), LOG_TAIL_LINES, LOG_TAIL_CHARS),
+    }
+}
+
 // ── Settings ────────────────────────────────────────────────────────────────
 
 #[tauri::command]
