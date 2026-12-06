@@ -1362,6 +1362,28 @@ kbd {
   font-size: 12px;
 }
 
+.feedback-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px;
+  margin: 0 16px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.feedback-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.feedback-panel label.feedback-check {
+  flex-direction: row;
+  align-items: center;
+}
+
 /* ── Meetings: search and import audio (D39) ─────────────────────────────── */
 
 .meetings-toolbar {

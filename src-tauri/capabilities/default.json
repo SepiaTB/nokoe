@@ -47,6 +47,7 @@
     "allow-open-meeting-folder",
     "allow-open-meetings-folder",
     "allow-open-logs-folder",
+    "allow-get-feedback-info",
     "allow-import-audio",
     "allow-import-extensions",
     "allow-import-url",

@@ -3049,6 +3049,7 @@ dependencies = [
  "objc2-core-audio",
  "objc2-core-foundation",
  "ort",
+ "os_info",
  "reqwest",
  "rsa",
  "rustfft",

@@ -192,3 +192,9 @@ open src-tauri/target/release/bundle/macos/Nokoe.app
 - Logs: `~/Library/Logs/app.nokoe/`, in local time. When each recording stops there is a summary line with the lines per channel, the ones flagged as echo and the engine's workload. If the share of recording time spent computing gets close to 100 %, the engine is saturated and drafts will arrive late. When notes are generated, the provider and how long it took are logged.
 - If the transcript lags behind or lines are cut off, write down how long the meeting was and whether there was music or noise.
 - The WAV files in the meeting folder let you reproduce the problem with the `transcribe_wav` example.
+- [ ] **Report a problem and Suggest an idea (About, D83):** do not submit real issues; close the browser tab instead.
+  - About → Report a problem… shows the version, the system (for example "Mac OS 15.x (aarch64)"), the setup and the last lines of the log with `~` for the home folder, and opens nothing until Open on GitHub. Pressing Open on GitHub opens the bug form with App version, System, Setup and Logs filled in.
+  - Unticking Include the log leaves the Logs field on GitHub empty.
+  - Signed out of GitHub: after signing in, the form is still filled in (no 414 error).
+  - Suggest an idea opens the empty idea form.
+  - Windows: the same; the Logs field ends with the last line shown in the app, and `C:\Users\<name>` shows as `~`.

@@ -52,7 +52,7 @@ Nokoe is maintained by SepiaTB, in their spare time: answers can take a few days
 
 ## Reporting a bug
 
-Search the existing issues first. Then open one with the bug template, and include:
+Search the existing issues first. The quickest way is About → Report a problem… in the app: it fills in the version, the system, the setup and the end of the log, after showing them to you. Then open one with the bug template, and include:
 
 - the app version (bottom right of the window, or About);
 - your system and computer (for example macOS 15.2 on an M2, or Windows 11);

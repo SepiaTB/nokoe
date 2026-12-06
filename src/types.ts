@@ -32,6 +32,16 @@ export type AppInfo = {
   quickNoteShortcut: string;
 };
 
+/** What "Report a problem" fills in (About), shown to the user before anything is opened. */
+export type FeedbackInfo = {
+  /** OS name, version and architecture, e.g. "Mac OS 15.2.0 (aarch64)". */
+  system: string;
+  /** Transcription model and language, notes connector, voices and detection. */
+  setup: string;
+  /** The last lines of the log, with the home folder as "~". */
+  log: string;
+};
+
 export type ModelStatus = {
   ready: boolean;
   /** Whether the (optional) voice separation models are present. */
