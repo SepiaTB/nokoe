@@ -8,6 +8,7 @@ Last updated: December 6, 2026, with version 0.24.0. Quit the app with "Quit" fr
 
 - [ ] **Notes with Codex** after turning its tools off (S14): generate the notes of a short recording with Codex as the connector. They come out as before; if Codex is too old, the app says to update it. [Section 5](manual-testing.md#5-ai-notes)
 - [ ] **A link in the notes** shows its site next to it, in grey, and the full address on hover.
+- [ ] **The release on Windows and Linux**, by someone with those systems: [#1](https://github.com/SepiaTB/nokoe/issues/1) and [#2](https://github.com/SepiaTB/nokoe/issues/2).
 
 ## New in 0.21.0
 

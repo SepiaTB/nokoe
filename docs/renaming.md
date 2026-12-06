@@ -2,7 +2,7 @@
 
 Every place the app's name lives, what changes when it is renamed and what moves on the user's computer. It is written for any name: `<Name>` is the name people see (for example `Nokoe`), `<name>` the lowercase one for files and packages (`nokoe`) and `<identifier>` the app identifier (`app.nokoe`). The old ones are `meeting-notes` and `com.meetingnotes.desktop`.
 
-Status: renamed to Nokoe in 0.21.0 (D72), and the repository to `SepiaTB/nokoe` on December 5: what is left of section 4 is GitHub Pages, the About and the domains, on the day it goes public.
+Status: done. Renamed to Nokoe in 0.21.0 (D72); the repository is `SepiaTB/nokoe`, published on December 6, with its About, the landing page on GitHub Pages and the domain nokoe.app.
 
 ## 1. What the user's computer keeps under the old name
 
@@ -69,8 +69,8 @@ Moving the models (about 670 MB, more with Whisper) is instant on the same disk.
 | The local folder | Can keep its name. If it is renamed, Claude Code's memory for the project (kept under the folder's path) has to be moved too |
 | Other clones | Cloned again after the history rewrite (D68) |
 
-## 5. Open questions for the user
+## 5. Questions answered
 
-- Whether to rename the repository now (GitHub redirects the old address) or publish a new one on the day (D68).
-- Whether the names inside each transcript's folder (`preguntas.json`, `diarizacion/`) and the export format (`titulo`, "Yo", "Otros", "Persona N") change to English with the rename, as D49 and D57 suggested, or later. They are a file format, so they need their own migration.
-- The permission texts in `Info.plist` are in Spanish; with the rename they could become English with Spanish and Catalan translations.
+- **The repository:** the history was rewritten and published as a new `SepiaTB/nokoe` (D68).
+- **The export format and the labels sent to the AI** move to English for new exports, with the speakers named in the app language where people read them (D78, D79, issue #12). The names inside each transcript's folder (`preguntas.json`, `diarizacion/`) stay as they are: changing them needs a migration, a task of its own if it is ever worth it.
+- **The permission texts in `Info.plist`** are still in Spanish for everyone: an English text with Spanish and Catalan translations is still to do.

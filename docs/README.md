@@ -31,6 +31,7 @@ Everything about Nokoe, by who it is for. The documents are in English (D47); th
 | Document | Contents |
 |---|---|
 | [roadmap.md](roadmap.md) | Where the app stands and where it is going |
+| [The backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Atask) | The tasks to do, as GitHub issues with a plan; `ready` ones can be taken by anyone, or by any AI (D77) |
 | [decisions.md](decisions.md) | What was decided, why, and what was ruled out, numbered D1, D2… |
 | [going-public.md](going-public.md) | The plan to open the repository: legal notes, what is ready and the steps on the day |
 | [to-test.md](to-test.md) | What is built but still needs a real try |

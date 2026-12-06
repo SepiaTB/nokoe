@@ -19,7 +19,9 @@ npm run tauri dev
 
 In development mode, macOS grants the permissions to the app the command is launched from (Terminal, iTerm…), not to Nokoe.
 
-**Option B: packaged app** (recommended for testing the permissions the way a user will see them)
+**Option B: a published release**, the files people download: [Releases](https://github.com/SepiaTB/nokoe/releases/latest), or the files of a Build run (Actions → Build → the run → its artifacts) to try a pull request. The first launch warns, since the app is not signed (D76): see the [FAQ](faq.md).
+
+**Option C: packaged app** built here (recommended for testing the permissions the way a user will see them)
 
 ```bash
 npm run tauri build -- --bundles app

@@ -95,7 +95,9 @@ The workflows we repeat are Claude Code skills in `.claude/skills/` (D53), one f
 | `docs-update` | When finishing a change | Decisions, research, roadmap, CHANGELOG, the three READMEs, screenshots, and new commands and events in the mock core |
 | `feature-branch` | To start a feature or open its PR | One branch and worktree per feature, a PR to `main` with a proposed CHANGELOG entry and a test plan; the version is set on merge (D56) |
 | `version-batch` | After merging into `main` | New CHANGELOG section, `npm run version:set`, rebuild the `.app`, commit, push and announce the version (D27) |
-| `release` | To publish a version on GitHub | `npm run release` (a draft with the `.dmg` and the zipped `.app`), notes for every version since the last published release, and publishing as a prerelease once the `.dmg` is tested (D24, D42) |
+| `release` | To publish a version on GitHub | Push the tag `vX.Y.Z`: GitHub Actions builds every system and creates a draft; notes for every version since the last published release; published as the latest release once the files are tested (D75, D79) |
+| `plan-task` | To turn an idea or a roadmap item into a backlog task | Study the code, settle the decisions with the maintainer and write a GitHub issue with a complete plan, labelled `ready` (D77) |
+| `implement-task` | To take a backlog task | Check the plan against the code, implement it on a branch, run the checks and open a pull request that closes the issue; for any agent (D77) |
 
 When a workflow changes, update its skill in the same commit as the script or the convention.
 

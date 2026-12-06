@@ -10,6 +10,6 @@ How to build Nokoe on each operating system, and where to find the release proce
 
 ## Releasing
 
-Versions during development, the GitHub workflows, and how to publish a release from your Mac or with GitHub Actions: [releasing.md](releasing.md).
+Versions during development, the GitHub workflows, and how to publish a release from a version tag: [releasing.md](releasing.md).
 
 To work on the code (commands, structure, tests), see [development.md](development.md).

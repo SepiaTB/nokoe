@@ -13,7 +13,8 @@
   <img alt="macOS 14.6 or later" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
-  <img alt="Version 0.24.0, unreleased" src="https://img.shields.io/badge/version-0.24.0%20(unreleased)-8a4fd8">
+  <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=release&color=c8432b"></a>
+  <img alt="Version 0.24.0, on main" src="https://img.shields.io/badge/version-0.24.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -132,7 +133,6 @@ The app speaks your system's language (English, Spanish or Catalan, otherwise En
 - [x] AI notes, swappable providers and custom vocabulary
 - [x] Searchable history, note templates, asking a meeting and Markdown export
 - [x] Telling apart the voices in Others
-- [ ] Thorough testing in real calls (under way)
 - [x] AI-suggested names for the voices, automatic template, your own templates and export to a folder
 - [x] New look, with a sidebar
 - [x] Import audio recorded on your phone
@@ -141,14 +141,17 @@ The app speaks your system's language (English, Spanish or Catalan, otherwise En
 - [x] Interface in English, Spanish and Catalan
 - [x] Quick notes, with their own list
 - [x] Meeting detection: offers to record when Teams opens the microphone (on Mac)
-- [ ] Windows, and Apple signing and notarization
-- [ ] Public repository, with in-app updates and a download page
+- [x] Public repository, the first release for Mac, Windows and Linux, and the page [nokoe.app](https://nokoe.app)
+- [ ] In-app updates
+- [ ] AI notes on demand, a first-run setup, and reporting a problem from the app
+- [ ] Connect your own AI (Claude, Codex, Gemini…) to your meetings, through MCP
+- [ ] Windows tried in depth, with meeting detection
 
-See the [roadmap](docs/roadmap.md) for the full status and the [CHANGELOG](CHANGELOG.md) for what changed in each version.
+See the [roadmap](docs/roadmap.md) for the full status, the [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) for the tasks with a plan, and the [CHANGELOG](CHANGELOG.md) for what changed in each version.
 
 ## Development
 
-Commands, code structure and tests: [docs/development.md](docs/development.md); every document, by who it is for: [docs/README.md](docs/README.md). How to report a bug or propose a change: [CONTRIBUTING.md](CONTRIBUTING.md); security problems: [SECURITY.md](SECURITY.md). Usage questions (sharing the microphone with Teams, headphones, languages): [docs/faq.md](docs/faq.md). Design decisions and their reasons: [docs/decisions.md](docs/decisions.md).
+Commands, code structure and tests: [docs/development.md](docs/development.md); every document, by who it is for: [docs/README.md](docs/README.md). How to report a bug or propose a change: [CONTRIBUTING.md](CONTRIBUTING.md); tasks ready to take, each with a plan, also for AI coding agents: the [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) and [AGENTS.md](AGENTS.md); security problems: [SECURITY.md](SECURITY.md). Usage questions (sharing the microphone with Teams, headphones, languages): [docs/faq.md](docs/faq.md). Design decisions and their reasons: [docs/decisions.md](docs/decisions.md).
 
 Built with [Tauri](https://tauri.app) (Rust core, React + TypeScript window), [`cpal`](https://github.com/RustAudio/cpal) for audio and [`transcribe-rs`](https://docs.rs/crate/transcribe-rs) for Silero VAD and Parakeet.
 

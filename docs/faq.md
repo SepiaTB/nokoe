@@ -38,9 +38,17 @@ Record with your phone's voice memo app and move the file to the Mac (AirDrop, i
 
 Yes. In Transcripts, Import from URL: paste the address of a YouTube or Vimeo video, a podcast episode or any of the hundreds of sites that [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports. The app downloads the audio, transcribes it like any other import, and keeps the address in the transcript. The first time it downloads yt-dlp (about 37 MB), checks it against the release's checksums and keeps it up to date by itself; you don't need to install anything. Downloading content is your responsibility, under each site's terms. Videos that need a login, are private or are live streams don't work.
 
+## Is there a Windows or Linux version?
+
+Yes, each release has a Windows installer, and a `.deb` and an AppImage for Linux ([Releases](https://github.com/SepiaTB/nokoe/releases/latest), [nokoe.app](https://nokoe.app)). The Mac is where the app is used every day. On Windows it works and is still being tried in depth; meeting detection is Mac only for now. On Linux it is experimental: capturing the computer's audio there is unchecked.
+
+## The first time, the system says it can't verify the app
+
+Nokoe is not signed with a paid certificate (D76). On macOS, open it once, then go to System Settings → Privacy & Security and click "Open Anyway". On Windows, SmartScreen says "Windows protected your PC": click "More info" → "Run anyway".
+
 ## Why does the app version change so often?
 
-Every batch of changes bumps the version, even if it isn't released (D27). That way, the version shown at the bottom of the window tells you whether you have the latest build open.
+Every batch of changes bumps the version, even if it isn't released (D27). That way, the version shown at the bottom of the window tells you whether you have the latest build open. Only some versions are published as releases: the latest one is on the [Releases](https://github.com/SepiaTB/nokoe/releases/latest) page and on [nokoe.app](https://nokoe.app).
 
 ## How is a quick note different from a recording?
 

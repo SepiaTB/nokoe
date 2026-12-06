@@ -1,6 +1,6 @@
 # Releasing
 
-How versions work during development, what the GitHub workflows do, and the steps to publish a release from your Mac or with GitHub Actions. The decisions behind this are D23, D24 and D27 in [decisions.md](decisions.md). To build the app, see [building.md](building.md).
+How versions work during development, what the GitHub workflows do, and how a release is published: from a version tag, built on GitHub Actions (D75), with a fallback from your Mac. The decisions behind this are D23, D27, D75 and D79 in [decisions.md](decisions.md). To build the app, see [building.md](building.md).
 
 ## Versions during development
 

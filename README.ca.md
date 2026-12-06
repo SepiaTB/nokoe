@@ -13,7 +13,8 @@
   <img alt="macOS 14.6 o posterior" src="https://img.shields.io/badge/macOS-14.6%2B-1d1d1f?logo=apple&logoColor=white">
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripció en local" src="https://img.shields.io/badge/transcripci%C3%B3-en%20local-2e8540">
-  <img alt="Versió 0.24.0, sense publicar" src="https://img.shields.io/badge/versi%C3%B3-0.24.0%20(sense%20publicar)-8a4fd8">
+  <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Última versió publicada" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=versi%C3%B3%20publicada&color=c8432b"></a>
+  <img alt="Versió 0.24.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.24.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -130,7 +131,6 @@ L'app fa servir l'idioma del sistema (català, castellà o anglès; si és un al
 - [x] Notes amb IA, proveïdors intercanviables i vocabulari propi
 - [x] Historial amb cerca, plantilles de notes, preguntar a una reunió i exportar a Markdown
 - [x] Separació de veus d'«Altres»
-- [ ] Provar-lo a fons en trucades reals (en marxa)
 - [x] Noms de les veus suggerits per la IA, plantilla automàtica, plantilles pròpies i exportar a una carpeta
 - [x] Nova estètica, amb barra lateral
 - [x] Importar àudio gravat amb el mòbil
@@ -139,14 +139,17 @@ L'app fa servir l'idioma del sistema (català, castellà o anglès; si és un al
 - [x] Interfície en català, castellà i anglès
 - [x] Notes ràpides, amb la seva pròpia llista
 - [x] Detecció de reunions: ofereix gravar quan Teams obre el micròfon (en Mac)
-- [ ] Windows, i signatura i notarització d'Apple
-- [ ] Repositori públic, amb actualitzacions des de l'app i pàgina de baixada
+- [x] Repositori públic, la primera versió per a Mac, Windows i Linux, i la pàgina [nokoe.app](https://nokoe.app)
+- [ ] Actualitzacions des de l'app
+- [ ] Notes amb IA a demanda, un assistent per a la primera vegada i informar d'un problema des de l'app
+- [ ] Connectar la teva pròpia IA (Claude, Codex, Gemini…) a les teves reunions, amb MCP
+- [ ] Windows provat a fons, amb detecció de reunions
 
-L'estat complet és al [full de ruta](docs/roadmap.md) i el que ha canviat, al [CHANGELOG](CHANGELOG.md) (en anglès).
+L'estat complet és al [full de ruta](docs/roadmap.md), les tasques amb el seu pla al [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) i el que ha canviat, al [CHANGELOG](CHANGELOG.md) (en anglès).
 
 ## Desenvolupament
 
-Ordres, estructura del codi i tests: [docs/development.md](docs/development.md); tota la documentació, segons per a qui és: [docs/README.md](docs/README.md). Com avisar d'un error o proposar un canvi: [CONTRIBUTING.md](CONTRIBUTING.md); els problemes de seguretat: [SECURITY.md](SECURITY.md). Dubtes d'ús (micròfon compartit amb Teams, auriculars, idiomes): [docs/faq.md](docs/faq.md). Les decisions de disseny, amb els seus perquès, són a [docs/decisions.md](docs/decisions.md). Tot en anglès.
+Ordres, estructura del codi i tests: [docs/development.md](docs/development.md); tota la documentació, segons per a qui és: [docs/README.md](docs/README.md). Com avisar d'un error o proposar un canvi: [CONTRIBUTING.md](CONTRIBUTING.md); tasques a punt per agafar, cadascuna amb el seu pla, també per a agents d'IA: el [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) i [AGENTS.md](AGENTS.md); els problemes de seguretat: [SECURITY.md](SECURITY.md). Dubtes d'ús (micròfon compartit amb Teams, auriculars, idiomes): [docs/faq.md](docs/faq.md). Les decisions de disseny, amb els seus perquès, són a [docs/decisions.md](docs/decisions.md). Tot en anglès.
 
 Fet amb [Tauri](https://tauri.app) (nucli en Rust, finestra en React + TypeScript), [`cpal`](https://github.com/RustAudio/cpal) per a l'àudio i [`transcribe-rs`](https://docs.rs/crate/transcribe-rs) per a Silero VAD i Parakeet.
 
