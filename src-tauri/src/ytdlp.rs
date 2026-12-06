@@ -657,6 +657,10 @@ mod tests {
         let minimum = min_version();
         let newer = YtDlpVersion::parse("2026.11.30");
         assert_eq!(judge(Some(older), Some(minimum)), Verdict::Older { version: older, floor: minimum });
+        // Above the minimum but older than what is installed: the floor is the installed one.
+        let installed = YtDlpVersion::parse("2026.11.30").unwrap();
+        let between = YtDlpVersion::parse("2026.11.25").unwrap();
+        assert_eq!(judge(Some(between), Some(installed)), Verdict::Older { version: between, floor: installed });
         assert_eq!(judge(Some(minimum), Some(minimum)), Verdict::Accept);
         assert_eq!(judge(newer, Some(minimum)), Verdict::Accept);
         assert_eq!(judge(Some(older), None), Verdict::Older { version: older, floor: minimum });
