@@ -179,7 +179,7 @@ mod tests {
     fn every_language_has_the_core_texts() {
         // Keys the core uses, in every file (the UI's test checks they all match English).
         for (lang, _) in LOCALES {
-            for key in ["tray.quit", "tray.recording", "core.defaultTitle", "errors.alreadyRecording", "providers.models_other"] {
+            for key in ["tray.quit", "tray.recording", "core.defaultTitle", "core.cliRecordingTitle", "core.cliRecordingBody", "errors.alreadyRecording", "providers.models_other"] {
                 assert!(lookup(lang, key).is_some(), "{lang}: {key}");
             }
         }

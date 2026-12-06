@@ -484,7 +484,9 @@
     "shortDateFormat": "%d/%m",
     "microphone": "Micròfon",
     "systemAudio": "Àudio del sistema",
-    "defaultNoteTitle": "Nota ràpida del {{date}}"
+    "defaultNoteTitle": "Nota ràpida del {{date}}",
+    "cliRecordingTitle": "Gravació iniciada des de la línia d'ordres",
+    "cliRecordingBody": "Una altra app o un script ha demanat a Nokoe que gravi. Si no has estat tu, atura-la des de la icona de Nokoe."
   },
   "errors": {
     "deleteWhileRecording": "No es pot esborrar la transcripció que s'està gravant",

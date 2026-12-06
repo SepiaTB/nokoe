@@ -82,7 +82,7 @@ What is gone, and why it mattered:
 - From `core:default`: creating tray icons and menus from JavaScript, emitting events, window and webview queries, and `image:from_path` with `rgba`. That pair reads any image on disk (photos, screenshots) and hands the window its pixels. The app builds the tray, the menus and the clipboard from Rust (`shell.rs`), and the core listens to no events from the window.
 - From `opener:default`: `reveal_item_in_dir` (the window never uses it: the core opens folders itself) and `tel:` URLs. `opener:allow-open-url` without an `app` in its scope only opens with the default app, so the window cannot choose which program opens a URL.
 
-The plugins in `lib.rs` (single instance, log, opener, clipboard, dialog, autostart and the global shortcuts) are all used. `single-instance`, `clipboard-manager` and `global-shortcut` are only called from Rust, so the window has no permission for them. When the app is opened again, `single-instance` receives the new process's arguments and folder, and the app ignores them: it only shows the window. Neither the `fs` plugin nor the asset protocol is enabled.
+The plugins in `lib.rs` (single instance, log, opener, clipboard, dialog, autostart, notifications and the global shortcuts) are all used. Rust sends notifications. The windows only have `notification:allow-is-permission-granted` for the plugin’s permission check on page load. `single-instance`, `clipboard-manager` and `global-shortcut` are only called from Rust, so the window has no permission for them. When the app is opened again, `single-instance` passes the new process’s arguments to Nokoe. It runs any recognized action flag and otherwise shows the window. Neither the `fs` plugin nor the asset protocol is enabled.
 
 ## 3. Commands the window can call
 
@@ -225,7 +225,7 @@ Review of December 6, 2026, on 0.23.0, of what was added since 0.10.2: URL impor
 | S20 | Window | A link written by the AI does not show where it goes, so a link said in a meeting can carry the notes to a site | Low | ✅ Fixed: the site is shown next to the link, and the full address on hover |
 | S21 | Export | Subtitles of a sentence without spaces (Chinese, Japanese) split inside a character and aborted the app | Low (a crash) | ✅ Fixed, with a test |
 | S22 | Window | Every window can call every core command; the panel's capability only limits plugins | Low | Later: per-window command permissions (`AppManifest`) |
-| S23 | Shell | Any program of the same user can start a recording with `--start-recording`, using Nokoe's microphone permission | Low | Later: a notice when a recording starts from the command line, or an opt-in setting |
+| S23 | Shell | Any program of the same user can start a recording with `--start-recording`, using Nokoe's microphone permission | Low | ✅ Fixed: a recording or quick note started from the command line posts a system notification (D78) |
 | S24 | Build | A build made on a Mac carries the home folder's path in the binary | Info | Public releases come from GitHub Actions (D74); `npm run release` maps the home folder to `~`, but Tauri still embeds the project's path |
 | S25 | yt-dlp | The signature has no freshness check: a compromised release could serve an older, genuinely signed yt-dlp | Info | Later: refuse a version older than the installed one |
 | S26 | Import | No duration cap: a very long file is decoded whole into memory | Info | Later |

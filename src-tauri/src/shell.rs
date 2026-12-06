@@ -61,7 +61,7 @@ fn navigate(app: &AppHandle, view: &'static str, meeting_id: Option<String>) {
 /// What the app can be asked to do from the command line, so Shortcuts, Raycast or a
 /// script can drive it: `nokoe --toggle-recording`. Run while the app is open,
 /// the single-instance plugin hands the arguments to it. Only flags: a URL scheme
-/// would let any web page start a recording.
+/// would let any web page start a recording. A recording started this way shows a system notification (S23).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CliAction {
     ToggleRecording,
@@ -79,6 +79,33 @@ pub const CLI_FLAGS: &[(&str, CliAction)] = &[
     ("--show", CliAction::Show),
 ];
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Origin {
+    App,
+    CommandLine,
+}
+
+/// Announce a command-line action only if it actually started a recording.
+fn announces_start(origin: Origin, started: bool) -> bool {
+    origin == Origin::CommandLine && started
+}
+
+/// Posts the notice from Rust (S23). The log also records starts when the OS hides the notice.
+fn notify_cli_start(app: &AppHandle) {
+    use tauri_plugin_notification::NotificationExt;
+
+    log::info!("A recording was started from the command line (S23)");
+    if let Err(e) = app
+        .notification()
+        .builder()
+        .title(tr!("core.cliRecordingTitle"))
+        .body(tr!("core.cliRecordingBody"))
+        .show()
+    {
+        log::warn!("Could not show the command line notification: {e}");
+    }
+}
+
 /// The first action flag among the arguments, if any.
 pub fn cli_action(args: &[String]) -> Option<CliAction> {
     args.iter().find_map(|arg| CLI_FLAGS.iter().find(|(flag, _)| flag == arg).map(|(_, action)| *action))
@@ -91,12 +118,12 @@ pub fn run_cli_action(app: &AppHandle, action: CliAction) {
     let recording = || app.state::<state::AppState>().is_recording();
     match action {
         CliAction::Show => show_main_window(app),
-        CliAction::QuickNote => when_engine_ready(app, toggle_quick_note),
-        CliAction::ToggleRecording => toggle_recording(app),
-        CliAction::StopRecording if recording() => toggle_recording(app),
+        CliAction::QuickNote => when_engine_ready(app, |app| toggle_quick_note_from(app, Origin::CommandLine)),
+        CliAction::ToggleRecording => toggle_recording_from(app, Origin::CommandLine),
+        CliAction::StopRecording if recording() => toggle_recording_from(app, Origin::CommandLine),
         CliAction::StartRecording if !recording() => when_engine_ready(app, |app| {
             if !app.state::<state::AppState>().is_recording() {
-                toggle_recording(app);
+                toggle_recording_from(app, Origin::CommandLine);
             }
         }),
         // Already in the state asked for.
@@ -121,18 +148,29 @@ fn when_engine_ready(app: &AppHandle, action: fn(&AppHandle)) {
 
 /// Starts or stops recording (from the tray menu or the shortcut).
 pub fn toggle_recording(app: &AppHandle) {
+    toggle_recording_from(app, Origin::App);
+}
+
+fn toggle_recording_from(app: &AppHandle, origin: Origin) {
     let app = app.clone();
     let recording = app.state::<state::AppState>().is_recording();
     tauri::async_runtime::spawn(async move {
         let result = if recording {
-            state::stop_recording(&app).await.map(|_| ())
+            state::stop_recording(&app).await.map(|_| false)
         } else {
-            state::start_recording_async(&app).await.map(|_| ())
+            state::start_recording_async(&app).await.map(|_| true)
         };
-        if let Err(e) = result {
-            log::warn!("{e:#}");
-            show_main_window(&app);
-            let _ = app.emit(events::APP_WARNING, format!("{e:#}"));
+        match result {
+            Ok(started) => {
+                if announces_start(origin, started) {
+                    notify_cli_start(&app);
+                }
+            }
+            Err(e) => {
+                log::warn!("{e:#}");
+                show_main_window(&app);
+                let _ = app.emit(events::APP_WARNING, format!("{e:#}"));
+            }
         }
     });
 }
@@ -140,12 +178,23 @@ pub fn toggle_recording(app: &AppHandle) {
 /// Quick note (D59): from the tray menu or the shortcut. Starts a note of its own, or
 /// marks and takes a fragment of the recording in progress.
 pub fn toggle_quick_note(app: &AppHandle) {
+    toggle_quick_note_from(app, Origin::App);
+}
+
+fn toggle_quick_note_from(app: &AppHandle, origin: Origin) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
-        if let Err(e) = state::toggle_quick_note(&app).await {
-            log::warn!("{e:#}");
-            show_main_window(&app);
-            let _ = app.emit(events::APP_WARNING, format!("{e:#}"));
+        match state::toggle_quick_note(&app).await {
+            Ok(outcome) => {
+                if announces_start(origin, outcome.action == "started") {
+                    notify_cli_start(&app);
+                }
+            }
+            Err(e) => {
+                log::warn!("{e:#}");
+                show_main_window(&app);
+                let _ = app.emit(events::APP_WARNING, format!("{e:#}"));
+            }
         }
     });
 }
@@ -455,6 +504,14 @@ mod tests {
 
     fn args(list: &[&str]) -> Vec<String> {
         list.iter().map(|a| a.to_string()).collect()
+    }
+
+    #[test]
+    fn only_a_start_from_the_command_line_is_announced() {
+        assert!(announces_start(Origin::CommandLine, true));
+        assert!(!announces_start(Origin::CommandLine, false));
+        assert!(!announces_start(Origin::App, true));
+        assert!(!announces_start(Origin::App, false));
     }
 
     #[test]

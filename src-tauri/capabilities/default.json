@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window: only what the window calls itself. The tray, menus and the clipboard are driven from Rust and need no permission here.",
+  "description": "Capability for the main window: the tray, menus, clipboard and notifications run in Rust. The notification plugin script only checks whether notifications are allowed.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
@@ -11,6 +11,7 @@
       "allow": [{ "url": "https://*" }, { "url": "http://*" }, { "url": "mailto:*" }]
     },
     "dialog:allow-open",
+    "notification:allow-is-permission-granted",
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled"

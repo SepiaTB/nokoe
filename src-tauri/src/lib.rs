@@ -69,6 +69,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
+        // Recordings started from the command line are announced from Rust (S23).
+        .plugin(tauri_plugin_notification::init())
         // "Open at login" (D46): starts with the window hidden.
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,

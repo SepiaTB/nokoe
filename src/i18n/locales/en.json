@@ -484,7 +484,9 @@
     "shortDateFormat": "%b %-d",
     "microphone": "Microphone",
     "systemAudio": "System audio",
-    "defaultNoteTitle": "Quick note {{date}}"
+    "defaultNoteTitle": "Quick note {{date}}",
+    "cliRecordingTitle": "Recording started from the command line",
+    "cliRecordingBody": "Another app or a script asked Nokoe to record. If it wasn't you, stop it from Nokoe's icon."
   },
   "errors": {
     "deleteWhileRecording": "The transcript being recorded can't be deleted",

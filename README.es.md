@@ -81,7 +81,7 @@ También la pueden manejar Atajos, Raycast o un script, abriendo la app con una 
 /Applications/Nokoe.app/Contents/MacOS/nokoe --toggle-recording
 ```
 
-Si la app está abierta, lo hace sin mostrar la ventana; si no, se abre y lo hace en cuanto carga el modelo. Solo lo puede hacer un programa de tu Mac: no hay ningún enlace que pueda usar una página web.
+Si la app está abierta, lo hace sin mostrar la ventana; si no, se abre y lo hace en cuanto carga el modelo. Solo lo puede hacer un programa de tu Mac: no hay ningún enlace que pueda usar una página web. Cuando una de estas acciones inicia una grabación o una nota rápida, Nokoe muestra una notificación.
 
 ## Privacidad
 
