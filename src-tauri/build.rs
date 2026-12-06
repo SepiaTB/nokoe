@@ -42,6 +42,7 @@ const COMMANDS: &[&str] = &[
     "set_meeting_template",
     "open_meetings_folder",
     "open_logs_folder",
+    "get_feedback_info",
     "import_audio",
     "import_extensions",
     "import_url",

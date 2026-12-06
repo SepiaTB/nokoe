@@ -78,7 +78,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 ## 5. AI notes
 
 - [ ] In Settings, turn on the Generate notes with AI switch. Changes save on their own; Saved appears at the top.
-- [ ] **Claude Code:** the check says Claude Code … installed. When you stop, the notes are generated and the default title changes to the one the AI suggests.
+- [ ] **Claude Code:** the check says Claude Code … installed. On a new install, stopping a recording generates nothing and the Notes tab says what Generate notes sends; pressing it generates the notes and the default title changes to the one the AI suggests. With Generate automatically when a recording ends on, the notes come on their own when you stop.
 - [ ] **Codex CLI:** installed with `brew install --cask codex` (on Windows, `npm i -g @openai/codex`) and signed in with `codex`. Test connection says Codex CLI … installed and the model becomes a list with Codex's models (0.16.0). Generate notes with one of them.
 - [ ] **Antigravity CLI:** with `agy` installed and signed in, Test connection lists its models. Generate notes.
 - [ ] **Claude via API:** save the API key (it is stored in the Keychain; check it in Keychain Access by searching for "app.nokoe"). The check changes to Connected and the model is picked from the list. Generate notes.
@@ -102,7 +102,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 
 - [ ] Record a voice memo with the iPhone (or with `say -v "Eddy (Español (España))" -o x.aiff "…"` and `afconvert -f m4af -d aac x.aiff x.m4a`) and move it to the Mac.
 - [ ] In Transcripts, Import audio → choose the file. You see reading the audio and then transcribing N%.
-- [ ] When it finishes, the transcript opens with the recording date, the transcript and, if they are turned on, the separated voices and the notes.
+- [ ] When it finishes, the transcript opens with the recording date, the transcript, the separated voices if they are turned on, and the notes only with Generate automatically when a recording ends.
 - [ ] A file that isn't audio gives a clear error and doesn't create a transcript.
 - [ ] Make a 7-hour silent WAV, about 400 MB:
 
@@ -180,7 +180,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] The log (`~/Library/Logs/app.nokoe/`) has "Watched apps on the microphone: [...]" with the Teams process that opened it (`com.microsoft.teams2`, `.helper` or `.modulehost`): write down which one.
 - [ ] Not now hides it, and it doesn't come back during that call. Leave it alone instead: it hides on its own after a minute.
 - [ ] Record starts the recording. Mute yourself in Teams for a while: the recording goes on.
-- [ ] Hang up: the panel says "The Teams call has ended" and counts down from about 20 seconds; at 0 the recording stops and the notes are generated as usual. In another call, Keep recording cancels the stop.
+- [ ] Hang up: the panel says "The Teams call has ended" and counts down from about 20 seconds; at 0 the recording stops and, with automatic notes on, the notes are generated. In another call, Keep recording cancels the stop.
 - [ ] Start a recording by hand during a call: it also stops on its own when the call ends. A recording with no call (in person) never stops on its own.
 - [ ] Share your screen in Teams while the panel is up: the others don't see it.
 - [ ] Untick Teams, or turn the switch off: no panel in the next call.
@@ -201,3 +201,9 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - Logs: `~/Library/Logs/app.nokoe/`, in local time. When each recording stops there is a summary line with the lines per channel, the ones flagged as echo and the engine's workload. If the share of recording time spent computing gets close to 100 %, the engine is saturated and drafts will arrive late. When notes are generated, the provider and how long it took are logged.
 - If the transcript lags behind or lines are cut off, write down how long the meeting was and whether there was music or noise.
 - The WAV files in the meeting folder let you reproduce the problem with the `transcribe_wav` example.
+- [ ] **Report a problem and Suggest an idea (About, D83):** do not submit real issues; close the browser tab instead.
+  - About → Report a problem… shows the version, the system (for example "Mac OS 15.x (aarch64)"), the setup and the last lines of the log with `~` for the home folder, and opens nothing until Open on GitHub. Pressing Open on GitHub opens the bug form with App version, System, Setup and Logs filled in.
+  - Unticking Include the log leaves the Logs field on GitHub empty.
+  - Signed out of GitHub: after signing in, the form is still filled in (no 414 error).
+  - Suggest an idea opens the empty idea form.
+  - Windows: the same; the Logs field ends with the last line shown in the app, and `C:\Users\<name>` shows as `~`.

@@ -27,7 +27,7 @@ Before writing anything:
 
 ## 3. Implement exactly the plan
 
-A branch from the latest `main` (the `feature-branch` skill; from a fork if you have no write access, as in `CONTRIBUTING.md`). Then:
+A branch from the latest `main` (the `feature-branch` skill; from a fork if you have no write access, as in `CONTRIBUTING.md`), in its own worktree with its own Rust target folder (never shared with another worktree: cargo could run the other one's code). Then:
 
 - **The plan is the whole change.** Change only the files and lines the plan names. Never delete or reword a sentence, comment or doc line the plan does not mention, even if you think it is stale: say it in the pull request instead.
 - **Text the plan writes out goes in word for word**, in the exact place named: code, doc comments, comments in config files, decision text, locale strings, docs sentences, manual-testing steps and the CHANGELOG entry. Improving it is a deviation: allowed only when needed, and listed in the pull request with the reason.
@@ -38,7 +38,7 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
 - **Keep existing comments attached to what they describe.** When adding a section to `Cargo.toml`, a JSON file or a list, put it where the plan says and do not separate a comment from the section below it.
 - **Straight quotes and apostrophes** (`'`, `"`) in code, docs and translations, never typographic ones (’ “ ”).
 - **Texts the core reads** with `tr!("a.b")` go inside the `a` object of every locale file (`pr-check` checks that `en.json` has them; the locale test only compares the files with each other).
-- **Tests take values of shared types** (`Settings`, `AppInfo`, `MeetingDetail`) from `src/test/fixtures.ts`, spreading what they change (`{ ...appInfo, version: "0.25.0" }`), so a new required field breaks no test elsewhere.
+- **Tests take values of shared types** (`Settings`, `AppInfo`, `MeetingDetail`) from `src/test/fixtures.ts` (add the value there if it is missing), spreading what they change (`{ ...appInfo, version: "0.25.0" }`), so a new required field breaks no test elsewhere.
 - The rest of `AGENTS.md`: English, the three locale files, the commands and events contract (`api.ts`, `types.ts`, `mockCore.ts`, `docs/architecture.md`), commits with a body that says why. Commit type: `feat` for anything the user sees change (Added or Changed in the CHANGELOG), `fix` only for a bug (Fixed).
 
 ## 4. Test it to the plan's standard

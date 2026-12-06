@@ -32,7 +32,7 @@ The app itself is in English, Spanish and Catalan: it follows the system's langu
 
 ## What about in-person meetings?
 
-Record with your phone's voice memo app and move the file to the Mac (AirDrop, iCloud…). In Transcripts, Import audio transcribes it like any other meeting: it separates the voices, generates the notes and lets you ask questions about it. It reads m4a (iPhone voice memos), mp3, wav, aiff, caf, flac and ogg. Files up to 6 hours long can be imported. Opus, the format some Android recorders use, isn't supported yet.
+Record with your phone's voice memo app and move the file to the Mac (AirDrop, iCloud…). In Transcripts, Import audio transcribes it like any other meeting: it separates the voices, and you can generate the notes (or they come on their own, with Generate automatically when a recording ends) and ask questions about it. It reads m4a (iPhone voice memos), mp3, wav, aiff, caf, flac and ogg. Files up to 6 hours long can be imported. Opus, the format some Android recorders use, isn't supported yet.
 
 ## Can I transcribe a video or a podcast?
 

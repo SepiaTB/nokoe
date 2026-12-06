@@ -50,7 +50,7 @@
 - 🎙️ **Separa quién habla sin configurar nada.** Graba tu micrófono («Yo») y el audio del ordenador («Otros») por separado, así que funciona con cualquier app de videollamadas, sin bots ni conectores.
 - ⚡ **Transcribe mientras se habla.** Ves cada frase en borrador y se fija en cuanto hay una pausa.
 - 🔒 **El audio no sale de tu Mac.** La transcripción la hace Parakeet v3 en local, unas 30 veces más rápido que el tiempo real, en 25 idiomas europeos. Para catalán y otros idiomas, descarga un modelo Whisper desde la propia app.
-- 📝 **Notas con la IA que prefieras.** Al terminar (o en vivo, cada pocos minutos): resumen, decisiones, tareas y preguntas abiertas. Con Claude Code, Codex, Antigravity, Claude por API, un modelo local (Ollama, LM Studio) o Gemini, OpenRouter, Groq u OpenAI.
+- 📝 **Notas con la IA que prefieras.** Cuando las pides, o solas al terminar cada reunión si lo activas (o en vivo, cada pocos minutos): resumen, decisiones, tareas y preguntas abiertas. Con Claude Code, Codex, Antigravity, Claude por API, un modelo local (Ollama, LM Studio) o Gemini, OpenRouter, Groq u OpenAI.
 - 🔁 **Sin auriculares también.** Cancela el eco de los altavoces, como Teams o Meet, para que lo que dicen los demás no aparezca como tuyo.
 - 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
 - 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
@@ -87,7 +87,7 @@ Si la app está abierta, lo hace sin mostrar la ventana; si no, se abre y lo hac
 
 - **El audio nunca sale de tu Mac.** Se transcribe en local y se guarda en `~/Library/Application Support/app.nokoe/meetings/`.
 - **Importar desde una URL descarga yt-dlp** de sus versiones en GitHub la primera vez, lo comprueba con las sumas y la firma de la versión y solo lo ejecuta con la dirección que escribes. Nada de tu audio se envía a ningún sitio.
-- **A la IA solo le llega el texto** de la transcripción, y solo si activas las notas. Con un modelo local, no sale nada.
+- **A la IA solo le llega el texto** de la transcripción, y solo cuando se generan las notas: al pulsar «Generar notas», o tras cada grabación si lo activas. Con un modelo local, no sale nada.
 - **Las API keys se guardan en el Llavero** de macOS, nunca en ficheros.
 
 ## Uso responsable
@@ -121,6 +121,7 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 1. **Abre Nokoe** desde Aplicaciones o Spotlight. Aparece en la barra de menús, no en el Dock.
 2. **Sigue la configuración breve** la primera vez: el idioma de la app, los idiomas que se hablan en tus reuniones (descarga el modelo de transcripción que los conoce, unos 670 MB para Parakeet), una prueba de sonido para que macOS pida los permisos del micrófono y del audio del sistema, qué IA escribe las notas, si quieres, y la detección de reuniones. Cada paso se puede saltar y cambiar después en Ajustes.
 3. **Pulsa «Empezar a grabar»** o Ctrl+⌥+R.
+4. **Para generar notas**, elige una IA en la configuración o después en Ajustes. Después pulsa «Generar notas» en una transcripción, o activa «Generar automáticamente al terminar una grabación».
 
 <p align="center">
   <picture>

@@ -307,7 +307,7 @@ let settings: Settings = {
   notesEnabled: true,
   notesProvider: "claude-cli",
   connectors: {},
-  autoNotes: true,
+  autoNotes: false,
   liveNotes: false,
   liveNotesIntervalMin: 3,
   notesInstructions: "",
@@ -326,7 +326,7 @@ let settings: Settings = {
   meetingDetection: false,
   detectionApps: ["teams"],
   setupDone: !SETUP,
-  version: 3,
+  version: 4,
 };
 
 /** Meeting detection (D64): the apps the Mac version offers. */
@@ -830,6 +830,15 @@ const handlers: Record<string, Handler> = {
   open_meeting_folder: () => undefined,
   open_meetings_folder: () => undefined,
   open_logs_folder: () => undefined,
+  get_feedback_info: () => ({
+    system: "Mac OS 15.2.0 (aarch64)",
+    setup: "Transcription model: parakeet-v3\nTranscription language: automatic\nAI notes: claude-cli\nVoice separation: on\nMeeting detection: off",
+    log: [
+      "[2026-12-06][09:58:12][nokoe_lib::state][INFO] Engine ready: Parakeet TDT v3",
+      "[2026-12-06][10:00:03][nokoe_lib::session][INFO] Recording started",
+      "[2026-12-06][10:23:41][nokoe_lib::state][WARN] Could not export meeting 2026-12-06_100003: ~/Documents/Notes is not writable",
+    ].join("\n"),
+  }),
   list_speech_models: () => SPEECH_MODELS,
   download_speech_model: async ({ id }) => {
     for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {

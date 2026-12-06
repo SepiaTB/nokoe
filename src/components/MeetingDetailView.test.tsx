@@ -7,11 +7,11 @@ import { meeting, quickNote, settings, templates } from "../test/fixtures";
 import type { MeetingDetail } from "../types";
 import { MeetingDetailView } from "./MeetingDetailView";
 
-function setup({ notesEnabled = true, detail = meeting() } = {}) {
+function setup({ notesEnabled = true, autoNotes = false, detail = meeting() } = {}) {
   let current: MeetingDetail = detail;
   core
     .on("get_meeting", () => current)
-    .on("get_settings", { ...settings, notesEnabled })
+    .on("get_settings", { ...settings, notesEnabled, autoNotes })
     .on("list_templates", templates)
     .on("set_meeting_template", ({ template }) => ({ ...current.meta, template }))
     .on("rename_meeting", ({ title }) => {
@@ -59,11 +59,33 @@ describe("Meeting detail", () => {
   });
 
   it("opened while the voices are being separated, says the notes come next", async () => {
-    setup({ detail: meeting({ processing: "voices" }) });
+    setup({ autoNotes: true, detail: meeting({ processing: "voices" }) });
     expect(await screen.findByRole("button", { name: "Separating voices, then the notes…" })).toBeDisabled();
 
     core.emit(EVENTS.notesStatus, { meetingId: meeting().meta.id, status: "generating", error: null });
     expect(await screen.findByRole("button", { name: "Generating notes…" })).toBeDisabled();
+  });
+
+  it("with automatic notes off, separating the voices does not promise notes", async () => {
+    setup({ detail: meeting({ processing: "voices" }) });
+    expect(await screen.findByRole("button", { name: "Separating voices…" })).toBeDisabled();
+
+    core.on("get_meeting", meeting());
+    core.emit(EVENTS.meetingsChanged, null);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate notes" })).toBeEnabled());
+  });
+
+  it("a transcript without notes offers to generate them and says what is sent", async () => {
+    setup();
+    expect(await screen.findByText(/sends this transcript's text to the AI chosen in Settings/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate notes" })).toBeEnabled();
+  });
+
+  it("a quick note without its cleanup keeps the short placeholder", async () => {
+    const { user } = setup({ detail: quickNote() });
+    await user.click(await screen.findByRole("button", { name: "Note" }));
+    expect(screen.getByText("No notes yet.")).toBeInTheDocument();
+    expect(screen.queryByText(/sends this transcript's text/)).not.toBeInTheDocument();
   });
 
   it("renames with Enter", async () => {

@@ -870,13 +870,19 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - **Reviewing** (`review-pr`): the mechanical checks, the plan step by step, the code, the tests with a mutation, a dry merge with the other open pull requests, a report by severity; and every problem becomes a rule in these skills, `AGENTS.md`, the template or `pr-check`, so the next pull request does not repeat it.
 - **Why:** the user wants pull requests that need no patching after the fact. Rules that catch a mistake before the pull request is opened are cheaper than fixing six branches.
 
-## D82 · AI notes on demand (reserved for #10)
+## D82 · AI notes on demand (decided with the user)
 
-- Planned in [#10](https://github.com/SepiaTB/nokoe/issues/10); the pull request that implements it writes this entry.
+- **Date:** December 6, 2026.
+- **Decision:** sending a transcript to the AI is something the user asks for. Each transcript without notes offers "Generate notes", and its empty Notes tab says what that sends. "Generate automatically when a recording ends" (`autoNotes`) is off for new installs; when on, it applies to recordings, imports and re-transcriptions alike. The settings migration keeps automatic notes for whoever has notes on, and turns them off for whoever has notes off, so turning notes on later means "on demand" for everyone who never used them. Live notes stay a switch of their own, off by default. Quick notes keep their cleanup as soon as they are saved (D59). The Settings card says in plain text that notes send the transcript text to the chosen service.
+- **Why:** a cloud AI gets the transcript only for the meetings the user picks, and no tokens are spent on recordings nobody needs notes for.
+- **Rejected:** keeping automatic notes for users who have notes off (they would get automatic notes the day they turn notes on).
 
-## D83 · Feedback without a backend: a pre-filled GitHub issue (reserved for #11)
+## D83 · Feedback without a backend: a pre-filled GitHub issue (decided with the user)
 
-- Planned in [#11](https://github.com/SepiaTB/nokoe/issues/11); the pull request that implements it writes this entry.
+- **Date:** December 6, 2026.
+- **Decision:** no telemetry, usage data or crash reports, ever; no backend. About has a Feedback section with two actions: "Report a problem…" opens an inline panel that shows what will be filled in (app version, system, setup and the end of the log with the home folder replaced by `~`), lets the user edit every field or leave the log out, and only on "Open on GitHub" opens GitHub's bug form in the browser with those fields in the URL (kept under 6,000 characters by dropping the oldest log lines first); "Suggest an idea" opens GitHub's idea form, empty. The app itself sends nothing.
+- **Why:** reporting a bug is one click instead of hunting down the repository, version, system details and logs, while keeping full user visibility and control over what leaves the computer (S27).
+- **Rejected:** a feedback backend or automatic crash reporting (adds a server and collects data); sending the log without showing it first.
 
 ## D84 · A first-run setup (decided with the user)
 

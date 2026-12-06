@@ -5,7 +5,7 @@ export const settings: Settings = {
   notesEnabled: false,
   notesProvider: "claude-cli",
   connectors: {},
-  autoNotes: true,
+  autoNotes: false,
   liveNotes: false,
   liveNotesIntervalMin: 3,
   notesInstructions: "",
@@ -24,7 +24,7 @@ export const settings: Settings = {
   meetingDetection: false,
   detectionApps: ["teams"],
   setupDone: true,
-  version: 3,
+  version: 4,
 };
 
 export const templates = [

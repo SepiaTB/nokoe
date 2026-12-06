@@ -34,6 +34,16 @@ export type AppInfo = {
   platform: string;
 };
 
+/** What "Report a problem" fills in (About), shown to the user before anything is opened. */
+export type FeedbackInfo = {
+  /** OS name, version and architecture, e.g. "Mac OS 15.2.0 (aarch64)". */
+  system: string;
+  /** Transcription model and language, notes connector, voices and detection. */
+  setup: string;
+  /** The last lines of the log, with the home folder as "~". */
+  log: string;
+};
+
 export type ModelStatus = {
   ready: boolean;
   /** Whether the (optional) voice separation models are present. */
@@ -184,7 +194,9 @@ export type Settings = {
   notesProvider: string;
   /** Settings of each connector, by id (missing: all defaults). */
   connectors: Record<string, ConnectorConfig>;
+  /** Generate the notes on their own after each recording, import or re-transcription (D82); off for new installs. */
   autoNotes: boolean;
+  /** Partial notes during a recording, every `liveNotesIntervalMin` minutes. */
   liveNotes: boolean;
   liveNotesIntervalMin: number;
   notesInstructions: string;

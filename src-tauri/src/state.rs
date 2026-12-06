@@ -596,6 +596,13 @@ pub fn cancel_quick_note(app: &AppHandle) {
     }
 }
 
+/// Whether the notes are generated on their own once a meeting is saved: a quick note
+/// gets its cleanup right away (D59); a recording, an import or a re-transcription only
+/// with "Generate automatically when a recording ends" (D82).
+fn notes_after_saving(settings: &Settings, is_note: bool) -> bool {
+    settings.notes_enabled && (is_note || settings.auto_notes)
+}
+
 /// After saving a meeting (recorded or imported): separate the voices, if possible,
 /// and then generate the notes, so they already know who said what. A quick note
 /// skips the voices and only gets its AI cleanup, if AI notes are enabled (D59).
@@ -611,7 +618,7 @@ fn after_meeting(app: &AppHandle, meeting_id: &str) {
         .map(|d| d.join("system.wav").exists())
         .unwrap_or(false);
     let separate = !is_note && settings.diarization_enabled && has_system_audio;
-    let notes = settings.notes_enabled && (is_note || settings.auto_notes);
+    let notes = notes_after_saving(&settings, is_note);
     // Before anything runs, so a view opened right now already shows it in progress.
     let first_step = if separate { Some("voices") } else if notes { Some("notes") } else { None };
     state.set_after_step(&id, first_step);
@@ -1383,5 +1390,15 @@ mod tests {
         assert!(command.contains("state.begin_sound_test()") && command.contains("state.end_sound_test();"), "{command}");
 
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn notes_are_generated_on_their_own_only_when_asked() {
+        let with = |notes_enabled, auto_notes| Settings { notes_enabled, auto_notes, ..Default::default() };
+        assert!(!notes_after_saving(&with(true, false), false));
+        assert!(notes_after_saving(&with(true, true), false));
+        assert!(notes_after_saving(&with(true, false), true));
+        assert!(!notes_after_saving(&with(false, true), false));
+        assert!(!notes_after_saving(&with(false, true), true));
     }
 }

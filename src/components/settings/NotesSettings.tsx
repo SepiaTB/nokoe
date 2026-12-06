@@ -51,6 +51,7 @@ export function NotesSettings({ settings, secrets, onUpdate, onSecretsChange }: 
               onSecretsChange={onSecretsChange}
             />
           </div>
+          <p className="help row-note">{t("settings.notes.privacy")}</p>
 
           <SettingRow label={t("settings.notes.onStop")} info={t("settings.notes.onStopInfo")}>
             <Switch
