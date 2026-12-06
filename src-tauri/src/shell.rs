@@ -61,7 +61,8 @@ fn navigate(app: &AppHandle, view: &'static str, meeting_id: Option<String>) {
 /// What the app can be asked to do from the command line, so Shortcuts, Raycast or a
 /// script can drive it: `nokoe --toggle-recording`. Run while the app is open,
 /// the single-instance plugin hands the arguments to it. Only flags: a URL scheme
-/// would let any web page start a recording. A recording started this way shows a system notification (S23).
+/// would let any web page start a recording. A recording started this way shows a
+/// system notification (S23).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CliAction {
     ToggleRecording,
@@ -79,21 +80,26 @@ pub const CLI_FLAGS: &[(&str, CliAction)] = &[
     ("--show", CliAction::Show),
 ];
 
+/// What asked for a recording: the app itself (the menu bar menu, a shortcut, the
+/// window, the detection panel) or the command line, which any program of the same
+/// user can run (S23).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Origin {
+pub enum Origin {
     App,
     CommandLine,
 }
 
-/// Announce a command-line action only if it actually started a recording.
+/// Whether to show the notification: only when the command line started a recording
+/// or a quick note of its own (S23). Stopping, marking a fragment or doing nothing is silent.
 fn announces_start(origin: Origin, started: bool) -> bool {
     origin == Origin::CommandLine && started
 }
 
-/// Posts the notice from Rust (S23). The log also records starts when the OS hides the notice.
+/// Tells the user that the command line started a recording (S23). Sent from Rust, so no
+/// window needs permission to send notifications. If the system hides it (notifications
+/// off, a Focus mode), the log still says it.
 fn notify_cli_start(app: &AppHandle) {
     use tauri_plugin_notification::NotificationExt;
-
     log::info!("A recording was started from the command line (S23)");
     if let Err(e) = app
         .notification()

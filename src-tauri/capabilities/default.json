@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window: the tray, menus, clipboard and notifications run in Rust. The notification plugin script only checks whether notifications are allowed.",
+  "description": "Capability for the main window: only what the window calls itself. The tray, menus, the clipboard and notifications are driven from Rust and need no permission here; the notification plugin's script only asks whether notifications are allowed.",
   "windows": ["main"],
   "permissions": [
     "core:event:allow-listen",
