@@ -75,13 +75,13 @@ The strategy is in D22 in [decisions.md](decisions.md). In short:
 
 The texts the user sees are in `src/i18n/locales/<code>.json`, one file per language (D48, D57). The window uses them with `t("section.key")` and the core with `tr!("section.key")` (`src-tauri/src/i18n.rs`), so a new text goes into every file. `npx vitest run` checks that every file has the same keys, variables and tags as `en.json`, and `cargo test` that the core lists every file.
 
-To add a language: copy `en.json` to `<code>.json`, translate it (including `language.name` and the date formats in `core`) and add a line to `LOCALES` in `src-tauri/src/i18n.rs`.
+To add a language: copy `en.json` to `<code>.json`, translate it (including `language.name` and the date formats in `core`) and add a line to `LOCALES` in `src-tauri/src/i18n.rs`. Add the macOS permission translations in `src-tauri/locales/macos/<code>.lproj/InfoPlist.strings` and register the file in `bundle.macOS.files` and the language in `CFBundleLocalizations`.
 
 ## Conventions
 
 - Code, comments, documentation and commits in English (D47). What the user sees goes through the translation files (see above). `README.md` is in English, with a Spanish version in `README.es.md` and a Catalan one in `README.ca.md` (D68).
 - Atomic commits with a prefix (`feat`, `fix`, `docs`, `test`, `ci`…) and the scope in parentheses: `fix(echo): …`.
-- If you add a command or an event, add it to `src/api.ts`, `src/types.ts` and the mock core as well.
+- If you add a command or an event, add it to `src/api.ts`, `src/types.ts` and the mock core as well. A command also goes into `COMMANDS` in `src-tauri/build.rs` and, as `allow-<name-with-dashes>`, into the capability of each window that calls it (`src-tauri/capabilities/default.json` for the main window, `panel.json` for the detection panel); `cargo test` checks both.
 - Every batch of changes bumps the version and gets its own section in `CHANGELOG.md`, even if it is not released (D27). See [releasing.md](releasing.md#versions-during-development).
 - New decisions go to [decisions.md](decisions.md); if one changes, it is marked as superseded and the new one is added.
 - `CLAUDE.md` has the context for working with Claude Code, and the repeated workflows are skills (see below).

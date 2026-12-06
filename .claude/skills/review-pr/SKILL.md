@@ -62,6 +62,6 @@ Then the process: for each finding, the rule that would have prevented it and wh
 
 ## 7. Fix, then merge (only when the user says so)
 
-- **Fixing:** commits on the pull request's branch (`git switch -c fix-<n> pr-<n>`, fix, `git push origin HEAD:<branch>`), one per topic, with a body that says why. Update the description to the template. Run `pr-check` and the checks again.
+- **Fixing:** commits on the pull request's branch, in a detached worktree (`git worktree add --detach /tmp/fix-<n> origin/<branch>`, fix, `git push origin HEAD:<branch>`, never force): the branch may still be checked out in the implementer's worktree. One commit per topic, with a body that says why. Revert a file with `git restore --source origin/main <files>`, which does not stage it, and check `git diff --cached --stat` before each commit so it holds only that topic. Update the description to the template. Run `pr-check` and the checks again.
 - **Process fixes** go to `main` in their own commit, before or with the merge, so the next pull request already follows them.
 - **Merging** (the maintainer's call): in an order that keeps conflicts small; merge the latest `main` into each branch first, resolve conflicts keeping both sides, and let CI pass. Then do what the description lists under "On merge" (roadmap line, status columns), and the version and CHANGELOG with the `version-batch` skill.

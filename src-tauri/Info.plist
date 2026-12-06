@@ -2,12 +2,22 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Textos de los avisos de permisos de macOS. Tauri los fusiona con el Info.plist generado. -->
+	<!-- macOS permission prompts. Tauri merges this file into the generated Info.plist.
+	     These are the English texts; Spanish and Catalan are in locales/macos/<lang>.lproj/
+	     InfoPlist.strings, which tauri.conf.json copies into the app (D57). -->
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Nokoe usa el micrófono para transcribir lo que dices en tus reuniones. El audio se procesa en tu Mac.</string>
+	<string>Nokoe uses the microphone to transcribe what you say in your meetings. The audio is processed on your Mac.</string>
 	<key>NSAudioCaptureUsageDescription</key>
-	<string>Nokoe captura el audio del sistema para transcribir lo que dicen los demás en tus reuniones. El audio se procesa en tu Mac.</string>
-	<!-- App de barra de menús: sin icono en el Dock desde el arranque. -->
+	<string>Nokoe captures the system audio to transcribe what others say in your meetings. The audio is processed on your Mac.</string>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>es</string>
+		<string>ca</string>
+	</array>
+	<!-- A menu bar app: no Dock icon from launch. -->
 	<key>LSUIElement</key>
 	<true/>
 </dict>

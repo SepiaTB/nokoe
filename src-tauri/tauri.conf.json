@@ -42,7 +42,11 @@
     "macOS": {
       "minimumSystemVersion": "14.6",
       "entitlements": "Entitlements.plist",
-      "signingIdentity": "-"
+      "signingIdentity": "-",
+      "files": {
+        "Resources/es.lproj/InfoPlist.strings": "locales/macos/es.lproj/InfoPlist.strings",
+        "Resources/ca.lproj/InfoPlist.strings": "locales/macos/ca.lproj/InfoPlist.strings"
+      }
     },
     "icon": [
       "icons/32x32.png",

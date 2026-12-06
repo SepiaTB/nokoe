@@ -851,9 +851,12 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Whisper on the CPU** gets a window fitted to each sentence, on the CPU only; macOS is unchanged.
 - **Confirmed as the plans recommend:** the per-window command permissions (S22), freeing the engines before the app exits (waiting at most 5 s), `.deb` installs updating themselves, and the MCP server built with the official `rmcp` crate.
 
-## D80 · Each window gets only the commands it calls (S22) (reserved for #9)
+## D80 · Each window gets only the commands it calls (S22; decided with the user)
 
-- Planned in [#9](https://github.com/SepiaTB/nokoe/issues/9); the pull request that implements it writes this entry.
+- **Date:** December 6, 2026, from the backlog (D77).
+- **Decision:** the app's commands are declared in `src-tauri/build.rs` (`tauri_build::AppManifest::commands`), which gives each one an `allow-<name>` permission, and each window's capability grants only the ones it calls: the main window every command except the detection panel's two, the panel `get_app_info`, `get_settings`, `get_detection_panel` and `detection_action`. A test checks that the list matches `invoke_handler`, and that Tauri refuses the rest.
+- **Why:** before, the capabilities only limited plugins, so a compromised panel could start recordings or read and change settings.
+- **Rejected:** permission sets in `src-tauri/permissions/` (one more file to keep in step, for two windows).
 
 ## D81 · How backlog tasks are implemented and reviewed (decided with the user)
 

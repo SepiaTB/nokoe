@@ -4,7 +4,7 @@ These are the rules for any agent working on this repository: Claude Code (throu
 
 - **What it is:** a Tauri v2 menu-bar app that transcribes the microphone and the system audio locally and writes notes with AI. See `README.md`; every document is listed in `docs/README.md`; the code in `docs/architecture.md`; commands, structure and conventions in `docs/development.md`; building in `docs/building.md` (one guide per OS) and releasing in `docs/releasing.md`.
 - **Language** (D47, D48): everything that lives in the repository is in English, with straight quotes and apostrophes (`'`, `"`), never typographic ones: code, comments, logs, docs, commit messages, CHANGELOG and release notes. `README.md` is English, with `README.es.md` in Spanish and `README.ca.md` in Catalan (D68); the landing page too (`landing/`, `landing/es/`, `landing/ca/`). Talk to the person you work with in their language.
-  - The strings the user sees live in `src/i18n/locales/<lang>.json` (English, Spanish and Catalan, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. The AI prompts are in English (D62); the export format and the transcript labels sent to the AI (`titulo`, "Yo", "Otros", "Persona N") are still Spanish, a follow-up in the roadmap.
+  - The strings the user sees live in `src/i18n/locales/<lang>.json` (English, Spanish and Catalan, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. The AI prompts are in English (D62); the export format and the transcript labels sent to the AI (`titulo`, "Yo", "Otros", "Persona N") are still Spanish, a follow-up in the roadmap. The macOS permission prompts are in `src-tauri/Info.plist` (English) and `src-tauri/locales/macos/<lang>.lproj/InfoPlist.strings`.
 - **Before proposing architecture changes**, read `docs/decisions.md`. When a decision changes, mark it as replaced and add the new one; never delete it.
 - **Workflows** (D53) are written as Claude Code skills in `.claude/skills/<name>/SKILL.md`. Any agent can follow them as plain instructions: `checks`, `docs-update`, `feature-branch`, `version-batch`, `release`, `plan-task` and `implement-task`.
 
@@ -27,7 +27,7 @@ The work to do is in GitHub issues labelled `task`. One labelled `ready` has a c
 
 ## Architecture
 
-- The UI and the core talk through commands (`src-tauri/src/commands.rs` ↔ `src/api.ts`) and events (`events.rs` ↔ `EVENTS`). Types are duplicated in `src/types.ts` and must match the Rust ones (serde camelCase).
+- The UI and the core talk through commands (`src-tauri/src/commands.rs` ↔ `src/api.ts`) and events (`events.rs` ↔ `EVENTS`). Types are duplicated in `src/types.ts` and must match the Rust ones (serde camelCase). A new command is also listed in `COMMANDS` in `src-tauri/build.rs` and granted as `allow-<name-with-dashes>` in the capability of each window that calls it (`src-tauri/capabilities/`, S22); otherwise Tauri refuses it.
 - The transcription engine sits behind the `SpeechEngine` trait.
 - Microphone and system audio are processed as separate channels and two WAV files are always saved to disk.
 - Session events go through the `EventSink` trait, so the session can be tested without Tauri.
