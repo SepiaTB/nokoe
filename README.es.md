@@ -42,7 +42,7 @@
 </p>
 
 > [!NOTE]
-> Proyecto en sus inicios: la app se usa a diario, pero todavía no hay ninguna versión publicada. Hasta la primera, se [compila en tu Mac](#instalación). El resto de la documentación está en inglés.
+> Proyecto en sus inicios: la app se usa a diario en el Mac. En Windows compila y funciona, y en Linux es experimental. Se descarga desde [Releases](../../releases/latest) o [nokoe.app](https://nokoe.app). El resto de la documentación está en inglés.
 
 ## Qué hace
 
@@ -101,9 +101,11 @@ El software se ofrece «tal cual», sin garantía, como dice la [licencia](LICEN
 
 ## Instalación
 
-Necesitas un Mac con Apple Silicon y macOS 14.6 o posterior.
+Necesitas un Mac con Apple Silicon y macOS 14.6 o posterior. También hay un instalador para Windows, y paquetes para Linux todavía experimentales.
 
-Si tienes acceso al repositorio, descarga el `.dmg` de la última versión desde [Releases](../../releases). Si no, se compila con Rust, Node.js, las Xcode Command Line Tools y `cmake` (`brew install cmake`):
+Descarga el `.dmg` de la última versión desde [Releases](../../releases/latest), ábrelo y arrastra Nokoe a Aplicaciones. La app no está firmada (D76), así que la primera vez macOS dice que no puede comprobar el desarrollador: ve a Ajustes del Sistema → Privacidad y seguridad → «Abrir igualmente». En Windows, SmartScreen avisa igual: «Más información» → «Ejecutar de todas formas».
+
+Para compilarla tú, necesitas Rust, Node.js, las Xcode Command Line Tools y `cmake` (`brew install cmake`):
 
 ```bash
 npm ci

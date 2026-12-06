@@ -42,7 +42,7 @@
 </p>
 
 > [!NOTE]
-> Early days: the app is used every day, but there is no release yet. Until the first one, [build it on your Mac](#installation).
+> Early days: the app is used every day on the Mac. Windows builds and runs, and Linux is experimental. Download it from [Releases](../../releases/latest) or [nokoe.app](https://nokoe.app).
 
 ## What it does
 
@@ -103,9 +103,11 @@ The software is provided "as is", without warranty, as the [license](LICENSE) sa
 
 ## Installation
 
-You need an Apple Silicon Mac with macOS 14.6 or later.
+You need an Apple Silicon Mac with macOS 14.6 or later. There is also a Windows installer, and Linux packages that are still experimental.
 
-If you have access to the repository, download the `.dmg` of the latest version from [Releases](../../releases). Otherwise, build it with Rust, Node.js, the Xcode Command Line Tools and `cmake` (`brew install cmake`):
+Download the `.dmg` of the latest version from [Releases](../../releases/latest), open it and drag Nokoe to Applications. The app is not signed (D76), so the first time macOS says it cannot check the developer: go to System Settings → Privacy & Security → "Open Anyway". On Windows, SmartScreen warns the same way: "More info" → "Run anyway".
+
+To build it yourself instead, you need Rust, Node.js, the Xcode Command Line Tools and `cmake` (`brew install cmake`):
 
 ```bash
 npm ci
