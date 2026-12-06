@@ -522,6 +522,8 @@
     "ytdlpDownload": "Could not download yt-dlp",
     "ytdlpStatus": "Could not download yt-dlp: the server answered {{status}}",
     "ytdlpChecksumMissing": "The yt-dlp release has no checksum for {{file}}",
+    "ytdlpOlder": "The latest yt-dlp release ({{version}}) is older than {{minimum}}, so it was not installed. Try again later",
+    "ytdlpVersionUnknown": "Could not read the version of the downloaded yt-dlp, so it was not installed. Try again later",
     "ytdlpChecksum": "The downloaded yt-dlp does not match the release checksum, so it was discarded. Try again later",
     "ytdlpSignature": "The yt-dlp checksums are not signed by yt-dlp's key, so it was not installed. Try again later",
     "ytdlpStart": "Could not start yt-dlp",
