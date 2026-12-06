@@ -27,6 +27,7 @@ Everything you need to work on the code. To build the app, see [building.md](bui
 | `node scripts/screenshots.mjs [--lang en\|es\|ca]` | Regenerates the README screenshots in English (`docs/images/`), Spanish (`docs/images/es/`) and Catalan (`docs/images/ca/`), with `npm run dev` running and Chrome installed |
 | `node scripts/logo/render.mjs`, then `npx tauri icon src-tauri/icons/app-icon.png` (and delete the `android/` and `ios/` folders it creates) | Redraws the logo (D73) from `scripts/logo/logo.html` with headless Chrome: the app icon, the menu bar icon, the window's and the READMEs' icon, and the social preview; then every app icon size |
 | `node scripts/version.mjs` | The app version in each file |
+| `npm run pr-check` (or `-- --pr <n>`) | The mechanical checks of a branch or a pull request: typographic quotes, the version, the CHANGELOG, roadmap edits, decision numbers and the description's sections (D81) |
 | `git tag vX.Y.Z && git push origin vX.Y.Z` | Release: GitHub Actions builds every system and creates a draft (D75, see [releasing.md](releasing.md#publishing-a-release)) |
 | `npm run release -- X.Y.Z [--dry-run]` | Fallback release from your Mac, if GitHub has no macOS runner (see [releasing.md](releasing.md#fallback-release-from-your-mac)) |
 | `npm run landing` and open http://localhost:4321 | The download page (`landing/`), with the README screenshots: English in `index.html`, Spanish and Catalan in `es/` and `ca/` (keep the three in step). `npm run landing:build` writes it to `landing/dist` for GitHub Pages, once the repository is public (D45) |
@@ -97,7 +98,8 @@ The workflows we repeat are Claude Code skills in `.claude/skills/` (D53), one f
 | `version-batch` | After merging into `main` | New CHANGELOG section, `npm run version:set`, rebuild the `.app`, commit, push and announce the version (D27) |
 | `release` | To publish a version on GitHub | Push the tag `vX.Y.Z`: GitHub Actions builds every system and creates a draft; notes for every version since the last published release; published as the latest release once the files are tested (D75, D79) |
 | `plan-task` | To turn an idea or a roadmap item into a backlog task | Study the code, settle the decisions with the maintainer and write a GitHub issue with a complete plan, labelled `ready` (D77) |
-| `implement-task` | To take a backlog task | Check the plan against the code, implement it on a branch, run the checks and open a pull request that closes the issue; for any agent (D77) |
+| `implement-task` | To take a backlog task | Claim it, check the plan against the code and the open pull requests, implement it word for word on a branch, test it (committed tests, a mutation that makes them fail) and open a pull request with every section of the template; for any agent (D77, D81) |
+| `review-pr` | Before merging a pull request | `pr-check`, the plan step by step, the code and its edge cases, the tests with a mutation, a dry merge with the other open pull requests, a report by severity, the fixes, and a rule for each problem so it does not happen again (D81) |
 
 When a workflow changes, update its skill in the same commit as the script or the convention.
 
