@@ -108,14 +108,18 @@ describe("SetupWizard", () => {
 
   it("Windows with no meeting apps has 3 steps and skips permissions and detection", async () => {
     const { user } = setup({ platform: "windows", meetingApps: [] });
+    const noPermissions = () =>
+      expect(screen.queryByRole("heading", { name: "Microphone and system audio" })).not.toBeInTheDocument();
 
     expect(await screen.findByText("Step 1 of 3")).toBeInTheDocument();
+    noPermissions();
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("heading", { level: 2, name: "Your languages" })).toBeInTheDocument();
+    noPermissions();
 
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("heading", { level: 2, name: "AI notes" })).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Microphone and system audio" })).not.toBeInTheDocument();
+    noPermissions();
     expect(screen.getByRole("button", { name: "Start using Nokoe" })).toBeInTheDocument();
   });
 
