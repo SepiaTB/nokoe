@@ -70,7 +70,7 @@ pub struct QuickNoteOutcome {
 
 /// How long to wait, when a quick note ends, for the sentence being said to become final.
 const QUICK_NOTE_TAIL: std::time::Duration = std::time::Duration::from_millis(1_500);
-/// How long quitting waits for the transcription engines to be freed.
+/// How long quitting waits for the transcription threads to free their models.
 const EXIT_ENGINE_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
 pub struct AppState {

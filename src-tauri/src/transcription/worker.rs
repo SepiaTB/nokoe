@@ -7,8 +7,9 @@
 //! Drafts are expendable: if the queue holds a newer job for the same phrase, the old
 //! draft is dropped. That way the thread never falls behind.
 //!
-//! On exit, `release_all` skips queued work and waits for the engines to be
-//! freed before whisper.cpp shuts down Metal.
+//! Quitting stops the thread with `release_all`, which skips what is still queued and
+//! waits until the engine is dropped (whisper.cpp's Metal backend must be freed before
+//! the process exits).
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -95,9 +96,9 @@ pub struct EngineHandle {
     tx: Sender<Msg>,
     pub engine_name: &'static str,
     counters: Arc<Counters>,
-    /// On exit, skip queued work after the current job.
+    /// Set when quitting: the thread stops before its next job instead of finishing its queue.
     stop_now: Arc<AtomicBool>,
-    /// Disconnects after the worker drops its engine.
+    /// Disconnected once the thread has ended, which is after it dropped the engine.
     finished: Receiver<()>,
 }
 
@@ -150,23 +151,21 @@ pub fn spawn(engine: Box<dyn SpeechEngine>) -> (EngineHandle, JoinHandle<()>) {
     )
 }
 
-/// Stops these workers and waits up to one shared timeout for their engines to drop.
+/// Stops these transcription threads without finishing their queues and waits, up to
+/// `timeout` in all, until each one has dropped its engine. Returns whether all did.
+/// For quitting the app: see `state::release_engines_blocking`.
 pub fn release_all(handles: &[EngineHandle], timeout: Duration) -> bool {
     for handle in handles {
         handle.stop_now.store(true, Ordering::SeqCst);
         handle.shutdown();
     }
-
-    let started = Instant::now();
-    let mut all_finished = true;
+    let deadline = Instant::now() + timeout;
+    let mut all = true;
     for handle in handles {
-        let remaining = timeout.saturating_sub(started.elapsed());
-        all_finished &= matches!(
-            handle.finished.recv_timeout(remaining),
-            Ok(()) | Err(RecvTimeoutError::Disconnected)
-        );
+        let left = deadline.saturating_duration_since(Instant::now());
+        all &= matches!(handle.finished.recv_timeout(left), Ok(()) | Err(RecvTimeoutError::Disconnected));
     }
-    all_finished
+    all
 }
 
 fn run(
@@ -248,7 +247,7 @@ fn run(
             break;
         }
     }
-    // Drop the model before finished disconnects. Metal can abort if it is still alive at exit.
+    // Freed here, before `finished` disconnects: whisper.cpp's Metal backend aborts the process if a model is still alive when it exits.
     drop(engine);
     log::info!("Transcription thread finished");
 }
