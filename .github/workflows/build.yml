@@ -1,14 +1,18 @@
-# Builds the app for macOS (Apple Silicon), Windows (x64) and Linux (x64) (D65).
-# Run by hand (Actions → Build → Run workflow); it publishes nothing: each system's
-# files stay as an artifact of the run for 14 days. The release workflow reuses it.
-#
-# While the repository is private it is not run: a private repository spends Actions
-# minutes (macOS counts ×10 and Windows ×2). Running it and fixing what comes up is one
-# of the first things to do once the repository is public, where minutes are free.
-# See docs/releasing.md.
+# Builds the app for macOS (Apple Silicon), Windows (x64) and Linux (x64) (D65), so a
+# change that breaks one system shows up before it is merged (D75). It runs on every
+# pull request and every push to main that touches more than the docs or the landing
+# page, and by hand (Actions → Build → Run workflow). It is not required to merge: a
+# slow macOS runner does not block a pull request. It publishes nothing: each system's
+# files stay as an artifact of the run for 14 days. The release workflow reuses it,
+# without the Rust cache. See docs/releasing.md.
 name: Build
 
 on:
+  pull_request:
+    paths-ignore: ["docs/**", "landing/**", "**/*.md", ".claude/**", ".github/ISSUE_TEMPLATE/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "landing/**", "**/*.md", ".claude/**", ".github/ISSUE_TEMPLATE/**"]
   workflow_dispatch:
     inputs:
       use-cache:
@@ -73,8 +77,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         # A release never restores the cache, so a stale native library cannot end up
-        # in a published file (as Handy does).
-        if: inputs.use-cache
+        # in a published file (as Handy does). On a push or a pull request there are
+        # no inputs, so the cache is used.
+        if: inputs.use-cache != false
         with:
           workspaces: src-tauri
 

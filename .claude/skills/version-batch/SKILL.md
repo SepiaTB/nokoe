@@ -83,4 +83,4 @@ version on merge.
 
 In the user's language: the new version, the path of the built `.app`, and that rebuilding does not change an app that is already open. They have to quit it from the menu bar icon with Quit ("Salir") and open it again; the version at the bottom of the window confirms which build is running.
 
-Publishing the version on GitHub is a separate step: the `release` skill.
+Publishing the version on GitHub is a separate step, the `release` skill: pushing the tag `vX.Y.Z` builds every system and creates a draft (D75). Not every version is released.

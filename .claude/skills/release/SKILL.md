@@ -1,62 +1,61 @@
 ---
 name: release
-description: Publish an existing version of the app as a GitHub release (D24, D42) - `npm run release` uploads a draft with the .dmg and the zipped .app, the notes cover every version since the last published release, and once the user has tested the .dmg it is published as a prerelease. Use when the user asks to release, publish or distribute a version, make a .dmg for others, or "saca una release".
+description: Publish an existing version of the app as a GitHub release (D75, D42) - push the tag vX.Y.Z, the Release workflow builds macOS, Windows and Linux and creates a draft, the notes cover every version since the last published release, and once the user has tested the files it is published as a prerelease. Use when the user asks to release, publish or distribute a version, make installers for others, or "saca una release".
 argument-hint: "[X.Y.Z]"
 ---
 
 # Release a version on GitHub
 
-Releasing is not bumping the version: it uploads a version that already exists on `main` (made with the `version-batch` skill) once it is worth distributing. The draft separates "it builds and passes the tests" from "we consider it good" (D23). Background: `docs/releasing.md`.
+Releasing is not bumping the version: it publishes a version that already exists on `main` (made with the `version-batch` skill) once it is worth distributing. Pushing the tag is that decision; the draft separates "it builds and passes the tests" from "we consider it good" (D23, D75). Background: `docs/releasing.md`.
 
 ## 1. Check the starting point
 
 - The version to release is the current one: `node -p "require('./package.json').version"`. It must have its CHANGELOG section: `node scripts/version.mjs check X.Y.Z`. If the work is not versioned yet, run `version-batch` first.
-- `scripts/release.mjs` requires: a Mac with Apple Silicon, `gh` logged in, a clean working tree, the branch `main` itself (not a detached HEAD) in sync with `origin/main`, and no tag or release `vX.Y.Z` yet. If `main` is checked out in another worktree (`git worktree list`), run the release from that checkout.
+- `main` is pushed and in sync (`git fetch origin && git status -sb`), and the tag does not exist yet: `git ls-remote --tags origin vX.Y.Z` prints nothing.
 - Last published release: `gh release list --exclude-drafts --limit 1`.
 
-## 2. Dry run, if unsure
+## 2. Push the tag
 
-When anything is in doubt (first release from this computer, the scripts changed, uncommitted changes), try it first. It does everything except upload, and failing checks only warn:
-
-```bash
-npm run release -- X.Y.Z --dry-run
-```
-
-## 3. Upload the draft
+On the version's commit on `main` (usually its `chore(release): X.Y.Z` commit, or `main` itself if nothing came after):
 
 ```bash
-npm run release -- X.Y.Z
+git tag vX.Y.Z <commit>
+git push origin vX.Y.Z
 ```
 
-It checks the version and the repository, runs the UI and core tests, builds the `.app` and the `.dmg`, and creates a **draft** release `vX.Y.Z` with `Nokoe_X.Y.Z_aarch64.dmg` and `Nokoe_X.Y.Z_aarch64.app.zip`. The files also stay in `src-tauri/target/release/bundle/publicar/`. It takes several minutes: run it in the background.
+The Release workflow starts by itself: it checks that the tag is on `main` and matches the version and the CHANGELOG, runs the tests, builds macOS, Windows and Linux without the Rust cache, and creates a **draft** release `vX.Y.Z` with every installer and the version's CHANGELOG section. It takes a while: follow it in the background with `gh run watch <id> --exit-status` (`gh run list --workflow release.yml --limit 1` gives the id).
 
-## 4. Notes for every version since the last published release
+If it fails, read the failing job's log (`gh run view <id> --log-failed`). To start again after a fix: delete the draft if one was made (ask first), delete the tag (`git push --delete origin vX.Y.Z && git tag -d vX.Y.Z`), fix it with its own version bump (`version-batch`), and tag the new version.
 
-The script's notes only have the `X.Y.Z` section, but someone updating from the last published release needs every version in between. Rebuild them:
+**Fallback, only if GitHub has no macOS runner for a long time:** `npm run release -- X.Y.Z` builds the Mac files locally and uploads the draft (`--dry-run` first). Say so to the user: a local build carries the project's folder path in the binary (S24).
+
+## 3. Notes for every version since the last published release
+
+The draft's notes only have the `X.Y.Z` section, but someone updating from the last published release needs every version in between. Rebuild them:
 
 ```bash
-bash .claude/skills/release/release-notes.sh X.Y.Z > src-tauri/target/release/bundle/publicar/notes-all.md
+bash .claude/skills/release/release-notes.sh X.Y.Z > /tmp/notes-all.md
 ```
 
-`release-notes.sh` reads the last published release from GitHub (or takes it as a second argument), combines the CHANGELOG sections with `node scripts/version.mjs notes`, newest first, and starts with a line listing the versions it includes. With only one version it prints that section unchanged. Release notes are in English (D47).
+`release-notes.sh` reads the last published release from GitHub (or takes it as a second argument), combines the CHANGELOG sections with `node scripts/version.mjs notes`, newest first, and starts with a line listing the versions it includes. With only one version it prints that section unchanged. Release notes are in English (D47). For a first release there is no previous one: write a short introduction instead of every section since 0.1.0.
 
 Read the file, then replace the draft's notes with it:
 
 ```bash
-gh release edit vX.Y.Z --notes-file src-tauri/target/release/bundle/publicar/notes-all.md
+gh release edit vX.Y.Z --notes-file /tmp/notes-all.md
 ```
 
-## 5. The user tests the .dmg
+## 4. The user tests the files
 
 Tell the user, in their language:
 
 - the draft's link: `gh release view vX.Y.Z --json url -q .url` (drafts are visible only to people with write access);
-- the local `.dmg`: `src-tauri/target/release/bundle/publicar/Nokoe_X.Y.Z_aarch64.dmg`;
-- that they should install it and go through `docs/manual-testing.md`. The app is signed ad hoc, so macOS asks for "Open Anyway" the first time.
+- how to get the files: `gh release download vX.Y.Z --pattern '*.dmg' --dir <folder>`, or from the draft's page;
+- that they should install it and go through `docs/manual-testing.md`. The app is not signed by Apple, so macOS asks for "Open Anyway" the first time; Windows SmartScreen warns too.
 
-Then wait. **Do not publish until the user says the `.dmg` works.**
+Then wait. **Do not publish until the user says the files work.**
 
-## 6. Publish it
+## 5. Publish it
 
 With the user's explicit go-ahead:
 
@@ -64,6 +63,6 @@ With the user's explicit go-ahead:
 gh release edit vX.Y.Z --draft=false --prerelease
 ```
 
-Publishing creates the `vX.Y.Z` tag on the commit that was built. It stays a prerelease while the app is experimental (D42). Give the user the release link.
+It stays a prerelease while the app is experimental (D42). Give the user the release link. The landing page's download buttons read the latest release, so they light up for each system that has a file.
 
-If the `.dmg` does not work: ask before deleting the draft (`gh release delete vX.Y.Z --yes`), fix the problem with its own version bump (`version-batch`), and start this skill again with the new version.
+If the files do not work: ask before deleting the draft (`gh release delete vX.Y.Z --yes`) and the tag, fix the problem with its own version bump (`version-batch`), and start this skill again with the new version.

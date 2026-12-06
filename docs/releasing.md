@@ -32,16 +32,18 @@ node scripts/version.mjs check 0.2.0
 
 ## GitHub workflows
 
-They live in `.github/workflows/`. Building publishes nothing; the release workflow builds and creates a draft. Build and Release cover macOS, Windows and Linux (D65), but **they are not run while the repository is private**: there, Actions minutes cost money, and macOS minutes count ×10 and Windows ×2. Once it is public, minutes are free, and running them is one of the first things to do (see [When the repository is public](#when-the-repository-is-public)).
+They live in `.github/workflows/`. When each one runs is D75; in a public repository the minutes are free. Building publishes nothing; the release workflow builds and creates a draft. Build and Release cover macOS, Windows and Linux (D65).
 
 | Workflow | When it runs | What it does | Runner |
 |---|---|---|---|
 | **Tests** (`tests.yml`) | On every push to `main` and every pull request, by hand, and from the other two | UI: `tsc`, `npm test` and `npm run build`. Core: `cargo test` with warnings as errors | Linux (UI) and macOS (core) |
-| **Build** (`build.yml`) | By hand | Tests, then, one job per system: the `.dmg` and a zipped `.app` (macOS, Apple Silicon), the `-setup.exe` installer (Windows x64), and the `.deb` and the AppImage (Linux x64, built on Ubuntu 24.04). Artifacts `Nokoe-macos`, `-windows` and `-linux`, kept 14 days. One system failing does not stop the others | macOS, Windows and Linux |
-| **Release** (`release.yml`) | By hand, with the version | Checks the version and the CHANGELOG, builds with the previous workflow **without the Rust cache** (no stale library in a published file) and creates a **draft release** tagged `vX.Y.Z` with every system's files | Linux, macOS and Windows |
+| **Build** (`build.yml`) | On every pull request and every push to `main` that touches more than the docs or the landing page, and by hand. Not required to merge | Tests, then, one job per system: the `.dmg` and a zipped `.app` (macOS, Apple Silicon), the `-setup.exe` installer (Windows x64), and the `.deb` and the AppImage (Linux x64, built on Ubuntu 24.04). Artifacts `Nokoe-macos`, `-windows` and `-linux`, kept 14 days. One system failing does not stop the others | macOS, Windows and Linux |
+| **Release** (`release.yml`) | When a tag `vX.Y.Z` is pushed | Checks that the tag is on `main` and matches the version and the CHANGELOG, builds with the previous workflow **without the Rust cache** (no stale library in a published file) and creates a **draft release** for the tag with every system's files and the version's CHANGELOG section | Linux, macOS and Windows |
 
-> [!WARNING]
-> GitHub's macOS arm64 runners may not be available. In the first test (December 4, 2026), the core job waited 15 minutes twice and GitHub cancelled it before it even started. That is why, for now, releases are made from the Mac (D24).
+| **Pages** (`pages.yml`) | When the landing page or its screenshots change on `main`, and by hand | Builds `landing/` and publishes it on GitHub Pages (D45) | Linux |
+
+> [!NOTE]
+> GitHub's macOS arm64 runners were not available on the private repository's first try (December 4, 2026: the job waited 15 minutes twice and was cancelled). If that happens to a release, there is a fallback from the Mac (below).
 
 ### The tests on every push
 
@@ -75,49 +77,35 @@ Signing is not set up yet (macOS is signed ad hoc and Windows is unsigned): `bui
 
 ## Publishing a release
 
-There are two ways to make a release, with the same result: a **draft release** on GitHub with the `.dmg` and the zipped `.app`, which is published by hand after testing it.
-
-- **From your Mac** with `npm run release` (the one we use for now): it does not depend on GitHub having free macOS runners and does not spend Actions quota.
-- **With GitHub Actions** (Release workflow): it does not need your Mac, but the macOS runners can take a while to become available.
-
-Publishing a release is not the same as bumping the version: it uploads to GitHub a version that already exists, once it is decided that it is worth distributing. The steps below use the current version; make sure everything is on `main` and pushed.
-
-### Release from your Mac
+Publishing a release is not the same as bumping the version (D27): it puts on GitHub a version that already exists on `main`, once it is decided that it is worth distributing. Pushing its tag is that decision (D75):
 
 ```bash
+git tag v0.2.0            # on the version's commit on main
+git push origin v0.2.0
+```
+
+The Release workflow starts by itself. It checks that the tag is on `main`, that the version matches in every file and has its CHANGELOG section, and that the release does not exist yet; runs the tests; builds macOS, Windows and Linux from scratch; and creates a **draft release** with every installer and the CHANGELOG section as notes. Follow it in the Actions tab, or with `gh run watch`.
+
+If it fails, delete the tag (`git push --delete origin v0.2.0 && git tag -d v0.2.0`), fix the problem with its own version bump, and tag the new version.
+
+### Fallback: release from your Mac
+
+Only if GitHub has no macOS runner for a long time. A local build carries the project's folder path in the binary (S24), so the Actions build is the normal way.
+
+```bash
+npm run release -- 0.2.0 --dry-run   # everything except uploading
 npm run release -- 0.2.0
 ```
 
-The script (`scripts/release.mjs`):
-
-1. **Checks** that the version matches in every file (and in the README badges) and has its section in the CHANGELOG, that `gh` is logged in, that there are no uncommitted changes, that you are on `main` and in sync with GitHub, and that neither the tag nor the release exists yet.
-2. **Runs the tests** for the UI and the core.
-3. **Builds** the `.app` and the `.dmg`.
-4. **Uploads the draft release** with both files and the notes from the CHANGELOG. It also leaves them in `src-tauri/target/release/bundle/publicar/`.
-
-To try the whole process without uploading anything:
-
-```bash
-npm run release -- 0.2.0 --dry-run
-```
-
-In this dry run, failing checks warn instead of stopping, so it works even with uncommitted changes.
-
-### Release with GitHub Actions
-
-In Actions → Release → Run workflow, with the version `0.2.0`. Or:
-
-```bash
-gh workflow run release.yml -f version=0.2.0
-```
+The script (`scripts/release.mjs`) checks the version, `gh`, a clean `main` in sync with GitHub, and that neither the tag nor the release exists; runs the tests; builds the `.app` and the `.dmg`, mapping the home folder out of the binary's paths; and uploads a draft with both files. They also stay in `src-tauri/target/release/bundle/publicar/`.
 
 ## Testing and publishing the draft
 
-1. **Test the draft.** It shows up in Releases as a draft (only people with write access can see it). Install the `.dmg` and go through [manual-testing.md](manual-testing.md).
-2. **If it works, publish it.** Publishing creates the `v0.2.0` tag on the commit that was built:
+1. **Test the draft.** It shows up in Releases as a draft (only people with write access can see it). Download the files (`gh release download v0.2.0 --dir <folder>`), install them and go through [manual-testing.md](manual-testing.md).
+2. **If it works, publish it**, as a prerelease while the app is experimental (D42):
 
    ```bash
-   gh release edit v0.2.0 --draft=false
+   gh release edit v0.2.0 --draft=false --prerelease
    ```
 
    Or on GitHub: Releases → Edit → Publish release.
@@ -125,4 +113,5 @@ gh workflow run release.yml -f version=0.2.0
 
    ```bash
    gh release delete v0.2.0 --yes
+   git push --delete origin v0.2.0 && git tag -d v0.2.0
    ```

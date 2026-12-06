@@ -1,18 +1,16 @@
-# Prepares a release: checks the version, runs the tests, builds for macOS, Windows and
-# Linux (D65) and creates a DRAFT release with the tag vX.Y.Z and every installer.
-# Publishing it is a manual decision, after testing them (Releases → Edit → Publish
-# release). Not run while the repository is private (see build.yml).
-# See docs/releasing.md.
+# Prepares a release when a tag vX.Y.Z is pushed (D75): checks that the tag is on main
+# and matches the version and the CHANGELOG, runs the tests, builds for macOS, Windows
+# and Linux (D65) and creates a DRAFT release with every installer and the version's
+# CHANGELOG section. Publishing it is a manual decision, after testing the files
+# (Releases → Edit → Publish release). See docs/releasing.md.
+#
+#   git tag v0.25.0 && git push origin v0.25.0
 name: Release
-run-name: Release v${{ inputs.version }}
+run-name: Release ${{ github.ref_name }}
 
 on:
-  workflow_dispatch:
-    inputs:
-      version:
-        description: "Version without the v (for example 0.2.0). It must match the one in package.json, Cargo.toml and tauri.conf.json, and have its section in CHANGELOG.md."
-        required: true
-        type: string
+  push:
+    tags: ["v*"]
 
 permissions:
   contents: read
@@ -20,25 +18,30 @@ permissions:
 jobs:
   check:
     name: Check the version
-    # Releases come from main only.
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
-      VERSION: ${{ inputs.version }}
+      TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Version, files and CHANGELOG
-        run: node scripts/version.mjs check "$VERSION"
-      - name: The tag and the release do not exist yet
+          # The whole history, to check that the tag is on main.
+          fetch-depth: 0
+      - name: The tag is a version on main
         run: |
-          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
-            echo "::error::The tag v$VERSION already exists"; exit 1
+          if ! [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::$TAG is not a version tag (vX.Y.Z)"; exit 1
           fi
-          if gh release view "v$VERSION" >/dev/null 2>&1; then
-            echo "::error::There is already a release v$VERSION (maybe a draft)"; exit 1
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG is not on main"; exit 1
+          fi
+      - name: Version, files and CHANGELOG
+        run: node scripts/version.mjs check "${TAG#v}"
+      - name: The release does not exist yet
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::error::There is already a release $TAG (maybe a draft)"; exit 1
           fi
 
   build:
@@ -55,7 +58,7 @@ jobs:
     permissions:
       contents: write
     env:
-      VERSION: ${{ inputs.version }}
+      TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,9 +73,9 @@ jobs:
       - run: ls -lh out
       - name: Create the draft release
         run: |
-          node scripts/version.mjs notes "$VERSION" > notes.md
-          gh release create "v$VERSION" out/* \
+          node scripts/version.mjs notes "${TAG#v}" > notes.md
+          gh release create "$TAG" out/* \
             --draft \
-            --target "$GITHUB_SHA" \
-            --title "Nokoe $VERSION" \
+            --verify-tag \
+            --title "Nokoe ${TAG#v}" \
             --notes-file notes.md

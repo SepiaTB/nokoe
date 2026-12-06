@@ -216,6 +216,8 @@ Decisions D12–D18 were made during the autonomous development session on the a
 
 ## D24 · Releasing from the Mac with a script (complements D23)
 
+**Replaced by D75:** with the repository public, releases are built on GitHub Actions when a version tag is pushed; the Mac script stays as a fallback.
+
 - **Date:** December 4, 2026
 - **Context:** on the first run of the Build workflow, GitHub could not get a macOS arm64 runner within 15 minutes and cancelled the core job ("The job was not acquired by Runner of type hosted even after multiple attempts", due to lack of capacity). The retry failed the same way. The UI job, on Linux, passed in 22 s.
 - **Decision:** for now, releases are made from the developer's Mac with `npm run release -- X.Y.Z` (`scripts/release.mjs`). The script does the same as the Release workflow: it checks the version and the repository, runs the tests, builds, and uploads a draft release to GitHub with the `.dmg` and the zipped `.app`. Publishing it is still a manual step after testing it.
@@ -791,3 +793,15 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - **Commit emails:** the repository uses the maintainer's GitHub no-reply address, and the guide tells contributors how to use theirs.
 - **Why:** the standard way is what contributors already know, and it costs nothing to keep. More rules (code owners, signed commits, linear history, required conversation resolution, extra labels) would slow down the few contributions a small project gets.
 - **Rejected:** giving contributors write access (a fork is enough, and it tests the same flow everyone will use), squash for every pull request (one commit per pull request would hide each contributor's real commits), and requiring an approval from someone else for the maintainer's own pull requests (nobody else can give it).
+
+## D75 · When each workflow runs (decided with the user; replaces D24)
+
+- **Date:** December 6, 2026, the day the repository went public.
+- **Decision:**
+  - **Tests:** on every push to `main` and every pull request, forks included. Both jobs are required to merge (D74).
+  - **Build** for macOS, Windows and Linux: on every pull request and every push to `main` that touches more than the docs or the landing page, and by hand. Not required to merge, so a slow macOS runner does not block a pull request.
+  - **Release:** when a tag `vX.Y.Z` is pushed. It checks that the tag is on `main` and matches the version and the CHANGELOG, builds from scratch and creates a **draft** release; the user publishes it after testing the files. Every batch still bumps the version (D27); only the versions that get a tag are published.
+  - **Pages:** when the landing page or its screenshots change on `main`, and by hand.
+  - **Dependabot:** once a month for the pinned actions; security alerts and fixes as they come.
+- **Why:** minutes are free in a public repository. The user develops on a Mac, so building every system on each pull request is how a change that breaks Windows or Linux shows up before it is merged. A tag is the usual way to say "this version goes out", and the draft keeps a person testing the files while the app is not signed.
+- **Rejected:** releasing from the Mac (D24): a local build carries the home folder's path (S24); it stays as a fallback if GitHub has no macOS runner. A release on every version bump: most versions are steps, not releases.
