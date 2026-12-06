@@ -41,21 +41,23 @@ The plan, with the legal notes and the steps on the day, is in [going-public.md]
 
 ## Next
 
-The detailed work lives in the backlog: GitHub issues labelled `task`, each with a plan; those labelled `ready` can be implemented by anyone, or by any AI, with the `implement-task` skill (D77).
+The detailed work lives in the backlog: GitHub issues labelled `task`, each with a plan; those labelled `ready` can be implemented by anyone, or by any AI, with the `implement-task` skill (D77). The choices behind them are D78 and D79.
 
-
-- ⬜ **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` from the release script and an "Update available" notice in the bottom bar ([research](research/13-updates-and-downloads.md)).
-- ⬜ **Windows, tested:** a full pass with [manual-testing.md](manual-testing.md); Whisper already runs there, on the CPU (D71); meeting detection with WASAPI audio sessions is still to do (D64).
-- ⬜ **The export format and the transcript sent to the AI in English:** the YAML keys (`titulo`, `fecha`…), "## Transcripción" and the "Yo", "Otros" and "Persona N" labels are still Spanish. They are a file format, and reading the voice names the AI suggests depends on "Persona N", so it goes with the rename (D57).
-- ⬜ **Whisper crashes when the process exits:** after the real-model tests pass, whisper.cpp's Metal backend aborts while it is freed (`ggml_metal_device_free` → `ggml_abort`). Check whether quitting the app after using Whisper crashes too, and free the Whisper context before exit.
-- ⬜ **Security follow-ups** from the second review (S22–S26 in [15-security-review.md](research/15-security-review.md)): per-window command permissions, a notice when a recording starts from the command line, refusing an older yt-dlp, and a duration cap on imports.
-- ⬜ **Hiding personal data before a cloud AI**, an idea from Handy's forks ([research](research/17-ideas-from-handy-and-forks.md)): to discuss.
+- ⬜ **In-app updates:** "Update available" in the bottom bar, one click to install and restart (D78) [#13](https://github.com/SepiaTB/nokoe/issues/13).
+- ⬜ **AI notes on demand:** automatic notes off for new installs, "Generate notes" on each transcript (D79) [#10](https://github.com/SepiaTB/nokoe/issues/10).
+- ⬜ **A first-run setup:** language, model, permissions, AI notes and meeting detection (D79) [#14](https://github.com/SepiaTB/nokoe/issues/14).
+- ⬜ **Connect your own AI:** a read-only MCP server, `nokoe --mcp` (D79) [#15](https://github.com/SepiaTB/nokoe/issues/15).
+- ⬜ **Report a problem and suggest an idea** through a pre-filled GitHub issue, no backend (D79) [#11](https://github.com/SepiaTB/nokoe/issues/11).
+- ⬜ **The export format and the labels sent to the AI in English** (D78, D79) [#12](https://github.com/SepiaTB/nokoe/issues/12).
+- ⬜ **Whisper crashes when the app quits** on macOS 15 or later [#5](https://github.com/SepiaTB/nokoe/issues/5).
+- ⬜ **Security follow-ups** from the second review ([15-security-review.md](research/15-security-review.md)): per-window command permissions [#9](https://github.com/SepiaTB/nokoe/issues/9), a notification when a recording starts from the command line [#8](https://github.com/SepiaTB/nokoe/issues/8), never an older yt-dlp [#6](https://github.com/SepiaTB/nokoe/issues/6), imports longer than 6 hours refused [#7](https://github.com/SepiaTB/nokoe/issues/7).
+- ⬜ **Windows:** meeting detection [#16](https://github.com/SepiaTB/nokoe/issues/16), faster Whisper on the CPU [#17](https://github.com/SepiaTB/nokoe/issues/17), and a full test pass by a person [#1](https://github.com/SepiaTB/nokoe/issues/1).
+- ⬜ **To decide first:** suggested transcript corrections [#4](https://github.com/SepiaTB/nokoe/issues/4), and hiding personal data before a cloud AI [#3](https://github.com/SepiaTB/nokoe/issues/3).
 
 ## Later
 
 - ⬜ **Per-app audio** (D44): record only some apps, or all but some ([research](research/12-per-app-audio.md)).
-- ⬜ **Faster Whisper on Windows** (D71): it runs on the CPU and the app gives it every sentence as its own 30-second window, so Large v3 Turbo takes about 30 s per sentence on a laptop. Grouping sentences into 30-second windows, or a GPU backend (Vulkan), would speed it up.
-- ⬜ **Linux** (D55): a build guide and checking that `cpal` captures system audio with PipeWire or PulseAudio.
+- ⬜ **Linux** (D55): a build guide, and checking that `cpal` captures system audio with PipeWire or PulseAudio [#2](https://github.com/SepiaTB/nokoe/issues/2).
 - ⬜ **Old audio:** cleanup stays manual; review it after a few months of use (D34, [research](research/10-disk-space.md)).
 
 ## Not planned
@@ -64,4 +66,6 @@ The detailed work lives in the backlog: GitHub issues labelled `task`, each with
 - **A calendar** for meeting detection: turned down by the user (D64).
 - **A mobile app:** importing the phone's recordings does the job (D39, [research](research/07-mobile.md)).
 - **Detecting laughter:** it would complicate the core (D65).
+- **Dictation into any app**, like Handy: it would widen the app's focus, and Handy already does it well.
+- **Turning features on and off as modules**: whoever does not set up the AI or meeting detection does not get them; one app is simpler to use and to maintain.
 - **Paid code signing** (Apple Developer Program, a Windows certificate): the app stays free to make; macOS and Windows warn on the first launch, and the READMEs and the landing page say how to open it (D76).

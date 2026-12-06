@@ -1,6 +1,6 @@
 ---
 name: release
-description: Publish an existing version of the app as a GitHub release (D75, D42) - push the tag vX.Y.Z, the Release workflow builds macOS, Windows and Linux and creates a draft, the notes cover every version since the last published release, and once the user has tested the files it is published as a prerelease. Use when the user asks to release, publish or distribute a version, make installers for others, or "saca una release".
+description: Publish an existing version of the app as a GitHub release (D75, D79) - push the tag vX.Y.Z, the Release workflow builds macOS, Windows and Linux and creates a draft, the notes cover every version since the last published release, and once the user has tested the files it is published as the latest release. Use when the user asks to release, publish or distribute a version, make installers for others, or "saca una release".
 argument-hint: "[X.Y.Z]"
 ---
 
@@ -60,9 +60,9 @@ Then wait. **Do not publish until the user says the files work.**
 With the user's explicit go-ahead:
 
 ```bash
-gh release edit vX.Y.Z --draft=false --prerelease
+gh release edit vX.Y.Z --draft=false --latest
 ```
 
-It stays a prerelease while the app is experimental (D42). Give the user the release link. The landing page's download buttons read the latest release, so they light up for each system that has a file.
+It is a regular release, marked as the latest (D79): GitHub's "latest" link and the in-app updates skip prereleases. The notes say how early the app is. Give the user the release link. The landing page's download buttons read the latest release, so they light up for each system that has a file.
 
 If the files do not work: ask before deleting the draft (`gh release delete vX.Y.Z --yes`) and the tag, fix the problem with its own version bump (`version-batch`), and start this skill again with the new version.

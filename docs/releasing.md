@@ -99,10 +99,10 @@ The script (`scripts/release.mjs`) checks the version, `gh`, a clean `main` in s
 ## Testing and publishing the draft
 
 1. **Test the draft.** It shows up in Releases as a draft (only people with write access can see it). Download the files (`gh release download v0.2.0 --dir <folder>`), install them and go through [manual-testing.md](manual-testing.md).
-2. **If it works, publish it**, as a prerelease while the app is experimental (D42):
+2. **If it works, publish it** as a regular release, marked as the latest (D79): GitHub's "latest" link and the in-app updates skip prereleases.
 
    ```bash
-   gh release edit v0.2.0 --draft=false --prerelease
+   gh release edit v0.2.0 --draft=false --latest
    ```
 
    Or on GitHub: Releases → Edit → Publish release.

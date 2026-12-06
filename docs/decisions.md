@@ -442,7 +442,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
 ## D42 · First release: 0.6.2, for testing
 
 - **Date:** December 5, 2026.
-- **Decision:** publish 0.6.2 now as a test version, without Apple signing. It is uploaded as a draft with the script (D24); the user tests the `.dmg` and then it is published as a prerelease.
+- **Decision:** publish 0.6.2 now as a test version, without Apple signing. It is uploaded as a draft with the script (D24); the user tests the `.dmg` and then it is published as a prerelease. (Since D79, releases are regular releases.)
 
 ## D43 · MIT license
 
@@ -834,3 +834,18 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **A recording started from the command line shows a notification** (S23). Shortcuts and Raycast keep working with no setup, and there is no setting.
 - **Imports longer than 6 hours are refused** with a clear message (S26), instead of decoding them whole into memory.
 - **Rejected:** updates installed on their own or a notice only; keeping the Spanish file format, or changing only what goes to the AI; an opt-in setting for command-line control; a question before long imports, or no limit.
+
+## D79 · The user's notes and the plans' open questions (decided with the user)
+
+- **Date:** December 6, 2026, when the roadmap and the user's notes became backlog tasks (D77). Each task records the details of how it is built when it is implemented.
+- **From the user's notes:**
+  - **AI notes on demand:** a "Generate notes" action on each transcript, and automatic notes off for new installs and for current users who have notes off; whoever has notes on keeps what they had.
+  - **Feedback without a backend:** "Report a problem" and "Suggest an idea" open a pre-filled GitHub issue in the browser, after showing the user what goes in it. No telemetry or usage data, ever.
+  - **A first-run setup:** language, the languages spoken (which pick the model), permissions, AI notes and meeting detection, every step skippable.
+  - **An MCP server** so the user's own AI reads the meetings: read-only first, the same program started with `--mcp`.
+  - **Suggested transcript corrections** stay to discuss, after reviewing how voices are named today.
+  - **Not planned:** dictation into any app, and turning features on and off as modules (roadmap, "Not planned").
+- **Releases are regular releases,** not prereleases: GitHub's "latest" link and the in-app updates skip prereleases. The notes say it is early days. Replaces the prerelease part of D42.
+- **Speakers in what people read follow the app language:** notes, Ask's answers and subtitles say "Persona 2" or "Yo" in Spanish, as the window does; the file format and the transcript sent to the AI are English (D78).
+- **Whisper on the CPU** gets a window fitted to each sentence, on the CPU only; macOS is unchanged.
+- **Confirmed as the plans recommend:** the per-window command permissions (S22), freeing the engines before the app exits (waiting at most 5 s), `.deb` installs updating themselves, and the MCP server built with the official `rmcp` crate.
