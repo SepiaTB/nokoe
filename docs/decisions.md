@@ -849,3 +849,43 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Speakers in what people read follow the app language:** notes, Ask's answers and subtitles say "Persona 2" or "Yo" in Spanish, as the window does; the file format and the transcript sent to the AI are English (D78).
 - **Whisper on the CPU** gets a window fitted to each sentence, on the CPU only; macOS is unchanged.
 - **Confirmed as the plans recommend:** the per-window command permissions (S22), freeing the engines before the app exits (waiting at most 5 s), `.deb` installs updating themselves, and the MCP server built with the official `rmcp` crate.
+
+## D80 · Each window gets only the commands it calls (S22) (reserved for #9)
+
+- Planned in [#9](https://github.com/SepiaTB/nokoe/issues/9); the pull request that implements it writes this entry.
+
+## D81 · How backlog tasks are implemented and reviewed (decided with the user)
+
+- **Date:** December 6, 2026, after reviewing the first six pull requests written by an AI agent (Codex) from backlog plans (D77): pull requests 19 to 24.
+- **What the review found:** the code was right and tested, and CI passed; the problems were in the process. Plan texts were reworded and decisions moved to the wrong place; unplanned changes (READMEs, landing pages, a deleted sentence); checks reported as tests with nothing committed behind them; typographic apostrophes; the template's sections replaced; and, above all, every pull request edited the same shared lines (the roadmap, the security review's status column) or took "the next free" decision number, so they conflicted with each other.
+- **Decision:**
+  - **Implementing** (`implement-task`): claim the issue; check the plan against the code and the other open pull requests; change only what the plan names and copy its texts word for word, listing any deviation; commit every test, check that it fails against a broken version, and label any throwaway check as such; run `npm run pr-check` and the checks; open the pull request with every section of the template: deviations, overlaps, "On merge", the CHANGELOG entry under its heading, the test plan and who wrote it.
+  - **What the maintainer sets when merging** (extends D56): besides the version and the CHANGELOG, the roadmap's status lines and the status columns of the review tables. Pull requests propose them under "On merge".
+  - **Decision numbers are reserved when a task is planned** (`plan-task`): a stub "reserved for #N" on `main`, filled in by the pull request.
+  - **Plans** cover the edges an implementer does not think of (every way the app ends, every place that loads a model, every input that scales a limit, side effects of bundle changes, other ready tasks on the same lines), say where each insertion goes and what each document does ("no change" included), and give tests that fail under a wrong implementation.
+  - **Reviewing** (`review-pr`): the mechanical checks, the plan step by step, the code, the tests with a mutation, a dry merge with the other open pull requests, a report by severity; and every problem becomes a rule in these skills, `AGENTS.md`, the template or `pr-check`, so the next pull request does not repeat it.
+- **Why:** the user wants pull requests that need no patching after the fact. Rules that catch a mistake before the pull request is opened are cheaper than fixing six branches.
+
+## D82 · AI notes on demand (reserved for #10)
+
+- Planned in [#10](https://github.com/SepiaTB/nokoe/issues/10); the pull request that implements it writes this entry.
+
+## D83 · Feedback without a backend: a pre-filled GitHub issue (reserved for #11)
+
+- Planned in [#11](https://github.com/SepiaTB/nokoe/issues/11); the pull request that implements it writes this entry.
+
+## D84 · A first-run setup (reserved for #14)
+
+- Planned in [#14](https://github.com/SepiaTB/nokoe/issues/14); the pull request that implements it writes this entry.
+
+## D85 · An MCP server for the user's own AI (reserved for #15)
+
+- Planned in [#15](https://github.com/SepiaTB/nokoe/issues/15); the pull request that implements it writes this entry.
+
+## D86 · Whisper on the CPU gets a window fitted to each sentence (reserved for #17)
+
+- Planned in [#17](https://github.com/SepiaTB/nokoe/issues/17); the pull request that implements it writes this entry.
+
+## D87 · In-app updates: how they are built (reserved for #13)
+
+- Planned in [#13](https://github.com/SepiaTB/nokoe/issues/13); the pull request that implements it writes this entry.

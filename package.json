@@ -14,7 +14,8 @@
     "version:set": "node scripts/version.mjs set",
     "release": "node scripts/release.mjs",
     "landing": "vite --config landing/vite.config.mjs",
-    "landing:build": "vite build --config landing/vite.config.mjs"
+    "landing:build": "vite build --config landing/vite.config.mjs",
+    "pr-check": "node scripts/pr-check.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
