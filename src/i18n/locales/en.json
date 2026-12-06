@@ -589,7 +589,8 @@
     "invalidArg": "“{{value}}” is not a valid model or level for a command line tool",
     "invalidLanguage": "“{{value}}” is not a valid transcription language",
     "unknownKey": "Unknown API key: {{account}}",
-    "quickNoteEmpty": "No speech was transcribed in that part of the recording, so there is no note."
+    "quickNoteEmpty": "No speech was transcribed in that part of the recording, so there is no note.",
+    "unknownPrivacyPane": "Unknown settings pane: {{pane}}"
   },
   "providers": {
     "notesDisabled": "AI notes are turned off. Turn them on in Settings.",
@@ -620,8 +621,7 @@
     "cliNotFound": "{{name}} can't be found. {{install}}",
     "cliInstalled": "{{name}} {{version}} installed. It will use the session you are signed in to.",
     "cliNoModels": "{{name}} {{version}} installed, but it returned no models.",
-    "cliModelsFailed": "Its models could not be listed: {{error}}",
-    "unknownPrivacyPane": "Unknown settings pane: {{pane}}"
+    "cliModelsFailed": "Its models could not be listed: {{error}}"
   },
   "connectors": {
     "groupCli": "Command line",

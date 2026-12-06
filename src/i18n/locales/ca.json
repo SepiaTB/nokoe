@@ -589,7 +589,8 @@
     "invalidArg": "«{{value}}» no és un model ni un nivell vàlid per a una eina de línia d'ordres",
     "invalidLanguage": "«{{value}}» no és un idioma de transcripció vàlid",
     "unknownKey": "API key desconeguda: {{account}}",
-    "quickNoteEmpty": "En aquesta part de la gravació no s'ha transcrit cap paraula, així que no hi ha nota."
+    "quickNoteEmpty": "En aquesta part de la gravació no s'ha transcrit cap paraula, així que no hi ha nota.",
+    "unknownPrivacyPane": "Tauler de configuració desconegut: {{pane}}"
   },
   "providers": {
     "notesDisabled": "Les notes amb IA estan desactivades. Activa-les a Configuració.",
@@ -620,8 +621,7 @@
     "cliNotFound": "No es troba {{name}}. {{install}}",
     "cliInstalled": "{{name}} {{version}} instal·lat. Farà servir la sessió que tinguis iniciada.",
     "cliNoModels": "{{name}} {{version}} instal·lat, però no ha retornat cap model.",
-    "cliModelsFailed": "No s'han pogut llistar els seus models: {{error}}",
-    "unknownPrivacyPane": "Tauler de configuració desconegut: {{pane}}"
+    "cliModelsFailed": "No s'han pogut llistar els seus models: {{error}}"
   },
   "connectors": {
     "groupCli": "Línia d'ordres",

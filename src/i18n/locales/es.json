@@ -589,7 +589,8 @@
     "invalidArg": "«{{value}}» no es un modelo ni un nivel válido para una herramienta de línea de comandos",
     "invalidLanguage": "«{{value}}» no es un idioma de transcripción válido",
     "unknownKey": "API key desconocida: {{account}}",
-    "quickNoteEmpty": "En esa parte de la grabación no se transcribió ninguna palabra, así que no hay nota."
+    "quickNoteEmpty": "En esa parte de la grabación no se transcribió ninguna palabra, así que no hay nota.",
+    "unknownPrivacyPane": "Panel de ajustes desconocido: {{pane}}"
   },
   "providers": {
     "notesDisabled": "Las notas con IA están desactivadas. Actívalas en Ajustes.",
@@ -620,8 +621,7 @@
     "cliNotFound": "No se encuentra {{name}}. {{install}}",
     "cliInstalled": "{{name}} {{version}} instalado. Usará la sesión que tengas iniciada.",
     "cliNoModels": "{{name}} {{version}} instalado, pero no devolvió ningún modelo.",
-    "cliModelsFailed": "No se pudieron listar sus modelos: {{error}}",
-    "unknownPrivacyPane": "Panel de ajustes desconocido: {{pane}}"
+    "cliModelsFailed": "No se pudieron listar sus modelos: {{error}}"
   },
   "connectors": {
     "groupCli": "Línea de comandos",
