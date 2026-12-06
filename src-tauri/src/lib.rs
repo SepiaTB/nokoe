@@ -69,6 +69,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
+        // System notifications, sent from Rust only: a recording started from the command line (S23).
+        .plugin(tauri_plugin_notification::init())
         // "Open at login" (D46): starts with the window hidden.
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -278,6 +280,11 @@ mod tests {
             assert_eq!(allowed(&panel, &command), in_panel, "panel: {command}");
             assert_eq!(allowed(&main, &command), !PANEL_ONLY.contains(&command.as_str()), "main: {command}");
             assert!(!allowed(&other, &command), "a window without a capability: {command}");
+        }
+        // No window may send a notification; they may only ask whether it is allowed (S23).
+        for window in [&main, &panel] {
+            assert!(!allowed(window, "plugin:notification|notify"), "{}: notify", window.label());
+            assert!(allowed(window, "plugin:notification|is_permission_granted"), "{}", window.label());
         }
     }
 }

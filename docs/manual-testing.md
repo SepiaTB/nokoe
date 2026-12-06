@@ -168,6 +168,10 @@ open src-tauri/target/release/bundle/macos/Nokoe.app
 - [ ] `--start-recording` while recording, or `--stop-recording` while not, does nothing. `--quick-note` takes a quick note; `--show` shows the window.
 - [ ] With the app closed, `--start-recording` opens it and starts once the model has loaded, without showing the window.
 - [ ] Opening the app again with no action still shows the window.
+- [ ] `--start-recording` (or `--toggle-recording` when not recording) shows a notification "Recording started from the command line", in the app language. Stopping with `--toggle-recording` or `--stop-recording` shows none.
+- [ ] `--quick-note` with nothing recording shows the notification; during a recording (it marks a fragment) it shows none.
+- [ ] Starting from the menu bar menu, Ctrl+⌥+R, the window or the detection panel shows no notification.
+- [ ] With Nokoe's notifications turned off in System Settings → Notifications, the command still records, and the log has "A recording was started from the command line". Write down whether macOS asked for permission the first time.
 
 ## 12. What to write down if something fails
 

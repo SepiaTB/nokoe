@@ -81,7 +81,7 @@ Shortcuts, Raycast or a script can drive it too, by running the app with an acti
 /Applications/Nokoe.app/Contents/MacOS/nokoe --toggle-recording
 ```
 
-If the app is open, it does it without showing the window; if not, it opens and does it once the model has loaded. Only a program on your Mac can do this: there is no link a web page could use.
+If the app is open, it does it without showing the window; if not, it opens and does it once the model has loaded. Only a program on your Mac can do this: there is no link a web page could use. When one of these actions starts a recording or a quick note, a notification says so, in case it wasn't you.
 
 ## Privacy
 
