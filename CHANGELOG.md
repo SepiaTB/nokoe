@@ -4,6 +4,27 @@ The changes in each version of Nokoe (called meeting-notes until 0.20.0). The fo
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.25.0] - 2026-12-06
+
+The first version built from backlog tasks, implemented by an AI agent from their plans and reviewed before merging (D77, D81).
+
+### Changed
+
+- macOS asks for the microphone and the system audio in your system's language: English, Spanish or Catalan. Before, the request was in Spanish for everyone. macOS's own dialogs and menus in the app (the file dialogs, the right-click menu) follow your system's language too.
+- When Shortcuts, Raycast or a script starts a recording or a quick note from the command line, a notification says so, so no program can record through Nokoe without you noticing. Nothing changes in how you set them up.
+- Each window of the app can only ask the core for what it uses. The meeting detection panel can no longer reach recordings, transcripts, settings changes or API keys (security review S22). Nothing changes in how the app works.
+
+### Fixed
+
+- Quitting the app after using Whisper no longer ends with a "quit unexpectedly" report on macOS.
+- Quitting during a recording any other way than Quit in the menu bar (Cmd+Q, logging out, shutting down the Mac) now saves the recording too.
+
+### Security
+
+- Importing audio or a URL longer than 6 hours is refused with a clear message, instead of filling the memory (S26).
+- Audio with a sample rate above 192 kHz is refused with a clear message before it is read (S26).
+- yt-dlp is never replaced by an older version than the one installed, even if its latest release offered one (S25).
+
 ## [0.24.0] - 2026-12-06
 
 ### Changed

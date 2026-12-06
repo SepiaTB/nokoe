@@ -2,7 +2,15 @@
 
 What is built but still needs a real try, in the order that gives the most for the least time. Each line links to its steps in [manual-testing.md](manual-testing.md). Tick it here when done, and write down anything odd as the last section of that guide says.
 
-Last updated: December 6, 2026, with version 0.24.0. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.24.0.
+Last updated: December 6, 2026, with version 0.25.0. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.25.0.
+
+## New in 0.25.0
+
+- [ ] **Quitting after Whisper:** with a Whisper model in use, quit with Quit and with Cmd+Q: no "quit unexpectedly" report. Quit with Cmd+Q during a recording: it is saved. [#5](https://github.com/SepiaTB/nokoe/issues/5)
+- [ ] **The permission prompts' language:** reset them (`tccutil reset Microphone app.nokoe` and `tccutil reset AudioCapture app.nokoe`) and start a recording with macOS in English, then in Spanish. [Section 3](manual-testing.md#3-permissions-and-capture)
+- [ ] **A recording from the command line** (Shortcuts, Raycast or `--start-recording`) shows a notification; one from the menu bar does not. [#8](https://github.com/SepiaTB/nokoe/issues/8)
+- [ ] **Every view still works** after the per-window permissions: click through Recording, Transcripts, a transcript, Notes, Models, Settings and About, and the detection panel. [#9](https://github.com/SepiaTB/nokoe/issues/9)
+- [ ] **A long import** over 6 hours gives a clear message and no transcript. [#7](https://github.com/SepiaTB/nokoe/issues/7)
 
 ## New in 0.24.0
 

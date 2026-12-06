@@ -46,7 +46,7 @@ cd src-tauri && cargo test --test voice_separation -- --ignored
 
 - Run them in **debug**, never with `--release`: the release profile has `panic = "abort"`.
 - They need the models downloaded from the app, in `~/Library/Application Support/app.nokoe/models/`. If they are missing, say so; do not skip the test silently.
-- On macOS 15 or later, until issue #5 is merged, the run can abort when the process exits, after every test passed (whisper.cpp's Metal backend). Report the `test result` lines and the abort, or run with `GGML_METAL_NO_RESIDENCY=1`.
+- The run must end with exit code 0. Since 0.25.0 (#5) the engines are freed before the process exits; an abort at exit after the tests passed (whisper.cpp's Metal backend, macOS 15 or later) is a regression to report.
 
 ## 4. Other parts, only if they changed
 

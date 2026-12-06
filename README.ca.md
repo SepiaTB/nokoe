@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripció en local" src="https://img.shields.io/badge/transcripci%C3%B3-en%20local-2e8540">
   <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Última versió publicada" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=versi%C3%B3%20publicada&color=c8432b"></a>
-  <img alt="Versió 0.24.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.24.0%20(main)-8a4fd8">
+  <img alt="Versió 0.25.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.25.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
