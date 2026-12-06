@@ -402,11 +402,13 @@ pub async fn read_version(bin: &Path) -> Option<YtDlpVersion> {
 async fn adopt(dir: &Path, candidate: &Path, bin: &Path, present: bool) -> Result<()> {
     let new = read_version(candidate).await;
     let old = if present { read_version(bin).await } else { None };
-    match judge(new, old) {
-        Verdict::Accept => {
+    // `judge` accepts only a candidate with a version. Matching on the pair takes that
+    // version without an `expect` (a panic aborts the release build); an `Accept`
+    // without one cannot happen, and would install nothing.
+    match (judge(new, old), new) {
+        (Verdict::Accept, Some(version)) => {
             tokio::fs::rename(candidate, bin).await?;
             touch_stamp(dir);
-            let version = new.expect("an accepted candidate has a version");
             if present {
                 let old = old.map_or_else(|| "unknown".to_owned(), |version| version.to_string());
                 log::info!("yt-dlp updated from {old} to {version}");
@@ -414,7 +416,7 @@ async fn adopt(dir: &Path, candidate: &Path, bin: &Path, present: bool) -> Resul
                 log::info!("yt-dlp {version} installed");
             }
         }
-        Verdict::Older { version, floor } => {
+        (Verdict::Older { version, floor }, _) => {
             let _ = tokio::fs::remove_file(candidate).await;
             if !present {
                 return Err(anyhow!(tr!("errors.ytdlpOlder", version = version, minimum = floor)));
@@ -422,7 +424,7 @@ async fn adopt(dir: &Path, candidate: &Path, bin: &Path, present: bool) -> Resul
             log::warn!("yt-dlp {version} from the latest release is older than {floor}: the installed one is kept");
             touch_stamp(dir);
         }
-        Verdict::Unknown => {
+        (Verdict::Unknown | Verdict::Accept, _) => {
             let _ = tokio::fs::remove_file(candidate).await;
             return Err(anyhow!(tr!("errors.ytdlpVersionUnknown")));
         }
