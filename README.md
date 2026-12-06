@@ -50,7 +50,7 @@
 - 🎙️ **Knows who is speaking, with zero setup.** It records your microphone as Me and your computer's audio as Others, separately, so it works with any video call app: no bots, no per-app integrations.
 - ⚡ **Transcribes as people speak.** Each phrase shows up as a draft and is finalized at the next pause.
 - 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages. For Catalan and other languages, download a Whisper model from the app itself.
-- 📝 **Notes from the AI you prefer.** When the meeting ends (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, Codex, Antigravity, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
+- 📝 **Notes from the AI you prefer.** When you ask for them, or on their own when each meeting ends if you turn that on (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, Codex, Antigravity, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
 - 👥 **Who said what.** When the meeting ends, it tells the other voices apart as Person 1, Person 2… and the AI suggests their names from context.
 - 💬 **Ask the meeting.** "Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and notes, citing the minute.
@@ -87,7 +87,7 @@ If the app is open, it does it without showing the window; if not, it opens and 
 
 - **Audio never leaves your Mac.** It is transcribed locally and stored in `~/Library/Application Support/app.nokoe/meetings/`.
 - **Import from a URL downloads yt-dlp** from its GitHub releases the first time, checks it against the release's checksums and their signature, and runs it only on the address you type. Nothing of your audio is sent anywhere.
-- **The AI only gets the transcript text**, and only if you turn notes on. With a local model, nothing leaves your Mac.
+- **The AI only gets the transcript text**, and only when notes are generated: when you press Generate notes, or after each recording if you turn that on. With a local model, nothing leaves your Mac.
 - **API keys are stored in the macOS Keychain**, never in files.
 
 The details are in [PRIVACY.md](PRIVACY.md).
@@ -123,7 +123,7 @@ Drag the app to Applications. More details, including signing and permissions, i
 1. **Open Nokoe** from Applications or Spotlight. It shows up in the menu bar, not in the Dock.
 2. **Download the transcription model** from the app itself (about 670 MB, only the first time).
 3. **Click Start recording** or press Ctrl+⌥+R. macOS will ask for microphone and system audio permission.
-4. **To get notes**, turn on AI notes in Settings and pick a provider. Test connection tells you whether it is ready.
+4. **To get notes**, turn on AI notes in Settings and pick a provider. Test connection tells you whether it is ready. Then press Generate notes in a transcript, or turn on Generate automatically when a recording ends.
 
 The app speaks your system's language (English, Spanish or Catalan, otherwise English). To change it, use App language in Settings.
 
