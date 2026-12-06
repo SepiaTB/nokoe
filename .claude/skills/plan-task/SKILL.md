@@ -1,6 +1,6 @@
 ---
 name: plan-task
-description: Turn an idea or a roadmap item into a backlog task with a complete plan (D77) - study the code, agree the decisions with the maintainer, and write a GitHub issue that someone else, or a smaller model or another AI (Codex, Antigravity), can implement without deciding anything new. Use when the user asks to plan a feature, "prepara la tarea", "déjalo en el backlog", "planifica X", or wants work written down for later or for others.
+description: Turn an idea or a roadmap item into a backlog task with a complete plan (D77, D81) - study the code, agree the decisions with the maintainer, and write a GitHub issue that someone else, or a smaller model or another AI (Codex, Antigravity), can implement without deciding anything new. Use when the user asks to plan a feature, "prepara la tarea", "déjalo en el backlog", "planifica X", or wants work written down for later or for others.
 argument-hint: "[idea, roadmap item or issue number]"
 ---
 
@@ -19,10 +19,19 @@ A task in the backlog is a GitHub issue labelled `task` with a plan in it (D77).
 - Find every place the change touches: commands and events (`src-tauri/src/commands.rs`, `events.rs`, `src/api.ts`, `src/types.ts`, `src/dev/mockCore.ts`), the core modules, the components, the locale files, the tests and the docs.
 - Note how similar things are already done, so the plan can say "like `X` in `file.rs`".
 - Check what can be tested automatically and what needs a person (real audio, permissions, a call).
+- **Think through the edges the implementer will not:**
+  - A change on startup, exit or a lifecycle: list every way it happens. The app ends through the tray's Quit (`app.exit`), and through Cmd+Q from the app menu, logout, shutdown or an AppleScript quit (`NSApp terminate:`, which only emits `RunEvent::Exit`).
+  - Anything that loads a model: list every place that loads one (`ensure_engine`, re-transcription's temporary engine, imports) and what happens while it is loading.
+  - A limit meant to bound a resource (memory, disk, time): state the bound in numbers and check every input that scales it (sample rate, channels, compression, file size), not only the one the finding names.
+  - A change to `Info.plist`, the bundle or a capability: what else it affects (declaring localizations changes the language of macOS's own dialogs; a new capability permission applies to every page of that window).
+  - Windows and Linux: paths, file locks right after a program runs, and what CI builds but nobody tries.
+- **Other ready tasks:** `gh issue list --label ready` and read the plans that touch the same files. Two plans must not edit the same line or adjacent table rows; when they have to (a capability file, a shared table), the second plan gives the combined final text.
 
 ## 3. Settle the decisions with the user
 
-Design or technology choices are the maintainer's: propose them, with a recommendation, and wait for the answer. A plan with an open question is labelled `needs decision`, not `ready`. Record a real decision in `docs/decisions.md` (the `docs-update` skill) and reference it in the plan.
+Design or technology choices are the maintainer's: propose them, with a recommendation, and wait for the answer. A plan with an open question is labelled `needs decision`, not `ready`.
+
+**Reserve the decision's number now** (D81): if the task needs a new decision, add a stub at the end of `docs/decisions.md` on `main`, `## D<next> · <title> (reserved for #<issue>)` with one line, "Planned in #<issue>; the pull request that implements it writes this entry", and use that number everywhere in the plan, code comments included. Pull requests run in parallel, so they must never pick "the next free number" themselves. A plan step never depends on the state of `decisions.md` ("if there is no entry…"): it says "fill in D<n>" or "no new decision: D79 covers it".
 
 ## 4. Write the issue
 
@@ -32,7 +41,15 @@ Use the "Task with a plan" form's sections (`.github/ISSUE_TEMPLATE/task.yml`), 
 - **Planned against:** `node -p "require('./package.json').version"` and `git rev-parse --short HEAD`.
 - **Where it goes:** each file and function involved, with what it does today.
 - **Steps:** in order, each naming its file. Concrete: names of new functions, commands, events, settings fields and locale keys, with the English, Spanish and Catalan texts written out. Say which existing code to follow as a model.
-- **Tests and checks:** the tests to add (file and what each asserts), the commands to run (the `checks` skill), and what the user must try by hand.
+  - Everything the implementer must copy is written out in full (code, doc comments, decision text, docs sentences, manual-testing steps, the CHANGELOG entry): the implementer copies it word for word.
+  - **Where exactly:** when a step inserts into an existing paragraph, list or file (`Cargo.toml`, a JSON file), quote the line it goes after.
+  - **Docs:** for every row of the `docs-update` skill's table, say what changes or "no change", the READMEs and landing pages included. The implementer changes nothing that is not listed.
+  - **Not in the pull request** (D81): the version, `CHANGELOG.md`, the roadmap's status lines and the status columns of the review tables. Write them under "On merge", for the maintainer.
+- **Tests and checks:** the tests to add (file, name and what each asserts), the commands to run (the `checks` skill), and what the user must try by hand.
+  - A test must fail if the feature is wired wrong, not only if a helper's truth table changes. Give concrete values for each case, chosen so it fails under a plausible wrong implementation.
+  - A consistency test takes its list from the source of truth (`LOCALES`, `invoke_handler`, a `read_dir`), not a hard-coded copy.
+  - Every security item in "Done when" (for example "no window can send notifications") gets an automated check.
+  - Say which checks an agent can run in the built app (inspect the `.app`, quit it with `osascript` and look for a crash report, drive the mock UI), and leave to a person only what needs one.
 - **Done when:** the conditions to merge.
 - **Already decided, and out of scope.**
 - **Size:** S, M or L. L for the core, the audio pipeline, the AI connectors, paths and files, the workflows or anything security-sensitive: those need a strong model and a careful review.
@@ -47,4 +64,4 @@ Nothing from the user's real recordings or tests goes into an issue (D68): inven
 gh issue create --title "<what it does>" --label task --label ready --body-file <file>
 ```
 
-Use `needs plan` instead of `ready` if a part is still missing, and `needs decision` if the user has to choose something. Add `good first issue` to small, self-contained ones. Link the issue from the roadmap line it comes from (`docs/roadmap.md`), and give the user the link.
+Use `needs plan` instead of `ready` if a part is still missing, and `needs decision` if the user has to choose something. Add `good first issue` to small, self-contained ones. Link the issue from the roadmap line it comes from (`docs/roadmap.md`), commit the reserved decision stub with it, and give the user the link.

@@ -1,40 +1,63 @@
 ---
 name: implement-task
-description: Implement a backlog task from its plan (D77) - read the GitHub issue, check that the plan still matches the code, implement it step by step on a branch, run the checks and open a pull request that closes the issue. For any agent, including smaller models, Codex or Antigravity. Use when the user says "implementa la tarea #N", "coge una tarea del backlog", or points to an issue labelled ready.
+description: Implement a backlog task from its plan (D77, D81) - claim the GitHub issue, check the plan against the code and the other open pull requests, implement it exactly as planned on a branch, test it to the plan's standard (committed tests, not throwaway checks), and open a pull request with the full template, deviations and overlaps. For any agent, including smaller models, Codex or Antigravity. Use when the user says "implementa la tarea #N", "coge una tarea del backlog", or points to an issue labelled ready.
 argument-hint: "[issue number]"
 ---
 
 # Implement a backlog task
 
-The plan in the issue was written so that implementing it needs no new decisions (D77). Follow it; when reality does not match it, stop and say so instead of improvising.
+The plan in the issue was written so that implementing it needs no new decisions (D77). Follow it to the letter; when reality does not match it, stop and say so instead of improvising. A pull request is ready when the maintainer can merge it after reading it, without fixing anything: that is the bar.
 
-## 1. Pick the task
+## 1. Pick and claim the task
 
 - `gh issue list --label ready` lists the tasks with a plan. Take the one the user names, or ask.
-- `gh issue view <N> --comments`: the plan and anything said since. A task someone already took (assigned, or a comment saying so, or an open pull request that mentions it) is not free.
-- Say you take it with a comment on the issue, if you can comment there.
+- `gh issue view <N> --comments`: the plan and anything said since. A task someone already took (assigned, a comment saying so, or an open pull request that mentions it) is not free.
+- **Claim it:** comment "Taking this" on the issue before you start (`gh issue comment <N> --body "Taking this."`). If you cannot comment, say so in the pull request.
 
-## 2. Check the plan against the code
+## 2. Check the plan against the code and the other pull requests
 
 Before writing anything:
 
-- Compare "Planned against" with the current code: `git log --oneline <commit>..origin/main -- <files in the plan>`.
-- Open every file and function the plan names, and check they still exist and do what the plan says.
+- Compare "Planned against" with the current code: `git log --oneline <commit>..origin/main -- <files in the plan>`. Open every file and function the plan names, and check they still exist and do what the plan says.
+- **Open pull requests:** `gh pr list --state open --json number,title,files`. For each one that touches a file your plan touches, note it: the pull request will list it under "Overlaps" (section 6).
 - If something no longer matches (a function moved, a decision changed, a step is impossible), **stop**: comment on the issue with what does not match, tell the user, and do not guess. The plan gets updated first (the `plan-task` skill).
 
-## 3. Implement
+## 3. Implement exactly the plan
 
-- A branch from the latest `main` (the `feature-branch` skill; from a fork if you have no write access, as in `CONTRIBUTING.md`).
-- The steps in order. Do only what the plan says; anything else that comes up goes in the pull request description as a note, not in the code.
-- The conventions in `AGENTS.md`: English, the three locale files, the commands and events contract, commits with a body that says why.
-- No version bump and no `CHANGELOG.md` edit (D56).
+A branch from the latest `main` (the `feature-branch` skill; from a fork if you have no write access, as in `CONTRIBUTING.md`). Then:
 
-## 4. Check
+- **The plan is the whole change.** Change only the files and lines the plan names. Never delete or reword a sentence, comment or doc line the plan does not mention, even if you think it is stale: say it in the pull request instead.
+- **Text the plan writes out goes in word for word**, in the exact place named: code, doc comments, comments in config files, decision text, locale strings, docs sentences, manual-testing steps and the CHANGELOG entry. Improving it is a deviation: allowed only when needed, and listed in the pull request with the reason.
+- **The plan's docs step is the complete list of documents to change.** `AGENTS.md`'s general rules (the three READMEs, the landing pages, screenshots) apply only when the plan names them. If you think another document needs a change, say it in the pull request; do not make it.
+- **Never edit in a pull request** (the maintainer does it when merging, D56, D81): the version, `CHANGELOG.md`, the status lines of `docs/roadmap.md`, and the status column of the review tables in `docs/research/` (for example the security review's "Status"). If the plan asks for one of these, put the change in the pull request under "On merge" instead.
+- **Decisions:** a plan's new decision has a number already reserved in `docs/decisions.md` (a stub that says "reserved for #N"). Replace that stub with the plan's text. Never take "the next free number" yourself: parallel pull requests would pick the same one. If there is no stub, put the decision's text in the pull request under "On merge".
+- **Comments say only what the code does and what you checked.** Do not reword a comment that states behaviour ("including when Cmd+Q is used") unless you verified that behaviour.
+- **Keep existing comments attached to what they describe.** When adding a section to `Cargo.toml`, a JSON file or a list, put it where the plan says and do not separate a comment from the section below it.
+- **Straight quotes and apostrophes** (`'`, `"`) in code, docs and translations, never typographic ones (’ “ ”).
+- The rest of `AGENTS.md`: English, the three locale files, the commands and events contract (`api.ts`, `types.ts`, `mockCore.ts`, `docs/architecture.md`), commits with a body that says why. Commit type: `feat` for anything the user sees change (Added or Changed in the CHANGELOG), `fix` only for a bug (Fixed).
 
-- Run what "Tests and checks" says, and the `checks` skill: `npx tsc --noEmit`, `npm test`, `npm run build`, `cd src-tauri && cargo test` with no warnings.
-- Report honestly: every suite's result, and what you could not run or try (real audio, permissions, another system).
+## 4. Test it to the plan's standard
 
-## 5. Open the pull request
+- **Every test the plan lists, committed**, with the names and assertions it gives. A test must fail if the feature is wired wrong: run it once against a broken version (comment out the check it guards, or invert a condition) and see it fail, then restore it. Say in the pull request which mutation you tried.
+- **The checks** (the `checks` skill): `npx tsc --noEmit`, `npm test`, `npm run build`, `cd src-tauri && cargo test` with no warnings, `npm run landing:build` if `landing/` changed, and the real-model tests if the audio pipeline or an engine changed. On macOS 15 or later the real-model run can abort at exit after every test passed (issue #5): report the `test result` lines and the abort, or run with `GGML_METAL_NO_RESIDENCY=1`.
+- **Evidence is reproducible or labelled.** A check done with throwaway code (a script in `/tmp`, a one-off server, a measurement) is reported as "ad hoc, not committed", with the command or script in the pull request. Never present it as a test.
+- **Say what each piece of evidence proves and what it does not.** For example: a test that joins a thread does not exercise the app's exit path; a component test with the fake core does not test the native app.
+- **Do what an agent can do in the app**, and leave to the person only what needs one (real audio, permissions dialogs, another system). Examples an agent can run: build the `.app` (`CI=true npm run tauri build -- --bundles app`) and inspect it (`plutil -p`, `ls Contents/Resources`); start the built binary from a terminal, quit it with `osascript -e 'quit app "Nokoe"'`, check `echo $?` and look for a new `~/Library/Logs/DiagnosticReports/nokoe-*.ips`; run the UI with the mock core (`npm run dev`) and drive it.
+- **List every plan step and every "Done when" item you did not do**, with the reason.
 
-- The body follows `.github/PULL_REQUEST_TEMPLATE.md`, starting with "Closes #<N>", with the proposed CHANGELOG entry and a test plan that marks what is still to try by hand.
-- Give the user the link. Do not merge it: the maintainer reviews it. Tasks of size L, or anything in the AI connectors, paths, workflows or the audio pipeline, deserve a careful review by a strong model or the maintainer.
+## 5. Before opening the pull request
+
+- Merge the latest `main` into the branch if it moved (`git fetch origin && git merge origin/main`), and run the checks again.
+- Re-read your diff against the plan, step by step: every planned step is there, nothing unplanned is, and the plan's texts are word for word.
+- Search the diff for typographic quotes: `git diff origin/main | grep -n "[’“”]"` must print nothing.
+
+## 6. Open the pull request
+
+- Title: what it does, with its decision numbers. Body: `.github/PULL_REQUEST_TEMPLATE.md`, **every section**, starting with "Closes #<N>":
+  - **Deviations from the plan:** "None", or each change and why (including improvements).
+  - **Overlaps with open pull requests:** each one that touches the same files, and how to combine them (the plan may give the combined text).
+  - **On merge:** what the maintainer does when merging (roadmap line, status columns, a decision without a reserved number).
+  - **Proposed CHANGELOG entry:** under its heading (Added, Changed, Fixed or Security), with the suggested bump.
+  - **Test plan:** keep every checkbox of the template; tick what you did, leave the rest unticked with the reason; then the plan's own checks, and what is left for a person.
+  - **Written by:** you (agent and model) or the person.
+- Give the user the link. Do not merge it: the maintainer reviews it (the `review-pr` skill). Tasks of size L, or anything in the AI connectors, paths, workflows or the audio pipeline, get a careful review by a strong model or the maintainer.
