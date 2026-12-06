@@ -176,6 +176,34 @@ mod tests {
     }
 
     #[test]
+    fn permission_prompts_are_translated() {
+        let plist = include_str!("../Info.plist");
+        let keys = ["NSMicrophoneUsageDescription", "NSAudioCaptureUsageDescription"];
+        for key in keys {
+            assert!(plist.contains(&format!("<key>{key}</key>")), "{key} missing in Info.plist");
+        }
+        assert!(plist.contains("uses the microphone"));
+        assert!(plist.contains("captures the system audio"));
+
+        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let bundled = &config["bundle"]["macOS"]["files"];
+        for (lang, strings) in [
+            ("es", include_str!("../locales/macos/es.lproj/InfoPlist.strings")),
+            ("ca", include_str!("../locales/macos/ca.lproj/InfoPlist.strings")),
+        ] {
+            for key in keys {
+                let prefix = format!("\"{key}\" = \"");
+                let line = strings.lines().find(|line| line.starts_with(&prefix));
+                let line = line.unwrap_or_else(|| panic!("{key} missing in {lang}.lproj"));
+                assert!(line.ends_with("\";"), "{lang}: {key} must end with \";");
+            }
+            let destination = format!("Resources/{lang}.lproj/InfoPlist.strings");
+            let source = format!("locales/macos/{lang}.lproj/InfoPlist.strings");
+            assert_eq!(bundled[&destination].as_str(), Some(source.as_str()));
+        }
+    }
+
+    #[test]
     fn every_language_has_the_core_texts() {
         // Keys the core uses, in every file (the UI's test checks they all match English).
         for (lang, _) in LOCALES {

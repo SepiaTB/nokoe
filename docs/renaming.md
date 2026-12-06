@@ -73,4 +73,4 @@ Moving the models (about 670 MB, more with Whisper) is instant on the same disk.
 
 - **The repository:** the history was rewritten and published as a new `SepiaTB/nokoe` (D68).
 - **The export format and the labels sent to the AI** move to English for new exports, with the speakers named in the app language where people read them (D78, D79, issue #12). The names inside each transcript's folder (`preguntas.json`, `diarizacion/`) stay as they are: changing them needs a migration, a task of its own if it is ever worth it.
-- **The permission texts in `Info.plist`** are still in Spanish for everyone: an English text with Spanish and Catalan translations is issue [#18](https://github.com/SepiaTB/nokoe/issues/18).
+- **The permission texts in `Info.plist`** are English, with Spanish and Catalan translations in `src-tauri/locales/macos/` (D57).

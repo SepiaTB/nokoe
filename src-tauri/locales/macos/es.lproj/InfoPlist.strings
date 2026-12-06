@@ -1,0 +1,3 @@
+/* macOS permission prompts in Spanish (D57). The English text is in Info.plist. */
+"NSMicrophoneUsageDescription" = "Nokoe usa el micrófono para transcribir lo que dices en tus reuniones. El audio se procesa en tu Mac.";
+"NSAudioCaptureUsageDescription" = "Nokoe captura el audio del sistema para transcribir lo que dicen los demás en tus reuniones. El audio se procesa en tu Mac.";
