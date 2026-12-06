@@ -510,6 +510,8 @@
     "stopBeforeImport": "Per importar àudio, atura abans la gravació",
     "engineNotReady": "El motor de transcripció no està a punt: baixa el model o espera que carregui",
     "importInProgress": "Ja s'està important un altre àudio",
+    "importTooLong": "L'àudio dura més de {{hours}} hores, el màxim que Nokoe pot importar d'una vegada",
+    "importSampleRate": "La freqüència de mostreig d'aquest àudio ({{rate}} Hz) supera la que importa Nokoe (192.000 Hz).",
     "importFailed": "Error en importar l'àudio: {{error}}",
     "urlInvalid": "No és una adreça web vàlida",
     "urlScheme": "Només s'accepten adreces http:// i https://",
