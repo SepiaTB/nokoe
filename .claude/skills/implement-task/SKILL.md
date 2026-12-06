@@ -19,7 +19,7 @@ The plan in the issue was written so that implementing it needs no new decisions
 Before writing anything:
 
 - Compare "Planned against" with the current code: `git log --oneline <commit>..origin/main -- <files in the plan>`. Open every file and function the plan names, and check they still exist and do what the plan says.
-- **Open pull requests:** `gh pr list --state open --json number,title,files`. For each one that touches a file your plan touches, note it: the pull request will list it under "Overlaps" (section 6).
+- **Open pull requests:** `gh pr list --state open --json number,title,files`. For each one that touches a file your plan touches, note it: the pull request will list it under "Overlaps" (section 6). Overlaps are confirmed by merging, not by comparing file lists (section 5).
 - What to do when something no longer matches:
   - **A step that edits the roadmap, the CHANGELOG or a status column** never blocks: it goes under "On merge" (D81), whatever the plan says.
   - **A docs sentence that changed on main after the plan**, when the plan's intent is clear (the decision is already recorded, a line moved): apply the intent to the current text, or skip it if main already says it, and list it under "Deviations". Do not stop for it.
@@ -37,11 +37,14 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
 - **Comments say only what the code does and what you checked.** Do not reword a comment that states behaviour ("including when Cmd+Q is used") unless you verified that behaviour.
 - **Keep existing comments attached to what they describe.** When adding a section to `Cargo.toml`, a JSON file or a list, put it where the plan says and do not separate a comment from the section below it.
 - **Straight quotes and apostrophes** (`'`, `"`) in code, docs and translations, never typographic ones (’ “ ”).
+- **Texts the core reads** with `tr!("a.b")` go inside the `a` object of every locale file (`pr-check` checks that `en.json` has them; the locale test only compares the files with each other).
+- **Tests take values of shared types** (`Settings`, `AppInfo`, `MeetingDetail`) from `src/test/fixtures.ts`, spreading what they change (`{ ...appInfo, version: "0.25.0" }`), so a new required field breaks no test elsewhere.
 - The rest of `AGENTS.md`: English, the three locale files, the commands and events contract (`api.ts`, `types.ts`, `mockCore.ts`, `docs/architecture.md`), commits with a body that says why. Commit type: `feat` for anything the user sees change (Added or Changed in the CHANGELOG), `fix` only for a bug (Fixed).
 
 ## 4. Test it to the plan's standard
 
 - **Every test the plan lists, committed**, with the names and assertions it gives. A test must fail if the feature is wired wrong: run it once against a broken version (comment out the check it guards, or invert a condition) and see it fail, then restore it. Say in the pull request which mutation you tried.
+- **If the plan's tests cover only a helper, also break its caller** (the `if` in `AppState::new`, the command that calls it). If nothing fails, add a test through the real entry point and list it under "Deviations".
 - **The checks** (the `checks` skill): `npx tsc --noEmit`, `npm test`, `npm run build`, `cd src-tauri && cargo test` with no warnings, `npm run landing:build` if `landing/` changed, and the real-model tests if the audio pipeline or an engine changed. The real-model run must end with exit code 0: an abort at exit after the tests passed is a regression of #5.
 - **Evidence is reproducible or labelled.** A check done with throwaway code (a script in `/tmp`, a one-off server, a measurement) is reported as "ad hoc, not committed", with the command or script in the pull request. Never present it as a test.
 - **Say what each piece of evidence proves and what it does not.** For example: a test that joins a thread does not exercise the app's exit path; a component test with the fake core does not test the native app.
@@ -52,7 +55,8 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
 ## 5. Before opening the pull request
 
 - Merge the latest `main` into the branch if it moved (`git fetch origin && git merge --no-commit origin/main`, then commit with a body that says what conflicted and how it was resolved), and run the checks again.
-- Re-read your diff against the plan, step by step: every planned step is there, nothing unplanned is, and the plan's texts are word for word.
+- Re-read your diff against the plan, step by step: every planned step is there, nothing unplanned is, and the plan's texts are word for word. Check each "Done when" item against your tests: one that disagrees with a step is a contradiction to raise on the issue.
+- **Dry-merge the overlapping pull requests:** in a scratch worktree, merge each open pull request that touches your files into your branch (`git merge --no-commit pr-<n>`), run `npx tsc --noEmit`, `npm test` and `cd src-tauri && cargo test`, and write under "Overlaps" every conflict and every new error, with how to combine them. A merge with no conflict can still break (a new required field in a shared type).
 - `npm run pr-check` passes: no typographic quotes, no version, CHANGELOG or roadmap edits, no unreserved decision numbers.
 
 ## 6. Open the pull request

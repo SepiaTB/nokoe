@@ -25,6 +25,11 @@ A task in the backlog is a GitHub issue labelled `task` with a plan in it (D77).
   - A limit meant to bound a resource (memory, disk, time): state the bound in numbers and check every input that scales it (sample rate, channels, compression, file size), not only the one the finding names.
   - A change to `Info.plist`, the bundle or a capability: what else it affects (declaring localizations changes the language of macOS's own dialogs; a new capability permission applies to every page of that window).
   - Windows and Linux: paths, file locks right after a program runs, and what CI builds but nobody tries.
+  - A path that is hidden or matched (for example the home folder in a log): every form it takes on each system (`\` and `/`, upper and lower case, `\\?\`, 8.3 short names, `file://`), with a test case for each.
+  - A settings migration: every kind of old file it meets (no file, no `version`, from before a field existed, each version) and the result after the whole `migrate`, and where the step goes relative to the steps that fill the fields it reads.
+  - Work that goes on in the background (a download): what every other screen shows meanwhile, including after the flow that started it is left.
+  - A command that opens a device or another long-lived resource: what happens if it is called twice at once, and if a recording starts meanwhile.
+  - A gate that decides who sees something (a first-run flag, a migration, a permission): its test goes through the real entry point (`AppState::new` with temporary folders, `Settings::load` on a file), not only the helper it calls.
 - **Other ready tasks:** `gh issue list --label ready` and read the plans that touch the same files. Two plans must not edit the same line or adjacent table rows; when they have to (a capability file, a shared table), the second plan gives the combined final text.
 
 ## 3. Settle the decisions with the user
@@ -42,7 +47,7 @@ Use the "Task with a plan" form's sections (`.github/ISSUE_TEMPLATE/task.yml`), 
 - **Where it goes:** each file and function involved, with what it does today.
 - **Steps:** in order, each naming its file. Concrete: names of new functions, commands, events, settings fields and locale keys, with the English, Spanish and Catalan texts written out. Say which existing code to follow as a model.
   - Everything the implementer must copy is written out in full (code, doc comments, decision text, docs sentences, manual-testing steps, the CHANGELOG entry): the implementer copies it word for word. So it must read correctly after the change: no "today", "now" or "new" relative to the plan, and every factual claim checked against what the repository already says (an amendment must not contradict the decision it amends).
-  - **Where exactly:** when a step inserts into an existing paragraph, list or file (`Cargo.toml`, a JSON file), quote the line it goes after. A text that goes inside an existing sentence or paragraph is given as the whole resulting sentence, never a fragment to fit in.
+  - **Where exactly:** when a step inserts into an existing paragraph, list or file (`Cargo.toml`, a JSON file), quote the line it goes after. A text that goes inside an existing sentence or paragraph is given as the whole resulting sentence, never a fragment to fit in. Text for a YAML file (issue forms, workflows) is given as the YAML line itself, double-quoted when it contains `: `; a locale key the core reads says which object it goes in.
   - **Docs:** for every row of the `docs-update` skill's table, say what changes or "no change", the READMEs and landing pages included. The implementer changes nothing that is not listed.
   - **Not in the pull request** (D81): the version, `CHANGELOG.md`, the roadmap's status lines and the status columns of the review tables. Write them under "On merge", for the maintainer.
 - **Tests and checks:** the tests to add (file, name and what each asserts), the commands to run (the `checks` skill), and what the user must try by hand.
