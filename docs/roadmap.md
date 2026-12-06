@@ -49,7 +49,6 @@ The detailed work lives in the backlog: GitHub issues labelled `task`, each with
 - ⬜ **Connect your own AI:** a read-only MCP server, `nokoe --mcp` (D79) [#15](https://github.com/SepiaTB/nokoe/issues/15).
 - ⬜ **Report a problem and suggest an idea** through a pre-filled GitHub issue, no backend (D79) [#11](https://github.com/SepiaTB/nokoe/issues/11).
 - ⬜ **The export format and the labels sent to the AI in English** (D78, D79) [#12](https://github.com/SepiaTB/nokoe/issues/12).
-- ⬜ **Whisper crashes when the app quits** on macOS 15 or later [#5](https://github.com/SepiaTB/nokoe/issues/5).
 - ⬜ **macOS permission prompts in English**, with Spanish and Catalan: today they are in Spanish for everyone [#18](https://github.com/SepiaTB/nokoe/issues/18).
 - ⬜ **Security follow-ups** from the second review ([15-security-review.md](research/15-security-review.md)): per-window command permissions [#9](https://github.com/SepiaTB/nokoe/issues/9), a notification when a recording starts from the command line [#8](https://github.com/SepiaTB/nokoe/issues/8), never an older yt-dlp [#6](https://github.com/SepiaTB/nokoe/issues/6), imports longer than 6 hours refused [#7](https://github.com/SepiaTB/nokoe/issues/7).
 - ⬜ **Windows:** meeting detection [#16](https://github.com/SepiaTB/nokoe/issues/16), faster Whisper on the CPU [#17](https://github.com/SepiaTB/nokoe/issues/17), and a full test pass by a person [#1](https://github.com/SepiaTB/nokoe/issues/1).

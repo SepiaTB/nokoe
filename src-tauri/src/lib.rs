@@ -171,10 +171,11 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("failed to start Nokoe")
-        .run(|app, event| {
-            // Cmd+Q or any other exit: save the recording in progress before quitting.
-            if let tauri::RunEvent::ExitRequested { .. } = event {
-                state::stop_recording_blocking(app);
-            }
+        .run(|app, event| match event {
+            // Save the recording before quitting, including when Cmd+Q was used.
+            tauri::RunEvent::ExitRequested { .. } => state::stop_recording_blocking(app),
+            // Drop the model before whisper.cpp tears down Metal.
+            tauri::RunEvent::Exit => state::release_engines_blocking(app),
+            _ => {}
         });
 }

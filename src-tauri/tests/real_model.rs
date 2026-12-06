@@ -117,7 +117,7 @@ fn imported_m4a_voice_note_is_transcribed() {
 
     let audio = nokoe_lib::audio::import::decode_16k(&m4a).unwrap();
     let engine = ParakeetEngine::load(&models::parakeet_dir(&models_dir())).expect("model");
-    let (handle, _thread) = nokoe_lib::transcription::worker::spawn(Box::new(engine));
+    let (handle, thread) = nokoe_lib::transcription::worker::spawn(Box::new(engine));
     let vad = nokoe_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
     let segments = nokoe_lib::transcription::offline::transcribe(
         &handle,
@@ -128,6 +128,7 @@ fn imported_m4a_voice_note_is_transcribed() {
     )
     .unwrap();
     handle.shutdown();
+    thread.join().unwrap();
 
     let all: Vec<String> = segments.iter().flat_map(|s| words(&s.text)).collect();
     for w in ["presupuesto", "jueves", "cliente"] {
@@ -158,7 +159,7 @@ fn whisper_transcribes_catalan() {
     }
     let audio = nokoe_lib::audio::import::decode_16k(&aiff).unwrap();
     let engine = nokoe_lib::transcription::WhisperSpeechEngine::load(&model, Some("ca".into())).unwrap();
-    let (handle, _thread) = nokoe_lib::transcription::worker::spawn(Box::new(engine));
+    let (handle, thread) = nokoe_lib::transcription::worker::spawn(Box::new(engine));
     let vad = nokoe_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
     let started = std::time::Instant::now();
     let segments = nokoe_lib::transcription::offline::transcribe(
@@ -170,6 +171,7 @@ fn whisper_transcribes_catalan() {
     )
     .unwrap();
     handle.shutdown();
+    thread.join().unwrap();
     eprintln!("{:?} in {} ms", segments.iter().map(|s| &s.text).collect::<Vec<_>>(), started.elapsed().as_millis());
 
     let all: Vec<String> = segments.iter().flat_map(|s| words(&s.text)).collect();

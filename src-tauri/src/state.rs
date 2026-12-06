@@ -70,6 +70,8 @@ pub struct QuickNoteOutcome {
 
 /// How long to wait, when a quick note ends, for the sentence being said to become final.
 const QUICK_NOTE_TAIL: std::time::Duration = std::time::Duration::from_millis(1_500);
+/// How long quitting waits for the transcription engines to be freed.
+const EXIT_ENGINE_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
 pub struct AppState {
     pub models_dir: PathBuf,
@@ -79,6 +81,8 @@ pub struct AppState {
     pub engine: Mutex<EngineState>,
     /// Model and language of the loaded engine (D40).
     pub loaded_model: Mutex<Option<(String, String)>>,
+    /// The separate engine used for re-transcription, while it runs.
+    temporary_engine: Mutex<Option<EngineHandle>>,
     pub recording: Mutex<Option<RecordingSession>>,
     pub stopping: Mutex<Option<SessionInfo>>,
     /// Start of the quick note being taken from the recording in progress (D59).
@@ -104,6 +108,7 @@ impl AppState {
             settings: Mutex::new(settings),
             engine: Mutex::new(EngineState::NotLoaded),
             loaded_model: Mutex::new(None),
+            temporary_engine: Mutex::new(None),
             recording: Mutex::new(None),
             stopping: Mutex::new(None),
             quick_mark: Mutex::new(None),
@@ -631,12 +636,14 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
     let (model, language, meeting) = (model.to_string(), language.to_string(), id.to_string());
     let progress_emit = emit.clone();
     let corrections = app.state::<AppState>().settings.lock().unwrap().corrections.clone();
+    let app_for_engine = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || -> Result<usize> {
         let started = std::time::Instant::now();
         let (engine, temporary) = match shared {
             Some(handle) => (handle, false),
             None => {
                 let (handle, _thread) = worker::spawn(load_speech_engine(&models_dir, &model, &language)?);
+                *app_for_engine.state::<AppState>().temporary_engine.lock().unwrap() = Some(handle.clone());
                 (handle, true)
             }
         };
@@ -645,6 +652,7 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
             progress_emit("transcribing", p, None)
         });
         if temporary {
+            app_for_engine.state::<AppState>().temporary_engine.lock().unwrap().take();
             engine.shutdown();
         }
         let mut segments = result?;
@@ -938,6 +946,37 @@ pub fn stop_recording_blocking(app: &AppHandle) {
             }
             Err(e) => log::error!("Failed to save the recording on exit: {e:#}"),
         }
+    }
+}
+
+/// Releases the transcription engines after any running recording has been saved.
+pub fn release_engines_blocking(app: &AppHandle) {
+    let Some(state) = app.try_state::<AppState>() else { return };
+    let deadline = std::time::Instant::now() + EXIT_ENGINE_WAIT;
+    let loading = || state.engine.lock().is_ok_and(|engine| matches!(*engine, EngineState::Loading));
+    while loading() && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(50).min(
+            deadline.saturating_duration_since(std::time::Instant::now()),
+        ));
+    }
+    let mut handles = Vec::new();
+    if let Ok(mut engine) = state.engine.lock() {
+        if let EngineState::Ready(handle) = std::mem::replace(&mut *engine, EngineState::NotLoaded) {
+            handles.push(handle);
+        }
+    }
+    if let Ok(mut temporary) = state.temporary_engine.lock() {
+        handles.extend(temporary.take());
+    }
+    if handles.is_empty() {
+        return;
+    }
+
+    let started = std::time::Instant::now();
+    if worker::release_all(&handles, deadline.saturating_duration_since(started)) {
+        log::info!("Transcription engines freed before exiting in {} ms", started.elapsed().as_millis());
+    } else {
+        log::warn!("A transcription engine was still busy after {} s: exiting without waiting for it", EXIT_ENGINE_WAIT.as_secs());
     }
 }
 

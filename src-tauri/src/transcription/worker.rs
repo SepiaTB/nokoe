@@ -6,14 +6,17 @@
 //!
 //! Drafts are expendable: if the queue holds a newer job for the same phrase, the old
 //! draft is dropped. That way the thread never falls behind.
+//!
+//! On exit, `release_all` skips queued work and waits for the engines to be
+//! freed before whisper.cpp shuts down Metal.
 
 use std::collections::HashSet;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::thread::JoinHandle;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use crossbeam_channel::{unbounded, Receiver, Sender};
+use crossbeam_channel::{bounded, unbounded, Receiver, RecvTimeoutError, Sender};
 
 use super::SpeechEngine;
 use crate::audio::Channel;
@@ -92,6 +95,10 @@ pub struct EngineHandle {
     tx: Sender<Msg>,
     pub engine_name: &'static str,
     counters: Arc<Counters>,
+    /// On exit, skip queued work after the current job.
+    stop_now: Arc<AtomicBool>,
+    /// Disconnects after the worker drops its engine.
+    finished: Receiver<()>,
 }
 
 impl EngineHandle {
@@ -121,21 +128,53 @@ pub fn spawn(engine: Box<dyn SpeechEngine>) -> (EngineHandle, JoinHandle<()>) {
     let engine_name = engine.name();
     let counters = Arc::new(Counters::default());
     let thread_counters = counters.clone();
+    let (finished_tx, finished) = bounded::<()>(0);
+    let stop_now = Arc::new(AtomicBool::new(false));
+    let thread_stop = stop_now.clone();
     let handle = std::thread::Builder::new()
         .name("transcripcion".into())
-        .spawn(move || run(engine, rx, thread_counters))
+        .spawn(move || {
+            run(engine, rx, thread_counters, thread_stop);
+            drop(finished_tx);
+        })
         .expect("could not create the transcription thread");
     (
         EngineHandle {
             tx,
             engine_name,
             counters,
+            stop_now,
+            finished,
         },
         handle,
     )
 }
 
-fn run(mut engine: Box<dyn SpeechEngine>, rx: Receiver<Msg>, counters: Arc<Counters>) {
+/// Stops these workers and waits up to one shared timeout for their engines to drop.
+pub fn release_all(handles: &[EngineHandle], timeout: Duration) -> bool {
+    for handle in handles {
+        handle.stop_now.store(true, Ordering::SeqCst);
+        handle.shutdown();
+    }
+
+    let started = Instant::now();
+    let mut all_finished = true;
+    for handle in handles {
+        let remaining = timeout.saturating_sub(started.elapsed());
+        all_finished &= matches!(
+            handle.finished.recv_timeout(remaining),
+            Ok(()) | Err(RecvTimeoutError::Disconnected)
+        );
+    }
+    all_finished
+}
+
+fn run(
+    mut engine: Box<dyn SpeechEngine>,
+    rx: Receiver<Msg>,
+    counters: Arc<Counters>,
+    stop_now: Arc<AtomicBool>,
+) {
     while let Ok(first) = rx.recv() {
         let mut batch = vec![first];
         batch.extend(rx.try_iter());
@@ -155,6 +194,9 @@ fn run(mut engine: Box<dyn SpeechEngine>, rx: Receiver<Msg>, counters: Arc<Count
             .dropped_drafts
             .fetch_add((received - jobs.len()) as u64, Ordering::Relaxed);
         for job in jobs {
+            if stop_now.load(Ordering::SeqCst) {
+                break;
+            }
             let started = Instant::now();
             let text = match engine.transcribe(&job.samples) {
                 Ok(t) => t,
@@ -202,10 +244,12 @@ fn run(mut engine: Box<dyn SpeechEngine>, rx: Receiver<Msg>, counters: Arc<Count
             });
         }
 
-        if shutdown {
+        if shutdown || stop_now.load(Ordering::SeqCst) {
             break;
         }
     }
+    // Drop the model before finished disconnects. Metal can abort if it is still alive at exit.
+    drop(engine);
     log::info!("Transcription thread finished");
 }
 
@@ -277,6 +321,91 @@ mod tests {
             samples: vec![0.0; len],
             reply: reply.clone(),
         }
+    }
+
+    struct Tracked {
+        dropped: Arc<AtomicBool>,
+    }
+
+    impl SpeechEngine for Tracked {
+        fn name(&self) -> &'static str {
+            "tracked"
+        }
+
+        fn transcribe(&mut self, _: &[f32]) -> Result<String> {
+            Ok(String::new())
+        }
+    }
+
+    impl Drop for Tracked {
+        fn drop(&mut self) {
+            self.dropped.store(true, Ordering::SeqCst);
+        }
+    }
+
+    struct Slow {
+        started: Sender<()>,
+        delay: Duration,
+    }
+
+    impl SpeechEngine for Slow {
+        fn name(&self) -> &'static str {
+            "slow"
+        }
+
+        fn transcribe(&mut self, _: &[f32]) -> Result<String> {
+            let _ = self.started.send(());
+            std::thread::sleep(self.delay);
+            Ok(String::new())
+        }
+    }
+
+    #[test]
+    fn release_all_drops_the_engine_before_returning() {
+        let dropped = Arc::new(AtomicBool::new(false));
+        let (handle, thread) = spawn(Box::new(Tracked { dropped: dropped.clone() }));
+        assert!(release_all(&[handle], Duration::from_secs(5)));
+        assert!(dropped.load(Ordering::SeqCst));
+        thread.join().unwrap();
+    }
+
+    #[test]
+    fn release_all_skips_what_is_queued() {
+        let (started, running) = unbounded();
+        let (handle, thread) = spawn(Box::new(Slow { started, delay: Duration::from_millis(20) }));
+        let (tx, rx) = unbounded();
+        for seq in 0..200 {
+            handle.submit(job(Channel::Mic, seq, JobKind::Final, 10, &tx));
+        }
+        running.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(release_all(&[handle], Duration::from_secs(5)));
+        assert!(rx.try_iter().count() < 20);
+        thread.join().unwrap();
+    }
+
+    #[test]
+    fn release_all_gives_up_after_the_timeout() {
+        let (started, running) = unbounded();
+        let (handle, thread) = spawn(Box::new(Slow { started, delay: Duration::from_millis(500) }));
+        let (tx, _rx) = unbounded();
+        handle.submit(job(Channel::Mic, 0, JobKind::Final, 10, &tx));
+        running.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(!release_all(std::slice::from_ref(&handle), Duration::from_millis(20)));
+        assert!(release_all(&[handle], Duration::from_secs(5)));
+        thread.join().unwrap();
+    }
+
+    #[test]
+    fn release_all_waits_for_every_engine() {
+        let first = Arc::new(AtomicBool::new(false));
+        let second = Arc::new(AtomicBool::new(false));
+        let (a, thread_a) = spawn(Box::new(Tracked { dropped: first.clone() }));
+        let (b, thread_b) = spawn(Box::new(Tracked { dropped: second.clone() }));
+        assert!(release_all(&[a, b], Duration::from_secs(5)));
+        assert!(first.load(Ordering::SeqCst));
+        assert!(second.load(Ordering::SeqCst));
+        thread_a.join().unwrap();
+        thread_b.join().unwrap();
     }
 
     #[test]
