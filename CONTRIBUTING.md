@@ -35,7 +35,7 @@ Anyone can contribute the same way: from a fork, with a pull request. Nobody nee
    git switch -c fix-echo-threshold upstream/main
    ```
 
-4. **Push it and open a pull request** against `main` of this repository, with the template filled in. Leave "Allow edits by maintainers" ticked, so small fixes can be made on your branch.
+4. **Push it and open a pull request** against `main` of this repository, with the template filled in. `npm run pr-check` catches the usual slips first (typographic quotes, a version or CHANGELOG change). Leave "Allow edits by maintainers" ticked, so small fixes can be made on your branch.
 5. **The tests run on GitHub.** On your first pull request a maintainer approves the run first; that is GitHub's protection for public repositories.
 6. **Review.** A maintainer reads it, may ask for changes (push them to the same branch), and merges it when it is ready, or explains why it does not fit.
 7. **After the merge**, the maintainer sets the version and the CHANGELOG section on `main`, from the entry you proposed.
