@@ -75,11 +75,16 @@ if (issues.length) {
   };
   // What makes two tasks collide beyond a merge conflict (D88): both raise the
   // settings version, or both change a type shared by the window and the tests.
+  // With a "Files it changes" section, only a plan that changes settings.rs can
+  // raise the version, and only one that changes src/types.ts can change a shared
+  // type: a plan that names `Settings` to say it does not change it is no hot spot.
   const sharedTypes = [...readFileSync("src/types.ts", "utf8").matchAll(/^export (?:type|interface) (\w+)/gm)].map((m) => m[1]);
   const hotSpots = (body) => {
     const spots = new Set();
-    if (/SETTINGS_VERSION|settings migration/i.test(body)) spots.add("the settings version (SETTINGS_VERSION)");
-    for (const type of sharedTypes) if (body.includes(`\`${type}\``)) spots.add(`the \`${type}\` type`);
+    const { files, exact } = planFiles(body);
+    const changes = (file) => !exact || files.has(file);
+    if (changes("src-tauri/src/settings.rs") && /SETTINGS_VERSION|settings migration/i.test(body)) spots.add("the settings version (SETTINGS_VERSION)");
+    if (changes("src/types.ts")) for (const type of sharedTypes) if (body.includes(`\`${type}\``)) spots.add(`the \`${type}\` type`);
     return spots;
   };
   const isCode = (f) => !(f.endsWith(".md") || f.startsWith("src/i18n/locales/") || f.startsWith("src-tauri/locales/") || f.startsWith("landing/"));
