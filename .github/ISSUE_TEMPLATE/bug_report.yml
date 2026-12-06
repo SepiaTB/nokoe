@@ -56,5 +56,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: Filled in by About → Report a problem…, or copy them from About → Logs. They have no meeting content, but they can include file names and the microphone's name: read them before submitting.
+      description: "Filled in by About → Report a problem…, or copy them from About → Logs. They have no meeting content, but they can include file names and the microphone's name: read them before submitting."
       render: text
