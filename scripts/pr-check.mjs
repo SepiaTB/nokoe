@@ -90,7 +90,7 @@ if (issues.length) {
     const { body, labels } = JSON.parse(run("gh", ["issue", "view", issue, "--json", "body,labels"]));
     const tag = `#${issue}`;
     body.split("\n").forEach((line, i) => {
-      if (/[’“”]/.test(line)) problems.push(`${tag} line ${i + 1}: typographic quote in "${line.trim().slice(0, 80)}"`);
+      if (/[\u2019\u201C\u201D]/.test(line)) problems.push(`${tag} line ${i + 1}: typographic quote in "${line.trim().slice(0, 80)}"`);
     });
     for (const section of ["## Goal", "## Planned against", "## Steps", "## Tests and checks", "## Done when", "## Size"]) {
       if (!body.includes(section)) problems.push(`${tag}: missing "${section}"`);
@@ -163,7 +163,7 @@ for (const line of diff.split("\n")) {
 // Typographic quotes in added lines.
 for (const [file, added] of files) {
   added.forEach((text) => {
-    if (/[’“”]/.test(text)) problems.push(`${file}: typographic quote in "${text.trim().slice(0, 80)}" (use ' and ")`);
+    if (/[\u2019\u201C\u201D]/.test(text)) problems.push(`${file}: typographic quote in "${text.trim().slice(0, 80)}" (use ' and ")`);
   });
 }
 
@@ -242,7 +242,7 @@ if (pr) {
   if (!/### (Added|Changed|Fixed|Security|None)/.test(body) && !/Proposed CHANGELOG entry\s+None/.test(body)) {
     problems.push("description: the CHANGELOG entry has no heading (Added, Changed, Fixed or Security)");
   }
-  if (/[’“”]/.test(title + body)) problems.push("description: typographic quotes");
+  if (/[\u2019\u201C\u201D]/.test(title + body)) problems.push("description: typographic quotes");
 }
 
 finish("✓ No problems found by the mechanical checks. The review still has to read the code (review-pr skill).");
