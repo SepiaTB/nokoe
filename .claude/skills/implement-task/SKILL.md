@@ -48,7 +48,7 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
 
 ## 5. Before opening the pull request
 
-- Merge the latest `main` into the branch if it moved (`git fetch origin && git merge origin/main`), and run the checks again.
+- Merge the latest `main` into the branch if it moved (`git fetch origin && git merge --no-commit origin/main`, then commit with a body that says what conflicted and how it was resolved), and run the checks again.
 - Re-read your diff against the plan, step by step: every planned step is there, nothing unplanned is, and the plan's texts are word for word.
 - `npm run pr-check` passes: no typographic quotes, no version, CHANGELOG or roadmap edits, no unreserved decision numbers.
 
