@@ -1,0 +1,3 @@
+/* macOS permission prompts in Catalan (D57). The English text is in Info.plist. */
+"NSMicrophoneUsageDescription" = "Nokoe fa servir el micròfon per transcriure el que dius a les teves reunions. L'àudio es processa al teu Mac.";
+"NSAudioCaptureUsageDescription" = "Nokoe captura l'àudio del sistema per transcriure el que diuen els altres a les teves reunions. L'àudio es processa al teu Mac.";

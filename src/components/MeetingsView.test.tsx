@@ -200,3 +200,35 @@ describe("Import from URL", () => {
     expect(core.callsTo("import_url")).toHaveLength(0);
   });
 });
+
+describe("Imports over 6 hours (D78)", () => {
+  // The core's message, in the language the core uses (Spanish here).
+  const tooLong = "El audio dura más de 6 horas, lo máximo que Nokoe puede importar de una vez";
+
+  it("shows the limit error for a file and for a URL, and opens no transcript", async () => {
+    const { user, onOpen } = setup();
+    let refuse: (error: string) => void = () => undefined;
+    const refused = () => new Promise<string>((_, reject) => (refuse = reject));
+    core.on("plugin:dialog|open", "/tmp/largo.wav").on("import_audio", refused).on("import_url", refused);
+
+    // The core sends the error twice: as the import-progress event and as the command's error.
+    await user.click(await screen.findByRole("button", { name: /Import audio/ }));
+    await waitFor(() => expect(core.callsTo("import_audio")).toHaveLength(1));
+    core.emit(EVENTS.importProgress, { file: "largo.wav", stage: "error", progress: 0, meetingId: null, error: tooLong });
+    refuse(tooLong);
+    expect(await screen.findByText(tooLong)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Import audio/ })).toBeEnabled();
+
+    const url = "https://example.com/largo";
+    await user.click(screen.getByRole("button", { name: /Import from URL/ }));
+    await user.type(screen.getByLabelText("Video or podcast address"), `${url}{Enter}`);
+    await waitFor(() => expect(core.callsTo("import_url")).toEqual([{ url }]));
+    expect(screen.queryByText(tooLong)).not.toBeInTheDocument();
+    core.emit(EVENTS.importProgress, { file: url, stage: "error", progress: 0, meetingId: null, error: tooLong });
+    refuse(tooLong);
+    expect(await screen.findByText(tooLong)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Import from URL/ })).toBeEnabled();
+
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+});

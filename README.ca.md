@@ -81,7 +81,7 @@ També la poden fer servir Dreceres, Raycast o un script, obrint l'app amb una a
 /Applications/Nokoe.app/Contents/MacOS/nokoe --toggle-recording
 ```
 
-Si l'app és oberta, ho fa sense mostrar la finestra; si no, s'obre i ho fa tan bon punt carrega el model. Només ho pot fer un programa del teu Mac: no hi ha cap enllaç que pugui fer servir una pàgina web.
+Si l'app és oberta, ho fa sense mostrar la finestra; si no, s'obre i ho fa tan bon punt carrega el model. Només ho pot fer un programa del teu Mac: no hi ha cap enllaç que pugui fer servir una pàgina web. Quan una d'aquestes accions comença una gravació o una nota ràpida, una notificació ho avisa, per si no has estat tu.
 
 ## Privadesa
 

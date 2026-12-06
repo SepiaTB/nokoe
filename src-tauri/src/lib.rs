@@ -69,6 +69,8 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
+        // System notifications, sent from Rust only: a recording started from the command line (S23).
+        .plugin(tauri_plugin_notification::init())
         // "Open at login" (D46): starts with the window hidden.
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
@@ -185,4 +187,112 @@ pub fn run() {
             }
             _ => {}
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use tauri::test::{get_ipc_response, mock_builder, MockRuntime, INVOKE_KEY};
+    use tauri::{Manager, WebviewWindow, WebviewWindowBuilder};
+
+    /// What only the detection panel calls (D64).
+    const PANEL_ONLY: &[&str] = &["get_detection_panel", "detection_action"];
+    /// Everything the panel may call.
+    const PANEL: &[&str] = &["get_app_info", "get_settings", "get_detection_panel", "detection_action"];
+
+    /// The commands in `invoke_handler`, read from this file.
+    fn handler_commands() -> BTreeSet<String> {
+        let source = include_str!("lib.rs");
+        let start = source.find("generate_handler![").expect("invoke_handler");
+        let end = start + source[start..].find("])").expect("end of invoke_handler");
+        source[start..end]
+            .split("commands::")
+            .skip(1)
+            .map(|s| s.split(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap().to_string())
+            .collect()
+    }
+
+    /// The commands declared in `build.rs` (`COMMANDS`).
+    fn declared_commands() -> BTreeSet<String> {
+        let source = include_str!("../build.rs");
+        let start = source.find("const COMMANDS").expect("COMMANDS in build.rs");
+        let end = start + source[start..].find("];").expect("end of COMMANDS");
+        source[start..end].split('"').skip(1).step_by(2).map(String::from).collect()
+    }
+
+    /// The app commands a capability file grants: `allow-get-app-info` → `get_app_info`.
+    fn granted(capability: &str) -> BTreeSet<String> {
+        let json: serde_json::Value = serde_json::from_str(capability).unwrap();
+        json["permissions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|p| p.as_str())
+            // Plugin permissions have a prefix (`opener:`, `notification:`) and are ignored.
+            .filter(|p| !p.contains(':'))
+            .filter_map(|p| p.strip_prefix("allow-"))
+            .map(|p| p.replace('-', "_"))
+            .collect()
+    }
+
+    #[test]
+    fn every_command_is_declared_and_granted() {
+        let declared = declared_commands();
+        assert_eq!(declared, handler_commands());
+        let panel: BTreeSet<String> = PANEL.iter().map(|c| c.to_string()).collect();
+        assert_eq!(granted(include_str!("../capabilities/panel.json")), panel);
+        let main: BTreeSet<String> = declared.into_iter().filter(|c| !PANEL_ONLY.contains(&c.as_str())).collect();
+        assert_eq!(granted(include_str!("../capabilities/default.json")), main);
+    }
+
+    /// Whether the permissions let `command` through from this window.
+    fn allowed(window: &WebviewWindow<MockRuntime>, command: &str) -> bool {
+        let response = get_ipc_response(
+            window,
+            tauri::webview::InvokeRequest {
+                cmd: command.into(),
+                callback: tauri::ipc::CallbackFn(0),
+                error: tauri::ipc::CallbackFn(1),
+                // The devUrl: a local page in a debug build, like the app's own.
+                url: "http://localhost:1420/".parse().unwrap(),
+                body: tauri::ipc::InvokeBody::default(),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.to_string(),
+            },
+        );
+        // No handlers are registered: a command the permissions let through gets
+        // "not found", and any other error fails the test instead of counting as allowed.
+        let error = response.expect_err("the mock app has no command handlers").to_string();
+        if error.contains("not allowed") {
+            return false;
+        }
+        assert!(error.contains("not found"), "unexpected error for {command}: {error}");
+        true
+    }
+
+    #[test]
+    fn each_window_can_only_call_its_own_commands() {
+        // `test = true`: the app's `run()` already embeds the Info.plist on macOS, and a
+        // second copy would not link.
+        let app = mock_builder()
+            .build(tauri::generate_context!("tauri.conf.json", test = true))
+            .expect("the app builds with the mock runtime");
+        let main = app
+            .get_webview_window("main")
+            .unwrap_or_else(|| WebviewWindowBuilder::new(&app, "main", Default::default()).build().unwrap());
+        let panel = WebviewWindowBuilder::new(&app, "panel", Default::default()).build().unwrap();
+        let other = WebviewWindowBuilder::new(&app, "other", Default::default()).build().unwrap();
+        for command in declared_commands() {
+            let in_panel = PANEL.contains(&command.as_str());
+            assert_eq!(allowed(&panel, &command), in_panel, "panel: {command}");
+            assert_eq!(allowed(&main, &command), !PANEL_ONLY.contains(&command.as_str()), "main: {command}");
+            assert!(!allowed(&other, &command), "a window without a capability: {command}");
+        }
+        // No window may send a notification; they may only ask whether it is allowed (S23).
+        for window in [&main, &panel] {
+            assert!(!allowed(window, "plugin:notification|notify"), "{}: notify", window.label());
+            assert!(allowed(window, "plugin:notification|is_permission_granted"), "{}", window.label());
+        }
+    }
 }

@@ -43,13 +43,14 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
 - **Evidence is reproducible or labelled.** A check done with throwaway code (a script in `/tmp`, a one-off server, a measurement) is reported as "ad hoc, not committed", with the command or script in the pull request. Never present it as a test.
 - **Say what each piece of evidence proves and what it does not.** For example: a test that joins a thread does not exercise the app's exit path; a component test with the fake core does not test the native app.
 - **Do what an agent can do in the app**, and leave to the person only what needs one (real audio, permissions dialogs, another system). Examples an agent can run: build the `.app` (`CI=true npm run tauri build -- --bundles app`) and inspect it (`plutil -p`, `ls Contents/Resources`); start the built binary from a terminal, quit it with `osascript -e 'quit app "Nokoe"'`, check `echo $?` and look for a new `~/Library/Logs/DiagnosticReports/nokoe-*.ips`; run the UI with the mock core (`npm run dev`) and drive it.
+- **Never touch the user's own app or data.** Before starting a built Nokoe, check that none is running (`pgrep -x nokoe`): a second copy hands over to the running one and exits (single instance), and `quit app "Nokoe"` quits whichever one is running. If one is running, skip that check and say so in the pull request. Do not change the user's settings to run a check, and keep what you see in their files (logs, crash reports, transcripts) out of the pull request (D68).
 - **List every plan step and every "Done when" item you did not do**, with the reason.
 
 ## 5. Before opening the pull request
 
-- Merge the latest `main` into the branch if it moved (`git fetch origin && git merge origin/main`), and run the checks again.
+- Merge the latest `main` into the branch if it moved (`git fetch origin && git merge --no-commit origin/main`, then commit with a body that says what conflicted and how it was resolved), and run the checks again.
 - Re-read your diff against the plan, step by step: every planned step is there, nothing unplanned is, and the plan's texts are word for word.
-- Search the diff for typographic quotes: `git diff origin/main | grep -n "[’“”]"` must print nothing.
+- `npm run pr-check` passes: no typographic quotes, no version, CHANGELOG or roadmap edits, no unreserved decision numbers.
 
 ## 6. Open the pull request
 
@@ -60,4 +61,6 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
   - **Proposed CHANGELOG entry:** under its heading (Added, Changed, Fixed or Security), with the suggested bump.
   - **Test plan:** keep every checkbox of the template; tick what you did, leave the rest unticked with the reason; then the plan's own checks, and what is left for a person.
   - **Written by:** you (agent and model) or the person.
+- Then `npm run pr-check -- --pr <n>` on the opened pull request, and fix what it reports.
+- Remove your worktree (`git worktree remove <path>`) once the pull request is open: a branch checked out in a worktree cannot be checked out anywhere else, which blocks whoever reviews or fixes it.
 - Give the user the link. Do not merge it: the maintainer reviews it (the `review-pr` skill). Tasks of size L, or anything in the AI connectors, paths, workflows or the audio pipeline, get a careful review by a strong model or the maintainer.

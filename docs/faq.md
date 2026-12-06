@@ -32,11 +32,11 @@ The app itself is in English, Spanish and Catalan: it follows the system's langu
 
 ## What about in-person meetings?
 
-Record with your phone's voice memo app and move the file to the Mac (AirDrop, iCloud…). In Transcripts, Import audio transcribes it like any other meeting: it separates the voices, generates the notes and lets you ask questions about it. It reads m4a (iPhone voice memos), mp3, wav, aiff, caf, flac and ogg. Opus, the format some Android recorders use, isn't supported yet.
+Record with your phone's voice memo app and move the file to the Mac (AirDrop, iCloud…). In Transcripts, Import audio transcribes it like any other meeting: it separates the voices, generates the notes and lets you ask questions about it. It reads m4a (iPhone voice memos), mp3, wav, aiff, caf, flac and ogg. Files up to 6 hours long can be imported. Opus, the format some Android recorders use, isn't supported yet.
 
 ## Can I transcribe a video or a podcast?
 
-Yes. In Transcripts, Import from URL: paste the address of a YouTube or Vimeo video, a podcast episode or any of the hundreds of sites that [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports. The app downloads the audio, transcribes it like any other import, and keeps the address in the transcript. The first time it downloads yt-dlp (about 37 MB), checks it against the release's checksums and keeps it up to date by itself; you don't need to install anything. Downloading content is your responsibility, under each site's terms. Videos that need a login, are private or are live streams don't work.
+Yes. In Transcripts, Import from URL: paste the address of a YouTube or Vimeo video, a podcast episode or any of the hundreds of sites that [yt-dlp](https://github.com/yt-dlp/yt-dlp) supports. The app downloads the audio, transcribes it like any other import, and keeps the address in the transcript. The first time it downloads yt-dlp (about 37 MB), checks it against the release's checksums and keeps it up to date by itself; you don't need to install anything. Downloading content is your responsibility, under each site's terms. Videos that need a login, are private or are live streams don't work. Videos longer than 6 hours are refused once downloaded.
 
 ## Is there a Windows or Linux version?
 
@@ -58,4 +58,4 @@ If you are already recording a meeting, Quick note doesn't start a second captur
 
 ## Can I start a recording from Shortcuts, Raycast or a script?
 
-Yes: run the app with an action, `--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note` or `--show` (for example `/Applications/Nokoe.app/Contents/MacOS/nokoe --toggle-recording`). In Shortcuts, use "Run Shell Script"; in Raycast, a script command. If the app is open it does it in the background; if not, it opens and does it once the transcription model has loaded. There is deliberately no `Nokoe://` link: any web page could open one and start a recording.
+Yes: run the app with an action, `--toggle-recording`, `--start-recording`, `--stop-recording`, `--quick-note` or `--show` (for example `/Applications/Nokoe.app/Contents/MacOS/nokoe --toggle-recording`). In Shortcuts, use "Run Shell Script"; in Raycast, a script command. If the app is open it does it in the background; if not, it opens and does it once the transcription model has loaded. When it starts a recording or a quick note, a notification says so, so a program cannot record without you noticing. There is deliberately no `Nokoe://` link: any web page could open one and start a recording.

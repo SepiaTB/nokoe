@@ -46,6 +46,7 @@ open src-tauri/target/release/bundle/macos/Nokoe.app
 ## 3. Permissions and capture
 
 - [ ] When you press Start recording, macOS asks for permission to use the **microphone** and to **record system audio**. Accept both.
+- [ ] **The prompts follow the system's language** (packaged app, option C): reset the permissions so macOS asks again (`tccutil reset Microphone app.nokoe` and `tccutil reset AudioCapture app.nokoe`), open the app and start a recording: with macOS in English, both prompts are in English. Set Spanish first in System Settings → General → Language & Region, reset again and open the app: the prompts are in Spanish. The same with Catalan. macOS's own dialogs and menus (the file dialogs, the right-click menu) follow that language too.
 - [ ] If system audio is denied, there is no error: the Others meter stays at zero. Check System Settings → Privacy & Security → Screen & System Audio Recording.
 - [ ] With a YouTube video playing, the Others meter moves and lines appear as "Others".
 - [ ] When you speak into the mic, the Me meter moves and lines appear as "Me".
@@ -94,6 +95,17 @@ open src-tauri/target/release/bundle/macos/Nokoe.app
 - [ ] In Transcripts, Import audio → choose the file. You see reading the audio and then transcribing N%.
 - [ ] When it finishes, the transcript opens with the recording date, the transcript and, if they are turned on, the separated voices and the notes.
 - [ ] A file that isn't audio gives a clear error and doesn't create a transcript.
+- [ ] Make a 7-hour silent WAV, about 400 MB:
+
+  ```bash
+  python3 -c "import wave; w=wave.open('/tmp/long.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); [w.writeframes(b'\0'*960000) for _ in range(420)]; w.close()"
+  ```
+
+  Import it. The error "The audio is longer than 6 hours…" appears at once, no transcript is created, and the memory use in Activity Monitor does not jump.
+- [ ] On macOS, the same file as M4A: `afconvert -f m4af -d aac /tmp/long.wav /tmp/long.m4a`. Importing it is refused at once too: the length comes from the MP4 header.
+- [ ] In Spanish (Settings → App language), the message is in Spanish.
+- [ ] A normal voice memo still imports, as in the rest of §7.
+- [ ] Optional: a URL of a video longer than 6 hours, such as a 10-hour ambient sound video, is refused with the same message after the download.
 
 ## 7b. Import from a URL
 
@@ -156,6 +168,10 @@ open src-tauri/target/release/bundle/macos/Nokoe.app
 - [ ] `--start-recording` while recording, or `--stop-recording` while not, does nothing. `--quick-note` takes a quick note; `--show` shows the window.
 - [ ] With the app closed, `--start-recording` opens it and starts once the model has loaded, without showing the window.
 - [ ] Opening the app again with no action still shows the window.
+- [ ] `--start-recording` (or `--toggle-recording` when not recording) shows a notification "Recording started from the command line", in the app language. Stopping with `--toggle-recording` or `--stop-recording` shows none.
+- [ ] `--quick-note` with nothing recording shows the notification; during a recording (it marks a fragment) it shows none.
+- [ ] Starting from the menu bar menu, Ctrl+⌥+R, the window or the detection panel shows no notification.
+- [ ] With Nokoe's notifications turned off in System Settings → Notifications, the command still records, and the log has "A recording was started from the command line". Write down whether macOS asked for permission the first time.
 
 ## 12. What to write down if something fails
 

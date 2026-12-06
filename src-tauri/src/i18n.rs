@@ -175,11 +175,70 @@ mod tests {
         }
     }
 
+    /// The macOS permission prompts: English in Info.plist, and the same keys in every
+    /// InfoPlist.strings that tauri.conf.json copies into the app (D57).
+    #[test]
+    fn permission_prompts_are_translated() {
+        let plist = include_str!("../Info.plist");
+        let keys = ["NSMicrophoneUsageDescription", "NSAudioCaptureUsageDescription"];
+        for key in keys {
+            assert!(plist.contains(&format!("<key>{key}</key>")), "{key} missing in Info.plist");
+        }
+        assert!(plist.contains("uses the microphone"), "the Info.plist texts are the English ones");
+        assert!(plist.contains("captures the system audio"), "the Info.plist texts are the English ones");
+        assert!(!plist.contains("micrófono"), "Info.plist still has Spanish in it");
+
+        // English is the base language, and macOS is told about every language of the app.
+        let after = |key: &str| {
+            let rest = plist.split(&format!("<key>{key}</key>")).nth(1);
+            rest.unwrap_or_else(|| panic!("{key} missing in Info.plist")).trim_start()
+        };
+        assert!(after("CFBundleDevelopmentRegion").starts_with("<string>en</string>"), "the base language must be en");
+        let localizations = after("CFBundleLocalizations");
+        assert!(localizations.starts_with("<array>"), "CFBundleLocalizations must be an array");
+        let localizations = localizations.split("</array>").next().unwrap_or_default();
+        for (code, _) in LOCALES {
+            assert!(
+                localizations.contains(&format!("<string>{code}</string>")),
+                "{code} missing in CFBundleLocalizations in Info.plist"
+            );
+        }
+
+        // Every other language has its InfoPlist.strings, copied into the app.
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let bundled = &config["bundle"]["macOS"]["files"];
+        let mut translated: Vec<String> =
+            LOCALES.iter().map(|(code, _)| code.to_string()).filter(|code| code != DEFAULT_LANGUAGE).collect();
+        for lang in &translated {
+            let destination = format!("Resources/{lang}.lproj/InfoPlist.strings");
+            let source = format!("locales/macos/{lang}.lproj/InfoPlist.strings");
+            assert_eq!(
+                bundled[&destination].as_str(),
+                Some(source.as_str()),
+                "tauri.conf.json does not copy {lang}.lproj into the app"
+            );
+            let strings = std::fs::read_to_string(dir.join(&source)).unwrap_or_else(|e| panic!("{source}: {e}"));
+            for key in keys {
+                let line = strings.lines().find(|l| l.starts_with(&format!("\"{key}\" = \"")));
+                let line = line.unwrap_or_else(|| panic!("{key} missing in {lang}.lproj"));
+                assert!(line.ends_with("\";"), "{lang}: {key} must end with \";");
+            }
+        }
+        let mut folders: Vec<String> = std::fs::read_dir(dir.join("locales/macos"))
+            .unwrap()
+            .filter_map(|e| e.ok()?.file_name().to_str()?.strip_suffix(".lproj").map(str::to_string))
+            .collect();
+        folders.sort();
+        translated.sort();
+        assert_eq!(folders, translated, "one locales/macos/<code>.lproj per language in LOCALES except English");
+    }
+
     #[test]
     fn every_language_has_the_core_texts() {
         // Keys the core uses, in every file (the UI's test checks they all match English).
         for (lang, _) in LOCALES {
-            for key in ["tray.quit", "tray.recording", "core.defaultTitle", "errors.alreadyRecording", "providers.models_other"] {
+            for key in ["tray.quit", "tray.recording", "core.defaultTitle", "core.cliRecordingTitle", "core.cliRecordingBody", "errors.alreadyRecording", "providers.models_other"] {
                 assert!(lookup(lang, key).is_some(), "{lang}: {key}");
             }
         }
