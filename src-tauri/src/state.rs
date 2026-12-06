@@ -1372,13 +1372,14 @@ mod tests {
         assert!(state.check_no_sound_test().is_ok());
 
         // The wiring needs a running app, so it is checked in the source.
-        let body = |source: &'static str, signature: &str| {
+        let body = |file: &str, signature: &str| {
+            let source = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
             let start = source.find(signature).expect(signature);
             let end = start + source[start..].find("\n}\n").expect("end of the function");
-            &source[start..end]
+            source[start..end].to_string()
         };
-        assert!(body(include_str!("state.rs"), "fn start_session(").contains("state.check_no_sound_test()?;"));
-        let command = body(include_str!("commands.rs"), "pub async fn test_audio(");
+        assert!(body("state.rs", "fn start_session(").contains("state.check_no_sound_test()?;"));
+        let command = body("commands.rs", "pub async fn test_audio(");
         assert!(command.contains("state.begin_sound_test()") && command.contains("state.end_sound_test();"), "{command}");
 
         let _ = std::fs::remove_dir_all(&root);
