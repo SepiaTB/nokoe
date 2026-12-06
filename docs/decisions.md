@@ -903,3 +903,15 @@ Decisions D12–D18 were made during the autonomous development session on the a
 ## D87 · In-app updates: how they are built (reserved for #13)
 
 - Planned in [#13](https://github.com/SepiaTB/nokoe/issues/13); the pull request that implements it writes this entry.
+
+## D88 · Plans reviewed before they are ready, labels that say who has a task, and tasks handed out by what they share (extends D81; decided with the user)
+
+- **Date:** December 6, 2026, after the second round of backlog tasks: an agent (Codex) stopped on its three tasks within minutes, and the three pull requests of another (Antigravity, 25 to 27) needed ten fixes and five merges to combine them.
+- **What the round showed:** two of the stops came from documents that changed on `main` after the plans were written; the other two were real gaps in the plans (a step and its manual check that disagreed, a benchmark that changed two settings at once), which a reader found in a minute. The stopped tasks kept their `ready` label and the "Taking this" comment, written from the maintainer's account. The three pull requests worked, but all of them changed the settings, their migration and the shared test data, so combining them took a good part of the work.
+- **Decision:**
+  - **A plan is read by someone who did not write it before it is labelled `ready`** (`plan-task`, section 6): a fresh agent with only the issue and the repository lists the steps that do not match the code, the contradictions, the choices left open, the tests a wrong implementation would pass and the files left out. Again after any update that changes the steps.
+  - **Plans say which files they change** ("Files it changes"), and **`npm run pr-check -- --issue <n> <n>…`** warns of the files `main` changed since "Planned against" and of the other ready tasks that name the same files, the settings version or the same shared type. "Planned against" becomes the commit the plan was last checked on.
+  - **Labels say who has a task:** `ready` (free), `in progress` (taken), `needs plan` (being planned, or an implementer stopped on it), `needs decision`. The implementer swaps them when it claims or stops; whoever updates the plan puts `ready` back. Agents sign what they write on GitHub.
+  - **Tasks are handed out by what they share:** tasks that both raise the settings version, change the same shared type or the same function go to one agent, in order, each building on the previous one's branch; tasks that only add to the same files can run in parallel, and those conflicts are solved when merging.
+  - **The PR check workflow** runs `pr-check` on every pull request, from the base branch's copy of the script, so the implementer sees the mechanical problems before the review. Not required to merge.
+- **Why:** each round should cost less review than the one before. The rules that catch a problem before the implementer starts (a reviewed plan, a check against `main`, who works on what) are cheaper than the ones that catch it in the pull request.

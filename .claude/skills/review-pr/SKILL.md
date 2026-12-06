@@ -21,7 +21,7 @@ npm run pr-check -- --pr <n>              # the mechanical checks
 npm run pr-check -- --issue <issue>       # the plan itself (a problem there is a plan-task lesson)
 ```
 
-`pr-check` finds typographic quotes, a version or CHANGELOG change, roadmap edits, decisions without a reserved number and missing sections in the description. Its findings are already problems.
+`pr-check` finds typographic quotes, a version or CHANGELOG change, roadmap edits, decisions without a reserved number and missing sections in the description; the PR check workflow has already run it on the pull request (`gh pr checks`). Its findings are already problems. With `--issue`, its warnings say whether `main` had moved under the plan: a deviation caused by that is a plan-task lesson, not the implementer's fault.
 
 ## 2. The plan, step by step
 
@@ -65,4 +65,4 @@ Then the process: for each finding, the rule that would have prevented it and wh
 
 - **Fixing:** commits on the pull request's branch, in a detached worktree (`git worktree add --detach /tmp/fix-<n> origin/<branch>`, fix, `git push origin HEAD:<branch>`, never force): the branch may still be checked out in the implementer's worktree. One commit per topic, with a body that says why. Revert a file with `git restore --source origin/main <files>`, which does not stage it, and check `git diff --cached --stat` before each commit so it holds only that topic. Update the description to the template. Run `pr-check` and the checks again.
 - **Process fixes** go to `main` in their own commit, before or with the merge, so the next pull request already follows them.
-- **Merging** (the maintainer's call): in an order that keeps conflicts small; merge the latest `main` into each branch first, resolve conflicts keeping both sides, and let CI pass. Then do what the description lists under "On merge" (roadmap line, status columns), and the version and CHANGELOG with the `version-batch` skill.
+- **Merging** (the maintainer's call): in an order that keeps conflicts small, and a pull request that builds on another one ("Builds on #<pr>" under "Overlaps") after that one; merge the latest `main` into each branch first, resolve conflicts keeping both sides, and let CI pass. When a pull request is closed without merging, put its issue back to `ready` (or `needs plan`). Then do what the description lists under "On merge" (roadmap line, status columns), and the version and CHANGELOG with the `version-batch` skill.

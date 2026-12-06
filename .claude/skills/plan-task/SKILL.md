@@ -32,7 +32,7 @@ A task in the backlog is a GitHub issue labelled `task` with a plan in it (D77).
   - A gate that decides who sees something (a first-run flag, a migration, a permission): its test goes through the real entry point (`AppState::new` with temporary folders, `Settings::load` on a file), not only the helper it calls.
   - A new command that starts a process, waits on the network or a dialog, or reads a file: `async`, with the blocking part in `tauri::async_runtime::spawn_blocking` (Tauri runs synchronous commands on the main thread).
   - A component that copies a prop into state (`useState(prop)`) takes it once: if the prop can arrive later (the app info, the settings), say what happens then.
-- **Other ready tasks:** `gh issue list --label ready` and read the plans that touch the same files. Two plans must not edit the same line or adjacent table rows; when they have to (a capability file, a shared table), the second plan gives the combined final text.
+- **Other ready tasks:** `gh issue list --label ready` and read the plans that touch the same files (`npm run pr-check -- --issue <n> <n>…` lists them). Two plans must not edit the same line or adjacent table rows; when they have to (a capability file, a shared table), the second plan gives the combined final text. Two plans that both raise the settings version, change the same shared type (`Settings`, `AppInfo`, `MeetingDetail`) or change the same function say their order in both ("after #12, on its branch"): they go to one agent, in that order (D88).
 
 ## 3. Settle the decisions with the user
 
@@ -45,8 +45,9 @@ Design or technology choices are the maintainer's: propose them, with a recommen
 Use the "Task with a plan" form's sections (`.github/ISSUE_TEMPLATE/task.yml`), in English:
 
 - **Goal:** what changes for someone who uses the app, and why; the decisions (D51).
-- **Planned against:** `node -p "require('./package.json').version"` and `git rev-parse --short HEAD`.
+- **Planned against:** `node -p "require('./package.json').version"` and `git rev-parse --short HEAD`, written as "0.26.0, commit abc1234". Whenever the plan is checked against `main` again, this becomes the commit it was checked on: `pr-check --issue` lists what changed since.
 - **Where it goes:** each file and function involved, with what it does today.
+- **Files it changes:** every file the pull request edits or adds, one per line in backticks, and none it only reads. `pr-check --issue` compares them with `main` and with the other tasks (D88).
 - **Steps:** in order, each naming its file. Concrete: names of new functions, commands, events, settings fields and locale keys, with the English, Spanish and Catalan texts written out. Say which existing code to follow as a model.
   - Everything the implementer must copy is written out in full (code, doc comments, decision text, docs sentences, manual-testing steps, the CHANGELOG entry): the implementer copies it word for word. So it must read correctly after the change: no "today", "now" or "new" relative to the plan, and every factual claim checked against what the repository already says (an amendment must not contradict the decision it amends).
   - **Where exactly:** when a step inserts into an existing paragraph, list or file (`Cargo.toml`, a JSON file), quote the line it goes after. A text that goes inside an existing sentence or paragraph is given as the whole resulting sentence, never a fragment to fit in. Text for a YAML file (issue forms, workflows) is given as the YAML line itself, double-quoted when it contains `: `; a locale key the core reads says which object it goes in.
@@ -65,14 +66,28 @@ Keep each task small enough for one pull request; split a larger idea into sever
 
 Nothing from the user's real recordings or tests goes into an issue (D68): invented examples only. Straight quotes and apostrophes only, in every text the implementer copies: `npm run pr-check -- --issue <n>` checks it.
 
-**Keep ready plans in step with main.** When you change a document or code that a `ready` plan edits (`gh issue list --label ready --search "<file>"`), update that plan's step in the same session, with a note at the top saying what changed. A plan that no longer matches main makes the implementer stop.
+**Keep ready plans in step with main.** When you change a document or code that a `ready` plan edits (`gh issue list --label ready --search "<file>"`), update that plan's step in the same session, with a note at the top saying what changed, and set its "Planned against" to the commit you checked. A plan that no longer matches main makes the implementer stop. Before handing plans out, `npm run pr-check -- --issue <n> <n>…` shows which ones `main` has moved under.
 
 ## 5. Create it
 
 ```bash
-gh issue create --title "<what it does>" --label task --label ready --body-file <file>
+gh issue create --title "<what it does>" --label task --label "needs plan" --body-file <file>
 ```
 
-Then `npm run pr-check -- --issue <n>`: typographic quotes, the plan's sections, no "next free number".
+Then `npm run pr-check -- --issue <n>`: typographic quotes, the plan's sections, no "next free number", what changed on `main` since "Planned against", and the other tasks that share its files or types.
 
-Use `needs plan` instead of `ready` if a part is still missing, and `needs decision` if the user has to choose something. Add `good first issue` to small, self-contained ones. Link the issue from the roadmap line it comes from (`docs/roadmap.md`), commit the reserved decision stub with it, and give the user the link.
+It stays `needs plan` until the review in section 6, and gets `needs decision` instead if the user has to choose something. Add `good first issue` to small, self-contained ones. Link the issue from the roadmap line it comes from (`docs/roadmap.md`), commit the reserved decision stub with it, and give the user the link.
+
+## 6. Have it read by someone who did not write it
+
+Before a plan is labelled `ready`, and again after an update that changes its steps (an implementer stopped on it, `main` moved), a fresh agent that has only the issue and the repository reads it: a subagent, or another model (D88). The questions an implementer would stop on come up in minutes this way, instead of costing a round. Ask it:
+
+> Read issue #<n> and the code it names as if you had to implement it now with `.claude/skills/implement-task/SKILL.md`. Do not write any code. List, quoting the plan's line for each finding: (1) every step that does not match the current code (a file, function, line or text that is not where the plan says); (2) every disagreement between a step, a test, a manual check and a "Done when" item; (3) every choice the plan leaves to the implementer; (4) every test that would still pass with a plausible wrong implementation; (5) every file the steps change that "Files it changes" or the docs list leaves out. Write "none" for an empty list.
+
+Fix each finding in the plan, or note why it is not one, set "Planned against" to the commit the reviewer read, and then:
+
+```bash
+gh issue edit <n> --remove-label "needs plan" --add-label ready
+```
+
+**Labels** (D88): `ready` is complete, reviewed and free to take; `in progress`, an implementer took it; `needs plan`, still being planned or an implementer stopped on it (update the plan, review it again, then `ready`); `needs decision`, the user has to choose something first.

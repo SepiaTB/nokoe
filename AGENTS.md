@@ -8,9 +8,12 @@ These are the rules for any agent working on this repository: Claude Code (throu
 - **Before proposing architecture changes**, read `docs/decisions.md`. When a decision changes, mark it as replaced and add the new one; never delete it.
 - **Workflows** (D53) are written as Claude Code skills in `.claude/skills/<name>/SKILL.md`. Any agent can follow them as plain instructions: `checks`, `docs-update`, `feature-branch`, `version-batch`, `release`, `plan-task` and `implement-task`.
 
-## The backlog (D77)
+## The backlog (D77, D88)
 
-The work to do is in GitHub issues labelled `task`. One labelled `ready` has a complete plan: implement it with `.claude/skills/implement-task/SKILL.md`, which starts by checking that the plan still matches the code. Writing a plan is `.claude/skills/plan-task/SKILL.md`. `gh issue list --label ready` lists them; `gh issue view <number>` shows one.
+The work to do is in GitHub issues labelled `task`. Their labels say where each one is: `ready` (a complete plan, free to take), `in progress` (someone took it), `needs plan` (being planned, or an implementer stopped on it until the plan is updated) and `needs decision`. Implement a `ready` one with `.claude/skills/implement-task/SKILL.md`, which starts by claiming it and checking that the plan still matches the code. Writing a plan is `.claude/skills/plan-task/SKILL.md`. `gh issue list --label ready` lists the free ones; `gh issue view <number>` shows one; `npm run pr-check -- --issue <n> <n>…` checks plans against `main` and against each other.
+
+- **Sign what you write on GitHub** ("Codex (gpt-5.5): taking this."): agents often use the maintainer's account, so an unsigned comment reads as the maintainer's.
+- **Handing out several tasks at once** (to agents working in parallel): tasks that both raise the settings version, change the same shared type (`Settings`, `AppInfo`, `MeetingDetail`) or change the same function go to one agent, in order, each building on the previous one's branch. Tasks that only add to the same files (a command at the end of `commands.rs`, locale keys, a row in a table) can go to different agents: those conflicts are solved when merging, by keeping both sides. `pr-check --issue` shows both kinds.
 
 ## Settled decisions
 

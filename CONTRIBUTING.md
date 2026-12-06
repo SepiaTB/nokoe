@@ -19,7 +19,7 @@ Thanks for wanting to help. Nokoe is a menu bar app that transcribes the microph
 
 Anyone can contribute the same way: from a fork, with a pull request. Nobody needs to be added to the repository.
 
-1. **Open an issue first** for anything larger than a fix, so we agree on the approach before you write the code. Small fixes and translations can go straight to a pull request. Issues labelled `good first issue` are a good place to start, and those labelled `ready` are backlog tasks with a complete plan: what to change, where, and how to test it (D77). They are written so that an AI coding agent can implement them too; [AGENTS.md](AGENTS.md) has the rules for agents.
+1. **Open an issue first** for anything larger than a fix, so we agree on the approach before you write the code. Small fixes and translations can go straight to a pull request. Issues labelled `good first issue` are a good place to start, and those labelled `ready` are backlog tasks with a complete plan: what to change, where, and how to test it (D77). They are written so that an AI coding agent can implement them too; [AGENTS.md](AGENTS.md) has the rules for agents. Comment on one before you start; one labelled `in progress` is already taken.
 2. **Fork** the repository on GitHub (the Fork button) and clone your fork:
 
    ```bash
@@ -35,7 +35,7 @@ Anyone can contribute the same way: from a fork, with a pull request. Nobody nee
    git switch -c fix-echo-threshold upstream/main
    ```
 
-4. **Push it and open a pull request** against `main` of this repository, with the template filled in. `npm run pr-check` catches the usual slips first (typographic quotes, a version or CHANGELOG change). Leave "Allow edits by maintainers" ticked, so small fixes can be made on your branch.
+4. **Push it and open a pull request** against `main` of this repository, with the template filled in. `npm run pr-check` catches the usual slips first (typographic quotes, a version or CHANGELOG change), and the PR check workflow runs it again on the pull request. Leave "Allow edits by maintainers" ticked, so small fixes can be made on your branch.
 5. **The tests run on GitHub.** On your first pull request a maintainer approves the run first; that is GitHub's protection for public repositories.
 6. **Review.** A maintainer reads it, may ask for changes (push them to the same branch), and merges it when it is ready, or explains why it does not fit.
 7. **After the merge**, the maintainer sets the version and the CHANGELOG section on `main`, from the entry you proposed.

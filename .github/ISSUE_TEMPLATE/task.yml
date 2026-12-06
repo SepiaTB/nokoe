@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        A task in the backlog. The plan should be complete enough that someone who has not seen the conversation behind it, or a smaller model, can implement it without deciding anything new. How to write one: `.claude/skills/plan-task/SKILL.md`. When the plan is complete, the label changes from `needs plan` to `ready`.
+        A task in the backlog. The plan should be complete enough that someone who has not seen the conversation behind it, or a smaller model, can implement it without deciding anything new. How to write one: `.claude/skills/plan-task/SKILL.md`. When the plan is complete and someone who did not write it has read it (D88), the label changes from `needs plan` to `ready`.
   - type: textarea
     id: goal
     attributes:
@@ -26,6 +26,13 @@ body:
     attributes:
       label: Where it goes
       description: The files, functions, commands and events involved, and what each one does today.
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Files it changes
+      description: Every file the pull request edits or adds, one per line in backticks, and none it only reads. `npm run pr-check -- --issue <n>` compares them with main and with the other tasks (D88).
     validations:
       required: true
   - type: textarea

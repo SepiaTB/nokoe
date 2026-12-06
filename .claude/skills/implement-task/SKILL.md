@@ -10,20 +10,28 @@ The plan in the issue was written so that implementing it needs no new decisions
 
 ## 1. Pick and claim the task
 
-- `gh issue list --label ready` lists the tasks with a plan. Take the one the user names, or ask.
-- `gh issue view <N> --comments`: the plan and anything said since. A task someone already took (assigned, a comment saying so, or an open pull request that mentions it) is not free.
-- **Claim it:** comment "Taking this" on the issue before you start (`gh issue comment <N> --body "Taking this."`). If you cannot comment, say so in the pull request.
+- `gh issue list --label ready` lists the tasks with a plan that nobody has taken. Take the one the user names, or ask.
+- `gh issue view <N> --comments`: the plan and anything said since. A task someone already took (labelled `in progress`, a comment saying so, or an open pull request that mentions it) is not free.
+- **Claim it** before you start: swap the label, and comment signed with who you are, since agents often use the maintainer's GitHub account (D88):
+
+  ```bash
+  gh issue edit <N> --remove-label ready --add-label "in progress"
+  gh issue comment <N> --body "Codex (gpt-5.5): taking this."
+  ```
+
+  If you cannot, say so in the pull request. If you give the task up without a pull request, put `ready` back and say why, signed.
+- **Several tasks at once:** run `npm run pr-check -- --issue <all of them>` first. When two of them both name the settings version or the same shared type (a ⚠ line), or you see that they change the same function, do them in the order given and start the later one's branch from the earlier one's branch, not from `main`; its pull request says under "Overlaps": "Builds on #<pr>: merge that one first." Tasks that only add to the same files (a command at the end of `commands.rs`, locale keys, a table row) each start from `main`: those conflicts are solved when merging.
 
 ## 2. Check the plan against the code and the other pull requests
 
 Before writing anything:
 
-- Compare "Planned against" with the current code: `git log --oneline <commit>..origin/main -- <files in the plan>`. Open every file and function the plan names, and check they still exist and do what the plan says.
+- Compare "Planned against" with the current code: `npm run pr-check -- --issue <N>` lists every file the plan names that changed on `main` since then, with the commits. Read those commits, open every file and function the plan names, and check they still exist and do what the plan says.
 - **Open pull requests:** `gh pr list --state open --json number,title,files`. For each one that touches a file your plan touches, note it: the pull request will list it under "Overlaps" (section 6). Overlaps are confirmed by merging, not by comparing file lists (section 5).
 - What to do when something no longer matches:
   - **A step that edits the roadmap, the CHANGELOG or a status column** never blocks: it goes under "On merge" (D81), whatever the plan says.
   - **A docs sentence that changed on main after the plan**, when the plan's intent is clear (the decision is already recorded, a line moved): apply the intent to the current text, or skip it if main already says it, and list it under "Deviations". Do not stop for it.
-  - **Code, a decision or the behaviour no longer matches, or the plan contradicts itself** (a step and its check disagree): **stop this task**. Comment on the issue with what does not match, the question, and the answer you would propose; then move on to the next task you were given. The plan gets updated first (the `plan-task` skill).
+  - **Code, a decision or the behaviour no longer matches, or the plan contradicts itself** (a step and its check disagree): **stop this task**. Comment on the issue, signed, with what does not match, the question, and the answer you would propose, and swap its label so nobody else takes it (`gh issue edit <N> --remove-label "in progress" --add-label "needs plan"`); then move on to the next task you were given. The plan gets updated first (the `plan-task` skill), which puts `ready` back.
 
 ## 3. Implement exactly the plan
 
@@ -68,6 +76,6 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
   - **Proposed CHANGELOG entry:** under its heading (Added, Changed, Fixed or Security), with the suggested bump.
   - **Test plan:** keep every checkbox of the template; tick what you did, leave the rest unticked with the reason; then the plan's own checks, and what is left for a person.
   - **Written by:** you (agent and model) or the person.
-- Then `npm run pr-check -- --pr <n>` on the opened pull request, and fix what it reports.
+- Then `npm run pr-check -- --pr <n>` on the opened pull request, and fix what it reports. The PR check workflow runs the same check on GitHub, again whenever you push or edit the description.
 - Remove your worktree (`git worktree remove <path>`) once the pull request is open: a branch checked out in a worktree cannot be checked out anywhere else, which blocks whoever reviews or fixes it.
 - Give the user the link. Do not merge it: the maintainer reviews it (the `review-pr` skill). Tasks of size L, or anything in the AI connectors, paths, workflows or the audio pipeline, get a careful review by a strong model or the maintainer.

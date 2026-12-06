@@ -1,0 +1,39 @@
+# The mechanical checks of scripts/pr-check.mjs on every pull request (D81, D88):
+# typographic quotes, version, CHANGELOG or roadmap edits, decision numbers, core
+# texts missing from en.json and the description's sections. The implementer sees
+# them on the pull request without waiting for the review. Not required to merge.
+#
+# It runs the script from the pull request's base, not from the pull request, and
+# reads the pull request through the API and git: it never runs the pull request's
+# code. See docs/releasing.md.
+name: PR check
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-check:
+    name: PR check (pr-check.mjs)
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Check the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: node scripts/pr-check.mjs --pr "$PR"

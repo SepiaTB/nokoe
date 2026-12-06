@@ -39,7 +39,7 @@ They live in `.github/workflows/`. When each one runs is D75; in a public reposi
 | **Tests** (`tests.yml`) | On every push to `main` and every pull request, by hand, and from the other two | UI: `tsc`, `npm test` and `npm run build`. Core: `cargo test` with warnings as errors | Linux (UI) and macOS (core) |
 | **Build** (`build.yml`) | On every pull request and every push to `main` that touches more than the docs or the landing page, and by hand. Not required to merge | Tests, then, one job per system: the `.dmg` and a zipped `.app` (macOS, Apple Silicon), the `-setup.exe` installer (Windows x64), and the `.deb` and the AppImage (Linux x64, built on Ubuntu 24.04). Artifacts `Nokoe-macos`, `-windows` and `-linux`, kept 14 days. One system failing does not stop the others | macOS, Windows and Linux |
 | **Release** (`release.yml`) | When a tag `vX.Y.Z` is pushed | Checks that the tag is on `main` and matches the version and the CHANGELOG, builds with the previous workflow **without the Rust cache** (no stale library in a published file) and creates a **draft release** for the tag with every system's files and the version's CHANGELOG section | Linux, macOS and Windows |
-
+| **PR check** (`pr-check.yml`) | On every pull request, and when its description is edited. Not required to merge | Runs `scripts/pr-check.mjs --pr` from the pull request's base (D88): typographic quotes, version, CHANGELOG or roadmap edits, decision numbers, core texts missing from `en.json` and the description's sections. It never runs the pull request's code | Linux |
 | **Pages** (`pages.yml`) | When the landing page or its screenshots change on `main`, and by hand | Builds `landing/` and publishes it on GitHub Pages (D45) | Linux |
 
 > [!NOTE]
