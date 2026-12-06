@@ -1,0 +1,52 @@
+# Publishes the landing page (landing/) on GitHub Pages (D45), with the domain nokoe.app.
+# Settings → Pages → Source must be "GitHub Actions". Run by hand, or on a push to main
+# that changes the page or the screenshots it uses. While the repository is private it
+# only runs by hand, like the tests (CI_ON_PUSH): Pages needs a public repository on
+# GitHub's free plan. See docs/going-public.md.
+name: Pages
+on:
+  push:
+    branches: [main]
+    paths: ["landing/**", "docs/images/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time; a newer one waits instead of cancelling a running one.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build the page
+    if: github.event_name == 'workflow_dispatch' || vars.CI_ON_PUSH == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run landing:build
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: landing/dist
+
+  deploy:
+    name: Publish
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

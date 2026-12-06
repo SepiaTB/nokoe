@@ -1,0 +1,12 @@
+# Keeps the GitHub Actions, pinned by commit (D74), up to date: once a month, one pull
+# request with every update. Security updates for the Rust and npm libraries are
+# turned on in Settings → Code security, not here.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
