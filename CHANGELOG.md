@@ -4,6 +4,16 @@ The changes in each version of Nokoe (called meeting-notes until 0.20.0). The fo
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.23.0] - 2026-12-06
+
+### Changed
+
+- The "Me" and "Others" labels in transcripts are now indigo and moss green, to go with the new logo and colors (D73).
+
+### Fixed
+
+- Building on Windows names the right installer file, and the tests pass on Windows.
+
 ## [0.22.0] - 2026-12-05
 
 ### Changed

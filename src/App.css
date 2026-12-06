@@ -15,8 +15,9 @@
   --error: #c0322b;
   --ok: #2e8540;
   --idle: #a1a1a6;
-  --mic: #2f6fde;
-  --system: #8a4fd8;
+  /* Me and Others (D73): ai indigo and koke moss, with white text on them. */
+  --mic: #2f4b7c;
+  --system: #5a7a2e;
   --sidebar: #ebe7dc;
 
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
@@ -44,8 +45,8 @@
     --error: #ff6b63;
     --ok: #4cc764;
     --idle: #6e6e73;
-    --mic: #5b9cff;
-    --system: #b388ff;
+    --mic: #46679f;
+    --system: #5f7f34;
     --sidebar: #21201d;
   }
 }
