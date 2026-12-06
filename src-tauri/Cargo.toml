@@ -59,11 +59,11 @@ base64 = "0.22.1"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 
-# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [dev-dependencies]
-# Mock runtime for testing window command permissions (S22).
+# Tauri's mock runtime, to check the windows' command permissions (S22).
 tauri = { version = "2", features = ["test"] }
 
+# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1
 lto = true

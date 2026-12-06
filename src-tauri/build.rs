@@ -1,4 +1,8 @@
-/// Commands registered in src/lib.rs. Tauri generates one permission per command (S22).
+/// The app's commands, the same as `invoke_handler` in `src/lib.rs`. Each gets an
+/// `allow-<name>` permission (dashes for underscores), and each window gets only the
+/// ones it calls, in `capabilities/` (S22). A command missing here is refused to every
+/// window; a test in `lib.rs` checks that both lists match. Keep one quoted name per
+/// line: a test in `lib.rs` reads this array.
 const COMMANDS: &[&str] = &[
     "get_app_info",
     "get_model_status",
