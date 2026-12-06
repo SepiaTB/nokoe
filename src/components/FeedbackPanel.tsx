@@ -38,6 +38,11 @@ export function FeedbackPanel({ version, onClose }: { version: string; onClose: 
     };
   }, []);
 
+  // The app info can arrive after the panel opened: an empty version field takes it.
+  useEffect(() => {
+    if (version) setAppVersion((current) => current || version);
+  }, [version]);
+
   async function open() {
     const url = bugReportUrl({
       version: appVersion,

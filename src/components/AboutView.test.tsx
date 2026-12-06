@@ -95,6 +95,18 @@ describe("About view feedback", () => {
     expect(core.callsTo("plugin:opener|open_url")).toEqual([]);
   });
 
+  it("takes the version when the app info arrives after the panel opened", async () => {
+    core.on("get_feedback_info", FEEDBACK);
+    const { rerender } = render(<AboutView info={null} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "Report a problem…" }));
+    expect(await screen.findByLabelText("System")).toHaveValue(FEEDBACK.system);
+    expect(screen.getByLabelText("App version")).toHaveValue("");
+
+    rerender(<AboutView info={APP_INFO} />);
+    await waitFor(() => expect(screen.getByLabelText("App version")).toHaveValue("0.25.0"));
+  });
+
   it("with an empty log there is no log field", async () => {
     const { user } = setup({ ...FEEDBACK, log: "" });
     await user.click(screen.getByRole("button", { name: "Report a problem…" }));
