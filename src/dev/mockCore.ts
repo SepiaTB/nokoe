@@ -304,7 +304,7 @@ let settings: Settings = {
   notesEnabled: true,
   notesProvider: "claude-cli",
   connectors: {},
-  autoNotes: true,
+  autoNotes: false,
   liveNotes: false,
   liveNotesIntervalMin: 3,
   notesInstructions: "",
@@ -322,7 +322,7 @@ let settings: Settings = {
   corrections: "",
   meetingDetection: false,
   detectionApps: ["teams"],
-  version: 1,
+  version: 3,
 };
 
 /** Meeting detection (D64): the apps the Mac version offers. */

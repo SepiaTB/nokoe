@@ -50,7 +50,7 @@
 - 🎙️ **Separa qui parla sense configurar res.** Grava el teu micròfon («Jo») i l'àudio de l'ordinador («Altres») per separat, així que funciona amb qualsevol app de videotrucades, sense bots ni connectors.
 - ⚡ **Transcriu mentre es parla.** Veus cada frase en esborrany i es fixa tan bon punt hi ha una pausa.
 - 🔒 **L'àudio no surt del teu Mac.** La transcripció la fa Parakeet v3 en local, unes 30 vegades més ràpid que el temps real, en 25 idiomes europeus. Per al català i altres idiomes, baixa un model Whisper des de la mateixa app.
-- 📝 **Notes amb la IA que prefereixis.** En acabar (o en directe, cada pocs minuts): resum, decisions, tasques i preguntes obertes. Amb Claude Code, Codex, Antigravity, Claude per API, un model local (Ollama, LM Studio) o Gemini, OpenRouter, Groq o OpenAI.
+- 📝 **Notes amb la IA que prefereixis.** Quan les demanes, o soles en acabar cada reunió si ho actives (o en directe, cada pocs minuts): resum, decisions, tasques i preguntes obertes. Amb Claude Code, Codex, Antigravity, Claude per API, un model local (Ollama, LM Studio) o Gemini, OpenRouter, Groq o OpenAI.
 - 🔁 **També sense auriculars.** Cancel·la l'eco dels altaveus, com Teams o Meet, perquè el que diuen els altres no aparegui com a teu.
 - 👥 **Qui va dir què.** En acabar, separa les veus dels altres («Persona 1», «Persona 2»…) i la IA et suggereix els seus noms pel context.
 - 💬 **Pregunta-li a la reunió.** «Quines tasques em toquen?», «què es va decidir sobre…?»: la IA respon amb la transcripció i les notes, citant el minut.
@@ -87,7 +87,7 @@ Si l'app és oberta, ho fa sense mostrar la finestra; si no, s'obre i ho fa tan 
 
 - **L'àudio no surt mai del teu Mac.** Es transcriu en local i es desa a `~/Library/Application Support/app.nokoe/meetings/`.
 - **Importar des d'una URL baixa yt-dlp** de les seves versions a GitHub la primera vegada, el comprova amb les sumes i la signatura de la versió i només l'executa amb l'adreça que escrius. Res del teu àudio s'envia enlloc.
-- **A la IA només li arriba el text** de la transcripció, i només si actives les notes. Amb un model local, no en surt res.
+- **A la IA només li arriba el text** de la transcripció, i només quan es generen les notes: en prémer «Generar les notes», o després de cada gravació si ho actives. Amb un model local, no en surt res.
 - **Les API keys es desen al Clauer** de macOS, mai en fitxers.
 
 ## Ús responsable
@@ -121,7 +121,7 @@ Arrossega l'app a Aplicacions. Més detalls, inclosa la signatura i els permisos
 1. **Obre Nokoe** des d'Aplicacions o Spotlight. Apareix a la barra de menús, no al Dock.
 2. **Baixa el model** de transcripció des de la mateixa app (uns 670 MB, només la primera vegada).
 3. **Prem «Començar a gravar»** o Ctrl+⌥+R. macOS et demanarà permís per al micròfon i per a l'àudio del sistema.
-4. **Per generar notes**, activa «Notes amb IA» a Configuració i tria un proveïdor. «Provar la connexió» et diu si està a punt.
+4. **Per generar notes**, activa «Notes amb IA» a Configuració i tria un proveïdor. «Provar la connexió» et diu si està a punt. Després prem «Generar les notes» en una transcripció, o activa «Generar automàticament en acabar una gravació».
 
 L'app fa servir l'idioma del sistema (català, castellà o anglès; si és un altre, anglès). Per canviar-lo, ves a «Idioma de l'app» a Configuració.
 

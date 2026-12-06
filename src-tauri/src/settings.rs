@@ -35,7 +35,7 @@ pub struct Settings {
     pub notes_provider: String,
     /// Settings of each connector, by id.
     pub connectors: BTreeMap<String, ConnectorConfig>,
-    /// Generate the notes automatically when the recording stops.
+    /// Generate the notes on their own after each recording, import or re-transcription (D82). Off for new installs; otherwise the notes are generated from the transcript's "Generate notes".
     pub auto_notes: bool,
     /// Keep partial notes updated while the meeting goes on.
     pub live_notes: bool,
@@ -82,7 +82,7 @@ pub struct Settings {
 }
 
 /// Current settings format version.
-const SETTINGS_VERSION: u32 = 2;
+const SETTINGS_VERSION: u32 = 3;
 
 impl Default for Settings {
     fn default() -> Self {
@@ -90,7 +90,7 @@ impl Default for Settings {
             notes_enabled: false,
             notes_provider: "claude-cli".to_string(),
             connectors: BTreeMap::new(),
-            auto_notes: true,
+            auto_notes: false,
             live_notes: false,
             live_notes_interval_min: 3,
             notes_instructions: String::new(),
@@ -179,6 +179,7 @@ impl Settings {
 ///   `localModel`, `openaiBaseUrl`, `openaiModel`) move into `connectors.<id>`, so
 ///   whoever had a provider, a server or a model keeps it. The API keys were already
 ///   in the Keychain, under the same accounts.
+/// - Version 3 (D82): `autoNotes` is off by default; from an earlier version it stays on only if notes are on.
 fn migrate(mut value: Value) -> Value {
     if let Some(obj) = value.as_object_mut() {
         let version = obj.get("version").and_then(Value::as_u64).unwrap_or(0);
@@ -187,6 +188,13 @@ fn migrate(mut value: Value) -> Value {
         }
         if version < 2 {
             migrate_connectors(obj);
+        }
+        if version < 3 {
+            // Decided by the maintainer (D82): automatic notes stay for whoever uses notes,
+            // and go off for whoever has them off, so turning notes on later is on demand.
+            let notes_on = obj.get("notesEnabled").and_then(Value::as_bool).unwrap_or(false);
+            let auto = obj.get("autoNotes").and_then(Value::as_bool).unwrap_or(true);
+            obj.insert("autoNotes".into(), Value::Bool(notes_on && auto));
         }
         obj.insert("version".into(), Value::from(SETTINGS_VERSION));
         if !obj.contains_key("notesEnabled") {
@@ -336,7 +344,7 @@ mod tests {
         assert_eq!(s.connectors["openai-compatible"].base_url, "https://api.groq.com/openai/v1");
         assert_eq!(s.connectors["openai-compatible"].model, "llama-3.3-70b");
         assert_eq!(s.vocabulary, "Tauri");
-        assert_eq!(s.version, 2);
+        assert_eq!(s.version, SETTINGS_VERSION);
         // An empty field is not copied: the connector keeps its default.
         assert!(s.connectors["local"].model.is_empty());
 
@@ -344,6 +352,26 @@ mod tests {
         let migrated = migrate(old);
         assert_eq!(migrate(migrated.clone()), migrated);
         assert!(migrate(serde_json::json!({ "version": 1 }))["connectors"].as_object().unwrap().is_empty());
+    }
+
+    #[test]
+    fn new_installs_generate_notes_on_demand() {
+        let s = Settings::default();
+        assert!(!s.auto_notes);
+        assert_eq!(s.version, SETTINGS_VERSION);
+    }
+
+    #[test]
+    fn older_settings_keep_automatic_notes_only_with_notes_on() {
+        let load = |v: Value| serde_json::from_value::<Settings>(migrate(v)).unwrap();
+        assert!(load(serde_json::json!({ "version": 2, "notesEnabled": true })).auto_notes);
+        assert!(!load(serde_json::json!({ "notesProvider": "anthropic" })).auto_notes);
+        assert!(!load(serde_json::json!({ "version": 2, "notesEnabled": false, "autoNotes": true })).auto_notes);
+        assert!(!load(serde_json::json!({ "version": 2, "autoNotes": false })).auto_notes);
+        assert!(!load(serde_json::json!({ "version": 3 })).auto_notes);
+
+        let v2 = serde_json::json!({ "version": 2 });
+        assert_eq!(migrate(migrate(v2.clone())), migrate(v2));
     }
 
     #[test]

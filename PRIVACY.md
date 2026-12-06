@@ -11,7 +11,7 @@ Nokoe runs on your computer. Its authors do not run any server for it and collec
 
 ## What leaves your computer, and when
 
-- **The transcript text, to the AI service you choose,** only if AI notes are on: when notes are generated, live notes are updated, a quick note is cleaned up, or you ask a question. It goes with your own account to that service (Claude, OpenAI, Gemini…) under its own terms. With a local model (Ollama, LM Studio), nothing leaves the computer. The audio is never sent.
+- **The transcript text, to the AI service you choose,** only if AI notes are on: when notes are generated, live notes are updated, a quick note is cleaned up, or you ask a question. Notes are generated when you press Generate notes in a transcript, or after each recording, import or re-transcription if you turn on Generate automatically when a recording ends (off by default). It goes with your own account to that service (Claude, OpenAI, Gemini…) under its own terms. With a local model (Ollama, LM Studio), nothing leaves the computer. The audio is never sent.
 - **Downloads you ask for:** transcription and voice separation models (from Hugging Face and GitHub), yt-dlp (from its GitHub releases), and the audio of a URL you import (from that site, through yt-dlp).
 - **Meeting detection,** if you turn it on, asks the operating system which apps are using the microphone. That stays on the computer.
 

@@ -182,7 +182,9 @@ export type Settings = {
   notesProvider: string;
   /** Settings of each connector, by id (missing: all defaults). */
   connectors: Record<string, ConnectorConfig>;
+  /** Generate the notes on their own after each recording, import or re-transcription (D82); off for new installs. */
   autoNotes: boolean;
+  /** Partial notes during a recording, every `liveNotesIntervalMin` minutes. */
   liveNotes: boolean;
   liveNotesIntervalMin: number;
   notesInstructions: string;
