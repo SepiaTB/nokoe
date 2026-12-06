@@ -46,8 +46,11 @@ cd src-tauri && cargo test --test voice_separation -- --ignored
 
 - Run them in **debug**, never with `--release`: the release profile has `panic = "abort"`.
 - They need the models downloaded from the app, in `~/Library/Application Support/app.nokoe/models/`. If they are missing, say so; do not skip the test silently.
+- On macOS 15 or later, until issue #5 is merged, the run can abort when the process exits, after every test passed (whisper.cpp's Metal backend). Report the `test result` lines and the abort, or run with `GGML_METAL_NO_RESIDENCY=1`.
 
 ## 4. Other parts, only if they changed
+
+- Before a pull request: `npm run pr-check` (on the branch) or `npm run pr-check -- --pr <n>`: typographic quotes, the version, the CHANGELOG, roadmap edits, decision numbers and the description's sections (D81).
 
 - `landing/`: `npm run landing:build`.
 - A script in `scripts/`: run it (most have a dry or read-only mode, such as `npm run release -- X.Y.Z --dry-run` or `node scripts/version.mjs`).

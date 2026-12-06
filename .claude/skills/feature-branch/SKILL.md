@@ -63,8 +63,8 @@ Give the user the PR link. **Do not merge it**: the user reviews it.
 
 ## 4. After the merge
 
-Only when the user merges it, or tells you to (`gh pr merge <number> --merge`, which keeps the branch's commits under a merge commit):
+Only when the user merges it, or tells you to, after a review (the `review-pr` skill). Merge the latest `main` into the branch first and let CI pass; with several open pull requests, merge in the order that keeps conflicts small. `gh pr merge <number> --merge` keeps the branch's commits under a merge commit; `--squash` makes one commit of work-in-progress ones (D74).
 
-1. Run the `version-batch` skill on `main`, taking the CHANGELOG entry from the PR.
-2. If the roadmap does not show the item as done yet, update `docs/roadmap.md` in the same commit.
+1. Do what the description lists under "On merge": the roadmap line (remove it or mark it done), the status columns in `docs/research/`, a decision without a reserved number.
+2. Run the `version-batch` skill on `main`, taking the CHANGELOG entry from the PR, in the same commit as step 1.
 3. Delete the branch if the user wants (`git push origin --delete <branch>`), and remove its worktree when nothing else is using it: `git worktree remove ../nokoe-<branch>` (in the Claude desktop app, archiving the session does it).

@@ -25,7 +25,7 @@ Everything about Nokoe, by who it is for. The documents are in English (D47); th
 | [SECURITY.md](../SECURITY.md) | How to report a security problem |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | How everyone taking part is expected to behave |
 | [AGENTS.md](../AGENTS.md) | The rules for AI coding agents (Claude Code through [CLAUDE.md](../CLAUDE.md), Codex, Antigravity…) |
-| [.claude/skills/](../.claude/skills/) | The workflows, as Claude Code skills any agent can follow: checks, docs, branches, versions, releases, and planning and implementing backlog tasks |
+| [.claude/skills/](../.claude/skills/) | The workflows, as Claude Code skills any agent can follow: checks, docs, branches, versions, releases, and planning, implementing and reviewing backlog tasks |
 
 ## The project
 
