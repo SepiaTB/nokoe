@@ -23,7 +23,7 @@
 | `audio/resample.rs` | Streaming resampling to 16 kHz: low-pass FIR (Blackman-windowed sinc, 127 taps) + linear interpolation |
 | `audio/wav.rs` | Safety WAV (16 kHz, 16-bit); rewrites the header every 5 s |
 | `audio/import.rs` | Reads audio files for "Import audio" (m4a, mp3, wav, flac, ogg) with `symphonia`, as mono at 16 kHz (D39) |
-| `ytdlp.rs` | Import from a URL (D52, D58): validates the URL, downloads and verifies yt-dlp (SHA-256 against the release's `SHA2-256SUMS`, whose OpenPGP signature by yt-dlp's key is checked first) into `models/yt-dlp/`, updates it weekly and refuses downgrades (S25), runs it with fixed arguments in a scratch folder and reads the title and date of the video |
+| `ytdlp.rs` | Import from a URL (D52, D58): validates the URL, downloads and verifies yt-dlp (SHA-256 against the release's `SHA2-256SUMS`, whose OpenPGP signature by yt-dlp's key is checked first) into `models/yt-dlp/`, updates it weekly, never to an older version than the one installed (S25), runs it with fixed arguments in a scratch folder and reads the title and date of the video |
 | `openpgp.rs` | A minimal OpenPGP check for the one format yt-dlp signs with: an armored v4 RSA key and a v4 RSA signature (SHA-256 or SHA-512) over a binary document. It reads the packets; the `rsa` crate does the arithmetic |
 | `audio/level.rs` | RMS → level 0..1 (−60..0 dBFS) for the meters |
 | `audio/aec.rs` | Echo cancellation (WebRTC AEC3 via `sonora`): cleans the mic using the system audio as the reference (D25) |

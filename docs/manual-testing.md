@@ -108,21 +108,20 @@ open src-tauri/target/release/bundle/macos/Nokoe.app
 - [ ] `ftp://…`, `file:///…` or plain text give a clear error and download nothing. A private or removed video gives yt-dlp's reason (for example "Video unavailable").
 - [ ] Windows: the same with `yt-dlp.exe`.
 - [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks.
+- [ ] **Never an older yt-dlp (S25).** This simulates an installed copy that is "newer" than the latest release:
+  1. Quit Nokoe. Note the folder `~/Library/Application Support/app.nokoe/models/yt-dlp/` (on Windows, the app data folder in About's logs path; macOS is enough).
+  2. Move the real `yt-dlp_macos` aside. Put in its place a script that prints a future version, and make the weekly check due:
 
-- [ ] Quit Nokoe. In the yt-dlp model folder, move the executable aside and replace it with a script that prints a future version. Backdate the check stamp. On macOS:
+     ```bash
+     cd ~/Library/Application\ Support/app.nokoe/models/yt-dlp
+     mv yt-dlp_macos yt-dlp_macos.real
+     printf '#!/bin/sh\necho 2099.01.01\n' > yt-dlp_macos && chmod 755 yt-dlp_macos
+     touch -t 202601010000 checked
+     ```
 
-  ```bash
-  cd "$HOME/Library/Application Support/app.nokoe/models/yt-dlp"
-  mv yt-dlp_macos yt-dlp_macos.real
-  printf '#!/bin/sh\necho 2099.01.01\n' > yt-dlp_macos
-  chmod 755 yt-dlp_macos
-  touch -t 202601010000 checked
-  ```
-
-  Open Nokoe and import a URL. Verify the log says the installed version is kept, the `checked` timestamp is current, and no `new-yt-dlp_macos` remains. The import fails because the stub only prints a version.
-
-- [ ] Quit Nokoe and restore the executable with `mv yt-dlp_macos.real yt-dlp_macos`. Backdate `checked` again, reopen Nokoe and verify a URL import succeeds. If the restored executable matches the latest release, the log says it is up to date.
-- [ ] Quit Nokoe and move the yt-dlp model folder aside. Import a URL and verify the download, the installed-version log entry and successful transcription.
+  3. Open Nokoe and import any URL. The log (`~/Library/Logs/app.nokoe/`) says the latest release "is older than 2099.01.01: the installed one is kept". The import then fails, because the fake cannot download: that is expected. No `new-yt-dlp_macos` is left in the folder, and `checked` has today's date.
+  4. Restore: `mv yt-dlp_macos.real yt-dlp_macos`, then `touch -t 202601010000 checked`, and import a URL again. The log says "yt-dlp is up to date" (same hash), and the import works as in §7b.
+  5. First install: delete the whole `yt-dlp` folder and import a URL. yt-dlp is downloaded, its version is read (the "downloading yt-dlp" stage stays at 100% for a few seconds), and the import works. The log says "yt-dlp <version> installed".
 
 ## 8. Models and Catalan
 
