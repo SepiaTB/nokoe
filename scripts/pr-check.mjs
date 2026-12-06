@@ -78,7 +78,7 @@ for (const [file, added] of files) {
 const coreKeys = [];
 for (const [file, added] of files) {
   if (!file.startsWith("src-tauri/src/") || !file.endsWith(".rs")) continue;
-  for (const text of added) for (const m of text.matchAll(/tr!\(\s*"([A-Za-z0-9_.]+)"/g)) coreKeys.push([file, m[1]]);
+  for (const text of added) for (const m of text.matchAll(/(?<![A-Za-z_])tr!\(\s*"([A-Za-z0-9_.]+)"/g)) coreKeys.push([file, m[1]]);
 }
 if (coreKeys.length) {
   let english;

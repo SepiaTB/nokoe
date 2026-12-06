@@ -209,6 +209,9 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   }
 
   const noProvider = settings !== null && !settings.notesEnabled;
+  // The notes follow the voices only with automatic notes on (D82).
+  const notesFollow = settings !== null && settings.notesEnabled && settings.autoNotes;
+  const separatingText = notesFollow ? t("detail.separatingVoices") : t("detail.separatingVoicesOnly");
   // With "Automatic", the template the AI picked for the current notes (D36).
   const currentTemplate = settings ? (detail.meta.template ?? settings.defaultTemplate) : null;
   const chosenTemplate =
@@ -424,7 +427,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
               {generating
                 ? t("detail.generating")
                 : separating
-                  ? t("detail.separatingVoices")
+                  ? separatingText
                   : isNote
                   ? detail.notes
                     ? t("detail.regenerateNote")
@@ -484,7 +487,13 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             <Markdown text={detail.notes} />
           ) : (
             <p className="placeholder">
-              {generating ? t("detail.generating") : separating ? t("detail.separatingVoices") : t("detail.noNotes")}
+              {generating
+                ? t("detail.generating")
+                : separating
+                  ? separatingText
+                  : !isNote && settings !== null && !noProvider
+                    ? t("detail.noNotesYet")
+                    : t("detail.noNotes")}
             </p>
           ))}
         {tab === "transcript" && (

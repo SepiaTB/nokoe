@@ -198,6 +198,18 @@ describe("Notes settings", () => {
     expect(within(group).getByText("API and servers")).toBeInTheDocument();
   });
 
+  it("automatic notes are off by default, say what is sent, and can be turned on", async () => {
+    const { user, saved } = setup({ notesEnabled: true });
+    const toggle = await screen.findByRole("switch", {
+      name: "Generate the notes automatically when a recording ends",
+    });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(screen.getByText(/The transcript text goes to this service/)).toBeInTheDocument();
+
+    await user.click(toggle);
+    await waitFor(() => expect(saved().autoNotes).toBe(true));
+  });
+
   it("Claude Code starts with Sonnet and low reasoning, and saves another level", async () => {
     const { user, saved } = setup({ notesEnabled: true });
 

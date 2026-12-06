@@ -26,10 +26,12 @@ A task in the backlog is a GitHub issue labelled `task` with a plan in it (D77).
   - A change to `Info.plist`, the bundle or a capability: what else it affects (declaring localizations changes the language of macOS's own dialogs; a new capability permission applies to every page of that window).
   - Windows and Linux: paths, file locks right after a program runs, and what CI builds but nobody tries.
   - A path that is hidden or matched (for example the home folder in a log): every form it takes on each system (`\` and `/`, upper and lower case, `\\?\`, 8.3 short names, `file://`), with a test case for each.
-  - A settings migration: every kind of old file it meets (no file, no `version`, from before a field existed, each version) and the result after the whole `migrate`, and where the step goes relative to the steps that fill the fields it reads.
+  - A settings migration: every kind of old file it meets (no file, no `version`, from before a field existed, each version) and the result after the whole `migrate`, and where the step goes relative to the steps that fill the fields it reads. Two ready tasks that raise `SETTINGS_VERSION` get different numbers in their plans (the second one's says "the first task's number + 1"), since git merges two identical changes silently.
   - Work that goes on in the background (a download): what every other screen shows meanwhile, including after the flow that started it is left.
   - A command that opens a device or another long-lived resource: what happens if it is called twice at once, and if a recording starts meanwhile.
   - A gate that decides who sees something (a first-run flag, a migration, a permission): its test goes through the real entry point (`AppState::new` with temporary folders, `Settings::load` on a file), not only the helper it calls.
+  - A new command that starts a process, waits on the network or a dialog, or reads a file: `async`, with the blocking part in `tauri::async_runtime::spawn_blocking` (Tauri runs synchronous commands on the main thread).
+  - A component that copies a prop into state (`useState(prop)`) takes it once: if the prop can arrive later (the app info, the settings), say what happens then.
 - **Other ready tasks:** `gh issue list --label ready` and read the plans that touch the same files. Two plans must not edit the same line or adjacent table rows; when they have to (a capability file, a shared table), the second plan gives the combined final text.
 
 ## 3. Settle the decisions with the user
