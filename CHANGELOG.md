@@ -4,6 +4,19 @@ The changes in each version of Nokoe (called meeting-notes until 0.20.0). The fo
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.26.0] - 2026-12-06
+
+Three more backlog tasks, implemented by AI agents from their plans and reviewed before merging (D81).
+
+### Added
+
+- A short setup the first time the window opens: the app language, the languages spoken in your meetings (which pick and download Parakeet or Whisper), a sound test so macOS asks for the microphone and system audio permissions, AI notes and meeting detection. Every step can be skipped and changed later in Settings. People who already use the app don't see it (D84).
+- Report a problem and Suggest an idea, in About. Report a problem shows what it will fill in (version, system, setup and the end of the log) so you can edit it, then opens GitHub's bug form in your browser. The app sends nothing (D83).
+
+### Changed
+
+- AI notes on demand. New installs no longer send every transcript to the AI: press Generate notes in a transcript, or turn on Generate automatically when a recording ends in Settings. If you already had automatic notes, nothing changes. Settings now say plainly when the transcript goes to the AI service (D82).
+
 ## [0.25.0] - 2026-12-06
 
 The first version built from backlog tasks, implemented by an AI agent from their plans and reviewed before merging (D77, D81).

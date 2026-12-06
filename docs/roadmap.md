@@ -44,16 +44,14 @@ The plan, with the legal notes and the steps on the day, is in [going-public.md]
 The detailed work lives in the backlog: GitHub issues labelled `task`, each with a plan; those labelled `ready` can be implemented by anyone, or by any AI, with the `implement-task` skill (D77). The choices behind them are D78 and D79.
 
 - ⬜ **In-app updates:** "Update available" in the bottom bar, one click to install and restart (D78) [#13](https://github.com/SepiaTB/nokoe/issues/13).
-- ⬜ **AI notes on demand:** automatic notes off for new installs, "Generate notes" on each transcript (D79) [#10](https://github.com/SepiaTB/nokoe/issues/10).
-- ⬜ **A first-run setup:** language, model, permissions, AI notes and meeting detection (D79) [#14](https://github.com/SepiaTB/nokoe/issues/14).
 - ⬜ **Connect your own AI:** a read-only MCP server, `nokoe --mcp` (D79) [#15](https://github.com/SepiaTB/nokoe/issues/15).
-- ⬜ **Report a problem and suggest an idea** through a pre-filled GitHub issue, no backend (D79) [#11](https://github.com/SepiaTB/nokoe/issues/11).
 - ⬜ **The export format and the labels sent to the AI in English** (D78, D79) [#12](https://github.com/SepiaTB/nokoe/issues/12).
 - ⬜ **Windows:** meeting detection [#16](https://github.com/SepiaTB/nokoe/issues/16), faster Whisper on the CPU [#17](https://github.com/SepiaTB/nokoe/issues/17), and a full test pass by a person [#1](https://github.com/SepiaTB/nokoe/issues/1).
 - ⬜ **To decide first:** suggested transcript corrections [#4](https://github.com/SepiaTB/nokoe/issues/4).
 
 ## Done from the backlog
 
+- ✅ **0.26.0:** AI notes on demand, with automatic notes off for new installs [#10](https://github.com/SepiaTB/nokoe/issues/10); Report a problem and Suggest an idea in About, through a pre-filled GitHub issue [#11](https://github.com/SepiaTB/nokoe/issues/11); and a first-run setup: language, model, permissions, AI notes and meeting detection [#14](https://github.com/SepiaTB/nokoe/issues/14).
 - ✅ **0.25.0:** Whisper no longer crashes when the app quits, and the recording is saved on every way the app ends [#5](https://github.com/SepiaTB/nokoe/issues/5); the macOS permission prompts in English, Spanish and Catalan [#18](https://github.com/SepiaTB/nokoe/issues/18); and the security follow-ups of the second review: per-window command permissions [#9](https://github.com/SepiaTB/nokoe/issues/9), a notification when a recording starts from the command line [#8](https://github.com/SepiaTB/nokoe/issues/8), never an older yt-dlp [#6](https://github.com/SepiaTB/nokoe/issues/6), imports longer than 6 hours or above 192 kHz refused [#7](https://github.com/SepiaTB/nokoe/issues/7).
 
 ## Later
