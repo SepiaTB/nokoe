@@ -556,7 +556,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - A small typed hook of our own: no dependencies, but plurals, interpolation and text with embedded components (`<Trans>`) would have to be rewritten, and translation tools already read i18next's JSON.
   - TypeScript translation files: the compiler would check the keys, but the core could not read them; a test checks the JSON files instead.
   - Separate files for the core's texts: two files per language.
-- **Pending** (in the roadmap): ~~English prompts and templates~~ (done, D62), and the exported Markdown and the transcript sent to the AI, which still say "## Transcripción" and "Yo"/"Otros"/"Persona N".
+- **Pending** (in the roadmap): ~~English prompts and templates~~ (done, D62), and the exported Markdown and the transcript sent to the AI, which still say "## Transcripción" and "Yo"/"Otros"/"Persona N". Decided in D78: English for new exports and for the AI.
 
 ## D58 · Import from a URL: how yt-dlp is fetched and run (how D52 is built)
 
@@ -825,3 +825,12 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Why:** a plan that leaves nothing to decide lets a cheaper model, or another AI, do the implementation well, and lets anyone contribute without the conversations behind the decisions. Issues are public, show who took a task, and close with the pull request ("Closes #N").
 - **Limits:** a plan goes stale as the code changes, hence the commit it was planned against and the check first; the pull request still gets the tests and a review, careful for size L and the security-sensitive areas; real audio and permissions are tried by a person.
 - **Rejected:** plans as files in the repository (they would go stale in the history and need a pull request to update) and GitHub Projects (labels are enough for now).
+
+## D78 · Four choices for the backlog (decided with the user)
+
+- **Date:** December 6, 2026, when the roadmap became backlog tasks (D77).
+- **In-app updates:** the app checks at launch and once a day; the bottom bar says "Update available", and one click downloads it, installs it and restarts. It never installs on its own. Without paid signing (D76), the updater uses its own key pair.
+- **The export format and the labels sent to the AI in English:** new exports and everything sent to the AI use English (`title`, `date`, "Me", "Others", "Person N"…). Files already exported stay as they are; the CHANGELOG warns that Obsidian's property names change. It settles what D57 left pending.
+- **A recording started from the command line shows a notification** (S23). Shortcuts and Raycast keep working with no setup, and there is no setting.
+- **Imports longer than 6 hours are refused** with a clear message (S26), instead of decoding them whole into memory.
+- **Rejected:** updates installed on their own or a notice only; keeping the Spanish file format, or changing only what goes to the AI; an opt-in setting for command-line control; a question before long imports, or no limit.
