@@ -189,14 +189,7 @@ fn migrate(mut value: Value) -> Value {
         if version < 2 {
             migrate_connectors(obj);
         }
-        if version < 3 {
-            // Decided by the maintainer (D82): automatic notes stay for whoever uses notes,
-            // and go off for whoever has them off, so turning notes on later is on demand.
-            let notes_on = obj.get("notesEnabled").and_then(Value::as_bool).unwrap_or(false);
-            let auto = obj.get("autoNotes").and_then(Value::as_bool).unwrap_or(true);
-            obj.insert("autoNotes".into(), Value::Bool(notes_on && auto));
-        }
-        obj.insert("version".into(), Value::from(SETTINGS_VERSION));
+        // Before the version 3 step, which reads `notesEnabled`.
         if !obj.contains_key("notesEnabled") {
             let provider = obj.get("notesProvider").and_then(Value::as_str).unwrap_or("none");
             let enabled = provider != "none";
@@ -205,6 +198,14 @@ fn migrate(mut value: Value) -> Value {
             }
             obj.insert("notesEnabled".into(), Value::Bool(enabled));
         }
+        if version < 3 {
+            // Decided by the maintainer (D82): automatic notes stay for whoever uses notes,
+            // and go off for whoever has them off, so turning notes on later is on demand.
+            let notes_on = obj.get("notesEnabled").and_then(Value::as_bool).unwrap_or(false);
+            let auto = obj.get("autoNotes").and_then(Value::as_bool).unwrap_or(true);
+            obj.insert("autoNotes".into(), Value::Bool(notes_on && auto));
+        }
+        obj.insert("version".into(), Value::from(SETTINGS_VERSION));
     }
     value
 }
@@ -365,13 +366,25 @@ mod tests {
     fn older_settings_keep_automatic_notes_only_with_notes_on() {
         let load = |v: Value| serde_json::from_value::<Settings>(migrate(v)).unwrap();
         assert!(load(serde_json::json!({ "version": 2, "notesEnabled": true })).auto_notes);
-        assert!(!load(serde_json::json!({ "notesProvider": "anthropic" })).auto_notes);
+        // From before D21 (no version, no `notesEnabled`): a provider other than "none" means notes on.
+        let before_d21 = load(serde_json::json!({ "notesProvider": "anthropic" }));
+        assert!(before_d21.notes_enabled && before_d21.auto_notes);
+        let before_d21_off = load(serde_json::json!({ "notesProvider": "none" }));
+        assert!(!before_d21_off.notes_enabled && !before_d21_off.auto_notes);
         assert!(!load(serde_json::json!({ "version": 2, "notesEnabled": false, "autoNotes": true })).auto_notes);
         assert!(!load(serde_json::json!({ "version": 2, "autoNotes": false })).auto_notes);
         assert!(!load(serde_json::json!({ "version": 3 })).auto_notes);
 
         let v2 = serde_json::json!({ "version": 2 });
         assert_eq!(migrate(migrate(v2.clone())), migrate(v2));
+
+        // Through the real entry point: a version 2 file read by `Settings::load`.
+        let path = std::env::temp_dir().join(format!("mn-settings-v2-{}.json", std::process::id()));
+        std::fs::write(&path, r#"{ "version": 2, "notesEnabled": false, "autoNotes": true }"#).unwrap();
+        let loaded = Settings::load(&path);
+        std::fs::remove_file(&path).ok();
+        assert!(!loaded.auto_notes);
+        assert_eq!(loaded.version, SETTINGS_VERSION);
     }
 
     #[test]
