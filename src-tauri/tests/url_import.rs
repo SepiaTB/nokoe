@@ -20,6 +20,8 @@ fn downloads_the_tool_and_the_audio_of_a_real_video() {
 
     let tool = runtime.block_on(ytdlp::ensure_tool(&models, |_| {})).expect("yt-dlp could not be fetched");
     assert!(tool.is_file());
+    let version = runtime.block_on(ytdlp::read_version(&tool)).expect("yt-dlp reports its version");
+    assert!(version >= ytdlp::min_version());
     // A second call finds it up to date, without downloading it again.
     let modified = std::fs::metadata(&tool).unwrap().modified().unwrap();
     runtime.block_on(ytdlp::ensure_tool(&models, |_| {})).unwrap();

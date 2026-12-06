@@ -109,6 +109,21 @@ open src-tauri/target/release/bundle/macos/Nokoe.app
 - [ ] Windows: the same with `yt-dlp.exe`.
 - [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks.
 
+- [ ] Quit Nokoe. In the yt-dlp model folder, move the executable aside and replace it with a script that prints a future version. Backdate the check stamp. On macOS:
+
+  ```bash
+  cd "$HOME/Library/Application Support/app.nokoe/models/yt-dlp"
+  mv yt-dlp_macos yt-dlp_macos.real
+  printf '#!/bin/sh\necho 2099.01.01\n' > yt-dlp_macos
+  chmod 755 yt-dlp_macos
+  touch -t 202601010000 checked
+  ```
+
+  Open Nokoe and import a URL. Verify the log says the installed version is kept, the `checked` timestamp is current, and no `new-yt-dlp_macos` remains. The import fails because the stub only prints a version.
+
+- [ ] Quit Nokoe and restore the executable with `mv yt-dlp_macos.real yt-dlp_macos`. Backdate `checked` again, reopen Nokoe and verify a URL import succeeds. If the restored executable matches the latest release, the log says it is up to date.
+- [ ] Quit Nokoe and move the yt-dlp model folder aside. Import a URL and verify the download, the installed-version log entry and successful transcription.
+
 ## 8. Models and Catalan
 
 - [ ] In Models, add Catalan ("Català") to your languages: its column appears, with "—" for Parakeet.

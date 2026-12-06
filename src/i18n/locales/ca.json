@@ -518,6 +518,8 @@
     "ytdlpDownload": "No s'ha pogut baixar yt-dlp",
     "ytdlpStatus": "No s'ha pogut baixar yt-dlp: el servidor ha respost {{status}}",
     "ytdlpChecksumMissing": "La versió de yt-dlp no té suma de comprovació per a {{file}}",
+    "ytdlpOlder": "L'última versió de yt-dlp ({{version}}) és anterior a la {{minimum}}, així que no s'ha instal·lat. Torna-ho a provar més tard",
+    "ytdlpVersionUnknown": "No s'ha pogut llegir la versió del yt-dlp baixat, així que no s'ha instal·lat. Torna-ho a provar més tard",
     "ytdlpChecksum": "El yt-dlp baixat no coincideix amb la suma de comprovació de la versió, així que s'ha descartat. Torna-ho a provar més tard",
     "ytdlpSignature": "Les sumes de comprovació de yt-dlp no estan signades amb la clau de yt-dlp, així que no s'ha instal·lat. Torna-ho a provar més tard",
     "ytdlpStart": "No s'ha pogut iniciar yt-dlp",

@@ -6,7 +6,8 @@
 //!   `SHA2-256SUMS` before it is used, and stored in `<models>/yt-dlp/`.
 //! - It is kept up to date by comparing the hash of the installed file with the one
 //!   in the latest release's `SHA2-256SUMS`, at most once a week. If the check fails
-//!   (no network), the installed one is used.
+//!   (no network), the installed one is used. A verified download must be at least
+//!   as recent as the installed version or the minimum for a first install (S25).
 //! - It runs without a shell, with a fixed list of arguments, only the validated URL
 //!   after `--`, and writing only into a scratch folder.
 //!
@@ -39,6 +40,13 @@ const SIGNING_KEY: &str = include_str!("ytdlp-signing-key.asc");
 const RELEASE_BASE: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/download";
 /// The installed tool is compared with the latest release at most this often.
 const UPDATE_AFTER: Duration = Duration::from_secs(7 * 24 * 3600);
+/// Oldest accepted version when the installed version is unavailable (S25).
+/// Matches the release in tests/fixtures/ytdlp. Raise this floor deliberately.
+const MIN_VERSION: &str = "2026.11.23";
+/// The macOS executable can take several seconds to unpack on its first run.
+const VERSION_TIMEOUT: Duration = Duration::from_secs(60);
+/// Keep the executable suffix on Windows while checking a candidate.
+const CANDIDATE_PREFIX: &str = "new-";
 /// Marks the last time the tool was checked (its modification time is what matters).
 const STAMP_FILE: &str = "checked";
 /// Name of the downloaded file inside the scratch folder (`audio.m4a`).
@@ -293,6 +301,122 @@ pub fn verify_checksums(sums: &[u8], signature: &[u8]) -> Result<()> {
     })
 }
 
+/// Release date with an optional fourth number for releases on the same day.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct YtDlpVersion([u32; 4]);
+
+impl YtDlpVersion {
+    pub fn parse(text: &str) -> Option<Self> {
+        let mut parts = text.trim().split('.');
+        let year = parts.next()?;
+        if year.len() != 4 {
+            return None;
+        }
+        let parse_part = |part: &str| {
+            if part.is_empty() || part.len() > 9 || !part.bytes().all(|byte| byte.is_ascii_digit()) {
+                return None;
+            }
+            part.parse::<u32>().ok()
+        };
+        let year = parse_part(year)?;
+        let month = parse_part(parts.next()?)?;
+        let day = parse_part(parts.next()?)?;
+        let revision = match parts.next() {
+            Some(part) => parse_part(part)?,
+            None => 0,
+        };
+        if parts.next().is_some() {
+            return None;
+        }
+        Some(Self([year, month, day, revision]))
+    }
+}
+
+impl std::fmt::Display for YtDlpVersion {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let [year, month, day, revision] = self.0;
+        write!(formatter, "{year:04}.{month:02}.{day:02}")?;
+        if revision != 0 {
+            write!(formatter, ".{revision}")?;
+        }
+        Ok(())
+    }
+}
+
+pub fn min_version() -> YtDlpVersion {
+    YtDlpVersion::parse(MIN_VERSION).expect("MIN_VERSION is a valid version")
+}
+
+/// Decision for a download that matches the signed checksums.
+#[derive(Debug, PartialEq)]
+pub enum Verdict {
+    Accept,
+    Older { version: YtDlpVersion, floor: YtDlpVersion },
+    Unknown,
+}
+
+pub fn judge(candidate: Option<YtDlpVersion>, installed: Option<YtDlpVersion>) -> Verdict {
+    let Some(version) = candidate else { return Verdict::Unknown };
+    let floor = installed.unwrap_or_else(min_version);
+    if version < floor {
+        Verdict::Older { version, floor }
+    } else {
+        Verdict::Accept
+    }
+}
+
+/// Reads the first word of the first nonempty line from a successful version check.
+pub async fn read_version(bin: &Path) -> Option<YtDlpVersion> {
+    let mut command = tokio::process::Command::new(bin);
+    command
+        .args(["--ignore-config", "--version"])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .kill_on_drop(true);
+    #[cfg(windows)]
+    command.creation_flags(0x0800_0000);
+    let output = tokio::time::timeout(VERSION_TIMEOUT, command.output()).await.ok()?.ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let line = stdout.lines().find(|line| !line.trim().is_empty())?;
+    YtDlpVersion::parse(line.split_whitespace().next()?)
+}
+
+/// Installs a verified download if it meets the version floor (S25).
+async fn adopt(dir: &Path, candidate: &Path, bin: &Path, present: bool) -> Result<()> {
+    let new = read_version(candidate).await;
+    let old = if present { read_version(bin).await } else { None };
+    match judge(new, old) {
+        Verdict::Accept => {
+            tokio::fs::rename(candidate, bin).await?;
+            touch_stamp(dir);
+            let version = new.expect("an accepted candidate has a version");
+            if present {
+                let old = old.map_or_else(|| "unknown".to_owned(), |version| version.to_string());
+                log::info!("yt-dlp updated from {old} to {version}");
+            } else {
+                log::info!("yt-dlp {version} installed");
+            }
+        }
+        Verdict::Older { version, floor } => {
+            let _ = tokio::fs::remove_file(candidate).await;
+            if !present {
+                return Err(anyhow!(tr!("errors.ytdlpOlder", version = version, minimum = floor)));
+            }
+            log::warn!("yt-dlp {version} from the latest release is older than {floor}: the installed one is kept");
+            touch_stamp(dir);
+        }
+        Verdict::Unknown => {
+            let _ = tokio::fs::remove_file(candidate).await;
+            return Err(anyhow!(tr!("errors.ytdlpVersionUnknown")));
+        }
+    }
+    Ok(())
+}
+
 /// Returns the path of the tool, downloading it if it is missing and updating it if
 /// it has not been checked for a week. `on_progress` reports the download.
 pub async fn ensure_tool(models_dir: &Path, mut on_progress: impl FnMut(DownloadProgress)) -> Result<PathBuf> {
@@ -330,6 +454,8 @@ async fn install_or_update(
     let expected = parse_checksum(&sums, asset).ok_or_else(|| anyhow!(tr!("errors.ytdlpChecksumMissing", file = asset)))?;
 
     tokio::fs::create_dir_all(dir).await?;
+    let candidate = dir.join(format!("{CANDIDATE_PREFIX}{asset}"));
+    let _ = tokio::fs::remove_file(&candidate).await;
     if present && sha256_file(bin).is_ok_and(|h| h == expected) {
         log::info!("yt-dlp is up to date");
         touch_stamp(dir);
@@ -375,8 +501,8 @@ async fn install_or_update(
         return Err(anyhow!(tr!("errors.ytdlpChecksum")));
     }
     make_executable(&part)?;
-    tokio::fs::rename(&part, bin).await?;
-    touch_stamp(dir);
+    tokio::fs::rename(&part, &candidate).await?;
+    adopt(dir, &candidate, bin, present).await?;
     on_progress(DownloadProgress { file: asset.to_string(), downloaded_bytes: written, total_bytes: written });
     Ok(())
 }
@@ -481,6 +607,148 @@ fn error_detail(stderr: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_yt_dlp_versions() {
+        assert_eq!(YtDlpVersion::parse("  2026.11.30\n"), Some(YtDlpVersion([2026, 11, 30, 0])));
+        assert_eq!(YtDlpVersion::parse("2026.11.30.1"), Some(YtDlpVersion([2026, 11, 30, 1])));
+        assert_eq!(YtDlpVersion::parse("2024.07.09.232843"), Some(YtDlpVersion([2024, 7, 9, 232843])));
+        for invalid in ["v2026.11.30", "2026.11", "2026.11.30.1.2", "2026.11.x", "", "2026..30", "2026.1.0000000000"] {
+            assert_eq!(YtDlpVersion::parse(invalid), None, "{invalid}");
+        }
+        assert_eq!(YtDlpVersion::parse("2026.1.5").unwrap().to_string(), "2026.01.05");
+        assert_eq!(YtDlpVersion::parse("2026.11.30.1").unwrap().to_string(), "2026.11.30.1");
+    }
+
+    #[test]
+    fn versions_compare_as_numbers() {
+        let version = |text| YtDlpVersion::parse(text).unwrap();
+        assert!(version("2026.11.30") > version("2026.11.23"));
+        assert!(version("2026.11.30.1") > version("2026.11.30"));
+        assert!(version("2027.01.02") > version("2026.12.31"));
+        assert!(version("2026.2.1") < version("2026.10.1"));
+        assert_eq!(version("2026.11.30"), version("2026.11.30.0"));
+    }
+
+    #[test]
+    fn the_minimum_is_a_valid_version() {
+        assert_eq!(min_version().to_string(), MIN_VERSION);
+    }
+
+    #[test]
+    fn judges_a_download_against_the_installed_version() {
+        let older = YtDlpVersion::parse("2026.10.01").unwrap();
+        let intermediate = YtDlpVersion::parse("2026.11.01");
+        let minimum = min_version();
+        let newer = YtDlpVersion::parse("2026.11.30");
+        assert_eq!(judge(Some(older), Some(minimum)), Verdict::Older { version: older, floor: minimum });
+        assert_eq!(judge(Some(minimum), Some(minimum)), Verdict::Accept);
+        assert_eq!(judge(newer, Some(minimum)), Verdict::Accept);
+        assert_eq!(judge(Some(older), None), Verdict::Older { version: older, floor: minimum });
+        assert_eq!(judge(Some(minimum), None), Verdict::Accept);
+        assert_eq!(judge(newer, None), Verdict::Accept);
+        assert_eq!(judge(intermediate, Some(older)), Verdict::Accept);
+        assert_eq!(judge(None, Some(minimum)), Verdict::Unknown);
+        assert_eq!(judge(None, None), Verdict::Unknown);
+    }
+
+    #[cfg(unix)]
+    fn fake_tool(path: &Path, command: &str) {
+        std::fs::write(path, format!("#!/bin/sh\n{command}\n")).unwrap();
+        make_executable(path).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn reads_the_version_a_tool_prints() {
+        let scratch = ScratchDir::create().unwrap();
+        let tool = scratch.path().join("tool");
+        assert_eq!(read_version(&tool).await, None);
+        fake_tool(&tool, "echo 2026.11.30");
+        assert_eq!(read_version(&tool).await, YtDlpVersion::parse("2026.11.30"));
+        fake_tool(&tool, "echo hello");
+        assert_eq!(read_version(&tool).await, None);
+        fake_tool(&tool, "echo 2026.11.30; exit 3");
+        assert_eq!(read_version(&tool).await, None);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn an_older_download_keeps_the_installed_tool() {
+        let scratch = ScratchDir::create().unwrap();
+        let dir = scratch.path();
+        let bin = dir.join("tool");
+        let candidate = dir.join("new-tool");
+        fake_tool(&bin, "echo 2026.11.30");
+        fake_tool(&candidate, "echo 2026.11.23");
+        adopt(dir, &candidate, &bin, true).await.unwrap();
+        assert_eq!(std::fs::read_to_string(bin).unwrap(), "#!/bin/sh\necho 2026.11.30\n");
+        assert!(!candidate.exists());
+        assert!(dir.join(STAMP_FILE).is_file());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_newer_download_replaces_the_installed_tool() {
+        let scratch = ScratchDir::create().unwrap();
+        let dir = scratch.path();
+        let bin = dir.join("tool");
+        let candidate = dir.join("new-tool");
+        fake_tool(&bin, "echo 2026.11.23");
+        fake_tool(&candidate, "echo 2026.11.30");
+        adopt(dir, &candidate, &bin, true).await.unwrap();
+        assert_eq!(std::fs::read_to_string(bin).unwrap(), "#!/bin/sh\necho 2026.11.30\n");
+        assert!(!candidate.exists());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_first_install_needs_the_minimum() {
+        let scratch = ScratchDir::create().unwrap();
+        let dir = scratch.path();
+        let bin = dir.join("tool");
+        let candidate = dir.join("new-tool");
+        fake_tool(&candidate, "echo 2026.01.02");
+        let err = adopt(dir, &candidate, &bin, false).await.unwrap_err();
+        assert!(err.to_string().contains("older than 2026.11.23"), "{err}");
+        assert!(!bin.exists());
+        assert!(!candidate.exists());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_download_without_a_version_is_not_installed() {
+        let scratch = ScratchDir::create().unwrap();
+        let dir = scratch.path();
+        let bin = dir.join("tool");
+        let candidate = dir.join("new-tool");
+        fake_tool(&bin, "echo 2026.11.30");
+        fake_tool(&candidate, "echo hello");
+        assert!(adopt(dir, &candidate, &bin, true).await.is_err());
+        assert_eq!(std::fs::read_to_string(&bin).unwrap(), "#!/bin/sh\necho 2026.11.30\n");
+        assert!(!candidate.exists());
+        assert!(!dir.join(STAMP_FILE).exists());
+
+        std::fs::remove_file(&bin).unwrap();
+        fake_tool(&candidate, "echo hello");
+        assert!(adopt(dir, &candidate, &bin, false).await.is_err());
+        assert!(!bin.exists());
+        assert!(!candidate.exists());
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn an_unreadable_installed_tool_is_compared_with_the_minimum() {
+        let scratch = ScratchDir::create().unwrap();
+        let dir = scratch.path();
+        let bin = dir.join("tool");
+        let candidate = dir.join("new-tool");
+        fake_tool(&bin, "echo hello");
+        fake_tool(&candidate, "echo 2026.11.30");
+        adopt(dir, &candidate, &bin, true).await.unwrap();
+        assert_eq!(std::fs::read_to_string(bin).unwrap(), "#!/bin/sh\necho 2026.11.30\n");
+    }
+
 
     #[test]
     fn accepts_http_and_https_urls() {
