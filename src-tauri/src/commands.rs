@@ -525,18 +525,18 @@ pub fn list_microphones() -> Vec<crate::audio::capture::Microphone> {
 #[tauri::command]
 pub async fn test_audio(app: AppHandle) -> CmdResult<crate::audio::check::AudioCheck> {
     let state = app.state::<AppState>();
-    if state.recording_status().state != "idle" {
-        return Err(tr!("errors.alreadyRecording"));
-    }
+    state.begin_sound_test().map_err(err)?;
     let microphone = state.settings.lock().unwrap().microphone.clone();
     let emitter = app.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    let result = tauri::async_runtime::spawn_blocking(move || {
         crate::audio::check::check_sources(&microphone, crate::audio::check::TEST_DURATION, |mic, system| {
             let _ = emitter.emit(crate::events::AUDIO_LEVEL, crate::events::AudioLevelEvent { mic, system });
         })
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string());
+    state.end_sound_test();
+    result
 }
 
 /// Opens the microphone (`microphone`) or system audio (`systemAudio`) pane of

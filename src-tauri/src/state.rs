@@ -92,6 +92,9 @@ pub struct AppState {
     pub downloading: AtomicBool,
     /// An audio import is in progress (D39): one at a time.
     pub importing: AtomicBool,
+    /// The setup's sound test has the sources open (D84): one at a time, and no
+    /// recording starts until it ends. See `begin_sound_test`.
+    pub testing_audio: AtomicBool,
     pub notes_jobs: Mutex<HashSet<String>>,
     /// Meetings in the steps that follow a recording or an import (voices, then
     /// notes), with the step they are in, so a view that opens late knows.
@@ -118,6 +121,7 @@ impl AppState {
             quick_mark: Mutex::new(None),
             downloading: AtomicBool::new(false),
             importing: AtomicBool::new(false),
+            testing_audio: AtomicBool::new(false),
             notes_jobs: Mutex::new(HashSet::new()),
             after_jobs: Mutex::new(HashMap::new()),
         }
@@ -172,6 +176,33 @@ impl AppState {
 
     pub fn is_recording(&self) -> bool {
         self.recording.lock().unwrap().is_some()
+    }
+
+    /// Marks the setup's sound test as running (D84). Refused while another test or a
+    /// recording runs, which would open a second pair of streams. Call
+    /// `end_sound_test` when it is over.
+    pub fn begin_sound_test(&self) -> Result<()> {
+        if self.testing_audio.swap(true, Ordering::SeqCst) {
+            return Err(anyhow!(tr!("errors.soundTestRunning")));
+        }
+        // After the swap: a recording that starts from now on sees the test (`start_session`).
+        if self.recording_status().state != "idle" {
+            self.end_sound_test();
+            return Err(anyhow!(tr!("errors.alreadyRecording")));
+        }
+        Ok(())
+    }
+
+    pub fn end_sound_test(&self) {
+        self.testing_audio.store(false, Ordering::SeqCst);
+    }
+
+    /// A recording waits for the setup's sound test, which has the sources open (D84).
+    fn check_no_sound_test(&self) -> Result<()> {
+        if self.testing_audio.load(Ordering::SeqCst) {
+            return Err(anyhow!(tr!("errors.soundTestRunning")));
+        }
+        Ok(())
     }
 
     /// What is being done with a meeting now: `notes` while its notes are being
@@ -381,6 +412,8 @@ fn start_session(app: &AppHandle, kind: MeetingKind) -> Result<SessionInfo> {
         if slot.is_some() {
             return Err(anyhow!(tr!("errors.alreadyRecording")));
         }
+        // With the slot held, so a sound test that begins meanwhile waits and finds the recording.
+        state.check_no_sound_test()?;
         let engine = match &*state.engine.lock().unwrap() {
             EngineState::Ready(h) => h.clone(),
             EngineState::Loading => {
@@ -1303,6 +1336,50 @@ mod tests {
         let halfway = Settings { speech_model: "whisper-small".into(), ..Settings::default() };
         halfway.save(&settings_path).unwrap();
         assert!(!load_settings(&settings_path, &models_dir, &meetings_dir).setup_done);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_sound_test_runs_alone() {
+        let root = std::env::temp_dir().join(format!("nokoe-sound-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let config_dir = root.join("config");
+        // In English, the language the other tests read the core's texts in.
+        let english = Settings { app_language: "en".into(), ..Settings::default() };
+        english.save(&crate::settings::settings_path(&config_dir)).unwrap();
+        let state = AppState::new(root.join("data"), config_dir);
+        const WAIT: &str = "Wait until the sound test finishes.";
+
+        assert!(state.check_no_sound_test().is_ok());
+        state.begin_sound_test().unwrap();
+        // A second test (Back, then the step again) and a recording wait for it.
+        assert_eq!(state.begin_sound_test().unwrap_err().to_string(), WAIT);
+        assert_eq!(state.check_no_sound_test().unwrap_err().to_string(), WAIT);
+        state.end_sound_test();
+        assert!(state.check_no_sound_test().is_ok());
+
+        // Not while a recording is being saved, and a refused test leaves no mark.
+        *state.stopping.lock().unwrap() = Some(SessionInfo {
+            meeting_id: "2026-12-06_100000".into(),
+            kind: MeetingKind::Meeting,
+            title: String::new(),
+            started_at: Local::now(),
+            sources: Vec::new(),
+            warnings: Vec::new(),
+        });
+        assert_eq!(state.begin_sound_test().unwrap_err().to_string(), "A recording is already in progress");
+        assert!(state.check_no_sound_test().is_ok());
+
+        // The wiring needs a running app, so it is checked in the source.
+        let body = |source: &'static str, signature: &str| {
+            let start = source.find(signature).expect(signature);
+            let end = start + source[start..].find("\n}\n").expect("end of the function");
+            &source[start..end]
+        };
+        assert!(body(include_str!("state.rs"), "fn start_session(").contains("state.check_no_sound_test()?;"));
+        let command = body(include_str!("commands.rs"), "pub async fn test_audio(");
+        assert!(command.contains("state.begin_sound_test()") && command.contains("state.end_sound_test();"), "{command}");
 
         let _ = std::fs::remove_dir_all(&root);
     }

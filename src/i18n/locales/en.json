@@ -590,7 +590,8 @@
     "invalidLanguage": "“{{value}}” is not a valid transcription language",
     "unknownKey": "Unknown API key: {{account}}",
     "quickNoteEmpty": "No speech was transcribed in that part of the recording, so there is no note.",
-    "unknownPrivacyPane": "Unknown settings pane: {{pane}}"
+    "unknownPrivacyPane": "Unknown settings pane: {{pane}}",
+    "soundTestRunning": "Wait until the sound test finishes."
   },
   "providers": {
     "notesDisabled": "AI notes are turned off. Turn them on in Settings.",

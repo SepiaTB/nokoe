@@ -590,7 +590,8 @@
     "invalidLanguage": "«{{value}}» no es un idioma de transcripción válido",
     "unknownKey": "API key desconocida: {{account}}",
     "quickNoteEmpty": "En esa parte de la grabación no se transcribió ninguna palabra, así que no hay nota.",
-    "unknownPrivacyPane": "Panel de ajustes desconocido: {{pane}}"
+    "unknownPrivacyPane": "Panel de ajustes desconocido: {{pane}}",
+    "soundTestRunning": "Espera a que termine la prueba de sonido."
   },
   "providers": {
     "notesDisabled": "Las notas con IA están desactivadas. Actívalas en Ajustes.",

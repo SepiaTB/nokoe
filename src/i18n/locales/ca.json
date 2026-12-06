@@ -590,7 +590,8 @@
     "invalidLanguage": "«{{value}}» no és un idioma de transcripció vàlid",
     "unknownKey": "API key desconeguda: {{account}}",
     "quickNoteEmpty": "En aquesta part de la gravació no s'ha transcrit cap paraula, així que no hi ha nota.",
-    "unknownPrivacyPane": "Tauler de configuració desconegut: {{pane}}"
+    "unknownPrivacyPane": "Tauler de configuració desconegut: {{pane}}",
+    "soundTestRunning": "Espera que acabi la prova de so."
   },
   "providers": {
     "notesDisabled": "Les notes amb IA estan desactivades. Activa-les a Configuració.",
