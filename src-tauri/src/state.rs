@@ -930,11 +930,13 @@ pub async fn diarize_meeting(app: &AppHandle, meeting_id: &str) -> Result<Option
     Ok(Some(count))
 }
 
-/// Stops the recording in progress synchronously (when quitting the app).
+/// Stops the recording in progress synchronously (when quitting the app). It runs on
+/// every way out (the tray's Quit, `ExitRequested` and `Exit`); only the first call finds
+/// the recording. It must not panic: the release build aborts on a panic.
 pub fn stop_recording_blocking(app: &AppHandle) {
-    let state = app.state::<AppState>();
-    let session = state.recording.lock().unwrap().take();
-    let pending = state.quick_mark.lock().unwrap().take();
+    let Some(state) = app.try_state::<AppState>() else { return };
+    let session = state.recording.lock().ok().and_then(|mut recording| recording.take());
+    let pending = state.quick_mark.lock().ok().and_then(|mut mark| mark.take());
     if let Some(session) = session {
         match session.stop() {
             Ok(meta) => {
