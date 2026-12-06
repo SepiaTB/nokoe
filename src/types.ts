@@ -30,6 +30,8 @@ export type AppInfo = {
   systemLanguage: string;
   /** Global shortcut for a quick note (D59). */
   quickNoteShortcut: string;
+  /** "macos", "windows" or "linux" (Rust's std::env::consts::OS): which setup steps apply (D84). */
+  platform: string;
 };
 
 /** What "Report a problem" fills in (About), shown to the user before anything is opened. */
@@ -226,9 +228,15 @@ export type Settings = {
   meetingDetection: boolean;
   /** The apps that count as a meeting (ids from `list_meeting_apps`). */
   detectionApps: string[];
+  /** The first-run setup was finished or skipped (D84). */
+  setupDone: boolean;
   /** Settings format version (managed by the core). */
   version: number;
 };
+
+/** One source in the setup's sound test (D84). */
+export type SourceCheck = { opened: boolean; heard: boolean; error: string | null };
+export type AudioCheck = { mic: SourceCheck; system: SourceCheck };
 
 export type FieldKind = "apiKey" | "baseUrl" | "model" | "reasoning";
 

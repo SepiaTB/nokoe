@@ -300,6 +300,9 @@ const messages = () => sample(effectiveLanguage(settings.appLanguage, SYSTEM_LAN
 const SCRIPT = SAMPLE.script as { channel: "mic" | "system"; text: string }[];
 const NOTES = SAMPLE.notes;
 
+/** Show the first-run setup when `?setup` is in the URL (D84). */
+const SETUP = new URLSearchParams(window.location.search).has("setup");
+
 let settings: Settings = {
   notesEnabled: true,
   notesProvider: "claude-cli",
@@ -322,7 +325,8 @@ let settings: Settings = {
   corrections: "",
   meetingDetection: false,
   detectionApps: ["teams"],
-  version: 3,
+  setupDone: !SETUP,
+  version: 4,
 };
 
 /** Meeting detection (D64): the apps the Mac version offers. */
@@ -413,6 +417,11 @@ const SPEECH_MODELS = [
     tag: "Más preciso",
   },
 ];
+
+let modelReady = !SETUP;
+if (SETUP) {
+  for (const m of SPEECH_MODELS) m.downloaded = false;
+}
 
 const secrets: Record<string, boolean> = { "anthropic-api-key": false, "openai-api-key": false };
 let autostart = false;
@@ -621,9 +630,24 @@ const handlers: Record<string, Handler> = {
     meetingsDir: "/Users/demo/Library/Application Support/app.nokoe/meetings",
     logsDir: "/Users/demo/Library/Logs/app.nokoe",
     systemLanguage: SYSTEM_LANGUAGE,
+    platform: "macos",
   }),
-  get_model_status: () => ({ ready: true, diarizationReady: true, totalBytes: 672_427_325, missingBytes: 0, dir: "/models" }),
-  download_models: () => undefined,
+  get_model_status: () => ({
+    ready: modelReady,
+    diarizationReady: modelReady,
+    totalBytes: 672_427_325,
+    missingBytes: modelReady ? 0 : 672_427_325,
+    dir: "/models",
+  }),
+  download_models: async () => {
+    for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {
+      emit("model-download", { file: "parakeet", downloadedBytes: p * 672_427_325, totalBytes: 672_427_325 });
+      await new Promise((r) => setTimeout(r, 350));
+    }
+    SPEECH_MODELS.find((m) => m.id === "parakeet-v3")!.downloaded = true;
+    modelReady = true;
+    emit("engine-status", { state: "ready", engineName: "Parakeet TDT v3", error: null });
+  },
   get_engine_status: () => ({ state: "ready", engineName: "Parakeet TDT v3", error: null }),
   get_recording_status: () => recording,
   start_recording: () => startSession("meeting"),
@@ -822,6 +846,8 @@ const handlers: Record<string, Handler> = {
       await new Promise((r) => setTimeout(r, 350));
     }
     SPEECH_MODELS.find((m) => m.id === id)!.downloaded = true;
+    modelReady = true;
+    emit("engine-status", { state: "ready", engineName: "Parakeet TDT v3", error: null });
   },
   delete_speech_model: ({ id }) => {
     SPEECH_MODELS.find((m) => m.id === id)!.downloaded = false;
@@ -906,6 +932,20 @@ const handlers: Record<string, Handler> = {
     return { ...secrets };
   },
   list_connectors: () => CONNECTORS,
+  test_audio: async () => {
+    const id = window.setInterval(() => {
+      emit("audio-level", { mic: Math.random() * 0.7, system: Math.random() * 0.2 });
+    }, 100);
+    await new Promise((r) => setTimeout(r, 3_000));
+    window.clearInterval(id);
+    return {
+      mic: { opened: true, heard: true, error: null },
+      system: { opened: true, heard: false, error: null },
+    };
+  },
+  open_privacy_settings: ({ pane }) => {
+    console.info(`[mock] privacy settings: ${pane as string}`);
+  },
   check_notes_provider: async ({ settings: s }) => {
     await new Promise((r) => setTimeout(r, 400));
     return mockCheck(s as Settings);

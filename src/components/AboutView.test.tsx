@@ -14,6 +14,7 @@ const APP_INFO: AppInfo = {
   meetingsDir: "/Users/someone/Library/Application Support/app.nokoe/meetings",
   logsDir: "/Users/someone/Library/Logs/app.nokoe",
   systemLanguage: "en",
+  platform: "macos",
 };
 
 const FEEDBACK: FeedbackInfo = {

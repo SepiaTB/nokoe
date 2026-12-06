@@ -37,6 +37,16 @@ describe("Recording", () => {
     expect(await screen.findByRole("button", { name: "Download model" })).toBeInTheDocument();
   });
 
+  it("leaves the download card once the model becomes ready and engine-status arrives", async () => {
+    setup({ modelReady: false });
+    expect(await screen.findByRole("button", { name: "Download model" })).toBeInTheDocument();
+
+    core.on("get_model_status", { ready: true, totalBytes: 670e6, missingBytes: 0, dir: "/m" });
+    core.emit(EVENTS.engineStatus, { state: "ready", engineName: "Whisper Large v3 Turbo", error: null });
+
+    expect(await screen.findByRole("button", { name: "Start recording" })).toBeInTheDocument();
+  });
+
   it("replaces the draft with the final segment", async () => {
     const { user } = setup();
     await startRecording(user);

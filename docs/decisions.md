@@ -884,9 +884,13 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Why:** reporting a bug is one click instead of hunting down the repository, version, system details and logs, while keeping full user visibility and control over what leaves the computer (S27).
 - **Rejected:** a feedback backend or automatic crash reporting (adds a server and collects data); sending the log without showing it first.
 
-## D84 · A first-run setup (reserved for #14)
+## D84 · A first-run setup (decided with the user)
 
-- Planned in [#14](https://github.com/SepiaTB/nokoe/issues/14); the pull request that implements it writes this entry.
+- **Date:** December 6, 2026.
+- **Decision:** the first time the window opens, a short setup takes the place of the app: the app language; the languages spoken in meetings, which pick Parakeet or a Whisper model and download it; on macOS, a sound test that makes the system ask for the microphone and system audio permissions; AI notes (none, a local model or a service, saying that a service receives the transcript text; off unless chosen, and automatic generation is not touched); and meeting detection where it exists. Every step can be passed, "Skip setup" leaves, and everything stays in Settings and Models.
+- **Who sees it:** a `setupDone` setting. Settings files from earlier versions, and installs with no settings file but a downloaded model or a saved transcript, count as done, so people who already use the app never see it.
+- **Why:** the first launch only offered Parakeet, which does not know Catalan; the permissions were asked for in the middle of the first meeting; and AI notes had to be found in Settings.
+- **Rejected:** a wizard that cannot be skipped; asking only on the first recording, as before.
 
 ## D85 · An MCP server for the user's own AI (reserved for #15)
 

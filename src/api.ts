@@ -5,6 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type {
   AppInfo,
+  AudioCheck,
   ConnectorInfo,
   DetectionPanel,
   EngineStatus,
@@ -90,6 +91,11 @@ export const api = {
 
   /** The input devices, with the system's default marked. */
   listMicrophones: () => invoke<Microphone[]>("list_microphones"),
+
+  /** First-run setup (D84): opens the mic and the system audio for a few seconds (macOS asks for
+   * the permissions), with their levels as `audio-level` events, and says what each one heard. */
+  testAudio: () => invoke<AudioCheck>("test_audio"),
+  openPrivacySettings: (pane: "microphone" | "systemAudio") => invoke<void>("open_privacy_settings", { pane }),
 
   getSettings: () => invoke<Settings>("get_settings"),
   saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),

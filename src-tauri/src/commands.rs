@@ -3,7 +3,7 @@
 //! live in `src/types.ts`.
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -34,6 +34,8 @@ pub struct AppInfo {
     logs_dir: String,
     /// App language that matches the system, for "System" in Settings (D48).
     system_language: String,
+    /// `macos`, `windows` or `linux`: which setup steps apply (D84).
+    platform: String,
 }
 
 #[tauri::command]
@@ -52,6 +54,7 @@ pub fn get_app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
             .map(|d| d.to_string_lossy().to_string())
             .unwrap_or_default(),
         system_language: crate::i18n::system_language().to_string(),
+        platform: std::env::consts::OS.to_string(),
     }
 }
 
@@ -59,7 +62,8 @@ pub fn get_app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
 
 #[tauri::command]
 pub fn get_model_status(state: State<'_, AppState>) -> ModelStatus {
-    models::status(&state.models_dir)
+    let model = state.settings.lock().unwrap().speech_model.clone();
+    models::status_for(&state.models_dir, &model)
 }
 
 #[tauri::command]
@@ -540,4 +544,37 @@ pub fn detection_action(app: AppHandle, action: String) -> CmdResult<()> {
 #[tauri::command]
 pub fn list_microphones() -> Vec<crate::audio::capture::Microphone> {
     crate::audio::capture::microphones()
+}
+
+// ── First-run setup (D84) ───────────────────────────────────────────────────
+
+/// Opens the microphone and the system audio for a few seconds, so macOS asks for
+/// their permissions, sends their levels as `audio-level` events and says what each
+/// one heard (D84). Not while recording.
+#[tauri::command]
+pub async fn test_audio(app: AppHandle) -> CmdResult<crate::audio::check::AudioCheck> {
+    let state = app.state::<AppState>();
+    state.begin_sound_test().map_err(err)?;
+    let microphone = state.settings.lock().unwrap().microphone.clone();
+    let emitter = app.clone();
+    let result = tauri::async_runtime::spawn_blocking(move || {
+        crate::audio::check::check_sources(&microphone, crate::audio::check::TEST_DURATION, |mic, system| {
+            let _ = emitter.emit(crate::events::AUDIO_LEVEL, crate::events::AudioLevelEvent { mic, system });
+        })
+    })
+    .await
+    .map_err(|e| e.to_string());
+    state.end_sound_test();
+    result
+}
+
+/// Opens the microphone (`microphone`) or system audio (`systemAudio`) pane of
+/// System Settings. Does nothing outside macOS.
+#[tauri::command]
+pub fn open_privacy_settings(app: AppHandle, pane: String) -> CmdResult<()> {
+    let url = crate::audio::check::privacy_url(&pane).ok_or_else(|| tr!("errors.unknownPrivacyPane", pane = pane))?;
+    if cfg!(target_os = "macos") {
+        app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }

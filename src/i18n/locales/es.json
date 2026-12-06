@@ -607,7 +607,9 @@
     "invalidArg": "«{{value}}» no es un modelo ni un nivel válido para una herramienta de línea de comandos",
     "invalidLanguage": "«{{value}}» no es un idioma de transcripción válido",
     "unknownKey": "API key desconocida: {{account}}",
-    "quickNoteEmpty": "En esa parte de la grabación no se transcribió ninguna palabra, así que no hay nota."
+    "quickNoteEmpty": "En esa parte de la grabación no se transcribió ninguna palabra, así que no hay nota.",
+    "unknownPrivacyPane": "Panel de ajustes desconocido: {{pane}}",
+    "soundTestRunning": "Espera a que termine la prueba de sonido."
   },
   "providers": {
     "notesDisabled": "Las notas con IA están desactivadas. Actívalas en Ajustes.",
@@ -704,5 +706,58 @@
     "empty": "Todavía no hay notas. Usa «Nota rápida» para capturar un momento concreto: una lluvia de ideas, un comentario, una explicación.",
     "recording": "Grabando una nota rápida · {{elapsed}}",
     "finish": "Terminar nota"
+  },
+  "setup": {
+    "title": "Te damos la bienvenida a Nokoe",
+    "intro": "Unas pocas elecciones para empezar. Todas son opcionales, y puedes cambiarlo todo después en Ajustes.",
+    "step": "Paso {{current}} de {{total}}",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "finish": "Empezar a usar Nokoe",
+    "skipAll": "Saltar la configuración",
+    "language": {
+      "title": "Idioma",
+      "body": "El idioma de esta ventana y del menú de la barra de menús. La IA también escribe las notas en él."
+    },
+    "transcription": {
+      "title": "Tus idiomas",
+      "body": "¿Qué idiomas se hablan en tus reuniones? Nokoe elige un modelo de transcripción que los conozca. Funciona en este ordenador y se descarga una sola vez.",
+      "languages": "Idiomas que se hablan en tus reuniones",
+      "model": "Modelo: {{name}}",
+      "notCovered": "Ningún modelo que sepa {{languages}} funciona todavía en este ordenador. Parakeet transcribirá los demás idiomas.",
+      "download": "Descargar (unos {{size}})",
+      "downloading": "Descargando… {{percent}}",
+      "downloaded": "Descargado y listo.",
+      "background": "Puedes seguir con los siguientes pasos: la descarga continúa."
+    },
+    "permissions": {
+      "title": "Micrófono y audio del sistema",
+      "body": "Nokoe graba tu micrófono como Yo y lo que suena en tu Mac como Otros. macOS pide permiso para cada uno la primera vez. Pruébalo ahora y estará todo listo para tu primera reunión.",
+      "test": "Probar el sonido",
+      "testAgain": "Probar otra vez",
+      "testing": "Escuchando… Di algo y pon un vídeo o algo de música.",
+      "micOk": "El micrófono funciona.",
+      "micSilent": "No se ha oído nada del micrófono. Comprueba que Nokoe tiene permiso en Ajustes del Sistema → Privacidad y seguridad → Micrófono.",
+      "systemOk": "El audio del sistema funciona.",
+      "systemSilent": "No se ha oído nada del audio del sistema. Si sonaba algo, da permiso a Nokoe en Ajustes del Sistema → Privacidad y seguridad → Grabación de pantalla y audio del sistema.",
+      "failed": "{{source}}: {{error}}",
+      "openMicrophone": "Abrir los ajustes del micrófono",
+      "openSystemAudio": "Abrir los ajustes del audio del sistema"
+    },
+    "notes": {
+      "title": "Notas con IA",
+      "body": "A partir de una transcripción, una IA puede escribir un resumen, las decisiones y las tareas. Elige cuál, o ninguna.",
+      "none": "Sin notas con IA",
+      "noneInfo": "Nokoe solo transcribe. Puedes activar las notas en Ajustes cuando quieras.",
+      "local": "Un modelo en este ordenador",
+      "localInfo": "Con Ollama o LM Studio. No sale nada de tu ordenador.",
+      "cloud": "Un servicio de IA",
+      "cloudInfo": "Claude, ChatGPT, Gemini y otros, con tu propia cuenta.",
+      "cloudPrivacy": "El servicio que elijas recibe el texto de cada transcripción de la que pidas notas, con sus propias condiciones. El audio nunca sale de tu ordenador."
+    },
+    "detection": {
+      "title": "Detección de reuniones",
+      "body": "Opcional. Cuando una app de llamadas empieza a usar el micrófono, Nokoe puede ofrecerte grabar. Nunca graba sin tu clic."
+    }
   }
 }

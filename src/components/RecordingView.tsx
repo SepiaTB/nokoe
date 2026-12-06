@@ -96,7 +96,10 @@ export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
     }
   }
 
-  useTauriEvent<EngineStatus>(EVENTS.engineStatus, setEngine);
+  useTauriEvent<EngineStatus>(EVENTS.engineStatus, (e) => {
+    setEngine(e);
+    api.getModelStatus().then(setModel).catch(() => undefined);
+  });
   useTauriEvent<RecordingStatus>(EVENTS.recordingState, (status) => {
     // New recording (for example from the shortcut or the tray icon): clear the view.
     const id = status.session?.meetingId ?? null;

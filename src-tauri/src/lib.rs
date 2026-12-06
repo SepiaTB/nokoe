@@ -173,6 +173,8 @@ pub fn run() {
             commands::get_detection_panel,
             commands::detection_action,
             commands::list_microphones,
+            commands::test_audio,
+            commands::open_privacy_settings,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start Nokoe")

@@ -23,7 +23,8 @@ export const settings: Settings = {
   corrections: "",
   meetingDetection: false,
   detectionApps: ["teams"],
-  version: 3,
+  setupDone: true,
+  version: 4,
 };
 
 export const templates = [

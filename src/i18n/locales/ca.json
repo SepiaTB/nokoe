@@ -607,7 +607,9 @@
     "invalidArg": "«{{value}}» no és un model ni un nivell vàlid per a una eina de línia d'ordres",
     "invalidLanguage": "«{{value}}» no és un idioma de transcripció vàlid",
     "unknownKey": "API key desconeguda: {{account}}",
-    "quickNoteEmpty": "En aquesta part de la gravació no s'ha transcrit cap paraula, així que no hi ha nota."
+    "quickNoteEmpty": "En aquesta part de la gravació no s'ha transcrit cap paraula, així que no hi ha nota.",
+    "unknownPrivacyPane": "Tauler de configuració desconegut: {{pane}}",
+    "soundTestRunning": "Espera que acabi la prova de so."
   },
   "providers": {
     "notesDisabled": "Les notes amb IA estan desactivades. Activa-les a Configuració.",
@@ -704,5 +706,58 @@
     "empty": "Encara no hi ha notes. Fes servir «Nota ràpida» per capturar un moment concret: una pluja d'idees, un comentari, una explicació.",
     "recording": "Gravant una nota ràpida · {{elapsed}}",
     "finish": "Acabar la nota"
+  },
+  "setup": {
+    "title": "Et donem la benvinguda a Nokoe",
+    "intro": "Unes quantes tries per començar. Totes són opcionals, i ho pots canviar tot després a Configuració.",
+    "step": "Pas {{current}} de {{total}}",
+    "back": "Enrere",
+    "next": "Següent",
+    "finish": "Començar a fer servir Nokoe",
+    "skipAll": "Saltar la configuració",
+    "language": {
+      "title": "Idioma",
+      "body": "L'idioma d'aquesta finestra i del menú de la barra de menús. La IA també hi escriu les notes."
+    },
+    "transcription": {
+      "title": "Els teus idiomes",
+      "body": "Quins idiomes es parlen a les teves reunions? Nokoe tria un model de transcripció que els conegui. Funciona en aquest ordinador i es baixa una sola vegada.",
+      "languages": "Idiomes que es parlen a les teves reunions",
+      "model": "Model: {{name}}",
+      "notCovered": "Encara no hi ha cap model que sàpiga {{languages}} que funcioni en aquest ordinador. Parakeet transcriurà els altres idiomes.",
+      "download": "Baixar (uns {{size}})",
+      "downloading": "Baixant… {{percent}}",
+      "downloaded": "Baixat i a punt.",
+      "background": "Pots continuar amb els passos següents: la baixada continua."
+    },
+    "permissions": {
+      "title": "Micròfon i àudio del sistema",
+      "body": "Nokoe grava el teu micròfon com a Jo i el que sona al Mac com a Altres. macOS demana permís per a cadascun la primera vegada. Prova-ho ara i tot estarà a punt per a la primera reunió.",
+      "test": "Provar el so",
+      "testAgain": "Tornar a provar",
+      "testing": "Escoltant… Digues alguna cosa i posa un vídeo o una mica de música.",
+      "micOk": "El micròfon funciona.",
+      "micSilent": "No s'ha sentit res del micròfon. Comprova que Nokoe hi té permís a Configuració del Sistema → Privacitat i seguretat → Micròfon.",
+      "systemOk": "L'àudio del sistema funciona.",
+      "systemSilent": "No s'ha sentit res de l'àudio del sistema. Si sonava alguna cosa, dona permís a Nokoe a Configuració del Sistema → Privacitat i seguretat → Gravació de pantalla i àudio del sistema.",
+      "failed": "{{source}}: {{error}}",
+      "openMicrophone": "Obrir la configuració del micròfon",
+      "openSystemAudio": "Obrir la configuració de l'àudio del sistema"
+    },
+    "notes": {
+      "title": "Notes amb IA",
+      "body": "A partir d'una transcripció, una IA pot escriure un resum, les decisions i les tasques. Tria quina, o cap.",
+      "none": "Sense notes amb IA",
+      "noneInfo": "Nokoe només transcriu. Pots activar les notes a Configuració quan vulguis.",
+      "local": "Un model en aquest ordinador",
+      "localInfo": "Amb Ollama o LM Studio. No surt res de l'ordinador.",
+      "cloud": "Un servei d'IA",
+      "cloudInfo": "Claude, ChatGPT, Gemini i altres, amb el teu propi compte.",
+      "cloudPrivacy": "El servei que triïs rep el text de cada transcripció de la qual demanis notes, amb les seves pròpies condicions. L'àudio no surt mai de l'ordinador."
+    },
+    "detection": {
+      "title": "Detecció de reunions",
+      "body": "Opcional. Quan una app de trucades comença a fer servir el micròfon, Nokoe et pot oferir gravar. Mai no grava sense el teu clic."
+    }
   }
 }

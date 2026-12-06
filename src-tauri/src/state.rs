@@ -3,7 +3,7 @@
 //! bar icon call these functions.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
@@ -92,6 +92,9 @@ pub struct AppState {
     pub downloading: AtomicBool,
     /// An audio import is in progress (D39): one at a time.
     pub importing: AtomicBool,
+    /// The setup's sound test has the sources open (D84): one at a time, and no
+    /// recording starts until it ends. See `begin_sound_test`.
+    pub testing_audio: AtomicBool,
     pub notes_jobs: Mutex<HashSet<String>>,
     /// Meetings in the steps that follow a recording or an import (voices, then
     /// notes), with the step they are in, so a view that opens late knows.
@@ -101,12 +104,14 @@ pub struct AppState {
 impl AppState {
     pub fn new(data_dir: PathBuf, config_dir: PathBuf) -> Self {
         let settings_path = crate::settings::settings_path(&config_dir);
-        let settings = Settings::load(&settings_path);
+        let models_dir = data_dir.join("models");
+        let meetings_dir = data_dir.join("meetings");
+        let settings = load_settings(&settings_path, &models_dir, &meetings_dir);
         crate::i18n::set_language(&settings.app_language);
         Self {
-            models_dir: data_dir.join("models"),
+            models_dir,
             settings_path,
-            store: MeetingStore::new(data_dir.join("meetings")),
+            store: MeetingStore::new(meetings_dir),
             settings: Mutex::new(settings),
             engine: Mutex::new(EngineState::NotLoaded),
             loaded_model: Mutex::new(None),
@@ -116,6 +121,7 @@ impl AppState {
             quick_mark: Mutex::new(None),
             downloading: AtomicBool::new(false),
             importing: AtomicBool::new(false),
+            testing_audio: AtomicBool::new(false),
             notes_jobs: Mutex::new(HashSet::new()),
             after_jobs: Mutex::new(HashMap::new()),
         }
@@ -172,6 +178,33 @@ impl AppState {
         self.recording.lock().unwrap().is_some()
     }
 
+    /// Marks the setup's sound test as running (D84). Refused while another test or a
+    /// recording runs, which would open a second pair of streams. Call
+    /// `end_sound_test` when it is over.
+    pub fn begin_sound_test(&self) -> Result<()> {
+        if self.testing_audio.swap(true, Ordering::SeqCst) {
+            return Err(anyhow!(tr!("errors.soundTestRunning")));
+        }
+        // After the swap: a recording that starts from now on sees the test (`start_session`).
+        if self.recording_status().state != "idle" {
+            self.end_sound_test();
+            return Err(anyhow!(tr!("errors.alreadyRecording")));
+        }
+        Ok(())
+    }
+
+    pub fn end_sound_test(&self) {
+        self.testing_audio.store(false, Ordering::SeqCst);
+    }
+
+    /// A recording waits for the setup's sound test, which has the sources open (D84).
+    fn check_no_sound_test(&self) -> Result<()> {
+        if self.testing_audio.load(Ordering::SeqCst) {
+            return Err(anyhow!(tr!("errors.soundTestRunning")));
+        }
+        Ok(())
+    }
+
     /// What is being done with a meeting now: `notes` while its notes are being
     /// generated, `voices` while its voices are separated with the notes to follow.
     pub fn processing(&self, id: &str) -> Option<&'static str> {
@@ -194,6 +227,28 @@ fn step_of(id: &str, notes_jobs: &HashSet<String>, after_jobs: &HashMap<String, 
     } else {
         after_jobs.get(id).copied()
     }
+}
+
+/// The settings for `AppState::new`. With no settings file, an install that was used
+/// before the first-run setup existed gets `setup_done`, saved before anything else
+/// saves (D84). Kept apart from `AppState::new`, which also sets the process-wide
+/// language, so a test can call it.
+fn load_settings(settings_path: &Path, models_dir: &Path, meetings_dir: &Path) -> Settings {
+    let mut settings = Settings::load(settings_path);
+    if !settings.setup_done && !settings_path.exists() && used_before_setup(models_dir, meetings_dir) {
+        settings.setup_done = true;
+        if let Err(e) = settings.save(settings_path) {
+            log::warn!("Could not save the settings: {e:#}");
+        }
+    }
+    settings
+}
+
+/// Whether this install was used before the first-run setup existed (D84):
+/// a transcription model is downloaded or a transcript is saved.
+fn used_before_setup(models_dir: &Path, meetings_dir: &Path) -> bool {
+    models::speech_models(models_dir).iter().any(|m| m.downloaded)
+        || std::fs::read_dir(meetings_dir).is_ok_and(|mut entries| entries.next().is_some())
 }
 
 fn emit_engine_status(app: &AppHandle) {
@@ -357,6 +412,8 @@ fn start_session(app: &AppHandle, kind: MeetingKind) -> Result<SessionInfo> {
         if slot.is_some() {
             return Err(anyhow!(tr!("errors.alreadyRecording")));
         }
+        // With the slot held, so a sound test that begins meanwhile waits and finds the recording.
+        state.check_no_sound_test()?;
         let engine = match &*state.engine.lock().unwrap() {
             EngineState::Ready(h) => h.clone(),
             EngineState::Loading => {
@@ -1232,6 +1289,107 @@ mod tests {
         let handles = take_engines_for_exit(&[&engine], started + std::time::Duration::from_millis(100));
         assert!(handles.is_empty());
         assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    }
+
+    #[test]
+    fn an_install_with_a_model_or_a_transcript_was_used_before_the_setup() {
+        let root = std::env::temp_dir().join(format!("nokoe-used-before-setup-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let models_dir = root.join("models");
+        let meetings_dir = root.join("meetings");
+        std::fs::create_dir_all(&models_dir).unwrap();
+        std::fs::create_dir_all(&meetings_dir).unwrap();
+
+        assert!(!used_before_setup(&models_dir, &meetings_dir));
+
+        let meeting = meetings_dir.join("2026-12-06_100000");
+        std::fs::create_dir_all(&meeting).unwrap();
+        assert!(used_before_setup(&models_dir, &meetings_dir));
+        std::fs::remove_dir_all(&meeting).unwrap();
+
+        let size = models::speech_models(&models_dir)
+            .into_iter()
+            .find(|m| m.id == "whisper-small")
+            .unwrap()
+            .size_bytes;
+        let path = models::whisper_model_path(&models_dir, "whisper-small").unwrap();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::File::create(&path).unwrap().set_len(size).unwrap();
+        assert!(used_before_setup(&models_dir, &meetings_dir));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn only_a_new_install_gets_the_setup() {
+        let root = std::env::temp_dir().join(format!("nokoe-setup-gate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let models_dir = root.join("data/models");
+        let meetings_dir = root.join("data/meetings");
+        let settings_path = crate::settings::settings_path(&root.join("config"));
+        std::fs::create_dir_all(&models_dir).unwrap();
+        std::fs::create_dir_all(&meetings_dir).unwrap();
+
+        // A new install: the setup shows, and nothing is written until it saves.
+        assert!(!load_settings(&settings_path, &models_dir, &meetings_dir).setup_done);
+        assert!(!settings_path.exists());
+
+        // A transcript and no settings file: someone who used the app before the setup.
+        std::fs::create_dir_all(meetings_dir.join("2026-12-06_100000")).unwrap();
+        assert!(load_settings(&settings_path, &models_dir, &meetings_dir).setup_done);
+        assert!(Settings::load(&settings_path).setup_done, "saved, so it stays done");
+
+        // A settings file saved by the setup itself (quit halfway): it shows again.
+        let halfway = Settings { speech_model: "whisper-small".into(), ..Settings::default() };
+        halfway.save(&settings_path).unwrap();
+        assert!(!load_settings(&settings_path, &models_dir, &meetings_dir).setup_done);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_sound_test_runs_alone() {
+        let root = std::env::temp_dir().join(format!("nokoe-sound-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let config_dir = root.join("config");
+        // In English, the language the other tests read the core's texts in.
+        let english = Settings { app_language: "en".into(), ..Settings::default() };
+        english.save(&crate::settings::settings_path(&config_dir)).unwrap();
+        let state = AppState::new(root.join("data"), config_dir);
+        const WAIT: &str = "Wait until the sound test finishes.";
+
+        assert!(state.check_no_sound_test().is_ok());
+        state.begin_sound_test().unwrap();
+        // A second test (Back, then the step again) and a recording wait for it.
+        assert_eq!(state.begin_sound_test().unwrap_err().to_string(), WAIT);
+        assert_eq!(state.check_no_sound_test().unwrap_err().to_string(), WAIT);
+        state.end_sound_test();
+        assert!(state.check_no_sound_test().is_ok());
+
+        // Not while a recording is being saved, and a refused test leaves no mark.
+        *state.stopping.lock().unwrap() = Some(SessionInfo {
+            meeting_id: "2026-12-06_100000".into(),
+            kind: MeetingKind::Meeting,
+            title: String::new(),
+            started_at: Local::now(),
+            sources: Vec::new(),
+            warnings: Vec::new(),
+        });
+        assert_eq!(state.begin_sound_test().unwrap_err().to_string(), "A recording is already in progress");
+        assert!(state.check_no_sound_test().is_ok());
+
+        // The wiring needs a running app, so it is checked in the source.
+        let body = |file: &str, signature: &str| {
+            let source = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
+            let start = source.find(signature).expect(signature);
+            let end = start + source[start..].find("\n}\n").expect("end of the function");
+            source[start..end].to_string()
+        };
+        assert!(body("state.rs", "fn start_session(").contains("state.check_no_sound_test()?;"));
+        let command = body("commands.rs", "pub async fn test_audio(");
+        assert!(command.contains("state.begin_sound_test()") && command.contains("state.end_sound_test();"), "{command}");
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
