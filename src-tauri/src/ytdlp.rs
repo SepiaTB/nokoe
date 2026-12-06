@@ -17,6 +17,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
 use anyhow::{anyhow, Context, Result};
@@ -529,8 +530,12 @@ pub struct ScratchDir(PathBuf);
 
 impl ScratchDir {
     pub fn create() -> Result<Self> {
+        // The counter keeps two folders created at the same time by one process apart
+        // (the tests run in parallel), like `EmptyDir` in `notes/providers.rs`.
+        static COUNT: AtomicU64 = AtomicU64::new(0);
         let nanos = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_nanos()).unwrap_or(0);
-        let path = std::env::temp_dir().join(format!("nokoe-url-{}-{nanos}", std::process::id()));
+        let n = COUNT.fetch_add(1, Ordering::Relaxed);
+        let path = std::env::temp_dir().join(format!("nokoe-url-{}-{nanos}-{n}", std::process::id()));
         std::fs::create_dir(&path)?;
         Ok(Self(path))
     }
