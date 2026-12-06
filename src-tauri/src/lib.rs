@@ -173,11 +173,19 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("failed to start Nokoe")
-        .run(|app, event| {
-            // Cmd+Q or any other exit: save the recording in progress before quitting.
-            if let tauri::RunEvent::ExitRequested { .. } = event {
+        .run(|app, event| match event {
+            // `app.exit` (the tray's Quit): save the recording in progress before quitting.
+            tauri::RunEvent::ExitRequested { .. } => state::stop_recording_blocking(app),
+            // The process is about to exit. Cmd+Q from the app menu, logging out, shutting
+            // down and an AppleScript quit only reach this event, never `ExitRequested`
+            // (tao has no applicationShouldTerminate), so save the recording here too (a
+            // second call finds nothing), then free the models (Whisper's Metal backend
+            // aborts the process if one is still alive).
+            tauri::RunEvent::Exit => {
                 state::stop_recording_blocking(app);
+                state::release_engines_blocking(app);
             }
+            _ => {}
         });
 }
 

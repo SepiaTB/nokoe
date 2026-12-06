@@ -28,7 +28,7 @@ Last updated: December 6, 2026, with version 0.24.0. Quit the app with "Quit" fr
 
 - [ ] **Meeting detection in a real Teams call** (0.17.0): turn it on in Settings, join a call, check the panel, Record, hang up and the countdown; and write down which Teams process the log names. [Section 11](manual-testing.md#11-meeting-detection-macos)
 - [ ] **Whisper in Catalan** with a real meeting: Models → Whisper Large v3 Turbo → Use, language Català, record or re-transcribe one. [Section 8](manual-testing.md#8-models-and-catalan)
-- [ ] **Quit after using Whisper:** does the app crash when quitting (a macOS "quit unexpectedly" report)? The tests do (see "Next" in the roadmap). Also on Windows, where nobody has checked it (D71).
+- [ ] **Quit after using Whisper** (fixed in the next version): on a Mac with macOS 15 or later, use Whisper Large v3 Turbo, then Quit from the menu bar: no "quit unexpectedly" report, and the log ends with "Transcription engines freed before exiting". On Windows, nobody has checked whether it crashed before (D71): try the same.
 - [ ] **Notes with Codex:** you tested the connection; generate the notes of a meeting with it and compare them with Claude's. [Section 5](manual-testing.md#5-ai-notes)
 - [ ] **TED import** after the fix in 0.15.1. [Section 7b](manual-testing.md#7b-import-from-a-url)
 - [ ] **A quick note during a real call**, not only on its own. [Section 10](manual-testing.md#10-quick-notes)

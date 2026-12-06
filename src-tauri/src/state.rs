@@ -70,6 +70,8 @@ pub struct QuickNoteOutcome {
 
 /// How long to wait, when a quick note ends, for the sentence being said to become final.
 const QUICK_NOTE_TAIL: std::time::Duration = std::time::Duration::from_millis(1_500);
+/// How long quitting waits for the transcription threads to free their models.
+const EXIT_ENGINE_WAIT: std::time::Duration = std::time::Duration::from_secs(5);
 
 pub struct AppState {
     pub models_dir: PathBuf,
@@ -79,6 +81,10 @@ pub struct AppState {
     pub engine: Mutex<EngineState>,
     /// Model and language of the loaded engine (D40).
     pub loaded_model: Mutex<Option<(String, String)>>,
+    /// The engine `retranscribe_meeting` loaded for another model, while it runs, so
+    /// quitting can free it too. It is `Loading` from before the model loads, so quitting
+    /// also waits for a model that is still loading, and `NotLoaded` when there is none.
+    pub temporary_engine: Mutex<EngineState>,
     pub recording: Mutex<Option<RecordingSession>>,
     pub stopping: Mutex<Option<SessionInfo>>,
     /// Start of the quick note being taken from the recording in progress (D59).
@@ -104,6 +110,7 @@ impl AppState {
             settings: Mutex::new(settings),
             engine: Mutex::new(EngineState::NotLoaded),
             loaded_model: Mutex::new(None),
+            temporary_engine: Mutex::new(EngineState::NotLoaded),
             recording: Mutex::new(None),
             stopping: Mutex::new(None),
             quick_mark: Mutex::new(None),
@@ -631,12 +638,25 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
     let (model, language, meeting) = (model.to_string(), language.to_string(), id.to_string());
     let progress_emit = emit.clone();
     let corrections = app.state::<AppState>().settings.lock().unwrap().corrections.clone();
+    let app_for_engine = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || -> Result<usize> {
         let started = std::time::Instant::now();
+        let app_state = app_for_engine.state::<AppState>();
         let (engine, temporary) = match shared {
             Some(handle) => (handle, false),
             None => {
-                let (handle, _thread) = worker::spawn(load_speech_engine(&models_dir, &model, &language)?);
+                *app_state.temporary_engine.lock().unwrap() = EngineState::Loading;
+                let loaded = load_speech_engine(&models_dir, &model, &language);
+                let mut temporary_engine = app_state.temporary_engine.lock().unwrap();
+                let engine = match loaded {
+                    Ok(engine) => engine,
+                    Err(e) => {
+                        *temporary_engine = EngineState::NotLoaded;
+                        return Err(e);
+                    }
+                };
+                let (handle, _thread) = worker::spawn(engine);
+                *temporary_engine = EngineState::Ready(handle.clone());
                 (handle, true)
             }
         };
@@ -645,6 +665,7 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
             progress_emit("transcribing", p, None)
         });
         if temporary {
+            *app_state.temporary_engine.lock().unwrap() = EngineState::NotLoaded;
             engine.shutdown();
         }
         let mut segments = result?;
@@ -922,11 +943,13 @@ pub async fn diarize_meeting(app: &AppHandle, meeting_id: &str) -> Result<Option
     Ok(Some(count))
 }
 
-/// Stops the recording in progress synchronously (when quitting the app).
+/// Stops the recording in progress synchronously (when quitting the app). It runs on
+/// every way out (the tray's Quit, `ExitRequested` and `Exit`); only the first call finds
+/// the recording. It must not panic: the release build aborts on a panic.
 pub fn stop_recording_blocking(app: &AppHandle) {
-    let state = app.state::<AppState>();
-    let session = state.recording.lock().unwrap().take();
-    let pending = state.quick_mark.lock().unwrap().take();
+    let Some(state) = app.try_state::<AppState>() else { return };
+    let session = state.recording.lock().ok().and_then(|mut recording| recording.take());
+    let pending = state.quick_mark.lock().ok().and_then(|mut mark| mark.take());
     if let Some(session) = session {
         match session.stop() {
             Ok(meta) => {
@@ -939,6 +962,49 @@ pub fn stop_recording_blocking(app: &AppHandle) {
             Err(e) => log::error!("Failed to save the recording on exit: {e:#}"),
         }
     }
+}
+
+/// When the process exits (`RunEvent::Exit`, after the recording was saved): stops the
+/// transcription threads and waits for them to free their models. whisper.cpp's Metal
+/// backend aborts the process ("quit unexpectedly") if a model's GPU buffers are still
+/// alive when the C++ static destructors run at exit (macOS 15 or later). It must not
+/// panic: the release build aborts on a panic.
+pub fn release_engines_blocking(app: &AppHandle) {
+    let Some(state) = app.try_state::<AppState>() else { return };
+    let deadline = std::time::Instant::now() + EXIT_ENGINE_WAIT;
+    let handles = take_engines_for_exit(&[&state.engine, &state.temporary_engine], deadline);
+    if handles.is_empty() {
+        return;
+    }
+    let started = std::time::Instant::now();
+    if worker::release_all(&handles, deadline.saturating_duration_since(std::time::Instant::now())) {
+        log::info!("Transcription engines freed before exiting in {} ms", started.elapsed().as_millis());
+    } else {
+        log::warn!("A transcription engine was still busy after {} s: exiting without waiting for it", EXIT_ENGINE_WAIT.as_secs());
+    }
+}
+
+/// For `release_engines_blocking`: waits, until `deadline`, for the engines that are still
+/// loading, then takes those that are ready and leaves them `NotLoaded`. It must not panic.
+fn take_engines_for_exit(engines: &[&Mutex<EngineState>], deadline: std::time::Instant) -> Vec<EngineHandle> {
+    // A model that is still loading becomes Ready (or Failed) in a moment: wait for it.
+    let loading = || {
+        engines
+            .iter()
+            .any(|engine| engine.lock().map(|e| matches!(*e, EngineState::Loading)).unwrap_or(false))
+    };
+    while loading() && std::time::Instant::now() < deadline {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    let mut handles = Vec::new();
+    for engine in engines {
+        if let Ok(mut engine) = engine.lock() {
+            if let EngineState::Ready(handle) = std::mem::replace(&mut *engine, EngineState::NotLoaded) {
+                handles.push(handle);
+            }
+        }
+    }
+    handles
 }
 
 /// Exports the meeting to the folder set in Settings, if there is one (D38). Only
@@ -1115,5 +1181,49 @@ mod tests {
         let json = serde_json::to_value(&status).unwrap();
         assert_eq!(json["quickNote"]["startMs"], 12_000);
         assert!(json["quickNote"]["startedAt"].is_string());
+    }
+
+    /// A model that does nothing, for the exit tests.
+    struct Idle;
+
+    impl crate::transcription::SpeechEngine for Idle {
+        fn name(&self) -> &'static str {
+            "idle"
+        }
+
+        fn transcribe(&mut self, _: &[f32]) -> Result<String> {
+            Ok(String::new())
+        }
+    }
+
+    #[test]
+    fn exit_waits_for_a_temporary_engine_that_is_still_loading() {
+        // Re-transcription registers its engine as Loading before the model loads.
+        let engine = Mutex::new(EngineState::NotLoaded);
+        let temporary = std::sync::Arc::new(Mutex::new(EngineState::Loading));
+        let loader = {
+            let temporary = temporary.clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+                let (handle, thread) = worker::spawn(Box::new(Idle));
+                *temporary.lock().unwrap() = EngineState::Ready(handle);
+                thread
+            })
+        };
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let handles = take_engines_for_exit(&[&engine, &*temporary], deadline);
+        assert_eq!(handles.len(), 1);
+        assert!(matches!(*temporary.lock().unwrap(), EngineState::NotLoaded));
+        assert!(worker::release_all(&handles, std::time::Duration::from_secs(5)));
+        loader.join().unwrap().join().unwrap();
+    }
+
+    #[test]
+    fn exit_stops_waiting_for_a_model_at_the_deadline() {
+        let engine = Mutex::new(EngineState::Loading);
+        let started = std::time::Instant::now();
+        let handles = take_engines_for_exit(&[&engine], started + std::time::Duration::from_millis(100));
+        assert!(handles.is_empty());
+        assert!(started.elapsed() < std::time::Duration::from_secs(2));
     }
 }
