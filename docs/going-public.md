@@ -94,4 +94,4 @@ The app does not include them: it downloads them from their sources when the use
 6. ✅ The first public release, 0.24.0: the tag built every system on GitHub Actions (D75), the user tested the `.dmg`, and it was published as a regular release (D79), with downloads for macOS, Windows and Linux.
 7. ✅ GitHub Pages: built by the Pages workflow, custom domain `nokoe.app` (DNS at Cloudflare, "DNS only": four A and four AAAA records to GitHub Pages and `www` as a CNAME to `sepiatb.github.io`), and the domain verified in the account settings with a TXT record. Then "Enforce HTTPS" once GitHub has the certificate, and the website in the About (D45).
 8. Ask a contributor to try the flow: a fork, a branch and a pull request (D74). When someone is available.
-9. Delete the old private repository, `nokoe-backup`, once the public one is checked.
+9. ✅ The old private repository, `nokoe-backup`, deleted by the user once the public one was checked.

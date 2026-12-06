@@ -1,8 +1,9 @@
 // The download buttons point at the latest published release's files: the .dmg for
 // Mac, the -setup.exe for Windows and the AppImage (or .deb) for Linux, which the
 // release workflow builds (D65). A system with no file in the release keeps "coming
-// soon". The visitor's system goes first. If GitHub does not answer (for example,
-// while the repository is private), the buttons stay as they are.
+// soon". The visitor's system goes first. If GitHub does not answer (no network, or
+// its API rate limit), the buttons stay as the page has them: the Mac one links to the
+// latest release's page.
 const REPO = "SepiaTB/nokoe";
 
 // The page is in English, Spanish or Catalan (D68): its lang attribute picks the texts.

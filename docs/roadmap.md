@@ -33,7 +33,7 @@ The plan, with the legal notes and the steps on the day, is in [going-public.md]
 - ✅ **The history rewrite:** the authors' email addresses, and the history published as a new repository (D68).
 - ✅ **Presentation:** community files, the contributing flow (D74), three READMEs, the landing page on [nokoe.app](https://nokoe.app), the description, the topics and the social preview image.
 
-✅ **Public** since December 6, 2026, with the tests on every push and pull request, the repository settings of D74, the first release (0.24.0, for macOS, Windows and Linux) and the landing page on nokoe.app. Left: a contributor trying the fork flow, and deleting the old private repository ([going-public.md](going-public.md)).
+✅ **Public** since December 6, 2026, with the tests on every push and pull request, the repository settings of D74, the first release (0.24.0, for macOS, Windows and Linux) and the landing page on nokoe.app. Left: a contributor trying the fork flow ([going-public.md](going-public.md)).
 
 ### The name
 
