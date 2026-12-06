@@ -53,6 +53,8 @@ const COMMANDS: &[&str] = &[
     "get_detection_panel",
     "detection_action",
     "list_microphones",
+    "test_audio",
+    "open_privacy_settings",
 ];
 
 fn main() {

@@ -5,7 +5,7 @@ import { EVENTS } from "./api";
 import { core } from "./test/core";
 import { meeting, quickNote, settings } from "./test/fixtures";
 
-function setup({ appLanguage = "", systemLanguage = "en" } = {}) {
+function setup({ appLanguage = "", systemLanguage = "en", setupDone = true } = {}) {
   core
     .on("get_app_info", {
       name: "Nokoe",
@@ -16,11 +16,15 @@ function setup({ appLanguage = "", systemLanguage = "en" } = {}) {
       meetingsDir: "/tmp/reuniones",
       logsDir: "/tmp/logs",
       systemLanguage,
+      platform: "macos",
     })
     .on("get_model_status", { ready: true, totalBytes: 1, missingBytes: 0, dir: "/m" })
     .on("get_engine_status", { state: "ready", engineName: "Parakeet", error: null })
     .on("get_recording_status", { state: "idle", session: null })
-    .on("get_settings", { ...settings, appLanguage })
+    .on("get_settings", { ...settings, appLanguage, setupDone })
+    .on("save_settings", ({ settings: s }) => s)
+    .on("list_speech_models", [])
+    .on("list_meeting_apps", [])
     .on("list_connectors", [])
     .on("get_secrets_status", { "anthropic-api-key": false, "openai-api-key": false })
     .on("list_meetings", [])
@@ -107,5 +111,19 @@ describe("App language", () => {
 
     await screen.findByRole("button", { name: "Start recording" });
     expect(within(screen.getByRole("navigation")).getByRole("button", { name: "Transcripts" })).toBeInTheDocument();
+  });
+});
+
+describe("First-run setup", () => {
+  it("shows the setup when setupDone is false, and enters the app after Skip setup", async () => {
+    setup({ setupDone: false });
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup();
+
+    expect(await screen.findByRole("heading", { name: "Welcome to Nokoe" })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Sections" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Skip setup" }));
+    expect(await screen.findByRole("button", { name: "Start recording" })).toBeInTheDocument();
   });
 });

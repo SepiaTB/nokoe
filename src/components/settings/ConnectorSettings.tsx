@@ -49,6 +49,8 @@ type Props = {
   secrets: SecretsStatus | null;
   onUpdate: (patch: Partial<Settings>) => void;
   onSecretsChange: (status: SecretsStatus) => void;
+  /** Which connectors to list; all if missing (the setup shows the local one or the others, D84). */
+  only?: (connector: ConnectorInfo) => boolean;
 };
 
 /**
@@ -56,7 +58,7 @@ type Props = {
  * fields, built from what the core says about it. Nothing here is specific to one
  * provider.
  */
-export function ConnectorSettings({ settings, secrets, onUpdate, onSecretsChange }: Props) {
+export function ConnectorSettings({ settings, secrets, onUpdate, onSecretsChange, only }: Props) {
   const { t, i18n } = useTranslation();
   const [connectors, setConnectors] = useState<ConnectorInfo[]>([]);
   const [check, setCheck] = useState<ProviderCheck | null>(null);
@@ -103,9 +105,10 @@ export function ConnectorSettings({ settings, secrets, onUpdate, onSecretsChange
     onUpdate({ notesProvider: c.id });
   }
 
+  const shown = only ? connectors.filter(only) : connectors;
   const groups = (["cli", "http"] as const).map((kind) => ({
     kind,
-    items: connectors.filter((c) => c.kind === kind),
+    items: shown.filter((c) => c.kind === kind),
   }));
 
   return (

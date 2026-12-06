@@ -77,12 +77,16 @@ pub struct Settings {
     pub meeting_detection: bool,
     /// The apps that count as a meeting, ids from `detection::MEETING_APPS`.
     pub detection_apps: Vec<String>,
+    /// The first-run setup was finished or skipped (D84). `migrate` sets it for
+    /// settings from earlier versions, and `AppState::new` for installs that already
+    /// have a model or a transcript, so people who already use the app never see it.
+    pub setup_done: bool,
     /// Settings format version, to migrate old settings (see `migrate`).
     pub version: u32,
 }
 
 /// Current settings format version.
-const SETTINGS_VERSION: u32 = 2;
+const SETTINGS_VERSION: u32 = 3;
 
 impl Default for Settings {
     fn default() -> Self {
@@ -108,6 +112,7 @@ impl Default for Settings {
             corrections: String::new(),
             meeting_detection: false,
             detection_apps: crate::detection::DEFAULT_APPS.iter().map(|a| a.to_string()).collect(),
+            setup_done: false,
             version: SETTINGS_VERSION,
         }
     }
@@ -179,6 +184,7 @@ impl Settings {
 ///   `localModel`, `openaiBaseUrl`, `openaiModel`) move into `connectors.<id>`, so
 ///   whoever had a provider, a server or a model keeps it. The API keys were already
 ///   in the Keychain, under the same accounts.
+/// - Version 3 (D84): `setupDone` arrives; a settings file from an earlier version belongs to someone who has used the app, so it is `true`.
 fn migrate(mut value: Value) -> Value {
     if let Some(obj) = value.as_object_mut() {
         let version = obj.get("version").and_then(Value::as_u64).unwrap_or(0);
@@ -187,6 +193,9 @@ fn migrate(mut value: Value) -> Value {
         }
         if version < 2 {
             migrate_connectors(obj);
+        }
+        if version < 3 && !obj.contains_key("setupDone") {
+            obj.insert("setupDone".into(), Value::Bool(true));
         }
         obj.insert("version".into(), Value::from(SETTINGS_VERSION));
         if !obj.contains_key("notesEnabled") {
@@ -336,7 +345,7 @@ mod tests {
         assert_eq!(s.connectors["openai-compatible"].base_url, "https://api.groq.com/openai/v1");
         assert_eq!(s.connectors["openai-compatible"].model, "llama-3.3-70b");
         assert_eq!(s.vocabulary, "Tauri");
-        assert_eq!(s.version, 2);
+        assert_eq!(s.version, SETTINGS_VERSION);
         // An empty field is not copied: the connector keeps its default.
         assert!(s.connectors["local"].model.is_empty());
 
@@ -344,6 +353,20 @@ mod tests {
         let migrated = migrate(old);
         assert_eq!(migrate(migrated.clone()), migrated);
         assert!(migrate(serde_json::json!({ "version": 1 }))["connectors"].as_object().unwrap().is_empty());
+    }
+
+    #[test]
+    fn settings_from_before_the_setup_count_as_done() {
+        assert_eq!(migrate(serde_json::json!({ "version": 2 }))["setupDone"], true);
+        assert_eq!(migrate(serde_json::json!({}))["setupDone"], true);
+        assert_eq!(
+            migrate(serde_json::json!({ "version": 3, "setupDone": false }))["setupDone"],
+            false
+        );
+        assert!(!Settings::default().setup_done);
+        let s: Settings = serde_json::from_value(migrate(serde_json::json!({ "version": 2 }))).unwrap();
+        assert!(s.setup_done);
+        assert_eq!(s.version, SETTINGS_VERSION);
     }
 
     #[test]

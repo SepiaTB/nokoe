@@ -1778,3 +1778,79 @@ button.with-icon.active {
   border-color: var(--accent);
   color: var(--accent);
 }
+
+/* ── First-run setup (D84) ───────────────────────────────────────────────── */
+
+.setup {
+  align-items: center;
+  padding: 32px 20px;
+}
+
+.setup-card {
+  width: 100%;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.setup-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setup-header img {
+  border-radius: 10px;
+}
+
+.setup-header h1,
+.setup-card h2 {
+  margin: 0;
+}
+
+.setup-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.setup-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.setup-fieldset {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin: 0;
+  background: var(--surface);
+}
+
+.setup-fieldset legend {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.setup-model {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.setup-permissions-results {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

@@ -56,6 +56,8 @@
     "allow-retranscribe-meeting",
     "allow-list-meeting-apps",
     "allow-list-microphones",
+    "allow-test-audio",
+    "allow-open-privacy-settings",
     "allow-get-settings",
     "allow-save-settings",
     "allow-get-secrets-status",

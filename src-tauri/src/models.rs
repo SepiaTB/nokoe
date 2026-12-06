@@ -147,6 +147,17 @@ pub fn status(models_dir: &Path) -> ModelStatus {
     }
 }
 
+/// `status`, with `ready` for the transcription model in the settings: the voice
+/// detector and that model are on disk, or Parakeet, which `ensure_engine` falls
+/// back to (D84).
+pub fn status_for(models_dir: &Path, speech_model: &str) -> ModelStatus {
+    let mut status = status(models_dir);
+    status.ready = silero_path(models_dir).exists()
+        && (speech_model_downloaded(models_dir, speech_model)
+            || speech_model_downloaded(models_dir, DEFAULT_SPEECH_MODEL));
+    status
+}
+
 pub fn parakeet_dir(models_dir: &Path) -> PathBuf {
     models_dir.join(PARAKEET_DIR)
 }
@@ -625,5 +636,44 @@ mod catalog_tests {
         assert_eq!(whisper_model_path(dir, DEFAULT_SPEECH_MODEL), None);
         assert!(delete_speech_model(dir, DEFAULT_SPEECH_MODEL).is_err());
         assert_eq!(speech_model_engine("whisper-large-v3"), Some(EngineKind::Whisper));
+    }
+
+    #[test]
+    fn status_for_counts_the_chosen_model_or_parakeet() {
+        let root = std::env::temp_dir().join(format!("nokoe-status-for-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let touch = |path: &Path, size: u64| {
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::File::create(path).unwrap().set_len(size).unwrap();
+        };
+
+        assert!(!status_for(&root, "whisper-small").ready);
+
+        // Whisper without Silero is not ready.
+        let whisper_size = speech_models(&root)
+            .into_iter()
+            .find(|m| m.id == "whisper-small")
+            .unwrap()
+            .size_bytes;
+        let whisper_path = whisper_model_path(&root, "whisper-small").unwrap();
+        touch(&whisper_path, whisper_size);
+        assert!(!status_for(&root, "whisper-small").ready);
+
+        // Silero + Whisper: ready for Whisper, not ready for Parakeet-only status().
+        let silero_size = files().into_iter().find(|f| f.path == SILERO_FILE).unwrap().size;
+        touch(&silero_path(&root), silero_size);
+        assert!(status_for(&root, "whisper-small").ready);
+        assert!(!status(&root).ready);
+
+        // Silero + Parakeet fallback: ready even when speech_model is a missing Whisper model.
+        std::fs::remove_file(&whisper_path).unwrap();
+        for f in files().into_iter().filter(|f| f.path.starts_with(PARAKEET_DIR)) {
+            touch(&root.join(&f.path), f.size);
+        }
+        assert!(status_for(&root, "whisper-small").ready);
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

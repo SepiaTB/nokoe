@@ -3,7 +3,7 @@
 //! bar icon call these functions.
 
 use std::collections::{HashMap, HashSet};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 
@@ -101,12 +101,20 @@ pub struct AppState {
 impl AppState {
     pub fn new(data_dir: PathBuf, config_dir: PathBuf) -> Self {
         let settings_path = crate::settings::settings_path(&config_dir);
-        let settings = Settings::load(&settings_path);
+        let models_dir = data_dir.join("models");
+        let meetings_dir = data_dir.join("meetings");
+        let mut settings = Settings::load(&settings_path);
+        if !settings.setup_done && !settings_path.exists() && used_before_setup(&models_dir, &meetings_dir) {
+            settings.setup_done = true;
+            if let Err(e) = settings.save(&settings_path) {
+                log::warn!("Could not save the settings: {e:#}");
+            }
+        }
         crate::i18n::set_language(&settings.app_language);
         Self {
-            models_dir: data_dir.join("models"),
+            models_dir,
             settings_path,
-            store: MeetingStore::new(data_dir.join("meetings")),
+            store: MeetingStore::new(meetings_dir),
             settings: Mutex::new(settings),
             engine: Mutex::new(EngineState::NotLoaded),
             loaded_model: Mutex::new(None),
@@ -194,6 +202,13 @@ fn step_of(id: &str, notes_jobs: &HashSet<String>, after_jobs: &HashMap<String, 
     } else {
         after_jobs.get(id).copied()
     }
+}
+
+/// Whether this install was used before the first-run setup existed (D84):
+/// a transcription model is downloaded or a transcript is saved.
+fn used_before_setup(models_dir: &Path, meetings_dir: &Path) -> bool {
+    models::speech_models(models_dir).iter().any(|m| m.downloaded)
+        || std::fs::read_dir(meetings_dir).is_ok_and(|mut entries| entries.next().is_some())
 }
 
 fn emit_engine_status(app: &AppHandle) {
@@ -1225,5 +1240,34 @@ mod tests {
         let handles = take_engines_for_exit(&[&engine], started + std::time::Duration::from_millis(100));
         assert!(handles.is_empty());
         assert!(started.elapsed() < std::time::Duration::from_secs(2));
+    }
+
+    #[test]
+    fn an_install_with_a_model_or_a_transcript_was_used_before_the_setup() {
+        let root = std::env::temp_dir().join(format!("nokoe-used-before-setup-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let models_dir = root.join("models");
+        let meetings_dir = root.join("meetings");
+        std::fs::create_dir_all(&models_dir).unwrap();
+        std::fs::create_dir_all(&meetings_dir).unwrap();
+
+        assert!(!used_before_setup(&models_dir, &meetings_dir));
+
+        let meeting = meetings_dir.join("2026-12-06_100000");
+        std::fs::create_dir_all(&meeting).unwrap();
+        assert!(used_before_setup(&models_dir, &meetings_dir));
+        std::fs::remove_dir_all(&meeting).unwrap();
+
+        let size = models::speech_models(&models_dir)
+            .into_iter()
+            .find(|m| m.id == "whisper-small")
+            .unwrap()
+            .size_bytes;
+        let path = models::whisper_model_path(&models_dir, "whisper-small").unwrap();
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        std::fs::File::create(&path).unwrap().set_len(size).unwrap();
+        assert!(used_before_setup(&models_dir, &meetings_dir));
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

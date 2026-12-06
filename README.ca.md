@@ -119,9 +119,15 @@ Arrossega l'app a Aplicacions. Més detalls, inclosa la signatura i els permisos
 ## Primers passos
 
 1. **Obre Nokoe** des d'Aplicacions o Spotlight. Apareix a la barra de menús, no al Dock.
-2. **Baixa el model** de transcripció des de la mateixa app (uns 670 MB, només la primera vegada).
-3. **Prem «Començar a gravar»** o Ctrl+⌥+R. macOS et demanarà permís per al micròfon i per a l'àudio del sistema.
-4. **Per generar notes**, activa «Notes amb IA» a Configuració i tria un proveïdor. «Provar la connexió» et diu si està a punt.
+2. **Segueix la configuració breu** la primera vegada: l'idioma de l'app, els idiomes que es parlen a les teves reunions (baixa el model de transcripció que els coneix, uns 670 MB per a Parakeet), una prova de so perquè macOS demani els permisos del micròfon i de l'àudio del sistema, quina IA escriu les notes, si vols, i la detecció de reunions. Cada pas es pot saltar i canviar després a Configuració.
+3. **Prem «Començar a gravar»** o Ctrl+⌥+R.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ca/setup-dark.png">
+    <img src="docs/images/ca/setup-light.png" width="480" alt="Configuració inicial: triar l'idioma de l'app">
+  </picture>
+</p>
 
 L'app fa servir l'idioma del sistema (català, castellà o anglès; si és un altre, anglès). Per canviar-lo, ves a «Idioma de l'app» a Configuració.
 

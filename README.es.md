@@ -119,9 +119,15 @@ Arrastra la app a Aplicaciones. Más detalles, incluida la firma y los permisos,
 ## Primeros pasos
 
 1. **Abre Nokoe** desde Aplicaciones o Spotlight. Aparece en la barra de menús, no en el Dock.
-2. **Descarga el modelo** de transcripción desde la propia app (unos 670 MB, solo la primera vez).
-3. **Pulsa «Empezar a grabar»** o Ctrl+⌥+R. macOS te pedirá permiso para el micrófono y para el audio del sistema.
-4. **Para generar notas**, activa «Notas con IA» en Ajustes y elige un proveedor. «Probar conexión» te dice si está listo.
+2. **Sigue la configuración breve** la primera vez: el idioma de la app, los idiomas que se hablan en tus reuniones (descarga el modelo de transcripción que los conoce, unos 670 MB para Parakeet), una prueba de sonido para que macOS pida los permisos del micrófono y del audio del sistema, qué IA escribe las notas, si quieres, y la detección de reuniones. Cada paso se puede saltar y cambiar después en Ajustes.
+3. **Pulsa «Empezar a grabar»** o Ctrl+⌥+R.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/es/setup-dark.png">
+    <img src="docs/images/es/setup-light.png" width="480" alt="Configuración inicial: elegir el idioma de la app">
+  </picture>
+</p>
 
 La app usa el idioma del sistema (español, catalán o inglés; si es otro, inglés). Para cambiarlo, ve a «Idioma de la app» en Ajustes.
 

@@ -43,6 +43,8 @@ const click = (text) =>
     el.click();
   })()`;
 
+const QUERIES = { setup: "?setup" };
+
 /** Each screenshot: steps (JavaScript or a wait in ms) from a freshly loaded app. The
  * buttons are found by their text, taken from the language's translation file. */
 function shots(lang) {
@@ -52,6 +54,7 @@ function shots(lang) {
     meeting: [click(t.nav.transcripts), 400, `document.querySelector(".meeting-item").click()`, 600],
     notes: [click(t.nav.notes), 400, `document.querySelector(".meeting-item").click()`, 600],
     settings: [click(t.nav.settings), 1_800],
+    setup: [800],
   };
 }
 
@@ -112,7 +115,7 @@ async function capture(lang) {
       for (const [name, steps] of Object.entries(shots(lang))) {
         // Reloading resets the mock core.
         const ready = new Promise((resolve) => loaded.push(resolve));
-        await send("Page.navigate", { url: APP_URL });
+        await send("Page.navigate", { url: APP_URL + (QUERIES[name] ?? "") });
         await ready;
         await sleep(800);
         for (const step of steps) {

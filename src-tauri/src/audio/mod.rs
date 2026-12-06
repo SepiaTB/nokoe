@@ -2,6 +2,7 @@
 
 pub mod aec;
 pub mod capture;
+pub mod check;
 pub mod import;
 pub mod level;
 pub mod resample;

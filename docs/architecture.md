@@ -20,6 +20,7 @@
 | Module | What it does |
 |---|---|
 | `audio/capture.rs` | Opens the mic and the system audio with `cpal`. On macOS, opening an input stream on the **output** device creates a Core Audio process tap (macOS 14.6+). Converts to mono `f32`. The microphone is the one chosen in Settings (`microphone`, by device name) if it is connected, otherwise the system's default; `microphones()` lists the input devices for Settings |
+| `audio/check.rs` | Short sound test (`check_sources`) for the first-run setup (D84): opens both sources for 6 s so macOS asks for their permissions, reports meter levels and whether each source heard sound, and maps fixed `privacy_url` panes |
 | `audio/resample.rs` | Streaming resampling to 16 kHz: low-pass FIR (Blackman-windowed sinc, 127 taps) + linear interpolation |
 | `audio/wav.rs` | Safety WAV (16 kHz, 16-bit); rewrites the header every 5 s |
 | `audio/import.rs` | Reads audio files for "Import audio" (m4a, mp3, wav, flac, ogg) with `symphonia`, as mono at 16 kHz (D39); refuses audio over 6 hours (S26, D78) |
@@ -41,7 +42,7 @@
 | `notes/templates.rs` | Note templates by meeting type (D32) and the "Automatic" one, where the AI picks (D36). Names, descriptions and structures of the built-in ones come from the locale files in the app language (`templates.<id>.*`, D62); the user's own are sent as written |
 | `notes/providers.rs` | The AI connectors (D60): a registry (`CONNECTORS`) where each one declares its kind (`cli` or `http`), its fields (API key in the Keychain, URL, model, reasoning level, with defaults) and how it runs. HTTP: Claude API and any OpenAI-compatible server (local model, Gemini, OpenRouter, Groq, OpenAI). Command line, one `CliSpec` each (arguments, how the prompt goes in, how the answer is read, how to list models): Claude Code, Codex and Antigravity, run without tools, MCP servers or a saved session, from an empty folder, because the transcript is untrusted input (see [15-security-review.md](research/15-security-review.md)). `check` tests the connector without generating anything (D21) |
 | `detection/` | Meeting detection (D64), macOS only and off by default. `macos.rs` reads which processes use the microphone from Core Audio's process list (`kAudioProcessPropertyIsRunningInput` and the bundle id; no permission needed). `Detector` holds the rules with no Tauri and no clock: a call is confirmed after 3 s on the microphone and over 20 s after the app lets go of it; it decides the panel (offer, or countdown) and when to stop a meeting recording that saw the call. A thread polls every 1.5 s while the setting is on and shows the panel window (`panel.html`) under the menu bar icon |
-| `settings.rs` | Settings in JSON; API keys in the Keychain (`keyring`) |
+| `settings.rs` | Settings in JSON; API keys in the Keychain (`keyring`). Settings have a `version`; `migrate` brings older files up to date (version 3, D84: `setupDone` is `true` for older files) |
 | `i18n.rs` | The app language for the core's texts (D57): it builds in the UI's translation files (`src/i18n/locales/*.json`) and translates with `tr!("key", name = value)`. The language is `appLanguage` from the settings or, if empty, the system's (`sys-locale`). Used by the menu, the default titles, the messages that reach the window and the notes language |
 | `state.rs` | Global state and actions: load the engine, start and stop, generate notes. `toggle_quick_note` is the quick note button and shortcut (D59): it starts a note of its own, marks and then saves a fragment of the recording in progress (`quick_mark`), or stops the note being recorded. A note skips the voice separation and only gets its AI cleanup if AI notes are on |
 | `commands.rs` / `events.rs` | The contract with the UI |
@@ -76,6 +77,7 @@ The quoted names are the thread names set in the code.
 - `App.tsx`: sidebar with the sections (Recording, Transcripts, Notes, Models, Settings, About), the content, and a bottom bar with the model and the version (D46). When the window is narrow, the sidebar shrinks to icons. "Transcripts" is `meetings` in the code (`MeetingsView`, `MeetingDetailView`), as in the core and on disk (D49). "Notes" (D59) is the same list and the same detail view, filtered by `kind`: `MeetingsView section="notes"` shows the quick notes and Transcripts shows everything else; in the detail view, a note hides what only a meeting has (participants, voices, templates).
 - `panel.html` and `panel.tsx`: the meeting detection panel (D64), a second page and window (`components/DetectionPanel.tsx`). The core creates the window hidden the first time it is needed: no decorations, always on top, on every Space, excluded from screen capture (`content_protected`), clickable without bringing the app forward (`accept_first_mouse`), and placed under the menu bar icon (`shell::tray_rect`). Its capability (`capabilities/panel.json`) allows listening to events and four commands: `get_app_info`, `get_settings`, `get_detection_panel` and `detection_action` (S22).
 - `components/QuickNoteControl.tsx`: the "Quick note" button, in the Recording view and in the Notes list. Its label follows `RecordingStatus` (`useRecordingStatus` in `hooks.ts`)
+- `components/setup/`: the first-run setup (D84), shown in place of the app while `setupDone` is `false` (language, spoken languages and model download, macOS sound test, AI notes, and meeting detection).
 - `i18n/`: the UI texts (D48, D57). `locales/<code>.json` has every text in one language; `index.ts` sets up i18next, picks the language (`appLanguage` or the system's, from `get_app_info`) and translates built-in template and model names by id. Components use `useTranslation()` and `t("section.key")`; texts with links or bold use `<Trans>`.
 - `components/settings/SettingRow.tsx`: `SettingsSection` (uppercase title and card) and `SettingRow` (name, explanation behind an ⓘ, and the control on the right), the building blocks of Settings and About.
 - "Open at login" uses Tauri's `autostart` plugin from the window itself (`GeneralSettings.tsx`); it is stored in the system, not in `settings.json`.
@@ -87,8 +89,8 @@ The quoted names are the thread names set in the code.
 
 | Command | Returns |
 |---|---|
-| `get_app_info` | Name, version, shortcuts (window, recording, quick note), meetings folder, logs folder and the app language that matches the system (`systemLanguage`) |
-| `get_model_status` / `download_models` | Model status / downloads whatever is missing |
+| `get_app_info` | Name, version, shortcuts (window, recording, quick note), meetings folder, logs folder, the app language that matches the system (`systemLanguage`) and `platform` (`macos`, `windows`, `linux`) |
+| `get_model_status` / `download_models` | Model status (`ready`: Silero and the chosen model, or Parakeet, are on disk) / downloads whatever is missing |
 | `get_engine_status` | `not-loaded`, `loading`, `ready` or `error` |
 | `get_recording_status` | `idle`, `recording` or `stopping` + session data |
 | `start_recording` / `stop_recording` | `SessionInfo` / `MeetingMeta` |
@@ -118,6 +120,8 @@ The quoted names are the thread names set in the code.
 | `get_secrets_status` / `set_secret({account, value})` | Which keys are in the Keychain, by account (never their value). Only the accounts the connectors declare can be written |
 | `check_notes_provider(settings)` | `ProviderCheck`: `ok`, `warning` or `error`, a message and the available models. Generates nothing (D21) |
 | `list_microphones` | The input devices (`{ name, isDefault }`), for "Microphone" in Settings |
+| `test_audio` | Opens the microphone and system audio for 6 s during the first-run setup (D84), emits `audio-level` events and returns `AudioCheck` (main window only) |
+| `open_privacy_settings(pane)` | Opens macOS System Settings to `microphone` or `systemAudio` (fixed URLs, main window only, D84) |
 | `list_meeting_apps` | The apps meeting detection can watch (`{ id, name }`), for Settings; empty outside macOS (D64) |
 | `get_detection_panel` / `detection_action(action)` | What the detection panel shows now (`DetectionPanel`) / its buttons: `record`, `dismiss` ("Not now") or `keep` ("Keep recording") |
 

@@ -620,7 +620,8 @@
     "cliNotFound": "{{name}} can't be found. {{install}}",
     "cliInstalled": "{{name}} {{version}} installed. It will use the session you are signed in to.",
     "cliNoModels": "{{name}} {{version}} installed, but it returned no models.",
-    "cliModelsFailed": "Its models could not be listed: {{error}}"
+    "cliModelsFailed": "Its models could not be listed: {{error}}",
+    "unknownPrivacyPane": "Unknown settings pane: {{pane}}"
   },
   "connectors": {
     "groupCli": "Command line",
@@ -686,5 +687,58 @@
     "empty": "No notes yet. Use “Quick note” to capture a specific moment: a brainstorm, some feedback, an explanation.",
     "recording": "Recording a quick note · {{elapsed}}",
     "finish": "Finish note"
+  },
+  "setup": {
+    "title": "Welcome to Nokoe",
+    "intro": "A few choices to get started. Each one is optional, and everything can be changed later in Settings.",
+    "step": "Step {{current}} of {{total}}",
+    "back": "Back",
+    "next": "Next",
+    "finish": "Start using Nokoe",
+    "skipAll": "Skip setup",
+    "language": {
+      "title": "Language",
+      "body": "The language of this window and the menu bar menu. The AI writes the notes in it too."
+    },
+    "transcription": {
+      "title": "Your languages",
+      "body": "Which languages are spoken in your meetings? Nokoe picks a transcription model that knows them. It runs on this computer and is downloaded once.",
+      "languages": "Languages spoken in your meetings",
+      "model": "Model: {{name}}",
+      "notCovered": "No model that knows {{languages}} runs on this computer yet. Parakeet will transcribe the other languages.",
+      "download": "Download (about {{size}})",
+      "downloading": "Downloading… {{percent}}",
+      "downloaded": "Downloaded and ready.",
+      "background": "You can go on with the next steps: the download continues."
+    },
+    "permissions": {
+      "title": "Microphone and system audio",
+      "body": "Nokoe records your microphone as Me and what your Mac plays as Others. macOS asks for permission for each one the first time. Test it now, so everything is ready for your first meeting.",
+      "test": "Test the sound",
+      "testAgain": "Test again",
+      "testing": "Listening… Say something, and play a video or some music.",
+      "micOk": "The microphone works.",
+      "micSilent": "Nothing was heard from the microphone. Check that Nokoe is allowed in System Settings → Privacy & Security → Microphone.",
+      "systemOk": "The system audio works.",
+      "systemSilent": "Nothing was heard from the system audio. If something was playing, allow Nokoe in System Settings → Privacy & Security → Screen & System Audio Recording.",
+      "failed": "{{source}}: {{error}}",
+      "openMicrophone": "Open the microphone settings",
+      "openSystemAudio": "Open the system audio settings"
+    },
+    "notes": {
+      "title": "AI notes",
+      "body": "From a transcript, an AI can write a summary, the decisions and the tasks. Choose which one, or none.",
+      "none": "No AI notes",
+      "noneInfo": "Nokoe only transcribes. You can turn notes on in Settings at any time.",
+      "local": "A model on this computer",
+      "localInfo": "With Ollama or LM Studio. Nothing leaves your computer.",
+      "cloud": "An AI service",
+      "cloudInfo": "Claude, ChatGPT, Gemini and others, with your own account.",
+      "cloudPrivacy": "The service you choose receives the text of each transcript you get notes for, under its own terms. The audio never leaves your computer."
+    },
+    "detection": {
+      "title": "Meeting detection",
+      "body": "Optional. When a call app starts using the microphone, Nokoe can offer to record. It never records without your click."
+    }
   }
 }

@@ -1,0 +1,246 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { EVENTS } from "../../api";
+import { CONNECTORS } from "../../dev/connectors";
+import { core } from "../../test/core";
+import { settings as defaults } from "../../test/fixtures";
+import type { AppInfo, MeetingAppInfo, Settings, SpeechModelInfo } from "../../types";
+import { SetupWizard } from "./SetupWizard";
+
+const MODELS: SpeechModelInfo[] = [
+  {
+    id: "parakeet-v3",
+    name: "Parakeet v3",
+    description: "Fastest in 25 European languages",
+    engine: "parakeet",
+    grades: [],
+    languages: ["es", "en", "fr", "de", "it", "pt"],
+    speed: 4,
+    sizeBytes: 670_384_103,
+    downloaded: false,
+    available: true,
+    cpuOnly: false,
+    tag: null,
+  },
+  {
+    id: "whisper-large-v3-turbo",
+    name: "Whisper Large v3 Turbo",
+    description: "Almost 100 languages, Catalan included",
+    engine: "whisper",
+    grades: [],
+    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    speed: 3,
+    sizeBytes: 574_041_195,
+    downloaded: false,
+    available: true,
+    cpuOnly: false,
+    tag: "Recommended",
+  },
+];
+
+function appInfo(platform = "macos"): AppInfo {
+  return {
+    name: "Nokoe",
+    version: "0.25.0",
+    toggleShortcut: "Ctrl+⌥+N",
+    recordShortcut: "Ctrl+⌥+R",
+    quickNoteShortcut: "Ctrl+⌥+K",
+    meetingsDir: "/tmp/meetings",
+    logsDir: "/tmp/logs",
+    systemLanguage: "en",
+    platform,
+  };
+}
+
+function setup({
+  platform = "macos",
+  meetingApps = [{ id: "teams", name: "Microsoft Teams" }] as MeetingAppInfo[],
+  overrides = {} as Partial<Settings>,
+} = {}) {
+  let saved: Settings = { ...defaults, setupDone: false, ...overrides };
+  const models = MODELS.map((m) => ({ ...m }));
+  const onDone = vi.fn();
+  core
+    .on("get_settings", () => saved)
+    .on("save_settings", ({ settings }) => {
+      saved = settings as Settings;
+      return saved;
+    })
+    .on("list_speech_models", () => models)
+    .on("list_meeting_apps", meetingApps)
+    .on("list_connectors", CONNECTORS)
+    .on("get_secrets_status", { "anthropic-api-key": false, "openai-api-key": false })
+    .on("check_notes_provider", { status: "ok", message: "", models: [] });
+
+  render(<SetupWizard info={appInfo(platform)} onDone={onDone} />);
+  return {
+    saved: () => saved,
+    models,
+    onDone,
+    user: userEvent.setup(),
+  };
+}
+
+describe("SetupWizard", () => {
+  it("macOS with one meeting app steps through all 5 steps and finishes", async () => {
+    const { user, saved, onDone } = setup();
+
+    expect(await screen.findByText("Step 1 of 5")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Language" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Your languages" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Microphone and system audio" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "AI notes" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Meeting detection" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Start using Nokoe" }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(saved().setupDone).toBe(true);
+  });
+
+  it("Windows with no meeting apps has 3 steps and skips permissions and detection", async () => {
+    const { user } = setup({ platform: "windows", meetingApps: [] });
+
+    expect(await screen.findByText("Step 1 of 3")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Your languages" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "AI notes" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Microphone and system audio" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Start using Nokoe" })).toBeInTheDocument();
+  });
+
+  it("Skip setup on step 1 saves setupDone and changes nothing else", async () => {
+    const { user, saved, onDone } = setup();
+
+    await screen.findByText("Step 1 of 5");
+    await user.click(screen.getByRole("button", { name: "Skip setup" }));
+
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(saved().setupDone).toBe(true);
+    expect(saved().appLanguage).toBe("");
+  });
+
+  it("choosing Español in step 1 switches to Spanish right away and saves it", async () => {
+    const { user, saved } = setup();
+
+    const select = await screen.findByRole("combobox", { name: "App language" });
+    await user.selectOptions(select, "es");
+
+    expect(await screen.findByText("Paso 1 de 5")).toBeInTheDocument();
+    await waitFor(() => expect(saved().appLanguage).toBe("es"));
+  });
+
+  it("ticking Català recommends Whisper Large v3 Turbo, saves before downloading, and shows progress", async () => {
+    const { user, saved, models } = setup();
+    let resolveDownload!: () => void;
+    let savedBeforeDownload: Settings | null = null;
+    core.on("download_speech_model", () => {
+      savedBeforeDownload = { ...saved() };
+      return new Promise<void>((resolve) => {
+        resolveDownload = () => {
+          models.find((m) => m.id === "whisper-large-v3-turbo")!.downloaded = true;
+          resolve();
+        };
+      });
+    });
+
+    await screen.findByText("Step 1 of 5");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("checkbox", { name: "Català" }));
+
+    expect(screen.getByText("Model: Whisper Large v3 Turbo")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Download (about 574 MB)" }));
+
+    await waitFor(() =>
+      expect(core.callsTo("download_speech_model")).toEqual([{ id: "whisper-large-v3-turbo" }]),
+    );
+    expect(savedBeforeDownload!.speechModel).toBe("whisper-large-v3-turbo");
+    expect(savedBeforeDownload!.languages).toContain("ca");
+
+    core.emit(EVENTS.modelDownload, {
+      file: "whisper",
+      downloadedBytes: 287_020_597,
+      totalBytes: 574_041_195,
+    });
+    expect(await screen.findByText("Downloading… 50%")).toBeInTheDocument();
+
+    resolveDownload();
+    expect(await screen.findByText("Downloaded and ready.")).toBeInTheDocument();
+  });
+
+  it("with Español and English, the download calls download_models, not download_speech_model", async () => {
+    const { user } = setup();
+    core.on("download_models", null);
+
+    await screen.findByText("Step 1 of 5");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: /Download \(about/ }));
+
+    await waitFor(() => expect(core.callsTo("download_models")).toHaveLength(1));
+    expect(core.callsTo("download_speech_model")).toEqual([]);
+  });
+
+  it("sound test reports mic heard and system silent, and opens system audio settings", async () => {
+    const { user } = setup();
+    core
+      .on("test_audio", {
+        mic: { opened: true, heard: true, error: null },
+        system: { opened: true, heard: false, error: null },
+      })
+      .on("open_privacy_settings", null);
+
+    await screen.findByText("Step 1 of 5");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+
+    await user.click(screen.getByRole("button", { name: "Test the sound" }));
+
+    expect(await screen.findByText(/The microphone works\./)).toBeInTheDocument();
+    expect(screen.getByText(/Nothing was heard from the system audio/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Open the system audio settings" }));
+    expect(core.callsTo("open_privacy_settings")).toEqual([{ pane: "systemAudio" }]);
+  });
+
+  it("AI notes switches between service, local and none without changing autoNotes or liveNotes", async () => {
+    const { user, saved } = setup({
+      overrides: { autoNotes: true, liveNotes: true },
+    });
+
+    await screen.findByText("Step 1 of 5");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+
+    await user.click(screen.getByRole("radio", { name: /An AI service/ }));
+    expect(screen.getByText(/receives the text of each transcript/)).toBeInTheDocument();
+    expect(await screen.findByRole("radio", { name: /Claude Code/ })).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: /Local model/ })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(saved().notesEnabled).toBe(true);
+      expect(saved().notesProvider).toBe("claude-cli");
+    });
+
+    await user.click(screen.getByRole("radio", { name: /A model on this computer/ }));
+    await waitFor(() => {
+      expect(saved().notesEnabled).toBe(true);
+      expect(saved().notesProvider).toBe("local");
+    });
+
+    await user.click(screen.getByRole("radio", { name: /No AI notes/ }));
+    await waitFor(() => expect(saved().notesEnabled).toBe(false));
+
+    expect(saved().autoNotes).toBe(true);
+    expect(saved().liveNotes).toBe(true);
+  });
+});

@@ -121,9 +121,15 @@ Drag the app to Applications. More details, including signing and permissions, i
 ## Getting started
 
 1. **Open Nokoe** from Applications or Spotlight. It shows up in the menu bar, not in the Dock.
-2. **Download the transcription model** from the app itself (about 670 MB, only the first time).
-3. **Click Start recording** or press Ctrl+⌥+R. macOS will ask for microphone and system audio permission.
-4. **To get notes**, turn on AI notes in Settings and pick a provider. Test connection tells you whether it is ready.
+2. **Follow the short setup** the first time: the app language, the languages spoken in your meetings (it downloads the transcription model that knows them, about 670 MB for Parakeet), a sound test so macOS asks for the microphone and system audio permissions, which AI writes the notes, if any, and meeting detection. Every step can be skipped and changed later in Settings.
+3. **Click Start recording** or press Ctrl+⌥+R.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/setup-dark.png">
+    <img src="docs/images/setup-light.png" width="480" alt="First-run setup: choosing the app language">
+  </picture>
+</p>
 
 The app speaks your system's language (English, Spanish or Catalan, otherwise English). To change it, use App language in Settings.
 

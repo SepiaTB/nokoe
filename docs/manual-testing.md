@@ -37,11 +37,20 @@ open src-tauri/target/release/bundle/macos/Nokoe.app
 - [ ] The window has a sidebar with Recording, Transcripts, Notes, Models, Settings and About, and the model and version at the bottom. When you make the window narrower, the sidebar shrinks to icons.
 - [ ] **Open at login:** turn it on in Settings → General, log out and log back in. The app appears in the menu bar without opening the window. Turn it off and check that it no longer starts on its own.
 
-## 2. Model
+## 2. First-run setup
 
-- [ ] The first time, the Recording tab asks you to download the model (~670 MB) and shows the progress.
-- [ ] When it finishes, the status changes to Ready to record within a couple of seconds (Parakeet loading).
-- [ ] On later launches it doesn't ask for the download again.
+Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong to the app, not to the terminal of `tauri dev`). To see the setup on a Mac that already uses Nokoe: quit it, set `"setupDone": false` in `~/Library/Application Support/app.nokoe/settings.json`, and run `tccutil reset All app.nokoe` so macOS asks again. To try a real download, move `~/Library/Application Support/app.nokoe/models` aside first (and back afterwards).
+
+- [ ] The setup shows instead of the app, "Step 1 of 5"; choosing a language switches the window and the menu bar menu.
+- [ ] Español + English → Parakeet; adding Català → Whisper Large v3 Turbo; the download shows progress, "Next" works during it, and the progress line shows on later steps.
+- [ ] "Test the sound": macOS asks for the microphone and for system audio; with a video playing both meters move and both lines say it works. Deny system audio once (or reset): the silent line and its button open the Screen & System Audio Recording pane; the microphone button opens the Microphone pane.
+- [ ] AI notes: each choice; with a service, the privacy sentence shows and the connector check runs.
+- [ ] Meeting detection: the switch and the apps, as in Settings.
+- [ ] "Start using Nokoe" opens the Recording view with "Start recording" (no download card), also with only the Whisper model downloaded; a recording transcribes.
+- [ ] Quitting in the middle and opening again shows the setup again, with the model already downloaded.
+- [ ] **Existing users:** over an install of 0.24.0 with a `settings.json`, and over one with a downloaded model but no `settings.json`: the setup never shows.
+- [ ] **Windows:** 3 steps (no permissions, no detection); the download and AI notes work.
+- [ ] `npm run dev`, `http://localhost:1420/?setup`: the setup with the simulated core; `http://localhost:1420/`: the app as before.
 
 ## 3. Permissions and capture
 

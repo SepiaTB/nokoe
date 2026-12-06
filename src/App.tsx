@@ -9,6 +9,7 @@ import { MeetingsView } from "./components/MeetingsView";
 import { ModelsView } from "./components/ModelsView";
 import { RecordingView } from "./components/RecordingView";
 import { SettingsView } from "./components/settings/SettingsView";
+import { SetupWizard } from "./components/setup/SetupWizard";
 import { useTauriEvent } from "./hooks";
 import { applyLanguage, effectiveLanguage } from "./i18n";
 import type { AppInfo, ModelStatus, NavigateEvent, RecordingStatus, SpeechModelInfo } from "./types";
@@ -42,6 +43,7 @@ function App() {
   const [speechModel, setSpeechModel] = useState<SpeechModelInfo | null>(null);
   const [recording, setRecording] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [setupDone, setSetupDone] = useState<boolean | null>(null);
 
   /** Transcription model in use, for the status bar (D40). */
   function refreshModel() {
@@ -55,7 +57,10 @@ function App() {
     api.getAppInfo().then(setInfo).catch(() => undefined);
     // The language chosen in Settings, or the system's (D48).
     Promise.all([api.getAppInfo(), api.getSettings()])
-      .then(([i, s]) => applyLanguage(effectiveLanguage(s.appLanguage, i.systemLanguage)))
+      .then(([i, s]) => {
+        applyLanguage(effectiveLanguage(s.appLanguage, i.systemLanguage));
+        setSetupDone(s.setupDone);
+      })
       .catch(() => undefined);
     refreshModel();
     api
@@ -95,6 +100,18 @@ function App() {
     if (e.view === "notes") go("notes");
     if (e.view === "note" && e.meetingId) showNote(e.meetingId);
   });
+
+  if (setupDone === false) {
+    return (
+      <SetupWizard
+        info={info}
+        onDone={() => {
+          setSetupDone(true);
+          refreshModel();
+        }}
+      />
+    );
+  }
 
   return (
     <div className="app">

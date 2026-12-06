@@ -8,6 +8,39 @@ import { Switch } from "../Switch";
 import { UserNameField } from "./PersonalizeFields";
 import { SettingRow, SettingsSection } from "./SettingRow";
 
+/** The app language (D48): switches the window right away; the core switches the menu bar menu when it saves. */
+export function AppLanguageField({
+  value,
+  systemLanguage,
+  onChange,
+}: {
+  value: string;
+  systemLanguage: string | null;
+  onChange: (appLanguage: string) => void;
+}) {
+  const { t } = useTranslation();
+
+  function chooseLanguage(appLanguage: string) {
+    onChange(appLanguage);
+    applyLanguage(effectiveLanguage(appLanguage, systemLanguage ?? ""));
+  }
+
+  const systemName = APP_LANGUAGES.find((l) => l.code === systemLanguage)?.name ?? "…";
+
+  return (
+    <SettingRow label={t("settings.general.appLanguage")} htmlFor="idioma-app" info={t("settings.general.appLanguageInfo")}>
+      <select id="idioma-app" value={value} onChange={(e) => chooseLanguage(e.target.value)}>
+        <option value="">{t("settings.general.system", { language: systemName })}</option>
+        {APP_LANGUAGES.map((l) => (
+          <option key={l.code} value={l.code}>
+            {l.name}
+          </option>
+        ))}
+      </select>
+    </SettingRow>
+  );
+}
+
 /** General settings: app language, your name and opening the app at login (D46, D48). */
 export function GeneralSettings({
   settings,
@@ -42,26 +75,13 @@ export function GeneralSettings({
     }
   }
 
-  /** Switches the window right away; the core switches the menu bar menu when it saves. */
-  function chooseLanguage(appLanguage: string) {
-    onUpdate({ appLanguage });
-    applyLanguage(effectiveLanguage(appLanguage, systemLanguage ?? ""));
-  }
-
-  const systemName = APP_LANGUAGES.find((l) => l.code === systemLanguage)?.name ?? "…";
-
   return (
     <SettingsSection title={t("settings.general.title")}>
-      <SettingRow label={t("settings.general.appLanguage")} htmlFor="idioma-app" info={t("settings.general.appLanguageInfo")}>
-        <select id="idioma-app" value={settings.appLanguage} onChange={(e) => chooseLanguage(e.target.value)}>
-          <option value="">{t("settings.general.system", { language: systemName })}</option>
-          {APP_LANGUAGES.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.name}
-            </option>
-          ))}
-        </select>
-      </SettingRow>
+      <AppLanguageField
+        value={settings.appLanguage}
+        systemLanguage={systemLanguage}
+        onChange={(appLanguage) => onUpdate({ appLanguage })}
+      />
       <UserNameField value={settings.userName} onChange={(userName) => onUpdate({ userName })} />
       <SettingRow label={t("settings.general.openAtLogin")} info={t("settings.general.openAtLoginInfo")}>
         <Switch label={t("settings.general.openAtLogin")} checked={autostart ?? false} onChange={toggleAutostart} />
