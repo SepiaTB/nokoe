@@ -41,7 +41,7 @@ Use the "Task with a plan" form's sections (`.github/ISSUE_TEMPLATE/task.yml`), 
 - **Planned against:** `node -p "require('./package.json').version"` and `git rev-parse --short HEAD`.
 - **Where it goes:** each file and function involved, with what it does today.
 - **Steps:** in order, each naming its file. Concrete: names of new functions, commands, events, settings fields and locale keys, with the English, Spanish and Catalan texts written out. Say which existing code to follow as a model.
-  - Everything the implementer must copy is written out in full (code, doc comments, decision text, docs sentences, manual-testing steps, the CHANGELOG entry): the implementer copies it word for word.
+  - Everything the implementer must copy is written out in full (code, doc comments, decision text, docs sentences, manual-testing steps, the CHANGELOG entry): the implementer copies it word for word. So it must read correctly after the change: no "today", "now" or "new" relative to the plan, and every factual claim checked against what the repository already says (an amendment must not contradict the decision it amends).
   - **Where exactly:** when a step inserts into an existing paragraph, list or file (`Cargo.toml`, a JSON file), quote the line it goes after.
   - **Docs:** for every row of the `docs-update` skill's table, say what changes or "no change", the READMEs and landing pages included. The implementer changes nothing that is not listed.
   - **Not in the pull request** (D81): the version, `CHANGELOG.md`, the roadmap's status lines and the status columns of the review tables. Write them under "On merge", for the maintainer.

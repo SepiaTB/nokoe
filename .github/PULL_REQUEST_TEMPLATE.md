@@ -40,7 +40,7 @@ Suggested bump: minor (new or changed behaviour) / patch (fixes only)
 - [ ] New commands or events are in `src/api.ts`, `src/types.ts`, `src/dev/mockCore.ts` and `docs/architecture.md`
 - [ ] Each new test fails against a broken version (say which mutation you tried)
 - [ ] Docs updated as the plan says; manual steps added to `docs/manual-testing.md` if there is something to try by hand
-- [ ] No typographic quotes (`git diff origin/main | grep "[’“”]"` prints nothing)
+- [ ] No typographic quotes, and `npm run pr-check` passes
 - [ ] Tried in the app: <!-- what you checked, and what is left for a person -->
 
 ## Written by

@@ -49,7 +49,7 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
 
 - Merge the latest `main` into the branch if it moved (`git fetch origin && git merge origin/main`), and run the checks again.
 - Re-read your diff against the plan, step by step: every planned step is there, nothing unplanned is, and the plan's texts are word for word.
-- Search the diff for typographic quotes: `git diff origin/main | grep -n "[’“”]"` must print nothing.
+- `npm run pr-check` passes: no typographic quotes, no version, CHANGELOG or roadmap edits, no unreserved decision numbers.
 
 ## 6. Open the pull request
 
@@ -60,4 +60,6 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
   - **Proposed CHANGELOG entry:** under its heading (Added, Changed, Fixed or Security), with the suggested bump.
   - **Test plan:** keep every checkbox of the template; tick what you did, leave the rest unticked with the reason; then the plan's own checks, and what is left for a person.
   - **Written by:** you (agent and model) or the person.
+- Then `npm run pr-check -- --pr <n>` on the opened pull request, and fix what it reports.
+- Remove your worktree (`git worktree remove <path>`) once the pull request is open: a branch checked out in a worktree cannot be checked out anywhere else, which blocks whoever reviews or fixes it.
 - Give the user the link. Do not merge it: the maintainer reviews it (the `review-pr` skill). Tasks of size L, or anything in the AI connectors, paths, workflows or the audio pipeline, get a careful review by a strong model or the maintainer.
