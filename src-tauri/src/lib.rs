@@ -186,36 +186,43 @@ mod tests {
     use tauri::test::{get_ipc_response, mock_builder, MockRuntime, INVOKE_KEY};
     use tauri::{Manager, WebviewWindow, WebviewWindowBuilder};
 
+    /// What only the detection panel calls (D64).
     const PANEL_ONLY: &[&str] = &["get_detection_panel", "detection_action"];
+    /// Everything the panel may call.
     const PANEL: &[&str] = &["get_app_info", "get_settings", "get_detection_panel", "detection_action"];
 
+    /// The commands in `invoke_handler`, read from this file.
     fn handler_commands() -> BTreeSet<String> {
         let source = include_str!("lib.rs");
-        let (_, handler) = source.split_once("generate_handler![").expect("invoke handler");
-        let (handler, _) = handler.split_once("])").expect("end of invoke handler");
-        handler
+        let start = source.find("generate_handler![").expect("invoke_handler");
+        let end = start + source[start..].find("])").expect("end of invoke_handler");
+        source[start..end]
             .split("commands::")
             .skip(1)
-            .map(|entry| entry.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).next().unwrap().to_owned())
+            .map(|s| s.split(|c: char| !(c.is_alphanumeric() || c == '_')).next().unwrap().to_string())
             .collect()
     }
 
+    /// The commands declared in `build.rs` (`COMMANDS`).
     fn declared_commands() -> BTreeSet<String> {
         let source = include_str!("../build.rs");
-        let (_, commands) = source.split_once("const COMMANDS").expect("command manifest");
-        let (commands, _) = commands.split_once("];").expect("end of command manifest");
-        commands.split('"').skip(1).step_by(2).map(str::to_owned).collect()
+        let start = source.find("const COMMANDS").expect("COMMANDS in build.rs");
+        let end = start + source[start..].find("];").expect("end of COMMANDS");
+        source[start..end].split('"').skip(1).step_by(2).map(String::from).collect()
     }
 
+    /// The app commands a capability file grants: `allow-get-app-info` → `get_app_info`.
     fn granted(capability: &str) -> BTreeSet<String> {
-        let config: serde_json::Value = serde_json::from_str(capability).unwrap();
-        config["permissions"]
+        let json: serde_json::Value = serde_json::from_str(capability).unwrap();
+        json["permissions"]
             .as_array()
             .unwrap()
             .iter()
-            .filter_map(|permission| permission.as_str())
-            .filter_map(|permission| permission.strip_prefix("allow-"))
-            .map(|command| command.replace('-', "_"))
+            .filter_map(|p| p.as_str())
+            // Plugin permissions have a prefix (`opener:`, `notification:`) and are ignored.
+            .filter(|p| !p.contains(':'))
+            .filter_map(|p| p.strip_prefix("allow-"))
+            .map(|p| p.replace('-', "_"))
             .collect()
     }
 
@@ -223,17 +230,13 @@ mod tests {
     fn every_command_is_declared_and_granted() {
         let declared = declared_commands();
         assert_eq!(declared, handler_commands());
-        assert_eq!(
-            granted(include_str!("../capabilities/panel.json")),
-            PANEL.iter().map(|command| (*command).to_owned()).collect()
-        );
-        let main: BTreeSet<_> = declared
-            .into_iter()
-            .filter(|command| !PANEL_ONLY.contains(&command.as_str()))
-            .collect();
+        let panel: BTreeSet<String> = PANEL.iter().map(|c| c.to_string()).collect();
+        assert_eq!(granted(include_str!("../capabilities/panel.json")), panel);
+        let main: BTreeSet<String> = declared.into_iter().filter(|c| !PANEL_ONLY.contains(&c.as_str())).collect();
         assert_eq!(granted(include_str!("../capabilities/default.json")), main);
     }
 
+    /// Whether the permissions let `command` through from this window.
     fn allowed(window: &WebviewWindow<MockRuntime>, command: &str) -> bool {
         let response = get_ipc_response(
             window,
@@ -241,35 +244,40 @@ mod tests {
                 cmd: command.into(),
                 callback: tauri::ipc::CallbackFn(0),
                 error: tauri::ipc::CallbackFn(1),
+                // The devUrl: a local page in a debug build, like the app's own.
                 url: "http://localhost:1420/".parse().unwrap(),
                 body: tauri::ipc::InvokeBody::default(),
                 headers: Default::default(),
-                invoke_key: INVOKE_KEY.to_owned(),
+                invoke_key: INVOKE_KEY.to_string(),
             },
         );
-        // No handlers are registered. An allowed command reaches the handler lookup.
-        let error = response.expect_err("the mock app has no handlers").to_string();
+        // No handlers are registered: a command the permissions let through gets
+        // "not found", and any other error fails the test instead of counting as allowed.
+        let error = response.expect_err("the mock app has no command handlers").to_string();
         if error.contains("not allowed") {
             return false;
         }
-        assert!(error.contains("not found"), "unexpected IPC error for {command}: {error}");
+        assert!(error.contains("not found"), "unexpected error for {command}: {error}");
         true
     }
 
     #[test]
     fn each_window_can_only_call_its_own_commands() {
+        // `test = true`: the app's `run()` already embeds the Info.plist on macOS, and a
+        // second copy would not link.
         let app = mock_builder()
             .build(tauri::generate_context!("tauri.conf.json", test = true))
             .expect("the app builds with the mock runtime");
-        let main = app.get_webview_window("main").unwrap_or_else(|| {
-            WebviewWindowBuilder::new(&app, "main", Default::default()).build().unwrap()
-        });
+        let main = app
+            .get_webview_window("main")
+            .unwrap_or_else(|| WebviewWindowBuilder::new(&app, "main", Default::default()).build().unwrap());
         let panel = WebviewWindowBuilder::new(&app, "panel", Default::default()).build().unwrap();
         let other = WebviewWindowBuilder::new(&app, "other", Default::default()).build().unwrap();
         for command in declared_commands() {
-            assert_eq!(allowed(&panel, &command), PANEL.contains(&command.as_str()), "panel: {command}");
+            let in_panel = PANEL.contains(&command.as_str());
+            assert_eq!(allowed(&panel, &command), in_panel, "panel: {command}");
             assert_eq!(allowed(&main, &command), !PANEL_ONLY.contains(&command.as_str()), "main: {command}");
-            assert!(!allowed(&other, &command), "window without a capability: {command}");
+            assert!(!allowed(&other, &command), "a window without a capability: {command}");
         }
     }
 }
