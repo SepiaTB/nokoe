@@ -57,7 +57,7 @@ The app does not include them: it downloads them from their sources when the use
 **Waiting for the user:**
 
 - [x] The name: **Nokoe** (D72), renamed in 0.21.0, and the repository to `SepiaTB/nokoe`. GitHub Pages changes on the day ([renaming.md](renaming.md), section 4).
-- [ ] Registering nokoe.app (and .dev or .io if wanted): available on December 5.
+- [x] nokoe.app, registered at Cloudflare and serving the landing page through GitHub Pages.
 - [x] The logo (D73), with the social preview image in `docs/images/social.png`.
 - [x] The authors' email addresses out of the history, and the history published as a new repository, without the old pull requests (D68).
 
@@ -84,14 +84,14 @@ The app does not include them: it downloads them from their sources when the use
 3. ✅ The repository is public.
 4. Repository settings:
    - ✅ the description and the topics; the website `https://nokoe.app` once the page is published;
-   - the social preview image, `docs/images/social.png`: by hand, since the API cannot upload it (Settings → General → Social preview);
+   - ✅ the social preview image, `docs/images/social.png`, uploaded by hand (the API cannot);
    - ✅ Features: Issues on; the wiki, Discussions and Projects off (D68);
    - ✅ Pull Requests: merge commits and squash merging, both titled with the pull request's title; rebase merging off; "Automatically delete head branches" and "Always suggest updating pull request branches" (D74);
    - ✅ the `main` ruleset for the default branch, with "Repository admin" allowed to bypass it: no deleting, no force pushes, a pull request with 1 approval, and the status checks "UI (types, Vitest and build)" and "Core (cargo test)" from GitHub Actions (D74);
    - ✅ Code security: private vulnerability reporting, secret scanning with push protection, and Dependabot alerts and security updates;
    - ✅ Actions: approval for first-time contributors, read-only workflow permissions, and actions must be pinned by commit (S15).
 5. ✅ When each workflow runs (D75): tests on every push and pull request, Build on every pull request and push to `main` that touches code, Release on a version tag, Pages when the landing page changes. The first Build: macOS and Linux fine; Windows failed in ONNX Runtime's build script and was fixed ([releasing.md](releasing.md#the-first-build-on-github)).
-6. The first public release: push the tag of the version, test the draft's files and publish it (D75). Not from the Mac: a local build carries the project's path (S24).
+6. ✅ The first public release, 0.24.0: the tag built every system on GitHub Actions (D75), the user tested the `.dmg`, and it was published as a regular release (D79), with downloads for macOS, Windows and Linux.
 7. ✅ GitHub Pages: built by the Pages workflow, custom domain `nokoe.app` (DNS at Cloudflare, "DNS only": four A and four AAAA records to GitHub Pages and `www` as a CNAME to `sepiatb.github.io`), and the domain verified in the account settings with a TXT record. Then "Enforce HTTPS" once GitHub has the certificate, and the website in the About (D45).
-8. Ask a contributor to try the flow: a fork, a branch and a pull request (D74).
+8. Ask a contributor to try the flow: a fork, a branch and a pull request (D74). When someone is available.
 9. Delete the old private repository, `nokoe-backup`, once the public one is checked.

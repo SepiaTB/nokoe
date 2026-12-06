@@ -6,7 +6,7 @@ Markers: ✅ done and used, ⏳ built but waiting for a real test, 🟡 partly d
 
 ## Where it stands
 
-Version 0.24.0, in a public repository since December 6, 2026, with no release yet. It is used every day on macOS with Apple Silicon. What still needs a real try is listed, with its steps, in [to-test.md](to-test.md).
+Version 0.24.0, public since December 6, 2026, and the first release. It is used every day on macOS with Apple Silicon. What still needs a real try is listed, with its steps, in [to-test.md](to-test.md).
 
 | Area | Status |
 |---|---|
@@ -24,16 +24,16 @@ Version 0.24.0, in a public repository since December 6, 2026, with no release y
 | **Windows** (D41) | ⏳ builds; someone has to run it |
 | **Linux** (D55) | ⏳ builds in Docker; system audio capture untested |
 
-## Now: going public
+## Going public (done)
 
-The plan, with the legal notes and the steps on the day, is in [going-public.md](going-public.md) (D45, D68). Left before the day:
+The plan, with the legal notes and the steps on the day, is in [going-public.md](going-public.md) (D45, D68).
 
 - ✅ **The name: Nokoe** (D72), renamed in 0.21.0, with the user's data moved on the first launch. The repository is `SepiaTB/nokoe`.
 - ✅ **The logo** (D73): a brush ensō with 声 and a red seal with 残, in 0.22.0. The social preview image for GitHub is `docs/images/social.png`.
 - ✅ **The history rewrite:** the authors' email addresses, and the history published as a new repository (D68).
-- 🟡 **Presentation:** community files, the contributing flow (D74), three READMEs, the landing page, the description and the topics are done; the social preview image is uploaded by hand.
+- ✅ **Presentation:** community files, the contributing flow (D74), three READMEs, the landing page on [nokoe.app](https://nokoe.app), the description, the topics and the social preview image.
 
-✅ **Public** since December 6, 2026, with the tests on every push and pull request and the repository settings of D74. Left, step by step ([going-public.md](going-public.md)): when each workflow runs and the Build workflow for every system (D65), the first release, and the landing page on GitHub Pages with nokoe.app.
+✅ **Public** since December 6, 2026, with the tests on every push and pull request, the repository settings of D74, the first release (0.24.0, for macOS, Windows and Linux) and the landing page on nokoe.app. Left: a contributor trying the fork flow, and deleting the old private repository ([going-public.md](going-public.md)).
 
 ### The name
 
