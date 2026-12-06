@@ -13,7 +13,7 @@ Windows 10 (version 1809 or later) or 11, 64-bit, and:
 | **CMake** | `winget install Kitware.CMake`. It builds whisper.cpp for the Whisper models (D40) |
 | **LLVM** | `winget install LLVM.LLVM`. Whisper's Rust bindings need its `libclang`. If it is not in `C:\Program Files\LLVM`, set `LIBCLANG_PATH` to its `bin` folder |
 | **Node.js 22** or later | From [nodejs.org](https://nodejs.org) |
-| **Git** | From [git-scm.com](https://git-scm.com), to clone the repository (it is private: you need access) |
+| **Git** | From [git-scm.com](https://git-scm.com), to clone the repository |
 | WebView2 | Comes with Windows 11 and with an up-to-date Windows 10. If it is missing, the app installer downloads it |
 
 After installing Rust, Node, CMake or LLVM, **open a new terminal** so they are found.

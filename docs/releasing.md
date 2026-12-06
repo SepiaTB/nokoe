@@ -36,24 +36,16 @@ They live in `.github/workflows/`. Building publishes nothing; the release workf
 
 | Workflow | When it runs | What it does | Runner |
 |---|---|---|---|
-| **Tests** (`tests.yml`) | On every push to `main` and every pull request, **only if enabled** (see below). Always when started by hand or from the other two | UI: `tsc`, `npm test` and `npm run build`. Core: `cargo test` with warnings as errors | Linux (UI) and macOS (core) |
+| **Tests** (`tests.yml`) | On every push to `main` and every pull request, by hand, and from the other two | UI: `tsc`, `npm test` and `npm run build`. Core: `cargo test` with warnings as errors | Linux (UI) and macOS (core) |
 | **Build** (`build.yml`) | By hand | Tests, then, one job per system: the `.dmg` and a zipped `.app` (macOS, Apple Silicon), the `-setup.exe` installer (Windows x64), and the `.deb` and the AppImage (Linux x64, built on Ubuntu 24.04). Artifacts `Nokoe-macos`, `-windows` and `-linux`, kept 14 days. One system failing does not stop the others | macOS, Windows and Linux |
 | **Release** (`release.yml`) | By hand, with the version | Checks the version and the CHANGELOG, builds with the previous workflow **without the Rust cache** (no stale library in a published file) and creates a **draft release** tagged `vX.Y.Z` with every system's files | Linux, macOS and Windows |
 
 > [!WARNING]
 > GitHub's macOS arm64 runners may not be available. In the first test (December 4, 2026), the core job waited 15 minutes twice and GitHub cancelled it before it even started. That is why, for now, releases are made from the Mac (D24).
 
-### Running the tests on every push
+### The tests on every push
 
-They are off for now so as not to spend Actions quota; macOS runners use it up much faster than Linux ones. To turn them on, create the repository variable `CI_ON_PUSH` with the value `true`:
-
-```bash
-gh variable set CI_ON_PUSH --body true
-```
-
-Or on GitHub: Settings → Secrets and variables → Actions → Variables. To turn them off, delete it or give it another value. No commit is needed.
-
-With the tests off, every push creates a run whose jobs are "skipped", which uses no minutes.
+They run on every push to `main` and on every pull request, including the ones from forks (D23, D74). On a first-time contributor's pull request they wait until a maintainer approves the run (Actions → the run → Approve and run). Branch protection requires both jobs, "UI (types, Vitest and build)" and "Core (cargo test)", to pass before merging.
 
 ### Building on GitHub
 

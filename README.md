@@ -42,7 +42,7 @@
 </p>
 
 > [!NOTE]
-> Work in progress with a provisional name. A first test version is available in [Releases](../../releases), but the repository is private: only people with access can download it. Otherwise, [build it on your Mac](#installation).
+> Early days: the app is used every day, but there is no release yet. Until the first one, [build it on your Mac](#installation).
 
 ## What it does
 
@@ -159,4 +159,4 @@ Built with [Tauri](https://tauri.app) (Rust core, React + TypeScript window), [`
 
 ## License
 
-[MIT](LICENSE). The repository is private for now.
+[MIT](LICENSE).

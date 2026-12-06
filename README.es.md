@@ -42,7 +42,7 @@
 </p>
 
 > [!NOTE]
-> Proyecto en desarrollo y nombre provisional. Ya hay una primera versión de prueba en [Releases](../../releases), pero el repositorio es privado: solo la puede descargar quien tiene acceso. Si no, se [compila en tu Mac](#instalación). El resto de la documentación está en inglés.
+> Proyecto en sus inicios: la app se usa a diario, pero todavía no hay ninguna versión publicada. Hasta la primera, se [compila en tu Mac](#instalación). El resto de la documentación está en inglés.
 
 ## Qué hace
 
@@ -157,4 +157,4 @@ Hecho con [Tauri](https://tauri.app) (núcleo en Rust, ventana en React + TypeSc
 
 ## Licencia
 
-[MIT](LICENSE). De momento el repositorio es privado.
+[MIT](LICENSE).

@@ -1,9 +1,6 @@
-# UI and core tests. See docs/releasing.md.
-#
-# It exists for every push and pull request, but for now it is OFF so as not to spend
-# Actions quota: it only runs if the repository variable CI_ON_PUSH is "true"
-# (Settings → Secrets and variables → Actions → Variables). Started by hand or from
-# the build and release workflows, it always runs.
+# UI and core tests, on every push to main and every pull request (D23), by hand, and
+# from the build and release workflows. Branch protection requires both jobs to pass
+# before a pull request is merged (D74). See docs/releasing.md.
 name: Tests
 
 on:
@@ -19,7 +16,6 @@ permissions:
 jobs:
   ui:
     name: UI (types, Vitest and build)
-    if: github.event_name == 'workflow_dispatch' || vars.CI_ON_PUSH == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,7 +32,6 @@ jobs:
 
   core:
     name: Core (cargo test)
-    if: github.event_name == 'workflow_dispatch' || vars.CI_ON_PUSH == 'true'
     # macOS: the core uses Core Audio, the Keychain and AppKit.
     runs-on: macos-latest
     steps:

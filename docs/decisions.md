@@ -206,7 +206,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
 
 - **Date:** December 4, 2026
 - **Decision:** three independent workflows. Building does not imply releasing, but releasing does imply building:
-  - **Tests:** on every push and pull request, but only if the repository variable `CI_ON_PUSH` is `true`. For now it is off. The UI is tested on Linux and the core on macOS (it uses Core Audio, the Keychain and AppKit).
+  - **Tests:** on every push and pull request, but only if the repository variable `CI_ON_PUSH` is `true`. For now it is off. **Changed on going public (D74):** always on, now that minutes are free. The UI is tested on Linux and the core on macOS (it uses Core Audio, the Keychain and AppKit).
   - **Build:** run by hand. It runs the tests and leaves the `.dmg` and the `.app` as artifacts of the run.
   - **Release:** run by hand, with the version. It checks that the version matches in the five files and has its section in `CHANGELOG.md`, builds with the previous workflow and creates a **draft** release. Publishing it, and with that creating the tag, is a manual decision after testing the `.dmg`.
 - **Why:**
