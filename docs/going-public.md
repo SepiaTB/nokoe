@@ -16,7 +16,7 @@ It does not make anyone immune to a lawsuit, but it makes clear that whoever use
 
 ### What is the user's responsibility, said clearly
 
-Besides the license, the README and the app should say plainly who is responsible for what (drafts in the "Responsible use" section of the READMEs):
+Besides the license, the README and the app should say plainly who is responsible for what (the "Responsible use" section of the READMEs):
 
 - **Recording consent.** Whether people must be told, or must agree, before a call is recorded depends on the country: some only need one party's consent, others need everyone's. The app records what the user decides to record; telling the others and asking for consent is the user's job.
 - **AI costs and terms.** The notes go to the AI service the user configures, with their own account, costs and terms. The app sends text only when notes are on, and the user chooses the service.
@@ -44,7 +44,7 @@ The app does not include them: it downloads them from their sources when the use
 | Parakeet TDT 0.6B v3 (NVIDIA), ONNX by istupakov | Hugging Face | CC-BY-4.0: needs attribution, given in About and in THIRD_PARTY.md |
 | Silero VAD | GitHub (snakers4) | MIT |
 | pyannote segmentation 3.0 | pyannote-rs releases | MIT |
-| WeSpeaker CAM++ (VoxCeleb) | pyannote-rs releases | To verify before going public |
+| WeSpeaker CAM++ (VoxCeleb) | pyannote-rs releases | CC-BY-4.0, following VoxCeleb (WeSpeaker's docs; its Hugging Face card says Apache-2.0): attribution in About and THIRD_PARTY.md |
 | Whisper (ggml) | Hugging Face (ggerganov) | MIT |
 | yt-dlp | GitHub releases | Unlicense |
 
@@ -63,27 +63,38 @@ The app does not include them: it downloads them from their sources when the use
 
 **Ready or in progress:**
 
-- [x] License (MIT), code of conduct, CONTRIBUTING, SECURITY, issue and pull request templates (D67).
+- [x] License (MIT), code of conduct, CONTRIBUTING with the fork and pull request flow, SECURITY, issue and pull request templates (D67, D74).
 - [x] English for code, docs and commits; READMEs and landing in English, Spanish and Catalan (D47, D48, D68).
 - [x] Security review, with the audits rerun on December 5 (no vulnerabilities, no leaks).
 - [x] Build and release workflows for macOS, Windows and Linux, ready to run (D65).
-- [x] "Responsible use" in the READMEs, PRIVACY.md and THIRD_PARTY.md (drafts to review).
+- [x] "Responsible use" in the READMEs, PRIVACY.md and THIRD_PARTY.md.
 - [x] Nothing from local tests in the files, the history or the PR descriptions (D68).
 - [x] Decided (D68): the personal account, Discussions off, README and landing in English, Spanish and Catalan.
 - [x] The landing page updated to what the app does in 0.20.0, with responsible use and links to the privacy, license and third-party notes; its download buttons light up for Mac, Windows and Linux when the latest release has their files (`npm run landing`, to review). In English at the root, with Spanish (`/es/`) and Catalan (`/ca/`) pages and a switch in the header (D68).
 
+**Before the day (the user):**
+
+- Register nokoe.app.
+- In GitHub → Settings → Emails, tick "Keep my email addresses private" and "Block command line pushes that expose my email". Commits then carry the no-reply address, which this repository already uses (D74), and a push with the personal address is refused.
+
 **On the day (in this order):**
 
-1. Run the audits again: `cargo audit`, `npm audit`, `gitleaks git --log-opts=--all`.
-2. Remove the notes that say the repository is private: the warning and the license line in the three READMEs, and the Git row in `building-windows.md`.
+1. If days have passed, run the audits again: `cargo audit`, `npm audit`, `gitleaks git --log-opts=--all`.
+2. One last commit:
+   - remove the notes that say the repository is private: the warning and the license line in the three READMEs, and the Git row in `building-windows.md`;
+   - remove the `CI_ON_PUSH` gate from `tests.yml` and `pages.yml`, and the "not run while private" notes in `build.yml`, `release.yml` and `releasing.md`, so every push and every pull request is tested (D23) and the page is published when it changes;
+   - the landing page's `og:image` and links as absolute `https://nokoe.app/…` addresses.
 3. Make the repository public (Settings → General → Danger Zone).
 4. Repository settings:
-   - description and topics;
-   - private vulnerability reporting, secret scanning with push protection, and Dependabot alerts and security updates (Settings → Code security);
-   - "Automatically delete head branches";
-   - a rule on `main` that blocks force pushes;
+   - About: the description, the website `https://nokoe.app` and the topics;
    - the social preview image, `docs/images/social.png` (Settings → General);
-   - the wiki and Discussions off (D68).
-5. Run the Build workflow and fix what fails (D65), then publish the first release from Actions.
-6. Publish the landing page on GitHub Pages (D45).
-7. Turn on the tests on every push (`CI_ON_PUSH`, D23), now that minutes are free.
+   - Features: Issues on, the wiki and Discussions off (D68);
+   - Pull Requests: allow merge commits and squash merging, rebase merging off, and "Automatically delete head branches" (D74);
+   - Rules → Rulesets → New branch ruleset for the default branch, active, with "Repository admin" in the bypass list: restrict deletions, block force pushes, require a pull request with 1 approval, and require the status checks "UI (types, Vitest and build)" and "Core (cargo test)" (D74);
+   - Code security: private vulnerability reporting (SECURITY.md depends on it), secret scanning with push protection, and Dependabot alerts and security updates;
+   - Actions → General: keep "Require approval for first-time contributors" and read-only workflow permissions (the defaults).
+5. Run the Build workflow and fix what fails (D65).
+6. The first public release from the Release workflow, with the version and its tag; test the downloads and publish the draft (D24). Not from the Mac: a local build carries the home folder's path (D74).
+7. GitHub Pages: Settings → Pages → Source "GitHub Actions", run the Pages workflow, set the custom domain `nokoe.app` with the DNS records GitHub gives, verify the domain in the account settings (Settings → Pages), and turn on "Enforce HTTPS" (D45).
+8. Ask a contributor to try the flow: a fork, a branch and a pull request (D74).
+9. Delete the old private repository, `nokoe-backup`, once the public one is checked.

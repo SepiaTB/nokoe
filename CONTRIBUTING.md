@@ -15,6 +15,41 @@ Thanks for wanting to help. Nokoe is a menu bar app that transcribes the microph
 - How the code fits together (modules, threads, the UI ↔ core contract): [docs/architecture.md](docs/architecture.md).
 - `npm run dev` opens the window in a browser with a simulated core, which is enough for most UI work.
 
+## How a contribution works
+
+Anyone can contribute the same way: from a fork, with a pull request. Nobody needs to be added to the repository.
+
+1. **Open an issue first** for anything larger than a fix, so we agree on the approach before you write the code. Small fixes and translations can go straight to a pull request. Issues labelled `good first issue` are a good place to start.
+2. **Fork** the repository on GitHub (the Fork button) and clone your fork:
+
+   ```bash
+   git clone https://github.com/<you>/nokoe.git
+   cd nokoe
+   git remote add upstream https://github.com/SepiaTB/nokoe.git
+   ```
+
+3. **Work on a branch** of your fork, started from the latest `main`:
+
+   ```bash
+   git fetch upstream
+   git switch -c fix-echo-threshold upstream/main
+   ```
+
+4. **Push it and open a pull request** against `main` of this repository, with the template filled in. Leave "Allow edits by maintainers" ticked, so small fixes can be made on your branch.
+5. **The tests run on GitHub.** On your first pull request a maintainer approves the run first; that is GitHub's protection for public repositories.
+6. **Review.** A maintainer reads it, may ask for changes (push them to the same branch), and merges it when it is ready, or explains why it does not fit.
+7. **After the merge**, the maintainer sets the version and the CHANGELOG section on `main`, from the entry you proposed.
+
+If `main` moves while you work and your branch needs it, bring it in with `git fetch upstream && git merge upstream/main`. Once a pull request has comments, prefer adding commits over rewriting the branch, so the review can follow what changed.
+
+**How it is merged.** By default with a merge commit, so your commits stay in the history as you wrote them. A pull request whose commits are work in progress ("wip", "fix typo") is squashed into one commit, which is still yours.
+
+**Your email in the commits.** Every commit carries the name and email set in your git configuration, and they become public when the pull request is merged. To keep your email private, use the no-reply address GitHub gives you (Settings → Emails, "Keep my email addresses private") in `git config user.email`.
+
+### Who maintains it
+
+Nokoe is maintained by SepiaTB, in their spare time: answers can take a few days. The maintainer reviews and merges pull requests and decides on the larger changes, with the reasons written down in [docs/decisions.md](docs/decisions.md).
+
 ## Reporting a bug
 
 Search the existing issues first. Then open one with the bug template, and include:
@@ -31,7 +66,7 @@ For a security problem, do not open an issue: see [SECURITY.md](SECURITY.md).
 
 ## Proposing a change
 
-- **One change per pull request**, small enough to review. For anything larger than a fix, open an issue first so we can agree on the approach.
+- **One change per pull request**, small enough to review.
 - **Everything in the repository is in English**: code, comments, docs and commit messages. Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat(scope): summary`), with a body that explains why.
 - **Texts the user sees** go into every file in `src/i18n/locales/` (English, Spanish and Catalan today): `t("key")` in the window, `tr!("key")` in the core.
 - **Commands and events** between the window and the core are a contract: a change goes into `src-tauri/src/commands.rs` or `events.rs`, `src/api.ts`, `src/types.ts`, the simulated core in `src/dev/mockCore.ts` and the tables in `docs/architecture.md`.

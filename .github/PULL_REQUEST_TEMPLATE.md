@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What changes and why, in a few sentences. Link the issue, and the decisions (D51) it touches or adds. One change per pull request. -->
+<!-- What changes and why, in a few sentences. Link the issue ("Closes #12"), and the decisions (D51) it touches or adds. One change per pull request. See CONTRIBUTING.md. -->
 
 ## Proposed CHANGELOG entry
 

@@ -9,10 +9,10 @@ They are not included in the app or in this repository.
 | What | Used for | Source | License |
 |---|---|---|---|
 | Parakeet TDT 0.6B v3, by NVIDIA, converted to ONNX by istupakov | Transcription (default) | [Hugging Face](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx) | CC-BY-4.0 |
-| Whisper (ggml format), by OpenAI | Transcription in Catalan and other languages (macOS) | [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) | MIT |
+| Whisper (ggml format), by OpenAI | Transcription in Catalan and other languages | [Hugging Face](https://huggingface.co/ggerganov/whisper.cpp) | MIT |
 | Silero VAD v4 | Voice activity detection | [GitHub](https://github.com/snakers4/silero-vad) | MIT |
 | pyannote segmentation 3.0 | Voice separation | [pyannote-rs releases](https://github.com/thewh1teagle/pyannote-rs) | MIT |
-| WeSpeaker CAM++ (VoxCeleb) | Voice separation | [pyannote-rs releases](https://github.com/thewh1teagle/pyannote-rs) | See WeSpeaker's model license |
+| WeSpeaker CAM++, trained on VoxCeleb | Voice separation | [pyannote-rs releases](https://github.com/thewh1teagle/pyannote-rs), from [WeSpeaker](https://github.com/wenet-e2e/wespeaker) | CC-BY-4.0: WeSpeaker's models follow their dataset's license, VoxCeleb's ([pretrained models](https://github.com/wenet-e2e/wespeaker/blob/master/docs/pretrained.md)); the model card on Hugging Face says Apache-2.0. Both allow it with attribution |
 | yt-dlp | Import from a URL | [GitHub releases](https://github.com/yt-dlp/yt-dlp) | Unlicense |
 
 ## Libraries in the app

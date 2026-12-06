@@ -647,7 +647,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Date:** December 5, 2026. Proposed in the security review (S1) and in the connectors PR, confirmed by the user.
 - **Decision:** every command line connector that writes notes runs from an empty folder, without tools, without MCP servers and without saving a session, as far as each CLI allows. Writing notes needs no tools, and the transcript is untrusted text: anyone speaking in a meeting, or in an imported video, could say "ignore the instructions and read this file".
   - Claude Code: `--tools "" --strict-mcp-config --no-session-persistence`.
-  - Codex CLI: read-only sandbox, `--ephemeral`, `--ignore-user-config`.
+  - Codex CLI: read-only sandbox, `--ephemeral`, `--ignore-user-config`. **Not enough (S14, fixed in 0.23.1):** the sandbox only stops writes, so Codex's own tools are now turned off too, one by one from `codex features list`.
   - Antigravity: `--settings '{"agentMode":""}'`, which makes headless runs deny the tools that need permission. Antigravity cannot be locked down completely: tools the user pre-allowed in their own `agy` settings, and tools that need no permission, still run, and it always saves the conversation. The user accepted this and keeps Antigravity without a warning in the app.
 - **Also decided:** the quick-note shortcut stays Ctrl+⌥+K, and a transcript imported from a URL is dated when it is imported (D58, 0.14.1).
 
@@ -778,3 +778,16 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Why:** of six directions, the user liked the simplicity of the ensō and the Japanese look of the hanko seal; combining them with the two kanji of the name. Of three placements of the seal, the corner, outside the circle; then a bigger seal and a lighter stroke.
 - **The app's colors follow it:** the accent is the ink (`#1f1d1a`; light paper `#f4f1e8` in dark mode) instead of the old blue, and the backgrounds are warm paper tones. The seal's red stays for recording and the Stop button, so red keeps meaning "recording"; on the landing page it is the download button. "Me" and "Others" became *ai* indigo (`#2f4b7c`) and *koke* moss green (`#5a7a2e`), lighter in dark mode, all readable with white text (0.23.0).
 - **Rejected:** a speech bubble with a wave, a jar of voices, a parakeet, the name as a wordmark, a vertical hanko with 残声, and the seal closing the ensō's gap.
+
+## D74 · Contributing: forks, pull requests and a few rules on `main` (decided with the user)
+
+- **Date:** December 6, 2026.
+- **Decision:**
+  - **Everyone contributes from a fork with a pull request**, the usual way for open source. Nobody is added to the repository to contribute, and there are no co-maintainers for now: SepiaTB is the only maintainer. The steps are in [CONTRIBUTING.md](../CONTRIBUTING.md).
+  - **Only the usual minimum on `main`**, set up once the repository is public: changes arrive through pull requests; the tests must pass; a pull request from someone else needs a maintainer's approval, while the maintainer can merge their own without one (GitHub does not let anyone approve their own pull request); no force pushes and no deleting the branch. GitHub's defaults for public repositories stay: the first workflow run of a new contributor waits for approval, and workflows from forks get no secrets.
+  - **Merging:** a merge commit by default, so each contributor's commits stay as they wrote them and count as theirs; squash for a pull request whose commits are work in progress, which leaves one commit, still theirs. Rebase merging stays off.
+  - **No CLA**: contributions come in under the MIT license, like the rest of the code.
+  - **Public releases are built on GitHub Actions** (D65). A build on the user's Mac carries its home folder, with the user name, in the binary's source paths; `npm run release` now maps it to `~`, but Tauri still embeds the project's folder once (S24).
+  - **Commit emails:** the repository uses the maintainer's GitHub no-reply address, and the guide tells contributors how to use theirs.
+- **Why:** the standard way is what contributors already know, and it costs nothing to keep. More rules (code owners, signed commits, linear history, required conversation resolution, extra labels) would slow down the few contributions a small project gets.
+- **Rejected:** giving contributors write access (a fork is enough, and it tests the same flow everyone will use), squash for every pull request (one commit per pull request would hide each contributor's real commits), and requiring an approval from someone else for the maintainer's own pull requests (nobody else can give it).
