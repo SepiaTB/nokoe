@@ -8,7 +8,7 @@ argument-hint: "[pull request number(s)]"
 
 The goal is twofold: a pull request the maintainer can merge without surprises, and a process that produces better ones next time. Every problem found gets a fix in the pull request **and** a question: which rule would have prevented it?
 
-Reviewing reads only, until the user says to fix or merge. Use a separate worktree for anything that builds or runs (`git worktree add /tmp/…-<n> pr-<n>`), and remove it afterwards.
+Reviewing reads only, until the user says to fix or merge. Use a separate worktree for anything that builds or runs (`git worktree add /tmp/…-<n> pr-<n>`), and remove it afterwards. Give each worktree its own `CARGO_TARGET_DIR` (or leave it unset): cargo decides what to rebuild from file times and the app crate's hash ignores its path, so two worktrees built into one target folder can run each other's code.
 
 ## 1. Gather
 

@@ -37,7 +37,7 @@ The work to do is in GitHub issues labelled `task`. One labelled `ready` has a c
 - `cd src-tauri && cargo test`: must pass with no warnings.
 - `npm test` (component tests with Vitest), `npx tsc --noEmit` and `npm run build`.
 - If the audio pipeline or an engine changes: `cd src-tauri && cargo test --test real_model -- --ignored` (needs the models downloaded). Run it in debug, not `--release`: the release profile uses `panic = "abort"`.
-- Test strategy: D22. Component tests use the fake core in `src/test/core.ts`, not `mockCore.ts`, and take values of shared types (`Settings`, `AppInfo`, `MeetingDetail`) from `src/test/fixtures.ts`.
+- Test strategy: D22. Component tests use the fake core in `src/test/core.ts`, not `mockCore.ts`, and take values of shared types (`Settings`, `AppInfo`, `MeetingDetail`) from `src/test/fixtures.ts` (add the value there if it is missing).
 - UI: `npm run dev` opens the app with the simulated core (`src/dev/mockCore.ts`). When you add a command or an event, add it there too.
 - Real pipeline without UI: `cargo run --release --example transcribe_wav -- file.wav`. Test audio can be generated with `say -v "Eddy (Español (España))" -o x.aiff "…"` and `afconvert`.
 - An agent cannot try real audio, the system's permissions or a real call: say what has to be tried by hand, in the pull request's test plan.
