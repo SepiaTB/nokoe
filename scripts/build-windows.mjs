@@ -105,13 +105,16 @@ if (onlyCheck) {
 
 // ── Build ─────────────────────────────────────────────────────────────────────
 
-// ONNX Runtime's build script (ort-sys) copies DirectML.dll next to the binaries, into
-// target/<profile>/, examples/ and deps/. Without Windows Developer Mode it copies
-// instead of linking, and the copy fails if a folder does not exist yet, as in a
-// fresh clone. Creating them first is enough.
+// ONNX Runtime's build script (ort-sys) copies DirectML.dll three folders above its
+// OUT_DIR, and into examples/ and deps/ there. Without Windows Developer Mode it copies
+// instead of linking, and the copy fails if a folder does not exist yet, as in a fresh
+// clone. That folder is target/<profile>/build/ with cargo's newer build-dir layout
+// (build/<crate>/<hash>/out) and target/<profile>/ with the older one: both are created.
 for (const profile of ["debug", "release"]) {
-  for (const sub of ["examples", "deps"]) {
-    mkdirSync(join(root, "src-tauri", "target", profile, sub), { recursive: true });
+  for (const base of [[profile], [profile, "build"]]) {
+    for (const sub of ["examples", "deps"]) {
+      mkdirSync(join(root, "src-tauri", "target", ...base, sub), { recursive: true });
+    }
   }
 }
 

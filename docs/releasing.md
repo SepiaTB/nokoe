@@ -66,7 +66,7 @@ gh run download --pattern 'nokoe-*'
 
 ### The first build on GitHub
 
-The first run of Build in the public repository (December 6, 2026) took about 10 minutes: the tests, then macOS and Linux in about 9 minutes each, both fine. Windows failed: ONNX Runtime's build script (`ort-sys`) copies `DirectML.dll` into `target/release/examples/`, and on a fresh runner that folder does not exist yet. A PC that had built the app before already had it. The workflow and `scripts/build-windows.mjs` now create the folders first.
+The first run of Build in the public repository (December 6, 2026) took about 10 minutes: the tests, then macOS and Linux in about 9 minutes each, both fine. Windows failed: ONNX Runtime's build script (`ort-sys`) copies `DirectML.dll` into an `examples/` folder three levels above its output folder (`target/release/build/examples/` with cargo's newer layout), and on a fresh runner that folder does not exist yet. A PC that had built the app before already had it. The workflow and `scripts/build-windows.mjs` now create the folders first.
 
 Still to do with the files: install each one on its system and go through [manual-testing.md](manual-testing.md). On Linux, check first that system audio is captured at all (D55).
 
