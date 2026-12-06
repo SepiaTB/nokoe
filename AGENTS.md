@@ -3,7 +3,7 @@
 These are the rules for any agent working on this repository: Claude Code (through `CLAUDE.md`, which imports this file), Codex, Antigravity or another. People follow the same rules, described for them in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 - **What it is:** a Tauri v2 menu-bar app that transcribes the microphone and the system audio locally and writes notes with AI. See `README.md`; every document is listed in `docs/README.md`; the code in `docs/architecture.md`; commands, structure and conventions in `docs/development.md`; building in `docs/building.md` (one guide per OS) and releasing in `docs/releasing.md`.
-- **Language** (D47, D48): everything that lives in the repository is in English: code, comments, logs, docs, commit messages, CHANGELOG and release notes. `README.md` is English, with `README.es.md` in Spanish and `README.ca.md` in Catalan (D68); the landing page too (`landing/`, `landing/es/`, `landing/ca/`). Talk to the person you work with in their language.
+- **Language** (D47, D48): everything that lives in the repository is in English, with straight quotes and apostrophes (`'`, `"`), never typographic ones: code, comments, logs, docs, commit messages, CHANGELOG and release notes. `README.md` is English, with `README.es.md` in Spanish and `README.ca.md` in Catalan (D68); the landing page too (`landing/`, `landing/es/`, `landing/ca/`). Talk to the person you work with in their language.
   - The strings the user sees live in `src/i18n/locales/<lang>.json` (English, Spanish and Catalan, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. The AI prompts are in English (D62); the export format and the transcript labels sent to the AI (`titulo`, "Yo", "Otros", "Persona N") are still Spanish, a follow-up in the roadmap.
 - **Before proposing architecture changes**, read `docs/decisions.md`. When a decision changes, mark it as replaced and add the new one; never delete it.
 - **Workflows** (D53) are written as Claude Code skills in `.claude/skills/<name>/SKILL.md`. Any agent can follow them as plain instructions: `checks`, `docs-update`, `feature-branch`, `version-batch`, `release`, `plan-task` and `implement-task`.
@@ -44,9 +44,11 @@ The work to do is in GitHub issues labelled `task`. One labelled `ready` has a c
 
 ## Commits and pull requests
 
-- English, Conventional Commits: `type(scope): summary` (`feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`), with a body that explains why. Old commits stay as they are.
-- One change per pull request, from a branch (D74). The body follows `.github/PULL_REQUEST_TEMPLATE.md`, with "Closes #N" for a backlog task.
-- **No version bump and no `CHANGELOG.md` edit in a pull request**: the maintainer sets them when merging (D27, D56). Propose the CHANGELOG entry in the pull request's description.
+- English, Conventional Commits: `type(scope): summary` (`feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`), with a body that explains why. `feat` for anything the user sees change, `fix` only for a bug: the version bump follows from it. Old commits stay as they are.
+- One change per pull request, from a branch (D74). The body follows `.github/PULL_REQUEST_TEMPLATE.md`, every section, with "Closes #N" for a backlog task. Implementing a task: `.claude/skills/implement-task/SKILL.md`; reviewing one: `.claude/skills/review-pr/SKILL.md` (D81).
+- **What the maintainer sets when merging, never a pull request** (D27, D56, D81): the version, `CHANGELOG.md`, the status lines of `docs/roadmap.md` and the status columns of the review tables in `docs/research/`. Propose them in the description, under "Proposed CHANGELOG entry" and "On merge".
+- **A new decision uses the number reserved for its issue** in `docs/decisions.md` (a stub "reserved for #N"), never the next free one: pull requests run in parallel (D81).
+- Before opening a pull request: `npm run pr-check` (typographic quotes, forbidden files, decision numbers) and the checks.
 
 ## Code references
 
