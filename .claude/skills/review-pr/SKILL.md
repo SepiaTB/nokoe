@@ -18,6 +18,7 @@ gh pr checks <n>
 gh issue view <issue> --comments          # the plan
 git fetch origin pull/<n>/head:pr-<n>
 npm run pr-check -- --pr <n>              # the mechanical checks
+npm run pr-check -- --issue <issue>       # the plan itself (a problem there is a plan-task lesson)
 ```
 
 `pr-check` finds typographic quotes, a version or CHANGELOG change, roadmap edits, decisions without a reserved number and missing sections in the description. Its findings are already problems.
@@ -52,7 +53,7 @@ git checkout -B merge-test origin/main      # in a worktree
 for n in <open pull requests in merge order>; do git merge --no-edit pr-$n || { git diff --name-only --diff-filter=U; git merge --abort; }; done
 ```
 
-Conflicts in shared docs are usually trivial; conflicts in code or capability files need the combined final text, which goes in the pull request (and the plan, next time).
+Then run the checks on the merged result (`npx tsc --noEmit`, `npm test`, `cd src-tauri && cargo test`): a merge with no conflict can still break, as a new required field in a shared type does. Conflicts in shared docs are usually trivial; conflicts in code or capability files need the combined final text, which goes in the pull request (and the plan, next time).
 
 ## 6. Report
 

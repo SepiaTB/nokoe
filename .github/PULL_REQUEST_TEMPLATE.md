@@ -10,7 +10,7 @@ Closes #
 
 ## Overlaps with open pull requests
 
-<!-- "None", or each open pull request that touches the same files, and how to combine them. -->
+<!-- "None", or each open pull request that touches the same files, and how to combine them, checked by merging them locally and running the checks (a merge with no conflict can still break). -->
 
 ## On merge
 
