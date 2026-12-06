@@ -849,3 +849,10 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Speakers in what people read follow the app language:** notes, Ask's answers and subtitles say "Persona 2" or "Yo" in Spanish, as the window does; the file format and the transcript sent to the AI are English (D78).
 - **Whisper on the CPU** gets a window fitted to each sentence, on the CPU only; macOS is unchanged.
 - **Confirmed as the plans recommend:** the per-window command permissions (S22), freeing the engines before the app exits (waiting at most 5 s), `.deb` installs updating themselves, and the MCP server built with the official `rmcp` crate.
+
+## D80 · Each window gets only the commands it calls (S22)
+
+- **Date:** December 6, 2026, from the backlog (D77).
+- **Decision:** Implement the per-window permissions confirmed in D79 with `tauri_build::AppManifest::commands` in `src-tauri/build.rs`. The main window receives every command it uses. The detection panel receives `get_app_info`, `get_settings`, `get_detection_panel` and `detection_action`. Tests compare the command manifest and the registered handlers and verify that Tauri rejects calls outside the window’s grants.
+- **Why:** The capabilities previously covered plugin calls. Restricting app commands limits the actions a faulty or compromised window can request.
+- **Rejected:** An additional permission set in `src-tauri/permissions/` for the two windows to maintain.

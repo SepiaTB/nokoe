@@ -60,6 +60,10 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+[dev-dependencies]
+# Mock runtime for testing window command permissions (S22).
+tauri = { version = "2", features = ["test"] }
+
 [profile.release]
 codegen-units = 1
 lto = true

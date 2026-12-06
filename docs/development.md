@@ -80,7 +80,7 @@ To add a language: copy `en.json` to `<code>.json`, translate it (including `lan
 
 - Code, comments, documentation and commits in English (D47). What the user sees goes through the translation files (see above). `README.md` is in English, with a Spanish version in `README.es.md` and a Catalan one in `README.ca.md` (D68).
 - Atomic commits with a prefix (`feat`, `fix`, `docs`, `test`, `ci`…) and the scope in parentheses: `fix(echo): …`.
-- If you add a command or an event, add it to `src/api.ts`, `src/types.ts` and the mock core as well.
+- If you add a command or an event, add it to `src/api.ts`, `src/types.ts` and the mock core as well. Declare commands in `COMMANDS` in `src-tauri/build.rs` and grant `allow-<name-with-dashes>` in each calling window’s capability (`default.json` or `panel.json`). `cargo test` checks both lists.
 - Every batch of changes bumps the version and gets its own section in `CHANGELOG.md`, even if it is not released (D27). See [releasing.md](releasing.md#versions-during-development).
 - New decisions go to [decisions.md](decisions.md); if one changes, it is marked as superseded and the new one is added.
 - `CLAUDE.md` has the context for working with Claude Code, and the repeated workflows are skills (see below).

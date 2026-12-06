@@ -178,3 +178,98 @@ pub fn run() {
             }
         });
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::BTreeSet;
+
+    use tauri::test::{get_ipc_response, mock_builder, MockRuntime, INVOKE_KEY};
+    use tauri::{Manager, WebviewWindow, WebviewWindowBuilder};
+
+    const PANEL_ONLY: &[&str] = &["get_detection_panel", "detection_action"];
+    const PANEL: &[&str] = &["get_app_info", "get_settings", "get_detection_panel", "detection_action"];
+
+    fn handler_commands() -> BTreeSet<String> {
+        let source = include_str!("lib.rs");
+        let (_, handler) = source.split_once("generate_handler![").expect("invoke handler");
+        let (handler, _) = handler.split_once("])").expect("end of invoke handler");
+        handler
+            .split("commands::")
+            .skip(1)
+            .map(|entry| entry.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')).next().unwrap().to_owned())
+            .collect()
+    }
+
+    fn declared_commands() -> BTreeSet<String> {
+        let source = include_str!("../build.rs");
+        let (_, commands) = source.split_once("const COMMANDS").expect("command manifest");
+        let (commands, _) = commands.split_once("];").expect("end of command manifest");
+        commands.split('"').skip(1).step_by(2).map(str::to_owned).collect()
+    }
+
+    fn granted(capability: &str) -> BTreeSet<String> {
+        let config: serde_json::Value = serde_json::from_str(capability).unwrap();
+        config["permissions"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter_map(|permission| permission.as_str())
+            .filter_map(|permission| permission.strip_prefix("allow-"))
+            .map(|command| command.replace('-', "_"))
+            .collect()
+    }
+
+    #[test]
+    fn every_command_is_declared_and_granted() {
+        let declared = declared_commands();
+        assert_eq!(declared, handler_commands());
+        assert_eq!(
+            granted(include_str!("../capabilities/panel.json")),
+            PANEL.iter().map(|command| (*command).to_owned()).collect()
+        );
+        let main: BTreeSet<_> = declared
+            .into_iter()
+            .filter(|command| !PANEL_ONLY.contains(&command.as_str()))
+            .collect();
+        assert_eq!(granted(include_str!("../capabilities/default.json")), main);
+    }
+
+    fn allowed(window: &WebviewWindow<MockRuntime>, command: &str) -> bool {
+        let response = get_ipc_response(
+            window,
+            tauri::webview::InvokeRequest {
+                cmd: command.into(),
+                callback: tauri::ipc::CallbackFn(0),
+                error: tauri::ipc::CallbackFn(1),
+                url: "http://localhost:1420/".parse().unwrap(),
+                body: tauri::ipc::InvokeBody::default(),
+                headers: Default::default(),
+                invoke_key: INVOKE_KEY.to_owned(),
+            },
+        );
+        // No handlers are registered. An allowed command reaches the handler lookup.
+        let error = response.expect_err("the mock app has no handlers").to_string();
+        if error.contains("not allowed") {
+            return false;
+        }
+        assert!(error.contains("not found"), "unexpected IPC error for {command}: {error}");
+        true
+    }
+
+    #[test]
+    fn each_window_can_only_call_its_own_commands() {
+        let app = mock_builder()
+            .build(tauri::generate_context!("tauri.conf.json", test = true))
+            .expect("the app builds with the mock runtime");
+        let main = app.get_webview_window("main").unwrap_or_else(|| {
+            WebviewWindowBuilder::new(&app, "main", Default::default()).build().unwrap()
+        });
+        let panel = WebviewWindowBuilder::new(&app, "panel", Default::default()).build().unwrap();
+        let other = WebviewWindowBuilder::new(&app, "other", Default::default()).build().unwrap();
+        for command in declared_commands() {
+            assert_eq!(allowed(&panel, &command), PANEL.contains(&command.as_str()), "panel: {command}");
+            assert_eq!(allowed(&main, &command), !PANEL_ONLY.contains(&command.as_str()), "main: {command}");
+            assert!(!allowed(&other, &command), "window without a capability: {command}");
+        }
+    }
+}

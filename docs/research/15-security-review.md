@@ -224,7 +224,7 @@ Review of December 6, 2026, on 0.23.0, of what was added since 0.10.2: URL impor
 | S19 | Settings | The transcription language was not checked; a zero byte in it makes whisper.cpp abort the app on every recording | Low | ✅ Fixed: empty or a 2–3 letter code, in the settings and in re-transcribe |
 | S20 | Window | A link written by the AI does not show where it goes, so a link said in a meeting can carry the notes to a site | Low | ✅ Fixed: the site is shown next to the link, and the full address on hover |
 | S21 | Export | Subtitles of a sentence without spaces (Chinese, Japanese) split inside a character and aborted the app | Low (a crash) | ✅ Fixed, with a test |
-| S22 | Window | Every window can call every core command; the panel's capability only limits plugins | Low | Later: per-window command permissions (`AppManifest`) |
+| S22 | Window | Every window can call every core command; the panel's capability only limits plugins | Low | ✅ Fixed: `AppManifest` gives each command a permission. The main window receives its 47 commands and the detection panel its 4. Tests verify the remaining calls are refused. |
 | S23 | Shell | Any program of the same user can start a recording with `--start-recording`, using Nokoe's microphone permission | Low | Later: a notice when a recording starts from the command line, or an opt-in setting |
 | S24 | Build | A build made on a Mac carries the home folder's path in the binary | Info | Public releases come from GitHub Actions (D74); `npm run release` maps the home folder to `~`, but Tauri still embeds the project's path |
 | S25 | yt-dlp | The signature has no freshness check: a compromised release could serve an older, genuinely signed yt-dlp | Info | Later: refuse a version older than the installed one |
