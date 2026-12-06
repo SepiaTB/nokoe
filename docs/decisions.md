@@ -805,3 +805,11 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - **Dependabot:** once a month for the pinned actions; security alerts and fixes as they come.
 - **Why:** minutes are free in a public repository. The user develops on a Mac, so building every system on each pull request is how a change that breaks Windows or Linux shows up before it is merged. A tag is the usual way to say "this version goes out", and the draft keeps a person testing the files while the app is not signed.
 - **Rejected:** releasing from the Mac (D24): a local build carries the home folder's path (S24); it stays as a fallback if GitHub has no macOS runner. A release on every version bump: most versions are steps, not releases.
+
+## D76 · No paid code signing (decided with the user)
+
+- **Date:** December 6, 2026.
+- **Decision:** the app is not signed with an Apple Developer ID (99 USD a year, plus notarization) nor with a Windows code-signing certificate. macOS keeps the ad hoc signature and asks for "Open Anyway" the first time; Windows SmartScreen warns until the installer has enough reputation. The READMEs and the landing page explain how to open it.
+- **Why:** it is a free project, and the user does not want a yearly cost for it.
+- **What it changes:** signing leaves the roadmap; in-app updates (Tauri's `updater`) do not need it, since they use their own free signing key.
+

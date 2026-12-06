@@ -41,8 +41,8 @@ The plan, with the legal notes and the steps on the day, is in [going-public.md]
 
 ## Next
 
+
 - ⬜ **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` from the release script and an "Update available" notice in the bottom bar ([research](research/13-updates-and-downloads.md)).
-- ⬜ **Signing and notarization**, so macOS opens the app without warnings.
 - ⬜ **Windows, tested:** a full pass with [manual-testing.md](manual-testing.md); Whisper already runs there, on the CPU (D71); meeting detection with WASAPI audio sessions is still to do (D64).
 - ⬜ **The export format and the transcript sent to the AI in English:** the YAML keys (`titulo`, `fecha`…), "## Transcripción" and the "Yo", "Otros" and "Persona N" labels are still Spanish. They are a file format, and reading the voice names the AI suggests depends on "Persona N", so it goes with the rename (D57).
 - ⬜ **Whisper crashes when the process exits:** after the real-model tests pass, whisper.cpp's Metal backend aborts while it is freed (`ggml_metal_device_free` → `ggml_abort`). Check whether quitting the app after using Whisper crashes too, and free the Whisper context before exit.
@@ -62,3 +62,4 @@ The plan, with the legal notes and the steps on the day, is in [going-public.md]
 - **A calendar** for meeting detection: turned down by the user (D64).
 - **A mobile app:** importing the phone's recordings does the job (D39, [research](research/07-mobile.md)).
 - **Detecting laughter:** it would complicate the core (D65).
+- **Paid code signing** (Apple Developer Program, a Windows certificate): the app stays free to make; macOS and Windows warn on the first launch, and the READMEs and the landing page say how to open it (D76).

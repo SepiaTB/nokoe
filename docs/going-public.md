@@ -90,8 +90,8 @@ The app does not include them: it downloads them from their sources when the use
    - ✅ the `main` ruleset for the default branch, with "Repository admin" allowed to bypass it: no deleting, no force pushes, a pull request with 1 approval, and the status checks "UI (types, Vitest and build)" and "Core (cargo test)" from GitHub Actions (D74);
    - ✅ Code security: private vulnerability reporting, secret scanning with push protection, and Dependabot alerts and security updates;
    - ✅ Actions: approval for first-time contributors, read-only workflow permissions, and actions must be pinned by commit (S15).
-5. Decide when each workflow runs, run the Build workflow and fix what fails (D65).
-6. The first public release from the Release workflow, with the version and its tag; test the downloads and publish the draft (D24). Not from the Mac: a local build carries the home folder's path (D74).
-7. GitHub Pages: Settings → Pages → Source "GitHub Actions", run the Pages workflow, set the custom domain `nokoe.app` with the DNS records GitHub gives, verify the domain in the account settings (Settings → Pages), and turn on "Enforce HTTPS" (D45).
+5. ✅ When each workflow runs (D75): tests on every push and pull request, Build on every pull request and push to `main` that touches code, Release on a version tag, Pages when the landing page changes. The first Build: macOS and Linux fine; Windows failed in ONNX Runtime's build script and was fixed ([releasing.md](releasing.md#the-first-build-on-github)).
+6. The first public release: push the tag of the version, test the draft's files and publish it (D75). Not from the Mac: a local build carries the project's path (S24).
+7. ✅ GitHub Pages: built by the Pages workflow, custom domain `nokoe.app` (DNS at Cloudflare, "DNS only": four A and four AAAA records to GitHub Pages and `www` as a CNAME to `sepiatb.github.io`), and the domain verified in the account settings with a TXT record. Then "Enforce HTTPS" once GitHub has the certificate, and the website in the About (D45).
 8. Ask a contributor to try the flow: a fork, a branch and a pull request (D74).
 9. Delete the old private repository, `nokoe-backup`, once the public one is checked.

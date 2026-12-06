@@ -70,7 +70,7 @@ The first run of Build in the public repository (December 6, 2026) took about 10
 
 Still to do with the files: install each one on its system and go through [manual-testing.md](manual-testing.md). On Linux, check first that system audio is captured at all (D55).
 
-Signing is not set up yet (macOS is signed ad hoc and Windows is unsigned): `build.yml` says which secrets each system would need.
+There is no paid signing (D76): macOS is signed ad hoc and Windows is unsigned. If that ever changes, `build.yml` says which secrets each system would need.
 
 ## Publishing a release
 
