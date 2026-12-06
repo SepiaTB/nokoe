@@ -56,12 +56,16 @@ Use the "Task with a plan" form's sections (`.github/ISSUE_TEMPLATE/task.yml`), 
 
 Keep each task small enough for one pull request; split a larger idea into several issues that say their order ("after #12").
 
-Nothing from the user's real recordings or tests goes into an issue (D68): invented examples only.
+Nothing from the user's real recordings or tests goes into an issue (D68): invented examples only. Straight quotes and apostrophes only, in every text the implementer copies: `npm run pr-check -- --issue <n>` checks it.
+
+**Keep ready plans in step with main.** When you change a document or code that a `ready` plan edits (`gh issue list --label ready --search "<file>"`), update that plan's step in the same session, with a note at the top saying what changed. A plan that no longer matches main makes the implementer stop.
 
 ## 5. Create it
 
 ```bash
 gh issue create --title "<what it does>" --label task --label ready --body-file <file>
 ```
+
+Then `npm run pr-check -- --issue <n>`: typographic quotes, the plan's sections, no "next free number".
 
 Use `needs plan` instead of `ready` if a part is still missing, and `needs decision` if the user has to choose something. Add `good first issue` to small, self-contained ones. Link the issue from the roadmap line it comes from (`docs/roadmap.md`), commit the reserved decision stub with it, and give the user the link.

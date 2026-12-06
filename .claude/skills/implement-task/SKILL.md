@@ -20,7 +20,10 @@ Before writing anything:
 
 - Compare "Planned against" with the current code: `git log --oneline <commit>..origin/main -- <files in the plan>`. Open every file and function the plan names, and check they still exist and do what the plan says.
 - **Open pull requests:** `gh pr list --state open --json number,title,files`. For each one that touches a file your plan touches, note it: the pull request will list it under "Overlaps" (section 6).
-- If something no longer matches (a function moved, a decision changed, a step is impossible), **stop**: comment on the issue with what does not match, tell the user, and do not guess. The plan gets updated first (the `plan-task` skill).
+- What to do when something no longer matches:
+  - **A step that edits the roadmap, the CHANGELOG or a status column** never blocks: it goes under "On merge" (D81), whatever the plan says.
+  - **A docs sentence that changed on main after the plan**, when the plan's intent is clear (the decision is already recorded, a line moved): apply the intent to the current text, or skip it if main already says it, and list it under "Deviations". Do not stop for it.
+  - **Code, a decision or the behaviour no longer matches, or the plan contradicts itself** (a step and its check disagree): **stop this task**. Comment on the issue with what does not match, the question, and the answer you would propose; then move on to the next task you were given. The plan gets updated first (the `plan-task` skill).
 
 ## 3. Implement exactly the plan
 

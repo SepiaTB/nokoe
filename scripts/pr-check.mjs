@@ -5,6 +5,7 @@
 //
 //   node scripts/pr-check.mjs            the current branch against origin/main
 //   node scripts/pr-check.mjs --pr 19    a pull request: its diff and its description
+//   node scripts/pr-check.mjs --issue 12 a backlog plan: typographic quotes, sections, decision numbers
 //
 // It prints every problem and exits with 1 if there is any. It only reads.
 import { execFileSync } from "node:child_process";
@@ -12,13 +13,34 @@ import { execFileSync } from "node:child_process";
 const args = process.argv.slice(2);
 const prIndex = args.indexOf("--pr");
 const pr = prIndex >= 0 ? args[prIndex + 1] : null;
+const issueIndex = args.indexOf("--issue");
+const issue = issueIndex >= 0 ? args[issueIndex + 1] : null;
 
 function run(cmd, cmdArgs) {
   return execFileSync(cmd, cmdArgs, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
-const diff = pr ? run("gh", ["pr", "diff", pr]) : run("git", ["diff", "origin/main...HEAD"]);
 const problems = [];
+
+// A backlog plan (plan-task): the texts the implementer copies, and the sections.
+if (issue) {
+  const { body } = JSON.parse(run("gh", ["issue", "view", issue, "--json", "body"]));
+  body.split("\n").forEach((line, i) => {
+    if (/[’“”]/.test(line)) problems.push(`issue line ${i + 1}: typographic quote in "${line.trim().slice(0, 80)}"`);
+  });
+  for (const section of ["## Goal", "## Planned against", "## Steps", "## Tests and checks", "## Done when", "## Size"]) {
+    if (!body.includes(section)) problems.push(`issue: missing "${section}"`);
+  }
+  if (/next free number/i.test(body)) problems.push('issue: "next free number": reserve the decision number instead (D81)');
+  if (problems.length) {
+    console.log(problems.map((p) => `✗ ${p}`).join("\n"));
+    process.exit(1);
+  }
+  console.log("✓ The plan passes the mechanical checks.");
+  process.exit(0);
+}
+
+const diff = pr ? run("gh", ["pr", "diff", pr]) : run("git", ["diff", "origin/main...HEAD"]);
 
 // Files and added lines, from the unified diff.
 const files = new Map();
