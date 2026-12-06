@@ -2,7 +2,12 @@
 
 What is built but still needs a real try, in the order that gives the most for the least time. Each line links to its steps in [manual-testing.md](manual-testing.md). Tick it here when done, and write down anything odd as the last section of that guide says.
 
-Last updated: December 5, 2026, with version 0.21.0. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.21.0.
+Last updated: December 6, 2026, with version 0.24.0. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.24.0.
+
+## New in 0.24.0
+
+- [ ] **Notes with Codex** after turning its tools off (S14): generate the notes of a short recording with Codex as the connector. They come out as before; if Codex is too old, the app says to update it. [Section 5](manual-testing.md#5-ai-notes)
+- [ ] **A link in the notes** shows its site next to it, in grey, and the full address on hover.
 
 ## New in 0.21.0
 

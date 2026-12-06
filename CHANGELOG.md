@@ -4,6 +4,21 @@ The changes in each version of Nokoe (called meeting-notes until 0.20.0). The fo
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.24.0] - 2026-12-06
+
+### Changed
+
+- Links in the notes show the site they go to next to them, and the full address when you hover over them. The notes are written by an AI from what was said, so a link's text could hide where it leads.
+- Codex writes the notes with all its tools turned off: it can no longer run commands or read files, even if something said in a meeting asks it to. A Codex too old to list its tools is not used for the notes. Update it if that happens.
+- The example in Settings → Transcription → Corrections is now "Ikker = Iker".
+
+### Fixed
+
+- Exporting subtitles of a transcript without spaces, such as Chinese or Japanese, closed the app.
+- A web address ending in a backslash broke the exported file's properties in Obsidian.
+- A transcription language that is not a language code is refused instead of making Whisper close the app.
+- When a command-line connector fails, the error shows only its error line, not everything it printed (Codex repeats the transcript there), so the transcript does not end up in the log.
+
 ## [0.23.0] - 2026-12-06
 
 ### Changed
