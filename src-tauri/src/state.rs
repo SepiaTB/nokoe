@@ -103,13 +103,7 @@ impl AppState {
         let settings_path = crate::settings::settings_path(&config_dir);
         let models_dir = data_dir.join("models");
         let meetings_dir = data_dir.join("meetings");
-        let mut settings = Settings::load(&settings_path);
-        if !settings.setup_done && !settings_path.exists() && used_before_setup(&models_dir, &meetings_dir) {
-            settings.setup_done = true;
-            if let Err(e) = settings.save(&settings_path) {
-                log::warn!("Could not save the settings: {e:#}");
-            }
-        }
+        let settings = load_settings(&settings_path, &models_dir, &meetings_dir);
         crate::i18n::set_language(&settings.app_language);
         Self {
             models_dir,
@@ -202,6 +196,21 @@ fn step_of(id: &str, notes_jobs: &HashSet<String>, after_jobs: &HashMap<String, 
     } else {
         after_jobs.get(id).copied()
     }
+}
+
+/// The settings for `AppState::new`. With no settings file, an install that was used
+/// before the first-run setup existed gets `setup_done`, saved before anything else
+/// saves (D84). Kept apart from `AppState::new`, which also sets the process-wide
+/// language, so a test can call it.
+fn load_settings(settings_path: &Path, models_dir: &Path, meetings_dir: &Path) -> Settings {
+    let mut settings = Settings::load(settings_path);
+    if !settings.setup_done && !settings_path.exists() && used_before_setup(models_dir, meetings_dir) {
+        settings.setup_done = true;
+        if let Err(e) = settings.save(settings_path) {
+            log::warn!("Could not save the settings: {e:#}");
+        }
+    }
+    settings
 }
 
 /// Whether this install was used before the first-run setup existed (D84):
@@ -1267,6 +1276,33 @@ mod tests {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::File::create(&path).unwrap().set_len(size).unwrap();
         assert!(used_before_setup(&models_dir, &meetings_dir));
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn only_a_new_install_gets_the_setup() {
+        let root = std::env::temp_dir().join(format!("nokoe-setup-gate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let models_dir = root.join("data/models");
+        let meetings_dir = root.join("data/meetings");
+        let settings_path = crate::settings::settings_path(&root.join("config"));
+        std::fs::create_dir_all(&models_dir).unwrap();
+        std::fs::create_dir_all(&meetings_dir).unwrap();
+
+        // A new install: the setup shows, and nothing is written until it saves.
+        assert!(!load_settings(&settings_path, &models_dir, &meetings_dir).setup_done);
+        assert!(!settings_path.exists());
+
+        // A transcript and no settings file: someone who used the app before the setup.
+        std::fs::create_dir_all(meetings_dir.join("2026-12-06_100000")).unwrap();
+        assert!(load_settings(&settings_path, &models_dir, &meetings_dir).setup_done);
+        assert!(Settings::load(&settings_path).setup_done, "saved, so it stays done");
+
+        // A settings file saved by the setup itself (quit halfway): it shows again.
+        let halfway = Settings { speech_model: "whisper-small".into(), ..Settings::default() };
+        halfway.save(&settings_path).unwrap();
+        assert!(!load_settings(&settings_path, &models_dir, &meetings_dir).setup_done);
 
         let _ = std::fs::remove_dir_all(&root);
     }
