@@ -405,23 +405,30 @@ pub fn open_logs_folder(app: AppHandle) -> CmdResult<()> {
 /// What "Report a problem" fills in (About): the system, the setup and the end of
 /// the log, which the window shows and lets the user edit before anything leaves the app.
 #[tauri::command]
-pub fn get_feedback_info(app: AppHandle, state: State<'_, AppState>) -> crate::feedback::FeedbackInfo {
+pub async fn get_feedback_info(app: AppHandle) -> CmdResult<crate::feedback::FeedbackInfo> {
     use crate::feedback::{self, LOG_TAIL_CHARS, LOG_TAIL_LINES};
-    let settings = state.settings.lock().unwrap().clone();
+    let settings = app.state::<AppState>().settings.lock().unwrap().clone();
     // The file tauri-plugin-log writes with its default target (lib.rs).
-    let text = app
+    let log_file = app
         .path()
         .app_log_dir()
         .ok()
-        .and_then(|dir| std::fs::read(dir.join(format!("{}.log", app.package_info().name))).ok())
-        .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
-        .unwrap_or_default();
+        .map(|dir| dir.join(format!("{}.log", app.package_info().name)));
     let home = app.path().home_dir().ok().map(|h| h.to_string_lossy().into_owned());
-    feedback::FeedbackInfo {
-        system: feedback::system_description(),
-        setup: feedback::setup_description(&settings),
-        log: feedback::log_tail(&text, home.as_deref(), LOG_TAIL_LINES, LOG_TAIL_CHARS),
-    }
+    // Off the main thread: reading the log, and `os_info`, which runs `lsb_release` on Linux.
+    tauri::async_runtime::spawn_blocking(move || {
+        let text = log_file
+            .and_then(|file| std::fs::read(file).ok())
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+            .unwrap_or_default();
+        feedback::FeedbackInfo {
+            system: feedback::system_description(),
+            setup: feedback::setup_description(&settings),
+            log: feedback::log_tail(&text, home.as_deref(), LOG_TAIL_LINES, LOG_TAIL_CHARS),
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 // ── Settings ────────────────────────────────────────────────────────────────
