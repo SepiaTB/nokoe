@@ -521,6 +521,26 @@ mod tests {
     }
 
     #[test]
+    fn the_command_line_and_the_app_pass_their_own_origin() {
+        // Reads this file: the wiring needs a running app, so it is checked in the source.
+        let source = include_str!("shell.rs");
+        let body = |signature: &str| {
+            let start = source.find(signature).expect(signature);
+            let end = start + source[start..].find("\n}\n").expect("end of the function");
+            &source[start..end]
+        };
+        // Every recording or quick note the command line asks for carries its origin (S23).
+        let cli = body("pub fn run_cli_action(");
+        assert!(!cli.contains("toggle_recording(") && !cli.contains("toggle_quick_note("), "{cli}");
+        assert_eq!(cli.matches("toggle_recording_from(app, Origin::CommandLine)").count(), 3, "{cli}");
+        assert_eq!(cli.matches("toggle_quick_note_from(app, Origin::CommandLine)").count(), 1, "{cli}");
+        assert_eq!(cli.matches("Origin::").count(), 4, "{cli}");
+        // The tray menu and the shortcuts call these two, which never notify.
+        assert!(body("pub fn toggle_recording(").contains("toggle_recording_from(app, Origin::App);"));
+        assert!(body("pub fn toggle_quick_note(").contains("toggle_quick_note_from(app, Origin::App);"));
+    }
+
+    #[test]
     fn reads_the_command_line_action() {
         assert_eq!(cli_action(&args(&["nokoe", "--toggle-recording"])), Some(CliAction::ToggleRecording));
         assert_eq!(cli_action(&args(&["nokoe", "--oculta", "--stop-recording"])), Some(CliAction::StopRecording));
