@@ -57,13 +57,31 @@ pub fn setup_description(settings: &Settings) -> String {
     .join("\n")
 }
 
+/// `text` with every occurrence of `home` replaced by `~`, written with `/` or `\` and in
+/// any ASCII case: Windows paths show up both ways and ignore case.
+fn hide_home(text: &str, home: &str) -> String {
+    // Both changes swap one ASCII byte for another, so a match found in the folded text
+    // is the same byte range of `text`.
+    let fold = |s: &str| s.replace('\\', "/").to_ascii_lowercase();
+    let (haystack, needle) = (fold(text), fold(home));
+    let mut hidden = String::with_capacity(text.len());
+    let mut last = 0;
+    for (start, _) in haystack.match_indices(needle.as_str()) {
+        hidden.push_str(&text[last..start]);
+        hidden.push('~');
+        last = start + needle.len();
+    }
+    hidden.push_str(&text[last..]);
+    hidden
+}
+
 /// Last lines of the log, with the home folder replaced by `~` and capped to
 /// `max_lines` and `max_chars` (dropping whole lines from the start first).
 pub fn log_tail(text: &str, home: Option<&str>, max_lines: usize, max_chars: usize) -> String {
     let redacted;
     let source = match home {
         Some(h) if h.len() > 1 => {
-            redacted = text.replace(h, "~");
+            redacted = hide_home(text, h);
             redacted.as_str()
         }
         _ => text,
@@ -129,6 +147,17 @@ mod tests {
         let redacted = log_tail(line, Some("/Users/someone"), 40, 3_000);
         assert!(redacted.contains("~/Music/demo.m4a"));
         assert!(!redacted.contains("/Users/someone"));
+
+        // Windows: the same folder written with `/` instead of `\`, or in another case.
+        let windows_home = Some(r"C:\Users\someone");
+        assert_eq!(
+            log_tail("[INFO] Audio imported (C:/Users/someone/Música/demo.m4a)", windows_home, 40, 3_000),
+            "[INFO] Audio imported (~/Música/demo.m4a)"
+        );
+        assert_eq!(
+            log_tail(r"[INFO] Audio imported (c:\users\someone\Music\demo.m4a)", windows_home, 40, 3_000),
+            r"[INFO] Audio imported (~\Music\demo.m4a)"
+        );
 
         for ignored in [Some("/"), Some(""), None] {
             assert_eq!(log_tail(line, ignored, 40, 3_000), line);
