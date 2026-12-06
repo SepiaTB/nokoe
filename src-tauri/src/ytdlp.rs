@@ -6,8 +6,8 @@
 //!   `SHA2-256SUMS` before it is used, and stored in `<models>/yt-dlp/`.
 //! - It is kept up to date by comparing the hash of the installed file with the one
 //!   in the latest release's `SHA2-256SUMS`, at most once a week. If the check fails
-//!   (no network), the installed one is used. A verified download must be at least
-//!   as recent as the installed version or the minimum for a first install (S25).
+//!   (no network), the installed one is used. A download older than the installed
+//!   version, or than `MIN_VERSION` for a first install, is never installed (S25).
 //! - It runs without a shell, with a fixed list of arguments, only the validated URL
 //!   after `--`, and writing only into a scratch folder.
 //!
@@ -40,12 +40,14 @@ const SIGNING_KEY: &str = include_str!("ytdlp-signing-key.asc");
 const RELEASE_BASE: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/download";
 /// The installed tool is compared with the latest release at most this often.
 const UPDATE_AFTER: Duration = Duration::from_secs(7 * 24 * 3600);
-/// Oldest accepted version when the installed version is unavailable (S25).
-/// Matches the release in tests/fixtures/ytdlp. Raise this floor deliberately.
+/// The oldest yt-dlp accepted when there is no installed version to compare with: a
+/// first install, or one whose version cannot be read (S25). It is the release in
+/// `tests/fixtures/ytdlp`. Raise it on purpose, like a model's hash; never lower it.
 const MIN_VERSION: &str = "2026.11.23";
-/// The macOS executable can take several seconds to unpack on its first run.
+/// How long `yt-dlp --version` may take: the macOS build unpacks itself first.
 const VERSION_TIMEOUT: Duration = Duration::from_secs(60);
-/// Keep the executable suffix on Windows while checking a candidate.
+/// A verified download waits under this name while its version is checked. A prefix,
+/// so the Windows file still ends in `.exe` and can run.
 const CANDIDATE_PREFIX: &str = "new-";
 /// Marks the last time the tool was checked (its modification time is what matters).
 const STAMP_FILE: &str = "checked";
@@ -301,7 +303,9 @@ pub fn verify_checksums(sums: &[u8], signature: &[u8]) -> Result<()> {
     })
 }
 
-/// Release date with an optional fourth number for releases on the same day.
+/// A yt-dlp version: the date of its release (`2026.11.30`), sometimes with a fourth
+/// number for another release on the same day (`2026.11.30.1`). Compared number by
+/// number; a missing fourth number is 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct YtDlpVersion([u32; 4]);
 
@@ -347,11 +351,15 @@ pub fn min_version() -> YtDlpVersion {
     YtDlpVersion::parse(MIN_VERSION).expect("MIN_VERSION is a valid version")
 }
 
-/// Decision for a download that matches the signed checksums.
+/// What to do with a download that matched the signed checksums (S25).
 #[derive(Debug, PartialEq)]
 pub enum Verdict {
+    /// Install it.
     Accept,
+    /// It is older than `floor`: the installed version, or `MIN_VERSION` when there
+    /// is no installed version to compare with. Do not install it.
     Older { version: YtDlpVersion, floor: YtDlpVersion },
+    /// Its version could not be read. Do not install it.
     Unknown,
 }
 
@@ -365,7 +373,9 @@ pub fn judge(candidate: Option<YtDlpVersion>, installed: Option<YtDlpVersion>) -
     }
 }
 
-/// Reads the first word of the first nonempty line from a successful version check.
+/// The version a yt-dlp executable says it is (`--ignore-config --version`), or None
+/// if it does not run, takes longer than `VERSION_TIMEOUT`, fails, or prints something
+/// else. Only the first word of the first non-empty line of its output counts.
 pub async fn read_version(bin: &Path) -> Option<YtDlpVersion> {
     let mut command = tokio::process::Command::new(bin);
     command
@@ -385,7 +395,10 @@ pub async fn read_version(bin: &Path) -> Option<YtDlpVersion> {
     YtDlpVersion::parse(line.split_whitespace().next()?)
 }
 
-/// Installs a verified download if it meets the version floor (S25).
+/// Installs a download that matched the signed checksums, unless it is older than the
+/// installed version, or than `MIN_VERSION` when there is none to compare with (S25).
+/// Keeping the installed one is not an error: the reason is logged and the week's check
+/// counts as done.
 async fn adopt(dir: &Path, candidate: &Path, bin: &Path, present: bool) -> Result<()> {
     let new = read_version(candidate).await;
     let old = if present { read_version(bin).await } else { None };
@@ -748,7 +761,6 @@ mod tests {
         adopt(dir, &candidate, &bin, true).await.unwrap();
         assert_eq!(std::fs::read_to_string(bin).unwrap(), "#!/bin/sh\necho 2026.11.30\n");
     }
-
 
     #[test]
     fn accepts_http_and_https_urls() {
