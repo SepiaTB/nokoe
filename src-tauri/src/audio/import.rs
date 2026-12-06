@@ -1,14 +1,15 @@
 //! Reads audio files for Import audio ("Importar audio", D39): m4a (AAC or ALAC), mp3,
 //! wav, aiff, caf, flac and ogg (Vorbis), with `symphonia`, which is pure Rust. The audio
 //! is mixed down to mono and resampled to 16 kHz, like live capture.
+//! Imports longer than 6 hours are refused (S26, D78).
 
 use std::path::Path;
 
 use anyhow::{anyhow, Context, Result};
 use symphonia::core::audio::SampleBuffer;
-use symphonia::core::codecs::{DecoderOptions, CODEC_TYPE_NULL};
+use symphonia::core::codecs::{CodecParameters, Decoder, DecoderOptions, CODEC_TYPE_NULL};
 use symphonia::core::errors::Error as DecodeError;
-use symphonia::core::formats::FormatOptions;
+use symphonia::core::formats::{FormatOptions, FormatReader};
 use symphonia::core::io::MediaSourceStream;
 use symphonia::core::meta::MetadataOptions;
 use symphonia::core::probe::Hint;
@@ -19,8 +20,37 @@ use super::TARGET_SAMPLE_RATE;
 /// Extensions offered when picking the file.
 pub const EXTENSIONS: &[&str] = &["m4a", "mp3", "wav", "aac", "flac", "ogg", "mp4", "aiff", "aif", "caf"];
 
-/// Decodes the file and returns it as mono, along with its sample rate.
-pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
+/// The longest audio that can be imported (S26, D78).
+pub const MAX_IMPORT_SECONDS: u64 = 6 * 3600;
+
+fn too_long() -> anyhow::Error {
+    anyhow!(tr!("errors.importTooLong", hours = MAX_IMPORT_SECONDS / 3600))
+}
+
+/// Duration from the header, in whole seconds. Symphonia estimates it from the
+/// bitrate for MP3 without a Xing header and for raw AAC.
+fn declared_seconds(params: &CodecParameters) -> Option<u64> {
+    let frames = u128::from(params.n_frames?);
+    let (numer, denom) = match params.time_base {
+        Some(tb) => (u128::from(tb.numer), u128::from(tb.denom)),
+        None => (1, u128::from(params.sample_rate?)),
+    };
+    if numer == 0 || denom == 0 {
+        return None;
+    }
+    Some(u64::try_from(frames * numer / denom).unwrap_or(u64::MAX))
+}
+
+/// An audio file opened for decoding, with its first audio track and decoder.
+struct Opened {
+    format: Box<dyn FormatReader>,
+    decoder: Box<dyn Decoder>,
+    track_id: u32,
+    rate: u32,
+    declared_seconds: Option<u64>,
+}
+
+fn open(path: &Path) -> Result<Opened> {
     let file = std::fs::File::open(path).with_context(|| tr!("errors.openFile", path = path.display()))?;
     let stream = MediaSourceStream::new(Box::new(file), Default::default());
     let mut hint = Hint::new();
@@ -30,7 +60,7 @@ pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
     let probed = symphonia::default::get_probe()
         .format(&hint, stream, &FormatOptions::default(), &MetadataOptions::default())
         .map_err(|e| anyhow!(tr!("errors.unknownAudioFormat", error = e)))?;
-    let mut format = probed.format;
+    let format = probed.format;
     let track = format
         .tracks()
         .iter()
@@ -41,23 +71,36 @@ pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
         .codec_params
         .sample_rate
         .ok_or_else(|| anyhow!(tr!("errors.noSampleRate")))?;
-    let mut decoder = symphonia::default::get_codecs()
+    let declared_seconds = declared_seconds(&track.codec_params);
+    let decoder = symphonia::default::get_codecs()
         .make(&track.codec_params, &DecoderOptions::default())
         .map_err(|e| anyhow!(tr!("errors.unreadableAudio", error = e)))?;
 
+    Ok(Opened {
+        format,
+        decoder,
+        track_id,
+        rate,
+        declared_seconds,
+    })
+}
+
+/// Decodes packets as mono until EOF or the decoded duration exceeds the limit.
+fn decode_packets(opened: &mut Opened, max_seconds: u64) -> Result<Vec<f32>> {
+    let max_samples = max_seconds.saturating_mul(u64::from(opened.rate));
     let mut mono = Vec::new();
     let mut buffer: Option<SampleBuffer<f32>> = None;
     loop {
-        let packet = match format.next_packet() {
+        let packet = match opened.format.next_packet() {
             Ok(packet) => packet,
             Err(DecodeError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => break,
             Err(DecodeError::ResetRequired) => break,
             Err(e) => return Err(anyhow!(tr!("errors.readAudio", error = e))),
         };
-        if packet.track_id() != track_id {
+        if packet.track_id() != opened.track_id {
             continue;
         }
-        let decoded = match decoder.decode(&packet) {
+        let decoded = match opened.decoder.decode(&packet) {
             Ok(decoded) => decoded,
             // A damaged packet does not stop the rest from being read.
             Err(DecodeError::DecodeError(_)) => continue,
@@ -77,11 +120,28 @@ pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
                 .chunks(channels)
                 .map(|frame| frame.iter().sum::<f32>() / channels as f32),
         );
+        if mono.len() as u64 > max_samples {
+            return Err(too_long());
+        }
     }
+    Ok(mono)
+}
+
+/// Decodes the file as mono at its original sample rate, up to MAX_IMPORT_SECONDS.
+pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
+    decode_mono_within(path, MAX_IMPORT_SECONDS)
+}
+
+fn decode_mono_within(path: &Path, max_seconds: u64) -> Result<(Vec<f32>, u32)> {
+    let mut opened = open(path)?;
+    if opened.declared_seconds.is_some_and(|s| s > max_seconds) {
+        return Err(too_long());
+    }
+    let mono = decode_packets(&mut opened, max_seconds)?;
     if mono.is_empty() {
         return Err(anyhow!(tr!("errors.noAudioInFile")));
     }
-    Ok((mono, rate))
+    Ok((mono, opened.rate))
 }
 
 /// Decodes the file as mono at 16 kHz, ready for the VAD and the engine.
@@ -100,6 +160,98 @@ mod tests {
 
     fn temp(name: &str) -> std::path::PathBuf {
         std::env::temp_dir().join(format!("mn-import-{}-{name}", std::process::id()))
+    }
+
+    #[test]
+    fn declared_length_comes_from_the_header() {
+        use symphonia::core::units::TimeBase;
+
+        let mut params = CodecParameters::new();
+        assert_eq!(declared_seconds(&params), None);
+
+        params.n_frames = Some(7 * 3600 * 8_000);
+        params.time_base = Some(TimeBase::new(1, 8_000));
+        assert_eq!(declared_seconds(&params), Some(25_200));
+
+        params.sample_rate = Some(44_100);
+        params.time_base = Some(TimeBase::new(1, 1_000));
+        params.n_frames = Some(3_600_000);
+        assert_eq!(declared_seconds(&params), Some(3_600));
+
+        params.time_base = None;
+        params.sample_rate = Some(16_000);
+        params.n_frames = Some(32_000);
+        assert_eq!(declared_seconds(&params), Some(2));
+
+        params.sample_rate = None;
+        assert_eq!(declared_seconds(&params), None);
+
+        params.time_base = Some(TimeBase { numer: 1, denom: 0 });
+        assert_eq!(declared_seconds(&params), None);
+    }
+
+    fn wav_claiming(path: &Path, rate: u32, claimed_seconds: u32, real_seconds: u32) {
+        let data_len = claimed_seconds * rate * 2;
+        let mut wav = Vec::new();
+        wav.extend(b"RIFF");
+        wav.extend((36 + data_len).to_le_bytes());
+        wav.extend(b"WAVEfmt ");
+        wav.extend(16u32.to_le_bytes());
+        wav.extend(1u16.to_le_bytes()); // PCM
+        wav.extend(1u16.to_le_bytes()); // Mono
+        wav.extend(rate.to_le_bytes());
+        wav.extend((rate * 2).to_le_bytes()); // Bytes per second
+        wav.extend(2u16.to_le_bytes()); // Bytes per frame
+        wav.extend(16u16.to_le_bytes()); // Bits per sample
+        wav.extend(b"data");
+        wav.extend(data_len.to_le_bytes());
+        wav.resize(wav.len() + (real_seconds * rate * 2) as usize, 0);
+        std::fs::write(path, wav).unwrap();
+    }
+
+    #[test]
+    fn a_header_over_six_hours_is_refused_before_decoding() {
+        let path = temp("long-header.wav");
+        wav_claiming(&path, 8_000, 7 * 3600, 1);
+        assert_eq!(decode_packets(&mut open(&path).unwrap(), 1).unwrap().len(), 8_000);
+        assert!(decode_mono(&path).unwrap_err().to_string().contains("longer than 6 hours"));
+        assert!(decode_16k(&path).unwrap_err().to_string().contains("longer than 6 hours"));
+        std::fs::remove_file(path).ok();
+    }
+
+    fn three_second_wav(path: &Path) {
+        let spec = hound::WavSpec {
+            channels: 1,
+            sample_rate: 8_000,
+            bits_per_sample: 16,
+            sample_format: hound::SampleFormat::Int,
+        };
+        let mut writer = hound::WavWriter::create(path, spec).unwrap();
+        for _ in 0..24_000 {
+            writer.write_sample(0i16).unwrap();
+        }
+        writer.finalize().unwrap();
+    }
+
+    #[test]
+    fn the_limit_is_also_checked_while_decoding() {
+        let path = temp("packet-limit.wav");
+        three_second_wav(&path);
+        let err = decode_packets(&mut open(&path).unwrap(), 2).unwrap_err();
+        assert!(err.to_string().contains("longer than 6 hours"), "{err}");
+        assert_eq!(decode_packets(&mut open(&path).unwrap(), 3).unwrap().len(), 24_000);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn a_file_at_the_limit_is_accepted_and_one_over_it_is_not() {
+        let path = temp("duration-limit.wav");
+        three_second_wav(&path);
+        let (mono, rate) = decode_mono_within(&path, 3).unwrap();
+        assert_eq!((mono.len(), rate), (24_000, 8_000));
+        let err = decode_mono_within(&path, 2).unwrap_err();
+        assert!(err.to_string().contains("longer than 6 hours"), "{err}");
+        std::fs::remove_file(path).ok();
     }
 
     #[test]

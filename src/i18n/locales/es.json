@@ -510,6 +510,7 @@
     "stopBeforeImport": "Para importar audio, para antes la grabación",
     "engineNotReady": "El motor de transcripción no está listo: descarga el modelo o espera a que cargue",
     "importInProgress": "Ya se está importando otro audio",
+    "importTooLong": "El audio dura más de {{hours}} horas, lo máximo que Nokoe puede importar de una vez",
     "importFailed": "Error al importar el audio: {{error}}",
     "urlInvalid": "No es una dirección web válida",
     "urlScheme": "Solo se aceptan direcciones http:// y https://",
