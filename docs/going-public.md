@@ -77,23 +77,20 @@ The app does not include them: it downloads them from their sources when the use
 - Register nokoe.app.
 - In GitHub → Settings → Emails, tick "Keep my email addresses private" and "Block command line pushes that expose my email". Commits then carry the no-reply address, which this repository already uses (D74), and a push with the personal address is refused.
 
-**On the day (in this order):**
+**On the day (in this order).** The repository went public on December 6, 2026; ✅ marks what is done.
 
-1. If days have passed, run the audits again: `cargo audit`, `npm audit`, `gitleaks git --log-opts=--all`.
-2. One last commit:
-   - remove the notes that say the repository is private: the warning and the license line in the three READMEs, and the Git row in `building-windows.md`;
-   - remove the `CI_ON_PUSH` gate from `tests.yml` and `pages.yml`, and the "not run while private" notes in `build.yml`, `release.yml` and `releasing.md`, so every push and every pull request is tested (D23) and the page is published when it changes;
-   - the landing page's `og:image` and links as absolute `https://nokoe.app/…` addresses.
-3. Make the repository public (Settings → General → Danger Zone).
+1. ✅ The audits, run again the same day: no vulnerabilities and no leaks (S14–S29 in the [security review](research/15-security-review.md)).
+2. ✅ One last commit: the READMEs and the Windows guide no longer say the repository is private, and the tests run on every push and pull request (D23). Left for the Pages step: the `CI_ON_PUSH` gate in `pages.yml`, and the landing page's `og:image` and links as absolute `https://nokoe.app/…` addresses.
+3. ✅ The repository is public.
 4. Repository settings:
-   - About: the description, the website `https://nokoe.app` and the topics;
-   - the social preview image, `docs/images/social.png` (Settings → General);
-   - Features: Issues on, the wiki and Discussions off (D68);
-   - Pull Requests: allow merge commits and squash merging, rebase merging off, and "Automatically delete head branches" (D74);
-   - Rules → Rulesets → New branch ruleset for the default branch, active, with "Repository admin" in the bypass list: restrict deletions, block force pushes, require a pull request with 1 approval, and require the status checks "UI (types, Vitest and build)" and "Core (cargo test)" (D74);
-   - Code security: private vulnerability reporting (SECURITY.md depends on it), secret scanning with push protection, and Dependabot alerts and security updates;
-   - Actions → General: keep "Require approval for first-time contributors" and read-only workflow permissions (the defaults).
-5. Run the Build workflow and fix what fails (D65).
+   - ✅ the description and the topics; the website `https://nokoe.app` once the page is published;
+   - the social preview image, `docs/images/social.png`: by hand, since the API cannot upload it (Settings → General → Social preview);
+   - ✅ Features: Issues on; the wiki, Discussions and Projects off (D68);
+   - ✅ Pull Requests: merge commits and squash merging, both titled with the pull request's title; rebase merging off; "Automatically delete head branches" and "Always suggest updating pull request branches" (D74);
+   - ✅ the `main` ruleset for the default branch, with "Repository admin" allowed to bypass it: no deleting, no force pushes, a pull request with 1 approval, and the status checks "UI (types, Vitest and build)" and "Core (cargo test)" from GitHub Actions (D74);
+   - ✅ Code security: private vulnerability reporting, secret scanning with push protection, and Dependabot alerts and security updates;
+   - ✅ Actions: approval for first-time contributors, read-only workflow permissions, and actions must be pinned by commit (S15).
+5. Decide when each workflow runs, run the Build workflow and fix what fails (D65).
 6. The first public release from the Release workflow, with the version and its tag; test the downloads and publish the draft (D24). Not from the Mac: a local build carries the home folder's path (D74).
 7. GitHub Pages: Settings → Pages → Source "GitHub Actions", run the Pages workflow, set the custom domain `nokoe.app` with the DNS records GitHub gives, verify the domain in the account settings (Settings → Pages), and turn on "Enforce HTTPS" (D45).
 8. Ask a contributor to try the flow: a fork, a branch and a pull request (D74).

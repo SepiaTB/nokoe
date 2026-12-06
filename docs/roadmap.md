@@ -6,7 +6,7 @@ Markers: ✅ done and used, ⏳ built but waiting for a real test, 🟡 partly d
 
 ## Where it stands
 
-Version 0.21.0, unpublished. It is used every day on macOS with Apple Silicon. What still needs a real try is listed, with its steps, in [to-test.md](to-test.md).
+Version 0.24.0, in a public repository since December 6, 2026, with no release yet. It is used every day on macOS with Apple Silicon. What still needs a real try is listed, with its steps, in [to-test.md](to-test.md).
 
 | Area | Status |
 |---|---|
@@ -31,9 +31,9 @@ The plan, with the legal notes and the steps on the day, is in [going-public.md]
 - ✅ **The name: Nokoe** (D72), renamed in 0.21.0, with the user's data moved on the first launch. The repository is `SepiaTB/nokoe`.
 - ✅ **The logo** (D73): a brush ensō with 声 and a red seal with 残, in 0.22.0. The social preview image for GitHub is `docs/images/social.png`.
 - ✅ **The history rewrite:** the authors' email addresses, and the history published as a new repository (D68).
-- 🟡 **Presentation:** community files, three READMEs and the landing page are done (D67, D68); the GitHub About, the topics and a social preview image wait for the name.
+- 🟡 **Presentation:** community files, the contributing flow (D74), three READMEs, the landing page, the description and the topics are done; the social preview image is uploaded by hand.
 
-Then, on the day: make it public, run the Build workflow for every system and fix what fails (D65), publish the first release, put the landing page on GitHub Pages, and turn on the tests on every push (D23).
+✅ **Public** since December 6, 2026, with the tests on every push and pull request and the repository settings of D74. Left, step by step ([going-public.md](going-public.md)): when each workflow runs and the Build workflow for every system (D65), the first release, and the landing page on GitHub Pages with nokoe.app.
 
 ### The name
 
