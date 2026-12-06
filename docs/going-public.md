@@ -59,8 +59,7 @@ The app does not include them: it downloads them from their sources when the use
 - [x] The name: **Nokoe** (D72), renamed in 0.21.0, and the repository to `SepiaTB/nokoe`. GitHub Pages changes on the day ([renaming.md](renaming.md), section 4).
 - [ ] Registering nokoe.app (and .dev or .io if wanted): available on December 5.
 - [x] The logo (D73), with the social preview image in `docs/images/social.png`.
-- [ ] The authors' email addresses out of the history (D68).
-- [ ] New repository with the rewritten history (recommended, with the new name) or GitHub Support removing the old commits kept by the pull requests (D68).
+- [x] The authors' email addresses out of the history, and the history published as a new repository, without the old pull requests (D68).
 
 **Ready or in progress:**
 
@@ -75,18 +74,16 @@ The app does not include them: it downloads them from their sources when the use
 
 **On the day (in this order):**
 
-1. The repository is already `SepiaTB/nokoe` (renamed on December 5). If the old commits kept by the pull requests must go, publish the rewritten history as a new repository or ask GitHub Support (D68).
-2. Rewrite the history: the authors' email addresses (D68). Then publish it as a new repository with the new name, or ask GitHub Support to remove the old commits the pull requests keep.
-3. Run the audits again: `cargo audit`, `npm audit`, `gitleaks git --log-opts=--all`.
-4. Remove the notes that say the repository is private: the warning and the license line in the three READMEs, and the Git row in `building-windows.md`.
-5. Make the repository public (Settings → General → Danger Zone).
-6. Repository settings:
-   - description and topics (proposed in a pull request);
+1. Run the audits again: `cargo audit`, `npm audit`, `gitleaks git --log-opts=--all`.
+2. Remove the notes that say the repository is private: the warning and the license line in the three READMEs, and the Git row in `building-windows.md`.
+3. Make the repository public (Settings → General → Danger Zone).
+4. Repository settings:
+   - description and topics;
    - private vulnerability reporting, secret scanning with push protection, and Dependabot alerts and security updates (Settings → Code security);
    - "Automatically delete head branches";
    - a rule on `main` that blocks force pushes;
    - the social preview image, `docs/images/social.png` (Settings → General);
    - the wiki and Discussions off (D68).
-7. Run the Build workflow and fix what fails (D65), then publish the first release from Actions.
-8. Publish the landing page on GitHub Pages (D45).
-9. Turn on the tests on every push (`CI_ON_PUSH`, D23), now that minutes are free.
+5. Run the Build workflow and fix what fails (D65), then publish the first release from Actions.
+6. Publish the landing page on GitHub Pages (D45).
+7. Turn on the tests on every push (`CI_ON_PUSH`, D23), now that minutes are free.

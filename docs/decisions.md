@@ -720,6 +720,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - **The name** (D49) will be in English or in an old language, not in Spanish.
 - **Still exposed after the rewrite:** GitHub keeps the old commits reachable from the pull requests (`refs/pull/*`), which we cannot rewrite. Before going public, either GitHub Support removes them, or the rewritten history is published as a new repository, which fits the new name and starts without the old pull requests.
 - **For whoever has a clone:** the history changed, so it has to be cloned again.
+- **Done on December 6:** the authors' email addresses were rewritten to their GitHub no-reply addresses, and the history went to a new `SepiaTB/nokoe` without the old pull requests.
 
 ## D69 · The documentation for going public (decided with the user)
 
