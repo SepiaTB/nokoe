@@ -41,6 +41,8 @@ The plan, with the legal notes and the steps on the day, is in [going-public.md]
 
 ## Next
 
+The detailed work lives in the backlog: GitHub issues labelled `task`, each with a plan; those labelled `ready` can be implemented by anyone, or by any AI, with the `implement-task` skill (D77).
+
 
 - ⬜ **In-app updates** with Tauri's `updater` plugin: our own signing key, `latest.json` from the release script and an "Update available" notice in the bottom bar ([research](research/13-updates-and-downloads.md)).
 - ⬜ **Windows, tested:** a full pass with [manual-testing.md](manual-testing.md); Whisper already runs there, on the CPU (D71); meeting detection with WASAPI audio sessions is still to do (D64).

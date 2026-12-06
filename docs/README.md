@@ -23,7 +23,8 @@ Everything about Nokoe, by who it is for. The documents are in English (D47); th
 | [releasing.md](releasing.md) | Versions during development, the GitHub workflows and publishing a release |
 | [manual-testing.md](manual-testing.md) | What to try by hand, with real audio and the system's permissions |
 | [SECURITY.md](../SECURITY.md) | How to report a security problem |
-| [CLAUDE.md](../CLAUDE.md) and [.claude/skills/](../.claude/skills/) | Context and workflows for Claude Code, used to develop the app |
+| [AGENTS.md](../AGENTS.md) | The rules for AI coding agents (Claude Code through [CLAUDE.md](../CLAUDE.md), Codex, Antigravity…) |
+| [.claude/skills/](../.claude/skills/) | The workflows, as Claude Code skills any agent can follow: checks, docs, branches, versions, releases, and planning and implementing backlog tasks |
 
 ## The project
 

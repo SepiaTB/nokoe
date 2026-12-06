@@ -1,0 +1,67 @@
+# Nokoe: context for AI coding agents
+
+These are the rules for any agent working on this repository: Claude Code (through `CLAUDE.md`, which imports this file), Codex, Antigravity or another. People follow the same rules, described for them in [CONTRIBUTING.md](CONTRIBUTING.md).
+
+- **What it is:** a Tauri v2 menu-bar app that transcribes the microphone and the system audio locally and writes notes with AI. See `README.md`; every document is listed in `docs/README.md`; the code in `docs/architecture.md`; commands, structure and conventions in `docs/development.md`; building in `docs/building.md` (one guide per OS) and releasing in `docs/releasing.md`.
+- **Language** (D47, D48): everything that lives in the repository is in English: code, comments, logs, docs, commit messages, CHANGELOG and release notes. `README.md` is English, with `README.es.md` in Spanish and `README.ca.md` in Catalan (D68); the landing page too (`landing/`, `landing/es/`, `landing/ca/`). Talk to the person you work with in their language.
+  - The strings the user sees live in `src/i18n/locales/<lang>.json` (English, Spanish and Catalan, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. The AI prompts are in English (D62); the export format and the transcript labels sent to the AI (`titulo`, "Yo", "Otros", "Persona N") are still Spanish, a follow-up in the roadmap.
+- **Before proposing architecture changes**, read `docs/decisions.md`. When a decision changes, mark it as replaced and add the new one; never delete it.
+- **Workflows** (D53) are written as Claude Code skills in `.claude/skills/<name>/SKILL.md`. Any agent can follow them as plain instructions: `checks`, `docs-update`, `feature-branch`, `version-batch`, `release`, `plan-task` and `implement-task`.
+
+## The backlog (D77)
+
+The work to do is in GitHub issues labelled `task`. One labelled `ready` has a complete plan: implement it with `.claude/skills/implement-task/SKILL.md`, which starts by checking that the plan still matches the code. Writing a plan is `.claude/skills/plan-task/SKILL.md`. `gh issue list --label ready` lists them; `gh issue view <number>` shows one.
+
+## Settled decisions
+
+- The core is native Rust, no Python.
+- Capture uses `cpal` 0.18: the microphone, and the system audio by opening an input stream on the output device (D12). Do not use `cidre`: it needs full Xcode.
+- Parakeet v3 int8 through `transcribe-rs` is the default engine and is already validated: do not propose preliminary tests.
+- Whisper (Catalan and other languages) runs with whisper.cpp: with Metal on macOS and on the CPU on Windows (D40, D71); building needs `cmake`, and on Windows LLVM too (`scripts/build-windows.mjs` sets the compiler flags it needs). Voice separation stays pure Rust.
+- `ort` is pinned to `=2.0.0-rc.12` because `transcribe-rs` 0.3.12 does not build with later versions (D13).
+- The window is React + TypeScript (D11).
+- The voices in "Otros" (others) are separated after the meeting with the pyannote models in pure Rust (D31). The CAM++ model only gives reliable embeddings with exactly 2 s windows.
+- Echo is cancelled with WebRTC's AEC3 (`sonora` crate, pure Rust) using the system audio as reference (D25). `mic.wav` is saved unprocessed.
+- ownscribe is ruled out as the core.
+- No paid code signing (D76).
+
+## Architecture
+
+- The UI and the core talk through commands (`src-tauri/src/commands.rs` ↔ `src/api.ts`) and events (`events.rs` ↔ `EVENTS`). Types are duplicated in `src/types.ts` and must match the Rust ones (serde camelCase).
+- The transcription engine sits behind the `SpeechEngine` trait.
+- Microphone and system audio are processed as separate channels and two WAV files are always saved to disk.
+- Session events go through the `EventSink` trait, so the session can be tested without Tauri.
+
+## How to check changes
+
+- `cd src-tauri && cargo test`: must pass with no warnings.
+- `npm test` (component tests with Vitest), `npx tsc --noEmit` and `npm run build`.
+- If the audio pipeline or an engine changes: `cd src-tauri && cargo test --test real_model -- --ignored` (needs the models downloaded). Run it in debug, not `--release`: the release profile uses `panic = "abort"`.
+- Test strategy: D22. Component tests use the fake core in `src/test/core.ts`, not `mockCore.ts`.
+- UI: `npm run dev` opens the app with the simulated core (`src/dev/mockCore.ts`). When you add a command or an event, add it there too.
+- Real pipeline without UI: `cargo run --release --example transcribe_wav -- file.wav`. Test audio can be generated with `say -v "Eddy (Español (España))" -o x.aiff "…"` and `afconvert`.
+- An agent cannot try real audio, the system's permissions or a real call: say what has to be tried by hand, in the pull request's test plan.
+
+## Commits and pull requests
+
+- English, Conventional Commits: `type(scope): summary` (`feat`, `fix`, `docs`, `chore`, `refactor`, `test`, `ci`), with a body that explains why. Old commits stay as they are.
+- One change per pull request, from a branch (D74). The body follows `.github/PULL_REQUEST_TEMPLATE.md`, with "Closes #N" for a backlog task.
+- **No version bump and no `CHANGELOG.md` edit in a pull request**: the maintainer sets them when merging (D27, D56). Propose the CHANGELOG entry in the pull request's description.
+
+## Code references
+
+Meetily and Handy (MIT). To look at them, clone them into a temporary folder, never inside this repository. If code is copied, keep the MIT attribution.
+
+## Document as you go
+
+- New decisions go to `docs/decisions.md`.
+- Research findings, to `docs/research/`.
+- Phase status, to `docs/roadmap.md`.
+- User-visible changes, to the proposed CHANGELOG entry (in a pull request) or the new version's section (the maintainer, on `main`).
+- If the UI changes, regenerate the README screenshots with `node scripts/screenshots.mjs` (with `npm run dev` running). If what the app does changes, update the three READMEs (`README.md`, `README.es.md`, `README.ca.md`) and the landing pages.
+
+## Privacy
+
+Nothing from anyone's real recordings, meetings or tests goes into the repository, commits, issues or pull requests: no real names, quotes, titles or topics of what was imported, counts about real meetings or hardware details. Examples are invented (D68).
+
+**Never commit** `archivo/` (conversation exports), models or recordings.

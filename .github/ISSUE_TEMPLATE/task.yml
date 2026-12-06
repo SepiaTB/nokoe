@@ -1,0 +1,66 @@
+name: Task with a plan
+description: A backlog task, planned so that anyone, or any AI, can implement it (D77)
+labels: [task, needs plan]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A task in the backlog. The plan should be complete enough that someone who has not seen the conversation behind it, or a smaller model, can implement it without deciding anything new. How to write one: `.claude/skills/plan-task/SKILL.md`. When the plan is complete, the label changes from `needs plan` to `ready`.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What changes for someone who uses the app, and why. The decisions it follows or adds (D51).
+    validations:
+      required: true
+  - type: input
+    id: base
+    attributes:
+      label: Planned against
+      description: The version and commit the plan was written on. Whoever implements it checks first that the code still matches.
+      placeholder: "0.24.0, commit abc1234"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Where it goes
+      description: The files, functions, commands and events involved, and what each one does today.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: In order, each with the file it touches. Include the texts for the three locale files and the docs to update.
+    validations:
+      required: true
+  - type: textarea
+    id: tests
+    attributes:
+      label: Tests and checks
+      description: The tests to add or change, the commands to run, and what has to be tried by hand in the app (an AI cannot try real audio or system permissions).
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: What has to be true for the pull request to be merged.
+    validations:
+      required: true
+  - type: textarea
+    id: decided
+    attributes:
+      label: Already decided, and out of scope
+      description: What not to change or rethink, and what is left for another task.
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      options:
+        - "S: one file or two, a smaller model is enough"
+        - "M: several files, a smaller model with a careful review"
+        - "L: touches the core or a security-sensitive area, a strong model and a careful review"
+    validations:
+      required: true

@@ -813,3 +813,15 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Why:** it is a free project, and the user does not want a yearly cost for it.
 - **What it changes:** signing leaves the roadmap; in-app updates (Tauri's `updater`) do not need it, since they use their own free signing key.
 
+## D77 · A backlog of tasks with plans, for any contributor or AI (decided with the user)
+
+- **Date:** December 6, 2026.
+- **Decision:**
+  - **The backlog is GitHub issues labelled `task`,** one per pull request-sized piece of work, each with a plan: the goal and the decisions it follows, the version and commit it was planned against, the files and functions involved, the steps in order (with the texts for the three languages), the tests and what to try by hand, when it is done, what is out of scope, and its size. The form is `.github/ISSUE_TEMPLATE/task.yml`.
+  - **Labels:** `needs plan`, `needs decision` (the maintainer has to choose first) and `ready` (anyone can implement it); `good first issue` for small ones.
+  - **Planning and implementing are separate:** a strong model writes the plan with the maintainer (the `plan-task` skill); anyone with time and tokens implements it, a smaller model or another AI included (the `implement-task` skill), starting by checking that the plan still matches the code and stopping if it does not.
+  - **`AGENTS.md`** holds the rules every agent follows; `CLAUDE.md` imports it and adds what only Claude Code uses. Codex and Antigravity read `AGENTS.md`.
+  - The roadmap stays the summary and links to the issues.
+- **Why:** a plan that leaves nothing to decide lets a cheaper model, or another AI, do the implementation well, and lets anyone contribute without the conversations behind the decisions. Issues are public, show who took a task, and close with the pull request ("Closes #N").
+- **Limits:** a plan goes stale as the code changes, hence the commit it was planned against and the check first; the pull request still gets the tests and a review, careful for size L and the security-sensitive areas; real audio and permissions are tried by a person.
+- **Rejected:** plans as files in the repository (they would go stale in the history and need a pull request to update) and GitHub Projects (labels are enough for now).

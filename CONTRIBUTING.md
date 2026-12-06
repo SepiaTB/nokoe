@@ -19,7 +19,7 @@ Thanks for wanting to help. Nokoe is a menu bar app that transcribes the microph
 
 Anyone can contribute the same way: from a fork, with a pull request. Nobody needs to be added to the repository.
 
-1. **Open an issue first** for anything larger than a fix, so we agree on the approach before you write the code. Small fixes and translations can go straight to a pull request. Issues labelled `good first issue` are a good place to start.
+1. **Open an issue first** for anything larger than a fix, so we agree on the approach before you write the code. Small fixes and translations can go straight to a pull request. Issues labelled `good first issue` are a good place to start, and those labelled `ready` are backlog tasks with a complete plan: what to change, where, and how to test it (D77). They are written so that an AI coding agent can implement them too; [AGENTS.md](AGENTS.md) has the rules for agents.
 2. **Fork** the repository on GitHub (the Fork button) and clone your fork:
 
    ```bash
@@ -83,7 +83,7 @@ For a security problem, do not open an issue: see [SECURITY.md](SECURITY.md).
 - **Docs.** Update what your change makes outdated: the READMEs (English, Spanish and Catalan), the docs, and the manual tests in [docs/manual-testing.md](docs/manual-testing.md) if there is something to try by hand.
 - **No version bump** in a pull request: the version and the CHANGELOG section are set when it is merged. Write the CHANGELOG entry you propose in the pull request's description.
 
-Code written with AI tools is welcome, as long as you have read it, tested it, and can explain it in the review.
+Code written with AI tools is welcome, as long as you have read it, tested it, and can explain it in the review. Agents such as Claude Code, Codex or Antigravity read [AGENTS.md](AGENTS.md), and the workflows in `.claude/skills/` (for example `implement-task`) are plain instructions any of them can follow.
 
 ## Translating
 
