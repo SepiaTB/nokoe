@@ -133,7 +133,7 @@ La app usa el idioma del sistema (español, catalán o inglés; si es otro, ingl
 - [x] Separación de voces de «Otros»
 - [x] Nombres de las voces sugeridos por la IA, plantilla automática, plantillas propias y exportar a una carpeta
 - [x] Nueva estética, con barra lateral
-- [x] Importar audio grabado con el móvil (Las importaciones de audio y por URL tienen un límite de 6 horas)
+- [x] Importar audio grabado con el móvil
 - [x] Importar desde una URL (YouTube, Vimeo, podcasts…) con yt-dlp
 - [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac y Windows)
 - [x] Interfaz en español, catalán e inglés

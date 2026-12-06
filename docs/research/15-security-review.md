@@ -228,7 +228,7 @@ Review of December 6, 2026, on 0.23.0, of what was added since 0.10.2: URL impor
 | S23 | Shell | Any program of the same user can start a recording with `--start-recording`, using Nokoe's microphone permission | Low | Later: a notice when a recording starts from the command line, or an opt-in setting |
 | S24 | Build | A build made on a Mac carries the home folder's path in the binary | Info | Public releases come from GitHub Actions (D74); `npm run release` maps the home folder to `~`, but Tauri still embeds the project's path |
 | S25 | yt-dlp | The signature has no freshness check: a compromised release could serve an older, genuinely signed yt-dlp | Info | Later: refuse a version older than the installed one |
-| S26 | Import | No duration cap: a very long file is decoded whole into memory | Info | ✅ Fixed: an import over 6 hours is refused, before decoding when the header gives the length, otherwise as soon as decoding passes 6 hours (D78) |
+| S26 | Import | No duration cap: a very long file is decoded whole into memory | Info | Later |
 | S27 | Logs | Imported and exported file paths and the microphone's name are logged | Info | Documented: the guides say to read the log before attaching it |
 | S28 | Shell | The single-instance socket is `/tmp/app_nokoe_si.sock`, with a fixed name in a shared folder | Info | Upstream (`tauri-plugin-single-instance`) |
 | S29 | Contributing | Translation files hold the note templates sent to the AI and the install commands shown to users | Info | Review hygiene: read those keys in a translation pull request |

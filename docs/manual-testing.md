@@ -94,17 +94,17 @@ open src-tauri/target/release/bundle/macos/Nokoe.app
 - [ ] In Transcripts, Import audio → choose the file. You see reading the audio and then transcribing N%.
 - [ ] When it finishes, the transcript opens with the recording date, the transcript and, if they are turned on, the separated voices and the notes.
 - [ ] A file that isn't audio gives a clear error and doesn't create a transcript.
-
-- [ ] Create a 7-hour silent WAV (about 400 MB) and import it. The six-hour limit error appears immediately, no transcript is created, and memory use in Activity Monitor does not jump.
+- [ ] Make a 7-hour silent WAV, about 400 MB:
 
   ```bash
   python3 -c "import wave; w=wave.open('/tmp/long.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); [w.writeframes(b'\0'*960000) for _ in range(420)]; w.close()"
   ```
 
-- [ ] On macOS, convert the file with `afconvert -f m4af -d aac /tmp/long.wav /tmp/long.m4a` and verify that importing the M4A also shows the error immediately.
-- [ ] Set Settings → App language to Spanish and repeat the import. The error appears in Spanish.
-- [ ] Import a short voice memo again and verify it still transcribes.
-- [ ] Optional: import a URL of a video longer than 6 hours and verify that the same error appears after the download.
+  Import it. The error "The audio is longer than 6 hours…" appears at once, no transcript is created, and the memory use in Activity Monitor does not jump.
+- [ ] On macOS, the same file as M4A: `afconvert -f m4af -d aac /tmp/long.wav /tmp/long.m4a`. Importing it is refused at once too: the length comes from the MP4 header.
+- [ ] In Spanish (Settings → App language), the message is in Spanish.
+- [ ] A normal voice memo still imports, as in the rest of §7.
+- [ ] Optional: a URL of a video longer than 6 hours, such as a 10-hour ambient sound video, is refused with the same message after the download.
 
 ## 7b. Import from a URL
 

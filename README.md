@@ -135,7 +135,7 @@ The app speaks your system's language (English, Spanish or Catalan, otherwise En
 - [x] Telling apart the voices in Others
 - [x] AI-suggested names for the voices, automatic template, your own templates and export to a folder
 - [x] New look, with a sidebar
-- [x] Import audio recorded on your phone (Audio and URL imports are limited to 6 hours)
+- [x] Import audio recorded on your phone
 - [x] Import from a URL (YouTube, Vimeo, podcasts…) with yt-dlp
 - [x] Choose the transcription model, with Whisper for Catalan (on Mac and Windows)
 - [x] Interface in English, Spanish and Catalan
