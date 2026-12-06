@@ -20,15 +20,17 @@ use super::TARGET_SAMPLE_RATE;
 /// Extensions offered when picking the file.
 pub const EXTENSIONS: &[&str] = &["m4a", "mp3", "wav", "aac", "flac", "ogg", "mp4", "aiff", "aif", "caf"];
 
-/// The longest audio that can be imported (S26, D78).
+/// The longest audio that can be imported (S26, D78): 6 hours. Longer files are refused
+/// before they are decoded whole into memory.
 pub const MAX_IMPORT_SECONDS: u64 = 6 * 3600;
 
 fn too_long() -> anyhow::Error {
     anyhow!(tr!("errors.importTooLong", hours = MAX_IMPORT_SECONDS / 3600))
 }
 
-/// Duration from the header, in whole seconds. Symphonia estimates it from the
-/// bitrate for MP3 without a Xing header and for raw AAC.
+/// How long the file says it is, in whole seconds, from its header: `n_frames` in the
+/// track's time base (or at its sample rate if it has none). None if the header does not
+/// say. For MP3 without a Xing header and raw AAC, symphonia estimates it from the bitrate.
 fn declared_seconds(params: &CodecParameters) -> Option<u64> {
     let frames = u128::from(params.n_frames?);
     let (numer, denom) = match params.time_base {
@@ -41,15 +43,18 @@ fn declared_seconds(params: &CodecParameters) -> Option<u64> {
     Some(u64::try_from(frames * numer / denom).unwrap_or(u64::MAX))
 }
 
-/// An audio file opened for decoding, with its first audio track and decoder.
+/// An audio file opened for decoding: its first audio track and a decoder for it.
 struct Opened {
     format: Box<dyn FormatReader>,
     decoder: Box<dyn Decoder>,
     track_id: u32,
     rate: u32,
+    /// How long the header says it is (`declared_seconds`).
     declared_seconds: Option<u64>,
 }
 
+/// Probes the file and prepares the decoder (today's first half of `decode_mono`,
+/// with the same errors).
 fn open(path: &Path) -> Result<Opened> {
     let file = std::fs::File::open(path).with_context(|| tr!("errors.openFile", path = path.display()))?;
     let stream = MediaSourceStream::new(Box::new(file), Default::default());
@@ -85,7 +90,8 @@ fn open(path: &Path) -> Result<Opened> {
     })
 }
 
-/// Decodes packets as mono until EOF or the decoded duration exceeds the limit.
+/// Decodes every packet as mono (today's loop). Stops with `errors.importTooLong` as soon
+/// as more than `max_seconds` have been decoded, whatever the header said.
 fn decode_packets(opened: &mut Opened, max_seconds: u64) -> Result<Vec<f32>> {
     let max_samples = max_seconds.saturating_mul(u64::from(opened.rate));
     let mut mono = Vec::new();
@@ -127,13 +133,16 @@ fn decode_packets(opened: &mut Opened, max_seconds: u64) -> Result<Vec<f32>> {
     Ok(mono)
 }
 
-/// Decodes the file as mono at its original sample rate, up to MAX_IMPORT_SECONDS.
+/// Decodes the file and returns it as mono, along with its sample rate. Refuses audio
+/// longer than `MAX_IMPORT_SECONDS` (S26, D78).
 pub fn decode_mono(path: &Path) -> Result<(Vec<f32>, u32)> {
     decode_mono_within(path, MAX_IMPORT_SECONDS)
 }
 
+/// `decode_mono` with the limit as a parameter, so the tests can use a short one.
 fn decode_mono_within(path: &Path, max_seconds: u64) -> Result<(Vec<f32>, u32)> {
     let mut opened = open(path)?;
+    // Before decoding anything: the header already says it is too long.
     if opened.declared_seconds.is_some_and(|s| s > max_seconds) {
         return Err(too_long());
     }
