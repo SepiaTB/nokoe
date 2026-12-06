@@ -53,7 +53,7 @@ git checkout -B merge-test origin/main      # in a worktree
 for n in <open pull requests in merge order>; do git merge --no-edit pr-$n || { git diff --name-only --diff-filter=U; git merge --abort; }; done
 ```
 
-Then run the checks on the merged result (`npx tsc --noEmit`, `npm test`, `cd src-tauri && cargo test`): a merge with no conflict can still break, as a new required field in a shared type does. Conflicts in shared docs are usually trivial; conflicts in code or capability files need the combined final text, which goes in the pull request (and the plan, next time).
+Then run the checks on the merged result (`npx tsc --noEmit`, `npm test`, `cd src-tauri && cargo test`): a merge with no conflict can still break, as a new required field in a shared type does. Look too for lines both branches changed to the same value (`SETTINGS_VERSION`, a counter, a decision number): git merges them silently, and a versioned migration then needs the next number. Conflicts in shared docs are usually trivial; conflicts in code or capability files need the combined final text, which goes in the pull request (and the plan, next time).
 
 ## 6. Report
 

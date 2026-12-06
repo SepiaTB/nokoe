@@ -41,6 +41,7 @@ The work to do is in GitHub issues labelled `task`. One labelled `ready` has a c
 - UI: `npm run dev` opens the app with the simulated core (`src/dev/mockCore.ts`). When you add a command or an event, add it there too.
 - Real pipeline without UI: `cargo run --release --example transcribe_wav -- file.wav`. Test audio can be generated with `say -v "Eddy (Español (España))" -o x.aiff "…"` and `afconvert`.
 - An agent cannot try real audio, the system's permissions or a real call: say what has to be tried by hand, in the pull request's test plan.
+- A Rust test never changes the core's language: other tests read its texts in English and run in parallel. Do not call `i18n::set_language` with anything but `"en"`, and test code that sets it (`AppState::new`) through a smaller function or with a settings file holding `"appLanguage": "en"`.
 
 ## Commits and pull requests
 
