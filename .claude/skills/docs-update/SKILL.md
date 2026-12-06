@@ -21,7 +21,7 @@ Go through this list and do the items that apply to the change.
 | What the app does, how to install it or use it | `README.md`, `README.es.md` and `README.ca.md`, and the landing pages (`landing/index.html`, `landing/es/`, `landing/ca/`) |
 | What the UI looks like | The README screenshots in `docs/images/` (English), `docs/images/es/` (Spanish) and `docs/images/ca/` (Catalan) |
 | A text the user sees | Every file in `src/i18n/locales/` (`t("…")` in the window, `tr!("…")` in the core) |
-| A command or an event between the UI and the core | `src/api.ts`, `src/types.ts`, `src/dev/mockCore.ts` and `docs/architecture.md`. Commands also need `src-tauri/build.rs` and `src-tauri/capabilities/`. |
+| A command or an event between the UI and the core | `src/api.ts`, `src/types.ts`, `src/dev/mockCore.ts` and `docs/architecture.md`; `src-tauri/build.rs` and `src-tauri/capabilities/` (commands) |
 | A developer command, script or test | The commands table in `docs/development.md` |
 | Building or releasing | `docs/building-macos.md`, `docs/building-windows.md`, `docs/releasing.md` |
 | A question users will ask (mic shared with Teams, privacy…) | `docs/faq.md` |
@@ -68,7 +68,7 @@ A new or changed command (`src-tauri/src/commands.rs`) or event (`src-tauri/src/
 
 - `src/api.ts` and `src/types.ts`, whose types must match the Rust ones (serde camelCase);
 - `src/dev/mockCore.ts`, so `npm run dev` keeps working without the core;
-- the commands or events table in `docs/architecture.md`,
-- for commands, `COMMANDS` in `src-tauri/build.rs` and `allow-<name>` in each calling window’s capability.
+- the commands or events table in `docs/architecture.md`;
+- for a command, `COMMANDS` in `src-tauri/build.rs` and `allow-<name>` in the capability of each window that calls it.
 
 Component tests declare what they need through the fake core in `src/test/core.ts`, not `mockCore.ts`.

@@ -27,7 +27,7 @@ The work to do is in GitHub issues labelled `task`. One labelled `ready` has a c
 
 ## Architecture
 
-- The UI and the core talk through commands (`src-tauri/src/commands.rs` ↔ `src/api.ts`) and events (`events.rs` ↔ `EVENTS`). Types are duplicated in `src/types.ts` and must match the Rust ones (serde camelCase). Declare new commands in `COMMANDS` in `src-tauri/build.rs` and grant `allow-<name-with-dashes>` in the capability of each calling window (S22).
+- The UI and the core talk through commands (`src-tauri/src/commands.rs` ↔ `src/api.ts`) and events (`events.rs` ↔ `EVENTS`). Types are duplicated in `src/types.ts` and must match the Rust ones (serde camelCase). A new command is also listed in `COMMANDS` in `src-tauri/build.rs` and granted as `allow-<name-with-dashes>` in the capability of each window that calls it (`src-tauri/capabilities/`, S22); otherwise Tauri refuses it.
 - The transcription engine sits behind the `SpeechEngine` trait.
 - Microphone and system audio are processed as separate channels and two WAV files are always saved to disk.
 - Session events go through the `EventSink` trait, so the session can be tested without Tauri.
