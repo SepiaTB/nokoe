@@ -20,7 +20,7 @@ A task in the backlog is a GitHub issue labelled `task` with a plan in it (D77).
 - Note how similar things are already done, so the plan can say "like `X` in `file.rs`".
 - Check what can be tested automatically and what needs a person (real audio, permissions, a call).
 - **Think through the edges the implementer will not:**
-  - A change on startup, exit or a lifecycle: list every way it happens. The app ends through the tray's Quit (`app.exit`), and through Cmd+Q from the app menu, logout, shutdown or an AppleScript quit (`NSApp terminate:`, which only emits `RunEvent::Exit`).
+  - A change on startup, exit or a lifecycle: list every way it happens. The app ends through the tray's Quit (`app.exit`), and through Cmd+Q from the app menu, logout, shutdown or an AppleScript quit (`NSApp terminate:`, which only emits `RunEvent::Exit`). Comments and doc texts the plan writes out must match that list: never say a path is handled unless the planned code handles it.
   - Anything that loads a model: list every place that loads one (`ensure_engine`, re-transcription's temporary engine, imports) and what happens while it is loading.
   - A limit meant to bound a resource (memory, disk, time): state the bound in numbers and check every input that scales it (sample rate, channels, compression, file size), not only the one the finding names.
   - A change to `Info.plist`, the bundle or a capability: what else it affects (declaring localizations changes the language of macOS's own dialogs; a new capability permission applies to every page of that window).
@@ -49,7 +49,7 @@ Use the "Task with a plan" form's sections (`.github/ISSUE_TEMPLATE/task.yml`), 
   - A test must fail if the feature is wired wrong, not only if a helper's truth table changes. Give concrete values for each case, chosen so it fails under a plausible wrong implementation.
   - A consistency test takes its list from the source of truth (`LOCALES`, `invoke_handler`, a `read_dir`), not a hard-coded copy.
   - Every security item in "Done when" (for example "no window can send notifications") gets an automated check.
-  - Say which checks an agent can run in the built app (inspect the `.app`, quit it with `osascript` and look for a crash report, drive the mock UI), and leave to a person only what needs one.
+  - Say which checks an agent can run in the built app (inspect the `.app`, quit it with `osascript` and look for a crash report, drive the mock UI), and leave to a person only what needs one. A check that starts or quits Nokoe only runs when the user's own copy is not running.
 - **Done when:** the conditions to merge.
 - **Already decided, and out of scope.**
 - **Size:** S, M or L. L for the core, the audio pipeline, the AI connectors, paths and files, the workflows or anything security-sensitive: those need a strong model and a careful review.
