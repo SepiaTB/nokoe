@@ -581,6 +581,7 @@
     "deleteFile": "No se pudo borrar {{path}}",
     "unknownProvider": "Proveedor de IA desconocido: {{id}}",
     "invalidArg": "«{{value}}» no es un modelo ni un nivel válido para una herramienta de línea de comandos",
+    "invalidLanguage": "«{{value}}» no es un idioma de transcripción válido",
     "unknownKey": "API key desconocida: {{account}}",
     "quickNoteEmpty": "En esa parte de la grabación no se transcribió ninguna palabra, así que no hay nota."
   },
@@ -609,6 +610,7 @@
     "cliTimeout": "{{name}} tardó demasiado en responder",
     "cliNoAnswer": "{{name}} no respondió",
     "cliFailed": "{{name}} terminó con error ({{status}}). {{details}}",
+    "cliToolsOn": "{{name}} no ha dicho qué herramientas se pueden apagar, así que no se usa para las notas. Actualízalo y vuelve a probar.",
     "cliNotFound": "No se encuentra {{name}}. {{install}}",
     "cliInstalled": "{{name}} {{version}} instalado. Usará la sesión que tengas iniciada.",
     "cliNoModels": "{{name}} {{version}} instalado, pero no devolvió ningún modelo.",

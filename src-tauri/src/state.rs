@@ -583,6 +583,9 @@ fn after_meeting(app: &AppHandle, meeting_id: &str) {
 /// as `transcript.anterior.jsonl` and then continues as when a recording stops
 /// (voices and notes). Returns the number of sentences.
 pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, language: &str) -> Result<usize> {
+    if !models::is_language_code(language) {
+        return Err(anyhow!(tr!("errors.invalidLanguage", value = language)));
+    }
     let state = app.state::<AppState>();
     if state.recording.lock().unwrap().is_some() {
         return Err(anyhow!(tr!("errors.stopBeforeRetranscribe")));

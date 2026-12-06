@@ -207,3 +207,30 @@ The release build (`CI=true npm run tauri build -- --bundles app`) also builds a
 5. **Rule for track C (D52):** run `yt-dlp` without a shell, with the URL as an argument after `--`, only `http(s)` URLs, and no options that run commands (`--exec`).
 6. **Optional:** pin the third-party GitHub Actions by commit, and `"freezePrototype": true` in `tauri.conf.json` (more defense against an XSS, but it needs a test of the whole window).
 7. **Before making the repository public:** run `cargo audit`, `npm audit` and `gitleaks git --log-opts=--all` again, since tracks A, B and C add commands and dependencies.
+
+## Second review, before going public (0.23.1)
+
+Review of December 6, 2026, on 0.23.0, of what was added since 0.10.2: URL import with yt-dlp, the command-line connectors (Codex, Antigravity), command-line actions, meeting detection, transcript corrections, subtitles, the rename migration, Whisper on Windows, the panel window, the GitHub workflows for a public repository with pull requests from forks, and the landing page. Three reviewers, each on one area, read the code and the diff; findings were checked in the code, and the Codex one by running Codex.
+
+**Short answer:** nothing High. One Medium, fixed: Codex could still read any file. `--sandbox read-only` blocks writes and the network, not reads, and Codex keeps its own tools (shell, apps, plugins, a browser…) on, so a sentence in the transcript could have it read a file into the notes; tried with a file it should not see, it returned the file's content. The audits are clean: `cargo audit` 0 vulnerabilities (5 "unmaintained" warnings: `chrono`, `humantime`, `zbus_names`, `zvariant`, `zvariant_derive`), `npm audit` 0, `gitleaks` no leaks in the 177 commits or the tracked files.
+
+| # | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| S14 | AI notes | Codex kept its tools on and could read any file into the notes (prompt injection) | Medium | ✅ Fixed: each tool feature the installed Codex lists is turned off (`codex features list`), web search too; tried again, it can no longer read the file. A Codex that lists none of them is not used |
+| S15 | CI | Third-party Actions pinned by moving tags (`dtolnay/rust-toolchain@stable`, `Swatinem/rust-cache@v2`) on the release path | Medium | ✅ Fixed: every action pinned by commit, kept up to date by Dependabot; checkouts without the token in `.git/config`; releases only from `main` |
+| S16 | AI notes | The CLIs ran from a fixed shared folder, `temp/nokoe-cli` (on Linux `/tmp`, where another account could create it with instructions or settings for the CLI) | Low | ✅ Fixed: a new private folder per run, removed afterwards |
+| S17 | Logs | A CLI's failure put its whole stderr in the error and the log, and Codex repeats the prompt there, transcript included | Low | ✅ Fixed: only the error line, at most 300 characters |
+| S18 | Export | The source URL went into the front matter without escaping a backslash (S6 again, on a new field) | Low | ✅ Fixed, with a test |
+| S19 | Settings | The transcription language was not checked; a zero byte in it makes whisper.cpp abort the app on every recording | Low | ✅ Fixed: empty or a 2–3 letter code, in the settings and in re-transcribe |
+| S20 | Window | A link written by the AI does not show where it goes, so a link said in a meeting can carry the notes to a site | Low | ✅ Fixed: the site is shown next to the link, and the full address on hover |
+| S21 | Export | Subtitles of a sentence without spaces (Chinese, Japanese) split inside a character and aborted the app | Low (a crash) | ✅ Fixed, with a test |
+| S22 | Window | Every window can call every core command; the panel's capability only limits plugins | Low | Later: per-window command permissions (`AppManifest`) |
+| S23 | Shell | Any program of the same user can start a recording with `--start-recording`, using Nokoe's microphone permission | Low | Later: a notice when a recording starts from the command line, or an opt-in setting |
+| S24 | Build | A build made on a Mac carries the home folder's path in the binary | Info | Public releases come from GitHub Actions (D74); `npm run release` maps the home folder to `~`, but Tauri still embeds the project's path |
+| S25 | yt-dlp | The signature has no freshness check: a compromised release could serve an older, genuinely signed yt-dlp | Info | Later: refuse a version older than the installed one |
+| S26 | Import | No duration cap: a very long file is decoded whole into memory | Info | Later |
+| S27 | Logs | Imported and exported file paths and the microphone's name are logged | Info | Documented: the guides say to read the log before attaching it |
+| S28 | Shell | The single-instance socket is `/tmp/app_nokoe_si.sock`, with a fixed name in a shared folder | Info | Upstream (`tauri-plugin-single-instance`) |
+| S29 | Contributing | Translation files hold the note templates sent to the AI and the install commands shown to users | Info | Review hygiene: read those keys in a translation pull request |
+
+Checked and fine: the yt-dlp arguments (URL after `--`, `--no-exec`, `--ignore-config`, signed checksums), `openpgp.rs`, Claude Code's flags (still in its `--help`), the API keys (only in HTTP headers), meeting detection (reads Core Audio's process list only), corrections (no regular expressions, no panics), ids and paths in every new command, the rename migration (never overwrites, does not follow symlinks), the CSP and the Markdown rendering (no raw HTML, safe URL schemes), the workflows (no `pull_request_target`, no secrets, no untrusted text in `run:`), `download.js` (`textContent` only) and the package scripts (no `postinstall`).

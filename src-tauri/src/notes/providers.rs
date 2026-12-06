@@ -135,10 +135,19 @@ pub struct CliSpec {
     pub output: fn(&str) -> Result<String>,
     /// How to list the models, if the program can.
     pub models: Option<CliModels>,
+    /// Arguments that turn the program's tools off and depend on the installed
+    /// version, asked to the program before each run.
+    pub tools_off: Option<CliToolsOff>,
 }
 
 pub struct CliModels {
     pub args: &'static [&'static str],
+    pub parse: fn(&str) -> Vec<String>,
+}
+
+pub struct CliToolsOff {
+    pub args: &'static [&'static str],
+    /// From the program's answer, the arguments to add before the prompt marker.
     pub parse: fn(&str) -> Vec<String>,
 }
 
@@ -596,11 +605,34 @@ fn fallback_path(home: &std::path::Path, current: &str) -> String {
     parts.join(":")
 }
 
-/// An empty folder to run the CLIs from, so they do not see any project.
-fn empty_dir() -> std::path::PathBuf {
-    let dir = std::env::temp_dir().join("nokoe-cli");
-    std::fs::create_dir_all(&dir).ok();
-    dir
+/// An empty folder to run a CLI from, so it does not see any project. A new one for
+/// each run, only readable by the user, and removed afterwards: on Linux the temp
+/// folder is shared by every account, and a folder with a fixed name could be
+/// created first by another one, with settings or instructions for the CLI inside.
+struct EmptyDir(std::path::PathBuf);
+
+impl EmptyDir {
+    fn new() -> Result<Self> {
+        static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.subsec_nanos())
+            .unwrap_or(0);
+        let n = COUNT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let dir = std::env::temp_dir().join(format!("nokoe-cli-{}-{nanos}-{n}", std::process::id()));
+        // `create_dir`, not `create_dir_all`: it fails if the folder already exists.
+        let mut builder = std::fs::DirBuilder::new();
+        #[cfg(unix)]
+        std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+        builder.create(&dir)?;
+        Ok(Self(dir))
+    }
+}
+
+impl Drop for EmptyDir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 fn cli_failure(connector: &Connector, stderr: &str, status: std::process::ExitStatus) -> anyhow::Error {
@@ -615,7 +647,23 @@ fn cli_failure(connector: &Connector, stderr: &str, status: std::process::ExitSt
             install = tr!(&format!("connectors.{}.install", connector.id))
         ));
     }
-    anyhow!(tr!("providers.cliFailed", name = name, status = status, details = stderr.trim()))
+    anyhow!(tr!("providers.cliFailed", name = name, status = status, details = error_detail(stderr)))
+}
+
+/// The line that says what went wrong, without the rest of stderr: Codex repeats the
+/// whole prompt there, transcript included, and the error ends up in the log.
+fn error_detail(stderr: &str) -> String {
+    let is_error = |l: &&str| {
+        let l = l.trim_start().to_ascii_lowercase();
+        l.starts_with("error") || l.starts_with("fatal")
+    };
+    let line = stderr
+        .lines()
+        .rev()
+        .find(is_error)
+        .or_else(|| stderr.lines().rev().find(|l| !l.trim().is_empty()))
+        .unwrap_or("");
+    line.trim().chars().take(300).collect()
 }
 
 async fn run_cli(connector: &Connector, spec: &CliSpec, resolved: &Resolved, system: &str, user: &str) -> Result<String> {
@@ -626,8 +674,19 @@ async fn run_cli(connector: &Connector, spec: &CliSpec, resolved: &Resolved, sys
     }
     let name = display_name(connector);
     let prompt = format!("{system}\n\n---\n\n{user}");
-    let mut child = program(spec.binary, &(spec.args)(resolved))
-        .current_dir(empty_dir())
+    let mut args = (spec.args)(resolved);
+    if let Some(off) = &spec.tools_off {
+        let answer = probe(connector, spec.binary, off.args, CHECK_TIMEOUT).await?;
+        let extra = (off.parse)(&answer);
+        if extra.is_empty() {
+            return Err(anyhow!(tr!("providers.cliToolsOn", name = &name)));
+        }
+        let at = args.iter().position(|a| a == "-").unwrap_or(args.len());
+        args.splice(at..at, extra);
+    }
+    let dir = EmptyDir::new()?;
+    let mut child = program(spec.binary, &args)
+        .current_dir(&dir.0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -688,13 +747,14 @@ const CLAUDE: CliSpec = CliSpec {
     stdin: prompt_as_is,
     output: plain,
     models: None,
+    tools_off: None,
 };
 
 // Codex: `codex exec -` reads the prompt from stdin and prints the last message to
 // stdout (docs: "Non-interactive mode" and "Command line options"). Hardening:
-// read-only sandbox, no saved session (`--ephemeral`) and no user configuration,
+// read-only sandbox, no saved session (`--ephemeral`), no user configuration,
 // which is where MCP servers are declared (`--ignore-user-config`; the sign-in
-// still comes from `CODEX_HOME`). The reasoning level is the `model_reasoning_effort`
+// still comes from `CODEX_HOME`), and its tools off (`CODEX_TOOL_FEATURES`). The reasoning level is the `model_reasoning_effort`
 // setting. `codex debug models` prints the model catalog as JSON, without spending
 // tokens.
 const CODEX: CliSpec = CliSpec {
@@ -730,7 +790,54 @@ const CODEX: CliSpec = CliSpec {
         args: &["debug", "models"],
         parse: codex_models,
     }),
+    tools_off: Some(CliToolsOff {
+        args: &["features", "list"],
+        parse: codex_tools_off,
+    }),
 };
+
+/// Codex features that give the model a tool: running commands, reading files,
+/// apps, plugins, a browser, other agents… `--sandbox read-only` stops writes, not
+/// reads: with them on, a sentence in the transcript could have Codex read a file
+/// and put it in the notes. Each one is turned off if the installed Codex has it
+/// (an unknown name is an error); tried with Codex 0.174.
+const CODEX_TOOL_FEATURES: &[&str] = &[
+    "shell_tool",
+    "unified_exec",
+    "unified_exec_tty",
+    "apps",
+    "plugins",
+    "hooks",
+    "browser_use",
+    "browser_use_external",
+    "computer_use",
+    "in_app_browser",
+    "image_generation",
+    "multi_agent",
+    "view_image",
+    "code_mode_host",
+    "collaboration_modes",
+    "goals",
+    "sleep_tool",
+];
+
+/// `codex features list` prints one feature per line (name, stage, on or off).
+/// Returns `--disable` for each tool feature it knows, plus web search off; nothing
+/// if it lists none of the command ones, so the run is refused instead.
+fn codex_tools_off(list: &str) -> Vec<String> {
+    let known: std::collections::HashSet<&str> =
+        list.lines().filter_map(|l| l.split_whitespace().next()).collect();
+    if !["shell_tool", "unified_exec"].iter().any(|f| known.contains(f)) {
+        return Vec::new();
+    }
+    let mut args: Vec<String> = CODEX_TOOL_FEATURES
+        .iter()
+        .filter(|f| known.contains(*f))
+        .flat_map(|f| ["--disable".to_string(), f.to_string()])
+        .collect();
+    args.extend(["-c".to_string(), "web_search=\"disabled\"".to_string()]);
+    args
+}
 
 // Antigravity (`agy`): `-p` wants the prompt as an argument, which a long transcript
 // can overflow, so the prompt goes to stdin as a `stream-json` message and the
@@ -773,6 +880,7 @@ const AGY: CliSpec = CliSpec {
         args: &["models"],
         parse: agy_models,
     }),
+    tools_off: None,
 };
 
 /// Models in `codex debug models` (`{"models": [{"slug", "visibility", "priority"}]}`):
@@ -896,9 +1004,10 @@ pub async fn check(settings: &Settings) -> ProviderCheck {
 /// Runs a program with a timeout and returns its output.
 async fn probe(connector: &Connector, binary: &str, args: &[&str], timeout: Duration) -> Result<String> {
     let args: Vec<String> = args.iter().map(|a| a.to_string()).collect();
+    let dir = EmptyDir::new()?;
     let output = tokio::time::timeout(
         timeout,
-        program(binary, &args).current_dir(empty_dir()).kill_on_drop(true).output(),
+        program(binary, &args).current_dir(&dir.0).kill_on_drop(true).output(),
     )
     .await
     .map_err(|_| anyhow!(tr!("providers.cliNoAnswer", name = display_name(connector))))??;
@@ -1058,6 +1167,55 @@ fn strip_think_blocks(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn codex_tools_are_turned_off_by_name() {
+        let list = "apps                 stable             true\n\
+                    goals                stable             true\n\
+                    shell_tool           stable             true\n\
+                    sqlite               stable             true\n\
+                    unified_exec         stable             true\n";
+        assert_eq!(
+            codex_tools_off(list),
+            ["--disable", "shell_tool", "--disable", "unified_exec", "--disable", "apps", "--disable", "goals", "-c", "web_search=\"disabled\""]
+        );
+        // Names this Codex does not have would be an error, so they are left out; a
+        // list without the command tools refuses the run.
+        assert!(codex_tools_off("sqlite stable true\n").is_empty());
+        assert!(codex_tools_off("").is_empty());
+    }
+
+    #[test]
+    fn codex_tool_flags_go_before_the_prompt_marker() {
+        let mut args = (CODEX.args)(&Resolved::default());
+        let at = args.iter().position(|a| a == "-").unwrap();
+        args.splice(at..at, ["--disable".to_string(), "shell_tool".to_string()]);
+        assert_eq!(&args[args.len() - 3..], ["--disable", "shell_tool", "-"]);
+    }
+
+    #[test]
+    fn errors_keep_the_error_line_not_the_prompt() {
+        let stderr = "OpenAI Codex v0.174\nuser\nTranscript: Ana said the budget closes on Friday.\n\
+                      ERROR: unexpected status 401 Unauthorized\n";
+        assert_eq!(error_detail(stderr), "ERROR: unexpected status 401 Unauthorized");
+        assert_eq!(error_detail("first\nlast line\n\n"), "last line");
+        assert_eq!(error_detail(&"x".repeat(1000)).chars().count(), 300);
+    }
+
+    #[test]
+    fn each_cli_run_gets_its_own_private_folder() {
+        let a = EmptyDir::new().unwrap();
+        let b = EmptyDir::new().unwrap();
+        assert_ne!(a.0, b.0);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            assert_eq!(std::fs::metadata(&a.0).unwrap().permissions().mode() & 0o777, 0o700);
+        }
+        let path = a.0.clone();
+        drop(a);
+        assert!(!path.exists());
+    }
     use crate::settings::ConnectorConfig;
 
     fn resolved(model: &str, reasoning: &str) -> Resolved {

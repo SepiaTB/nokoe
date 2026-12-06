@@ -46,6 +46,7 @@ Then, on the day: make it public, run the Build workflow for every system and fi
 - ⬜ **Windows, tested:** a full pass with [manual-testing.md](manual-testing.md); Whisper already runs there, on the CPU (D71); meeting detection with WASAPI audio sessions is still to do (D64).
 - ⬜ **The export format and the transcript sent to the AI in English:** the YAML keys (`titulo`, `fecha`…), "## Transcripción" and the "Yo", "Otros" and "Persona N" labels are still Spanish. They are a file format, and reading the voice names the AI suggests depends on "Persona N", so it goes with the rename (D57).
 - ⬜ **Whisper crashes when the process exits:** after the real-model tests pass, whisper.cpp's Metal backend aborts while it is freed (`ggml_metal_device_free` → `ggml_abort`). Check whether quitting the app after using Whisper crashes too, and free the Whisper context before exit.
+- ⬜ **Security follow-ups** from the second review (S22–S26 in [15-security-review.md](research/15-security-review.md)): per-window command permissions, a notice when a recording starts from the command line, refusing an older yt-dlp, and a duration cap on imports.
 - ⬜ **Hiding personal data before a cloud AI**, an idea from Handy's forks ([research](research/17-ideas-from-handy-and-forks.md)): to discuss.
 
 ## Later

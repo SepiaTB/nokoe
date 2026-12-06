@@ -581,6 +581,7 @@
     "deleteFile": "Could not delete {{path}}",
     "unknownProvider": "Unknown AI provider: {{id}}",
     "invalidArg": "“{{value}}” is not a valid model or level for a command line tool",
+    "invalidLanguage": "“{{value}}” is not a valid transcription language",
     "unknownKey": "Unknown API key: {{account}}",
     "quickNoteEmpty": "No speech was transcribed in that part of the recording, so there is no note."
   },
@@ -609,6 +610,7 @@
     "cliTimeout": "{{name}} took too long to answer",
     "cliNoAnswer": "{{name}} did not answer",
     "cliFailed": "{{name}} ended with an error ({{status}}). {{details}}",
+    "cliToolsOn": "{{name}} did not say which of its tools can be turned off, so it is not used for the notes. Update it and try again.",
     "cliNotFound": "{{name}} can't be found. {{install}}",
     "cliInstalled": "{{name}} {{version}} installed. It will use the session you are signed in to.",
     "cliNoModels": "{{name}} {{version}} installed, but it returned no models.",

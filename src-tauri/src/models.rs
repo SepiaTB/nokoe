@@ -413,6 +413,13 @@ pub const LANGUAGES: &[(&str, &str)] = &[
     ("pt", "Português"),
 ];
 
+/// A transcription language as the window sends it: empty (detect it) or a code of two
+/// or three lowercase letters. Whisper turns it into a C string and aborts on a
+/// zero byte, so anything else is refused before it gets there.
+pub fn is_language_code(code: &str) -> bool {
+    code.is_empty() || ((2..=3).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_lowercase()))
+}
+
 /// Parakeet v3 languages (25 European ones) among those offered.
 const PARAKEET_LANGUAGES: &[&str] = &["es", "en", "fr", "de", "it", "pt"];
 

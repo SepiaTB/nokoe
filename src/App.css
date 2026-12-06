@@ -674,6 +674,12 @@ textarea {
   line-height: 1.55;
 }
 
+/* The site of a link the AI wrote, next to it (see Markdown.tsx). */
+.markdown .link-host {
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
 .markdown h1 {
   font-size: 17px;
   margin: 0 0 8px;

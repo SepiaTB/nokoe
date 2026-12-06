@@ -581,6 +581,7 @@
     "deleteFile": "No s'ha pogut esborrar {{path}}",
     "unknownProvider": "Proveïdor d'IA desconegut: {{id}}",
     "invalidArg": "«{{value}}» no és un model ni un nivell vàlid per a una eina de línia d'ordres",
+    "invalidLanguage": "«{{value}}» no és un idioma de transcripció vàlid",
     "unknownKey": "API key desconeguda: {{account}}",
     "quickNoteEmpty": "En aquesta part de la gravació no s'ha transcrit cap paraula, així que no hi ha nota."
   },
@@ -609,6 +610,7 @@
     "cliTimeout": "{{name}} ha trigat massa a respondre",
     "cliNoAnswer": "{{name}} no ha respost",
     "cliFailed": "{{name}} ha acabat amb error ({{status}}). {{details}}",
+    "cliToolsOn": "{{name}} no ha dit quines eines es poden apagar, així que no es fa servir per a les notes. Actualitza'l i torna-ho a provar.",
     "cliNotFound": "No es troba {{name}}. {{install}}",
     "cliInstalled": "{{name}} {{version}} instal·lat. Farà servir la sessió que tinguis iniciada.",
     "cliNoModels": "{{name}} {{version}} instal·lat, però no ha retornat cap model.",

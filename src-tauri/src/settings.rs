@@ -139,6 +139,9 @@ impl Settings {
         if self.live_notes_interval_min == 0 || self.live_notes_interval_min > 60 {
             return Err(anyhow!(tr!("errors.liveInterval")));
         }
+        if !crate::models::is_language_code(&self.transcription_language) {
+            return Err(anyhow!(tr!("errors.invalidLanguage", value = self.transcription_language)));
+        }
         if providers::find(&self.notes_provider).is_none() {
             return Err(anyhow!(tr!("errors.unknownProvider", id = self.notes_provider)));
         }
@@ -272,6 +275,19 @@ pub fn delete_secret(account: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn transcription_language_is_a_short_code() {
+        let mut settings = Settings::default();
+        for ok in ["", "es", "ca", "yue"] {
+            settings.transcription_language = ok.into();
+            assert!(settings.validate().is_ok(), "{ok:?}");
+        }
+        for bad in ["e\0s", "ES", "spanish", "e", "--language"] {
+            settings.transcription_language = bad.into();
+            assert!(settings.validate().is_err(), "{bad:?}");
+        }
+    }
 
     #[test]
     fn defaults_survive_partial_json() {

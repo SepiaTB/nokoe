@@ -752,11 +752,14 @@ fn two_lines(text: &str) -> String {
         return text.to_string();
     }
     let middle = text.len() / 2;
+    // Without spaces (Chinese or Japanese, for example), at the character nearest the
+    // middle: a byte index inside a character would panic.
     let split = text
         .match_indices(' ')
         .map(|(i, _)| i)
         .min_by_key(|i| i.abs_diff(middle))
-        .unwrap_or(middle);
+        .or_else(|| text.char_indices().map(|(i, _)| i).filter(|&i| i > 0).min_by_key(|i| i.abs_diff(middle)))
+        .unwrap_or(text.len());
     format!("{}\n{}", &text[..split], text[split..].trim_start())
 }
 
@@ -847,7 +850,7 @@ pub fn export_markdown(meta: &MeetingMeta, notes: Option<&str>, segments: &[Segm
     out.push_str(&format!("fecha: {}\n", meta.started_at.format("%Y-%m-%d %H:%M")));
     out.push_str(&format!("duracion: {} min\n", (meta.duration_ms / 60_000).max(1)));
     if let Some(url) = &meta.source_url {
-        out.push_str(&format!("fuente: \"{}\"\n", url.replace('"', "%22")));
+        out.push_str(&format!("fuente: {}\n", yaml_string(url)));
     }
     if !meta.participants.is_empty() {
         out.push_str("participantes:\n");
@@ -1277,6 +1280,16 @@ mod tests {
     }
 
     #[test]
+    fn long_cues_without_spaces_split_on_a_character() {
+        // Japanese, 43 characters of 3 bytes: the byte in the middle is inside one.
+        let text = "今日は新しいアプリのデザインについて話しましょう。録音はこのパソコンの中で文字に起こされます。";
+        let lines = two_lines(text);
+        let (first, second) = lines.split_once('\n').unwrap();
+        assert_eq!(format!("{first}{second}"), text);
+        assert!(first.chars().count().abs_diff(second.chars().count()) <= 1);
+    }
+
+    #[test]
     fn subtitles_go_only_to_srt_or_vtt_files() {
         let (_, root) = temp_store();
         fs::create_dir_all(&root).unwrap();
@@ -1316,11 +1329,18 @@ mod tests {
         let (mut meta, _) = store.create(Local::now()).unwrap();
         meta.title = "Daily\"\nevil: true\\".into();
         meta.participants = vec!["Ana\r\n- Intrusa".into()];
+        // The URL parser keeps a backslash in the query, which would escape the quote.
+        meta.source_url = Some("https://example.com/watch?v=abc\\".into());
         let md = export_markdown(&meta, None, &[]);
         let front_matter = md.split("---\n").nth(1).unwrap();
         assert_eq!(
             front_matter.lines().filter(|l| !l.starts_with("fecha") && !l.starts_with("duracion")).collect::<Vec<_>>(),
-            ["titulo: \"Daily' evil: true\\\\\"", "participantes:", "  - \"Ana  - Intrusa\""]
+            [
+                "titulo: \"Daily' evil: true\\\\\"",
+                "fuente: \"https://example.com/watch?v=abc\\\\\"",
+                "participantes:",
+                "  - \"Ana  - Intrusa\""
+            ]
         );
         fs::remove_dir_all(root).ok();
     }

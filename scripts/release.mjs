@@ -13,6 +13,7 @@
 
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -87,7 +88,17 @@ if (!run("cargo", ["test"], { cwd: join(root, "src-tauri") }).ok) fail("the core
 
 step("Build (.app and .dmg)");
 // CI=true: the .dmg is created without opening Finder windows, as on GitHub.
-if (!run("npm", ["run", "tauri", "build", "--", "--bundles", "app,dmg"], { env: { CI: "true" } }).ok) {
+// The binary keeps source paths for its panic messages, and on this Mac they start
+// with the home folder, which has the user name. Map the home folder to "~" and this
+// checkout to "." (the last match wins). Tauri still embeds the project's folder once,
+// so public releases come from GitHub Actions (D74, S24).
+const rustflags = [
+  ...(process.env.CARGO_ENCODED_RUSTFLAGS?.split("\x1f") ?? process.env.RUSTFLAGS?.split(" ") ?? []),
+  `--remap-path-prefix=${homedir()}=~`,
+  `--remap-path-prefix=${root}=.`,
+].filter(Boolean);
+const buildEnv = { CI: "true", CARGO_ENCODED_RUSTFLAGS: rustflags.join("\x1f") };
+if (!run("npm", ["run", "tauri", "build", "--", "--bundles", "app,dmg"], { env: buildEnv }).ok) {
   fail("the build failed");
 }
 
