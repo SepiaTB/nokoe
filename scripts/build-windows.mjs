@@ -105,6 +105,16 @@ if (onlyCheck) {
 
 // ── Build ─────────────────────────────────────────────────────────────────────
 
+// ONNX Runtime's build script (ort-sys) copies DirectML.dll next to the binaries, into
+// target/<profile>/, examples/ and deps/. Without Windows Developer Mode it copies
+// instead of linking, and the copy fails if a folder does not exist yet, as in a
+// fresh clone. Creating them first is enough.
+for (const profile of ["debug", "release"]) {
+  for (const sub of ["examples", "deps"]) {
+    mkdirSync(join(root, "src-tauri", "target", profile, sub), { recursive: true });
+  }
+}
+
 step("UI dependencies (npm ci)");
 if (!run("npm", ["ci"]).ok) fail("npm ci failed");
 

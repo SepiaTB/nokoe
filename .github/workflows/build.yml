@@ -90,6 +90,14 @@ jobs:
       # notarize; a signing service for Windows (for example Azure Trusted Signing);
       # and TAURI_SIGNING_PRIVATE_KEY with its password for in-app updates.
 
+      # ONNX Runtime's build script (ort-sys) copies DirectML.dll into target/release/,
+      # examples/ and deps/; on a fresh runner examples/ does not exist yet and the copy
+      # fails ("The system cannot find the path specified").
+      - name: Folders for the ONNX Runtime DLLs (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: mkdir -p src-tauri/target/release/examples src-tauri/target/release/deps
+
       # With the Visual Studio generator, cmake-rs drops /O2 and whisper.cpp would be built
       # unoptimized, about ten times slower (D71). The same flags as scripts/build-windows.mjs.
       # Written in bash so no other shell touches them; macOS and Linux do not need them.

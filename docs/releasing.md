@@ -64,14 +64,11 @@ gh run download --name nokoe-windows
 gh run download --pattern 'nokoe-*'
 ```
 
-### When the repository is public
+### The first build on GitHub
 
-The three-system build is ready but has never run (D65). The first time:
+The first run of Build in the public repository (December 6, 2026) took about 10 minutes: the tests, then macOS and Linux in about 9 minutes each, both fine. Windows failed: ONNX Runtime's build script (`ort-sys`) copies `DirectML.dll` into `target/release/examples/`, and on a fresh runner that folder does not exist yet. A PC that had built the app before already had it. The workflow and `scripts/build-windows.mjs` now create the folders first.
 
-1. Run Build by hand (`gh workflow run build.yml`) and follow it in the Actions tab.
-2. Fix what fails, system by system. Linux has been built and bundled in Docker on Ubuntu 24.04 with the job's own packages and command (a 14 MB `.deb` and an 86 MB AppImage, on arm64; the workflow builds x64). On 22.04 the link fails: the ONNX Runtime that `ort` downloads needs a newer C++ runtime; Windows has been built by hand on a PC before (D41) but never on GitHub, and GitHub's macOS runners did not start on December 4 (D24).
-3. Install each file on its system and go through [manual-testing.md](manual-testing.md). On Linux, check first that system audio is captured at all (D55).
-4. Then a release can come from Actions (Release workflow) instead of the Mac.
+Still to do with the files: install each one on its system and go through [manual-testing.md](manual-testing.md). On Linux, check first that system audio is captured at all (D55).
 
 Signing is not set up yet (macOS is signed ad hoc and Windows is unsigned): `build.yml` says which secrets each system would need.
 
