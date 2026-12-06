@@ -18,6 +18,7 @@ gh pr checks <n>
 gh issue view <issue> --comments          # the plan
 git fetch origin pull/<n>/head:pr-<n>
 npm run pr-check -- --pr <n>              # the mechanical checks
+npm run pr-check -- --issue <issue>       # the plan itself (a problem there is a plan-task lesson)
 ```
 
 `pr-check` finds typographic quotes, a version or CHANGELOG change, roadmap edits, decisions without a reserved number and missing sections in the description. Its findings are already problems.
