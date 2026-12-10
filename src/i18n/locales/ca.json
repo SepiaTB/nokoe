@@ -451,7 +451,7 @@
     "detection": {
       "title": "Detecció de reunions",
       "enabled": "Oferir gravar les reunions",
-      "enabledInfo": "Quan una d'aquestes apps comença a fer servir el micròfon, un tauler petit sota la icona de la barra de menús ofereix gravar. Quan la trucada acaba, la gravació s'atura sola uns 20 segons després. Mai no grava sense el teu clic.",
+      "enabledInfo": "Quan una d'aquestes apps comença a fer servir el micròfon, un tauler petit al costat de la icona de l'app (a la barra de menús, o a la barra de tasques a Windows) ofereix gravar. Quan la trucada acaba, la gravació s'atura sola uns 20 segons després. Mai no grava sense el teu clic.",
       "apps": "Apps que compten com a reunió",
       "appsInfo": "L'app només veu quina app fa servir el micròfon, no el que sent. En un navegador no distingeix la pestanya, així que compta qualsevol web que faci servir el micròfon.",
       "noApps": "Marca almenys una app.",

@@ -49,7 +49,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] "Start using Nokoe" opens the Recording view with "Start recording" (no download card), also with only the Whisper model downloaded; a recording transcribes.
 - [ ] Quitting in the middle and opening again shows the setup again, with the model already downloaded.
 - [ ] **Existing users:** over an install of 0.24.0 with a `settings.json`, and over one with a downloaded model but no `settings.json`: the setup never shows.
-- [ ] **Windows:** 3 steps (no permissions, no detection); the download and AI notes work.
+- [ ] **Windows:** 4 steps (no permissions); the download, AI notes and meeting detection work.
 - [ ] `npm run dev`, `http://localhost:1420/?setup`: the setup with the simulated core; `http://localhost:1420/`: the app as before.
 
 ## 3. Permissions and capture
@@ -184,6 +184,23 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Start a recording by hand during a call: it also stops on its own when the call ends. A recording with no call (in person) never stops on its own.
 - [ ] Share your screen in Teams while the panel is up: the others don't see it.
 - [ ] Untick Teams, or turn the switch off: no panel in the next call.
+
+## 11a. Meeting detection (Windows)
+
+A build from `node scripts/build-windows.mjs --with-tests`, which also runs the core tests on Windows. The log is in `%LOCALAPPDATA%\app.nokoe\logs`.
+
+- [ ] In Settings, Meeting detection → Offer to record meetings is off by default. Turn it on: Microsoft Teams, Zoom, Slack, Webex and Browsers appear (no FaceTime), with only Microsoft Teams ticked.
+- [ ] Open Nokoe first, then join a Teams call (new Teams). A few seconds after Teams opens the microphone, a panel over the tray icon, inside the screen, says "Looks like you're in a Teams meeting". Windows' microphone indicator in the taskbar shows Teams too (hover it, or Settings → Privacy & security → Microphone → Recent activity). Write down whether the panel already appears on the pre-join screen.
+- [ ] While the panel shows, keep typing in Teams' chat: the focus stays in Teams. If the panel takes it, write it down in the pull request.
+- [ ] With the call on, run `cd src-tauri && cargo test --lib detection::wasapi -- --ignored --nocapture` and write down which process holds the microphone (`ms-teams.exe`, or `msedgewebview2.exe` counted as `ms-teams.exe`). The log has `Watched apps on the microphone: ["ms-teams.exe"]`. If the test lists the call's process but the log never does, write it down: the app does not see sessions that start after it.
+- [ ] Not now hides it, and it doesn't come back during that call. Leave it alone instead: it hides on its own after a minute.
+- [ ] Record starts the recording with one click. Mute yourself in Teams for a while: the recording goes on.
+- [ ] Hang up: the panel says "The Teams call has ended" and counts down from about 20 seconds; at 0 the recording stops and is saved. In another call, Keep recording cancels the stop.
+- [ ] Share your screen in Teams while the panel is up: the others don't see it.
+- [ ] With Browsers ticked, a call in a browser tab (Teams or Meet on the web, in Edge or Chrome) also offers to record. Windows' own apps that use WebView2 (Widgets, new Outlook) don't count as Edge.
+- [ ] With a headset that is not the default microphone, chosen in Teams' settings: the call is still detected.
+- [ ] Untick Teams, or turn the switch off: no panel in the next call.
+- [ ] A recording started by hand in Nokoe with no call: no panel (Nokoe's own microphone never counts).
 
 ## 11b. From the command line (Shortcuts, Raycast)
 

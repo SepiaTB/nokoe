@@ -55,7 +55,7 @@
 - 👥 **Qui va dir què.** En acabar, separa les veus dels altres («Persona 1», «Persona 2»…) i la IA et suggereix els seus noms pel context.
 - 💬 **Pregunta-li a la reunió.** «Quines tasques em toquen?», «què es va decidir sobre…?»: la IA respon amb la transcripció i les notes, citant el minut.
 - 🗒️ **Notes ràpides.** Per capturar només un moment (una pluja d'idees, un comentari, algú explicant com escriure un prompt) sense transcriure tota la reunió: prem Ctrl+⌥+K, parla i torna-hi a prémer. Obtens una nota amb títol i unes vinyetes, a la seva pròpia llista. Durant una gravació, agafa només aquest fragment.
-- 🔔 **S'adona de les teves reunions.** Activa Detecció de reunions a Configuració: quan Teams (o Zoom, Slack, Webex, FaceTime o el navegador, els que marquis) comença a fer servir el micròfon, un tauler petit ofereix gravar, i quan la trucada acaba la gravació s'atura sola. Només mira quina app fa servir el micròfon, mai no grava sense el teu clic i no apareix si comparteixes pantalla. En Mac.
+- 🔔 **S'adona de les teves reunions.** Activa Detecció de reunions a Configuració: quan Teams (o Zoom, Slack, Webex, FaceTime o el navegador, els que marquis) comença a fer servir el micròfon, un tauler petit ofereix gravar, i quan la trucada acaba la gravació s'atura sola. Només mira quina app fa servir el micròfon, mai no grava sense el teu clic i no apareix si comparteixes pantalla. En Mac i Windows (FaceTime només en Mac).
 - 📱 **També en persona.** Grava amb el mòbil i importa l'àudio: es transcriu com una reunió més.
 - 🔗 **També vídeos i podcasts.** Enganxa una URL (YouTube, Vimeo, podcasts i centenars de llocs més): l'app baixa l'àudio amb yt-dlp, que ella mateixa baixa i manté al dia, i el transcriu. Baixar contingut és responsabilitat teva, segons les condicions de cada lloc.
 - 🗂️ **Totes les teves transcripcions a mà.** Historial amb cerca, plantilles de notes (la IA tria la que encaixa, o en crees de pròpies), exportació a Markdown, també automàtica a la teva carpeta d'Obsidian, subtítols (.srt o .vtt) per als vídeos, i una carpeta per transcripció amb l'àudio.
@@ -145,7 +145,7 @@ L'app fa servir l'idioma del sistema (català, castellà o anglès; si és un al
 - [x] Triar el model de transcripció, amb Whisper per al català (en Mac i Windows)
 - [x] Interfície en català, castellà i anglès
 - [x] Notes ràpides, amb la seva pròpia llista
-- [x] Detecció de reunions: ofereix gravar quan Teams obre el micròfon (en Mac)
+- [x] Detecció de reunions: ofereix gravar quan Teams obre el micròfon (en Mac i Windows)
 - [x] Repositori públic, la primera versió per a Mac, Windows i Linux, i la pàgina [nokoe.app](https://nokoe.app)
 - [ ] Actualitzacions des de l'app
 - [ ] Notes amb IA a demanda, un assistent per a la primera vegada i informar d'un problema des de l'app

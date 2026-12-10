@@ -1,35 +1,43 @@
 //! Meeting detection (D64): when an app the user ticked (Teams by default) keeps the
 //! microphone open, a small panel offers to record; when that app lets go of the
-//! microphone, the recording stops on its own after a grace period. macOS only, off
-//! by default. Research: `docs/research/16-meeting-detection.md`.
+//! microphone, the recording stops on its own after a grace period. macOS and Windows,
+//! off by default. Research: `docs/research/16-meeting-detection.md`.
 //!
 //! - `Detector`: the rules, with no Tauri and no clock of its own, so they are tested
 //!   with made-up times.
 //! - `macos`: which processes use the microphone, from Core Audio.
+//! - `wasapi`: the same on Windows, from WASAPI's audio sessions and the process list.
 //! - `start`: the thread that polls, ticks the detector and drives the panel window.
 
 #[cfg(target_os = "macos")]
 mod macos;
+#[cfg(target_os = "windows")]
+mod wasapi;
 
+use std::collections::HashMap;
 use std::sync::Mutex;
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::events;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::meetings::MeetingKind;
 use crate::shell;
 use crate::state;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 use crate::state::AppState;
 
 /// A meeting app the user can tick in Settings. Its audio often runs in a helper
-/// process, so the bundle ids are prefixes, each with the name the panel shows.
+/// process, so the identifiers are prefixes: bundle ids on macOS, executable names on
+/// Windows, each with the name the panel shows.
 pub struct MeetingApp {
     pub id: &'static str,
     pub name: &'static str,
     pub bundles: &'static [(&'static str, &'static str)],
+    /// Windows: prefixes of the executable name, in lowercase ("ms-teams" matches
+    /// "ms-teams.exe"), each with the name the panel shows. Empty: not offered on Windows.
+    pub exes: &'static [(&'static str, &'static str)],
 }
 
 /// The apps offered in Settings, in the order shown. Bundle ids checked against the
@@ -40,11 +48,22 @@ pub static MEETING_APPS: &[MeetingApp] = &[
         name: "Microsoft Teams",
         // New Teams is `com.microsoft.teams2`, with `.helper` and `.modulehost`.
         bundles: &[("com.microsoft.teams", "Teams")],
+        exes: &[("ms-teams", "Teams"), ("teams.exe", "Teams")],
     },
-    MeetingApp { id: "zoom", name: "Zoom", bundles: &[("us.zoom.xos", "Zoom")] },
-    MeetingApp { id: "slack", name: "Slack", bundles: &[("com.tinyspeck.slackmacgap", "Slack")] },
-    MeetingApp { id: "webex", name: "Webex", bundles: &[("Cisco-Systems.Spark", "Webex")] },
-    MeetingApp { id: "facetime", name: "FaceTime", bundles: &[("com.apple.FaceTime", "FaceTime")] },
+    MeetingApp { id: "zoom", name: "Zoom", bundles: &[("us.zoom.xos", "Zoom")], exes: &[("zoom.exe", "Zoom")] },
+    MeetingApp {
+        id: "slack",
+        name: "Slack",
+        bundles: &[("com.tinyspeck.slackmacgap", "Slack")],
+        exes: &[("slack.exe", "Slack")],
+    },
+    MeetingApp {
+        id: "webex",
+        name: "Webex",
+        bundles: &[("Cisco-Systems.Spark", "Webex")],
+        exes: &[("ciscocollabhost", "Webex"), ("webex", "Webex"), ("atmgr.exe", "Webex")],
+    },
+    MeetingApp { id: "facetime", name: "FaceTime", bundles: &[("com.apple.FaceTime", "FaceTime")], exes: &[] },
     MeetingApp {
         id: "browsers",
         name: "Browsers",
@@ -58,11 +77,40 @@ pub static MEETING_APPS: &[MeetingApp] = &[
             ("com.apple.Safari", "Safari"),
             ("com.apple.WebKit.GPU", "Safari"),
         ],
+        exes: &[("chrome.exe", "Chrome"), ("brave.exe", "Brave"), ("msedge.exe", "Edge"), ("firefox.exe", "Firefox"), ("arc.exe", "Arc")],
     },
 ];
 
 /// Watched by default (D64).
 pub const DEFAULT_APPS: &[&str] = &["teams"];
+
+/// Which identifiers a system reports for a process.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ProcessIds {
+    /// macOS bundle ids (`com.microsoft.teams2.helper`), from Core Audio.
+    Bundle,
+    /// Windows executable names in lowercase (`ms-teams.exe`), from WASAPI.
+    Exe,
+}
+
+impl MeetingApp {
+    /// This app's identifier prefixes on a system, each with the name the panel shows.
+    pub fn ids(&self, kind: ProcessIds) -> &'static [(&'static str, &'static str)] {
+        match kind {
+            ProcessIds::Bundle => self.bundles,
+            ProcessIds::Exe => self.exes,
+        }
+    }
+}
+
+/// What this system reports; `None` where detection does not exist (Linux).
+const THIS_SYSTEM: Option<ProcessIds> = if cfg!(target_os = "macos") {
+    Some(ProcessIds::Bundle)
+} else if cfg!(target_os = "windows") {
+    Some(ProcessIds::Exe)
+} else {
+    None
+};
 
 /// A meeting app as the window lists it.
 #[derive(Debug, Clone, Serialize)]
@@ -72,24 +120,31 @@ pub struct MeetingAppInfo {
     pub name: &'static str,
 }
 
-/// The apps to offer in Settings: none where detection does not exist yet.
+/// The apps to offer in Settings and in the first-run setup: none where detection does
+/// not exist (Linux).
 pub fn meeting_apps() -> Vec<MeetingAppInfo> {
-    if cfg!(target_os = "macos") {
-        MEETING_APPS.iter().map(|a| MeetingAppInfo { id: a.id, name: a.name }).collect()
-    } else {
-        Vec::new()
-    }
+    catalog_for(THIS_SYSTEM)
+}
+
+/// The apps a system can watch: those with identifiers there (no FaceTime on Windows).
+pub fn catalog_for(kind: Option<ProcessIds>) -> Vec<MeetingAppInfo> {
+    let Some(kind) = kind else { return Vec::new() };
+    MEETING_APPS
+        .iter()
+        .filter(|a| !a.ids(kind).is_empty())
+        .map(|a| MeetingAppInfo { id: a.id, name: a.name })
+        .collect()
 }
 
 /// The processes using the microphone that belong to a watched app, for the log: it
 /// tells which process of an app opens the microphone (the research note's open question).
-pub fn watched_bundles(bundles: &[String], watched: &[String]) -> Vec<String> {
+pub fn watched_processes(processes: &[String], watched: &[String], kind: ProcessIds) -> Vec<String> {
     let prefixes: Vec<&str> = MEETING_APPS
         .iter()
         .filter(|a| watched.iter().any(|w| w == a.id))
-        .flat_map(|a| a.bundles.iter().map(|(prefix, _)| *prefix))
+        .flat_map(|a| a.ids(kind).iter().map(|(prefix, _)| *prefix))
         .collect();
-    let mut found: Vec<String> = bundles.iter().filter(|b| prefixes.iter().any(|p| b.starts_with(p))).cloned().collect();
+    let mut found: Vec<String> = processes.iter().filter(|b| prefixes.iter().any(|p| b.starts_with(p))).cloned().collect();
     found.sort();
     found.dedup();
     found
@@ -97,13 +152,48 @@ pub fn watched_bundles(bundles: &[String], watched: &[String]) -> Vec<String> {
 
 /// The name to show for the first process using the microphone that belongs to a
 /// watched app, in the catalog's order.
-pub fn watched_on_mic(bundles: &[String], watched: &[String]) -> Option<&'static str> {
+pub fn watched_on_mic(processes: &[String], watched: &[String], kind: ProcessIds) -> Option<&'static str> {
     MEETING_APPS.iter().filter(|a| watched.iter().any(|w| w == a.id)).find_map(|app| {
-        app.bundles
+        app.ids(kind)
             .iter()
-            .find(|(prefix, _)| bundles.iter().any(|b| b.starts_with(prefix)))
+            .find(|(prefix, _)| processes.iter().any(|b| b.starts_with(prefix)))
             .map(|(_, name)| *name)
     })
+}
+
+/// A running process as Windows lists it: its executable name in lowercase, and its parent.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcessEntry {
+    pub exe: String,
+    pub parent: u32,
+}
+
+/// Processes that show another app's web content: Microsoft Edge WebView2, used by new
+/// Teams. A microphone they open counts as the app that started them.
+const HOST_PROCESSES: &[&str] = &["msedgewebview2.exe"];
+
+/// The executable a microphone session counts as: the process's own or, for a WebView2
+/// process, the first ancestor that is not one (at most 4 levels up, so a loop of
+/// reused process ids cannot hang it). `None` if the process is gone.
+pub fn owner_exe(pid: u32, processes: &HashMap<u32, ProcessEntry>) -> Option<String> {
+    let mut current = pid;
+    let mut entry = processes.get(&pid)?;
+    for _ in 0..4 {
+        let parent = entry.parent;
+        if !HOST_PROCESSES.contains(&entry.exe.as_str()) || parent == 0 || parent == current {
+            break;
+        }
+        let Some(up) = processes.get(&parent) else { break };
+        current = parent;
+        entry = up;
+    }
+    Some(entry.exe.clone())
+}
+
+/// An executable name from Windows' fixed-size UTF-16 buffer: up to the first NUL, in lowercase.
+pub fn exe_name_from_wide(wide: &[u16]) -> String {
+    let len = wide.iter().position(|&c| c == 0).unwrap_or(wide.len());
+    String::from_utf16_lossy(&wide[..len]).to_lowercase()
 }
 
 // ── The rules ───────────────────────────────────────────────────────────────
@@ -264,7 +354,7 @@ pub const PANEL_WINDOW: &str = "panel";
 const PANEL_WIDTH: f64 = 340.0;
 const PANEL_HEIGHT: f64 = 104.0;
 /// How often the microphone is checked.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 const POLL: std::time::Duration = std::time::Duration::from_millis(1_500);
 
 #[derive(Default)]
@@ -275,21 +365,25 @@ pub struct DetectionState {
     pub on_mic: Mutex<Vec<String>>,
 }
 
-/// Starts detection (macOS): a thread that checks the microphone while it is on in
-/// Settings.
+/// Starts detection (macOS and Windows): a thread that checks the microphone while it is
+/// on in Settings.
 pub fn start(app: &AppHandle) {
     app.manage(DetectionState::default());
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
         let app = app.clone();
-        let _ = std::thread::Builder::new().name("deteccion-reuniones".into()).spawn(move || loop {
-            std::thread::sleep(POLL);
-            tick(&app);
+        let _ = std::thread::Builder::new().name("deteccion-reuniones".into()).spawn(move || {
+            #[cfg(target_os = "windows")]
+            wasapi::init_thread();
+            loop {
+                std::thread::sleep(POLL);
+                tick(&app);
+            }
         });
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn now_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -297,7 +391,7 @@ fn now_ms() -> u64 {
         .unwrap_or(0)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn recorder(state: &AppState) -> Recorder {
     let status = state.recording_status();
     match (status.state, status.session.map(|s| s.kind)) {
@@ -308,8 +402,21 @@ fn recorder(state: &AppState) -> Recorder {
     }
 }
 
+/// The processes using the microphone now, as this system names them.
 #[cfg(target_os = "macos")]
+fn processes_on_mic() -> Vec<String> {
+    macos::apps_using_microphone()
+}
+
+/// The processes using the microphone now, as this system names them.
+#[cfg(target_os = "windows")]
+fn processes_on_mic() -> Vec<String> {
+    wasapi::apps_using_microphone()
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn tick(app: &AppHandle) {
+    let Some(kind) = THIS_SYSTEM else { return };
     let state = app.state::<AppState>();
     let (enabled, watched) = {
         let settings = state.settings.lock().unwrap();
@@ -321,8 +428,8 @@ fn tick(app: &AppHandle) {
         show_panel(app, Panel::Hidden);
         return;
     }
-    let bundles = macos::apps_using_microphone();
-    let seen = watched_bundles(&bundles, &watched);
+    let processes = processes_on_mic();
+    let seen = watched_processes(&processes, &watched, kind);
     {
         let mut last = detection.on_mic.lock().unwrap();
         if *last != seen {
@@ -330,7 +437,7 @@ fn tick(app: &AppHandle) {
             *last = seen;
         }
     }
-    let on_mic = watched_on_mic(&bundles, &watched);
+    let on_mic = watched_on_mic(&processes, &watched, kind);
     let recorder = recorder(&state);
     let can_record = state.engine_status().state == "ready";
     let output = detection.detector.lock().unwrap().tick(now_ms(), on_mic, recorder, can_record);
@@ -341,7 +448,7 @@ fn tick(app: &AppHandle) {
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn stop_recording(app: &AppHandle) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -406,17 +513,18 @@ fn show_panel(app: &AppHandle, panel: Panel) {
     let Some(window) = panel_window(app) else {
         return;
     };
-    place_under_tray(app, &window);
+    place_near_tray(app, &window);
     let _ = window.show();
 }
 
-/// The panel window, created hidden the first time. Always on top, on every Space,
-/// not in screen sharing, and clickable without bringing the app forward.
+/// The panel window, created hidden the first time. Always on top, on every Space, not in
+/// screen sharing, and clickable without bringing the app forward (on Windows it never
+/// takes the focus).
 fn panel_window(app: &AppHandle) -> Option<tauri::WebviewWindow> {
     if let Some(window) = app.get_webview_window(PANEL_WINDOW) {
         return Some(window);
     }
-    tauri::WebviewWindowBuilder::new(app, PANEL_WINDOW, tauri::WebviewUrl::App("panel.html".into()))
+    let builder = tauri::WebviewWindowBuilder::new(app, PANEL_WINDOW, tauri::WebviewUrl::App("panel.html".into()))
         .title("Nokoe")
         .inner_size(PANEL_WIDTH, PANEL_HEIGHT)
         .resizable(false)
@@ -427,28 +535,64 @@ fn panel_window(app: &AppHandle) -> Option<tauri::WebviewWindow> {
         .content_protected(true)
         .accept_first_mouse(true)
         .focused(false)
-        .visible(false)
+        .visible(false);
+    // Windows activates a window when it is shown again: never take the focus from the call.
+    #[cfg(target_os = "windows")]
+    let builder = builder.focusable(false);
+    builder
         .build()
         .map_err(|e| log::warn!("Could not create the detection panel: {e}"))
         .ok()
 }
 
-/// Under the menu bar icon, centered on it and inside the screen; top right if the
-/// icon's position is not known.
-fn place_under_tray(app: &AppHandle, window: &tauri::WebviewWindow) {
-    let scale = window.scale_factor().unwrap_or(1.0);
-    let width = PANEL_WIDTH * scale;
-    let monitor = window.primary_monitor().ok().flatten();
-    let (screen_x, screen_w) = monitor
-        .as_ref()
-        .map(|m| (m.position().x as f64, m.size().width as f64))
-        .unwrap_or((0.0, 1440.0 * scale));
-    let rect = shell::tray_rect(app);
-    let (x, y) = match rect {
-        Some((x, y, w, h)) => (x + w / 2.0 - width / 2.0, y + h + 6.0 * scale),
-        None => (screen_x + screen_w - width - 12.0 * scale, 32.0 * scale),
+/// Where the panel goes, in physical pixels: centered on the tray icon, under it when the
+/// icon is in the top half of the work area (the macOS menu bar) and over it otherwise
+/// (the Windows taskbar), 6 px away, and kept inside the work area, at least 8 px from its
+/// left and right edges (both scaled). Without the icon's position: the work area's top
+/// right corner when `top` (macOS), its bottom right corner otherwise. `tray` and `work`
+/// are (x, y, width, height).
+pub fn panel_position(
+    tray: Option<(f64, f64, f64, f64)>,
+    work: (f64, f64, f64, f64),
+    size: (f64, f64),
+    scale: f64,
+    top: bool,
+) -> (f64, f64) {
+    let (wx, wy, ww, wh) = work;
+    let (width, height) = size;
+    let (x, y) = match tray {
+        Some((tx, ty, tw, th)) => {
+            let x = tx + tw / 2.0 - width / 2.0;
+            let y = if ty + th / 2.0 < wy + wh / 2.0 { ty + th + 6.0 * scale } else { ty - height - 6.0 * scale };
+            (x, y)
+        }
+        None => {
+            let x = wx + ww - width - 12.0 * scale;
+            let y = if top { wy + 8.0 * scale } else { wy + wh - height - 8.0 * scale };
+            (x, y)
+        }
     };
-    let x = x.clamp(screen_x + 8.0 * scale, screen_x + screen_w - width - 8.0 * scale);
+    // `max` then `min`, not `clamp`: `clamp` panics when the work area is smaller than the
+    // panel, and the release build aborts on a panic.
+    let x = x.max(wx + 8.0 * scale).min(wx + ww - width - 8.0 * scale);
+    let y = y.max(wy).min(wy + wh - height);
+    (x, y)
+}
+
+/// Next to the tray icon, inside the primary monitor's work area (see `panel_position`).
+fn place_near_tray(app: &AppHandle, window: &tauri::WebviewWindow) {
+    let scale = window.scale_factor().unwrap_or(1.0);
+    let size = (PANEL_WIDTH * scale, PANEL_HEIGHT * scale);
+    let work = window
+        .primary_monitor()
+        .ok()
+        .flatten()
+        .map(|m| {
+            let area = m.work_area();
+            (area.position.x as f64, area.position.y as f64, area.size.width as f64, area.size.height as f64)
+        })
+        .unwrap_or((0.0, 0.0, 1440.0 * scale, 900.0 * scale));
+    let (x, y) = panel_position(shell::tray_rect(app), work, size, scale, cfg!(target_os = "macos"));
     let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
 }
 
@@ -479,14 +623,148 @@ mod tests {
     #[test]
     fn matches_watched_apps_by_bundle_prefix() {
         let on = vec!["com.brave.Browser.helper".to_string(), "com.microsoft.teams2.helper".to_string()];
-        assert_eq!(watched_on_mic(&on, &["teams".into()]), Some("Teams"));
-        assert_eq!(watched_on_mic(&on, &["browsers".into()]), Some("Brave"));
+        let mac = ProcessIds::Bundle;
+        assert_eq!(watched_on_mic(&on, &["teams".into()], mac), Some("Teams"));
+        assert_eq!(watched_on_mic(&on, &["browsers".into()], mac), Some("Brave"));
         // Catalog order: Teams before browsers.
-        assert_eq!(watched_on_mic(&on, &["browsers".into(), "teams".into()]), Some("Teams"));
-        assert_eq!(watched_on_mic(&on, &["zoom".into()]), None);
-        assert_eq!(watched_on_mic(&["app.nokoe".into()], &["teams".into()]), None);
-        assert_eq!(watched_bundles(&on, &["teams".into()]), ["com.microsoft.teams2.helper"]);
-        assert!(watched_bundles(&on, &["zoom".into()]).is_empty());
+        assert_eq!(watched_on_mic(&on, &["browsers".into(), "teams".into()], mac), Some("Teams"));
+        assert_eq!(watched_on_mic(&on, &["zoom".into()], mac), None);
+        assert_eq!(watched_on_mic(&["app.nokoe".into()], &["teams".into()], mac), None);
+        assert_eq!(watched_processes(&on, &["teams".into()], mac), ["com.microsoft.teams2.helper"]);
+        assert!(watched_processes(&on, &["zoom".into()], mac).is_empty());
+    }
+
+    fn all_apps() -> Vec<String> {
+        MEETING_APPS.iter().map(|a| a.id.to_string()).collect()
+    }
+
+    #[test]
+    fn matches_watched_apps_by_executable_on_windows() {
+        let win = ProcessIds::Exe;
+        let on = vec!["ms-teams.exe".to_string(), "chrome.exe".to_string()];
+        assert_eq!(watched_on_mic(&on, &["teams".into()], win), Some("Teams"));
+        assert_eq!(watched_on_mic(&on, &["browsers".into()], win), Some("Chrome"));
+        // Classic Teams.
+        assert_eq!(watched_on_mic(&["teams.exe".into()], &["teams".into()], win), Some("Teams"));
+        // `msedge.exe` is the whole name: WebView2 is not Edge.
+        assert_eq!(watched_on_mic(&["msedgewebview2.exe".into()], &["browsers".into()], win), None);
+        // Nokoe's own microphone never counts.
+        assert_eq!(watched_on_mic(&["nokoe.exe".into()], &all_apps(), win), None);
+        assert_eq!(
+            watched_processes(&["ms-teams.exe".into(), "zoom.exe".into()], &["teams".into()], win),
+            ["ms-teams.exe"]
+        );
+        // Each system uses only its own list.
+        assert_eq!(watched_on_mic(&["com.microsoft.teams2".into()], &["teams".into()], ProcessIds::Exe), None);
+        assert_eq!(watched_on_mic(&["ms-teams.exe".into()], &["teams".into()], ProcessIds::Bundle), None);
+    }
+
+    fn ids(apps: Vec<MeetingAppInfo>) -> Vec<&'static str> {
+        apps.into_iter().map(|a| a.id).collect()
+    }
+
+    #[test]
+    fn windows_offers_every_app_but_facetime() {
+        assert_eq!(ids(catalog_for(Some(ProcessIds::Exe))), ["teams", "zoom", "slack", "webex", "browsers"]);
+        assert_eq!(ids(catalog_for(Some(ProcessIds::Bundle))), ["teams", "zoom", "slack", "webex", "facetime", "browsers"]);
+        assert!(catalog_for(None).is_empty());
+    }
+
+    #[test]
+    fn this_system_offers_its_catalog() {
+        let ids = |apps: Vec<MeetingAppInfo>| apps.into_iter().map(|a| a.id).collect::<Vec<_>>();
+        assert_eq!(ids(meeting_apps()), ids(catalog_for(THIS_SYSTEM)));
+        #[cfg(target_os = "macos")]
+        assert_eq!(THIS_SYSTEM, Some(ProcessIds::Bundle));
+        #[cfg(target_os = "windows")]
+        assert_eq!(THIS_SYSTEM, Some(ProcessIds::Exe));
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        assert_eq!(THIS_SYSTEM, None);
+    }
+
+    #[test]
+    fn windows_identifiers_are_lowercase() {
+        for app in MEETING_APPS {
+            for (prefix, _) in app.exes {
+                assert_eq!(*prefix, prefix.to_lowercase(), "{}: {prefix}", app.id);
+            }
+        }
+    }
+
+    #[test]
+    fn a_webview2_process_counts_as_the_app_that_started_it() {
+        let entry = |exe: &str, parent: u32| ProcessEntry { exe: exe.into(), parent };
+        let processes: HashMap<u32, ProcessEntry> = [
+            (1, entry("explorer.exe", 0)),
+            (10, entry("ms-teams.exe", 1)),
+            (20, entry("msedgewebview2.exe", 10)),
+            (30, entry("msedgewebview2.exe", 20)),
+            (40, entry("chrome.exe", 1)),
+            // Its parent is gone.
+            (50, entry("msedgewebview2.exe", 99)),
+            // Reused process ids that are each other's parent.
+            (60, entry("msedgewebview2.exe", 61)),
+            (61, entry("msedgewebview2.exe", 60)),
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(owner_exe(30, &processes).as_deref(), Some("ms-teams.exe"));
+        // Only WebView2 climbs: an app is never counted as its parent (`explorer.exe`).
+        assert_eq!(owner_exe(10, &processes).as_deref(), Some("ms-teams.exe"));
+        assert_eq!(owner_exe(40, &processes).as_deref(), Some("chrome.exe"));
+        assert_eq!(owner_exe(50, &processes).as_deref(), Some("msedgewebview2.exe"));
+        // Returns, no hang.
+        assert_eq!(owner_exe(60, &processes).as_deref(), Some("msedgewebview2.exe"));
+        // Gone.
+        assert_eq!(owner_exe(7, &processes), None);
+    }
+
+    #[test]
+    fn executable_names_are_read_up_to_the_first_nul() {
+        let wide: Vec<u16> = "Ms-Teams.exe\0junk".encode_utf16().collect();
+        assert_eq!(exe_name_from_wide(&wide), "ms-teams.exe");
+        let wide: Vec<u16> = "Zoom.EXE".encode_utf16().collect();
+        assert_eq!(exe_name_from_wide(&wide), "zoom.exe");
+    }
+
+    #[test]
+    fn the_panel_goes_under_a_menu_bar_icon_and_over_a_taskbar_icon() {
+        // macOS-like: the menu bar at the top, scale 2.
+        assert_eq!(
+            panel_position(Some((2000.0, 0.0, 44.0, 48.0)), (0.0, 50.0, 2880.0, 1750.0), (680.0, 208.0), 2.0, true),
+            (1682.0, 60.0)
+        );
+        // Windows, the taskbar at the bottom: over the icon, 6 px away.
+        assert_eq!(
+            panel_position(Some((1500.0, 1036.0, 24.0, 40.0)), (0.0, 0.0, 1920.0, 1032.0), (340.0, 104.0), 1.0, false),
+            (1342.0, 926.0)
+        );
+        // Windows, the taskbar at the top: the icon's position decides, not `top`.
+        assert_eq!(
+            panel_position(Some((1500.0, 0.0, 24.0, 40.0)), (0.0, 40.0, 1920.0, 1040.0), (340.0, 104.0), 1.0, false),
+            (1342.0, 46.0)
+        );
+    }
+
+    #[test]
+    fn the_panel_stays_inside_the_work_area() {
+        // An icon near the right edge, under the work area.
+        assert_eq!(
+            panel_position(Some((1800.0, 1040.0, 24.0, 40.0)), (0.0, 0.0, 1920.0, 1032.0), (340.0, 104.0), 1.0, false),
+            (1572.0, 928.0)
+        );
+        // Without the icon: top right corner (macOS) or bottom right corner.
+        let work = (0.0, 0.0, 1920.0, 1032.0);
+        assert_eq!(panel_position(None, work, (340.0, 104.0), 1.0, true), (1568.0, 8.0));
+        assert_eq!(panel_position(None, work, (340.0, 104.0), 1.0, false), (1568.0, 920.0));
+        // The margins scale.
+        assert_eq!(panel_position(None, (0.0, 50.0, 2880.0, 1750.0), (680.0, 208.0), 2.0, true), (2176.0, 66.0));
+    }
+
+    #[test]
+    fn the_panel_does_not_panic_on_a_tiny_screen() {
+        // The right and bottom edges stay inside; `f64::clamp` would panic here.
+        assert_eq!(panel_position(None, (0.0, 0.0, 100.0, 50.0), (340.0, 104.0), 1.0, false), (-248.0, -54.0));
     }
 
     #[test]

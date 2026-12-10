@@ -61,6 +61,7 @@ Follow [manual-testing.md](manual-testing.md), with these differences:
 - **Notes with Claude Code.** It is launched with `cmd /C claude`. If Claude Code is installed and logged in in that terminal, Test connection ("Probar conexión") should say it is installed.
 - **API keys.** They are stored in the Windows Credential Manager (Windows Credentials → "app.nokoe").
 - **Copying the notes** from the tray icon menu ("Copiar las notas de la última reunión").
+- **Meeting detection.** Off by default: turn it on in Settings and follow section 11a of [manual-testing.md](manual-testing.md#11a-meeting-detection-windows) in a real Teams call. Build with `node scripts/build-windows.mjs --with-tests`, so the core tests also run on Windows.
 
 ### Where the data is
 
