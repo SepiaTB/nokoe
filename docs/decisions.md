@@ -915,3 +915,19 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - **Tasks are handed out by what they share:** tasks that both raise the settings version, change the same shared type or the same function go to one agent, in order, each building on the previous one's branch; tasks that only add to the same files can run in parallel, and those conflicts are solved when merging.
   - **The PR check workflow** runs `pr-check` on every pull request, from the base branch's copy of the script, so the implementer sees the mechanical problems before the review. Not required to merge.
 - **Why:** each round should cost less review than the one before. The rules that catch a problem before the implementer starts (a reviewed plan, a check against `main`, who works on what) are cheaper than the ones that catch it in the pull request.
+
+## D89 · Triage of new issues: a label and a notice to the maintainer (reserved for #37)
+
+- Planned in [#37](https://github.com/SepiaTB/nokoe/issues/37); the pull request that implements it writes this entry.
+
+## D90 · Claude drafts the plan of an accepted issue (reserved for #39)
+
+- Planned in [#39](https://github.com/SepiaTB/nokoe/issues/39); the pull request that implements it writes this entry.
+
+## D91 · Every language Whisper knows (reserved for #41)
+
+- Planned in [#41](https://github.com/SepiaTB/nokoe/issues/41); the pull request that implements it writes this entry.
+
+## D92 · How Nokoe shows what it can do (reserved for #32)
+
+- Planned in [#32](https://github.com/SepiaTB/nokoe/issues/32); the pull request that implements it writes this entry.
