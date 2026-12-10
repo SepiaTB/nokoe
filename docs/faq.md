@@ -16,7 +16,7 @@ No. Transcription runs locally with Parakeet. Only the text is sent to the notes
 
 ## Does meeting detection listen to my microphone?
 
-No. When it is on (Settings → Meeting detection, off by default, macOS only), the app asks macOS every second and a half which apps are using the microphone, by their identifier (Teams is `com.microsoft.teams2`), not what they hear. It needs no permission and records nothing: if Teams opens the microphone, a small panel offers to record, and nothing is recorded unless you click Record. When the call ends, the recording stops on its own about 20 seconds later, and Keep recording cancels that. The panel does not show up when you share your screen (D64).
+No. When it is on (Settings → Meeting detection, off by default, on macOS and Windows), the app asks the system every second and a half (Core Audio on macOS, WASAPI on Windows) which apps are using the microphone, by their identifier (Teams is `com.microsoft.teams2` on a Mac and `ms-teams.exe` on Windows), not what they hear. It needs no permission and records nothing: if Teams opens the microphone, a small panel offers to record, and nothing is recorded unless you click Record. When the call ends, the recording stops on its own about 20 seconds later, and Keep recording cancels that. The panel does not show up when you share your screen (D64).
 
 ## How much disk space does it use?
 
@@ -40,7 +40,7 @@ Yes. In Transcripts, Import from URL: paste the address of a YouTube or Vimeo vi
 
 ## Is there a Windows or Linux version?
 
-Yes, each release has a Windows installer, and a `.deb` and an AppImage for Linux ([Releases](https://github.com/SepiaTB/nokoe/releases/latest), [nokoe.app](https://nokoe.app)). The Mac is where the app is used every day. On Windows it works and is still being tried in depth; meeting detection is Mac only for now. On Linux it is experimental: capturing the computer's audio there is unchecked.
+Yes, each release has a Windows installer, and a `.deb` and an AppImage for Linux ([Releases](https://github.com/SepiaTB/nokoe/releases/latest), [nokoe.app](https://nokoe.app)). The Mac is where the app is used every day. On Windows it works, meeting detection included, and is still being tried in depth. On Linux it is experimental: capturing the computer's audio there is unchecked.
 
 ## The first time, the system says it can't verify the app
 
