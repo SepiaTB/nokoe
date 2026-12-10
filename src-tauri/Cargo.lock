@@ -3073,6 +3073,7 @@ dependencies = [
  "tokio",
  "transcribe-rs",
  "trash",
+ "windows",
 ]
 
 [[package]]

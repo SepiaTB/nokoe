@@ -85,3 +85,6 @@ objc2-core-foundation = { version = "0.3.2", default-features = false, features 
 
 [target.'cfg(target_os = "windows")'.dependencies]
 transcribe-rs = { version = "0.3.12", features = ["whisper-cpp"] }
+# Which apps use the microphone, for meeting detection (D64): WASAPI audio sessions and
+# the process list. Already compiled by cpal (same version).
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_Diagnostics_ToolHelp"] }

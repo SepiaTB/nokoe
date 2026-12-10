@@ -84,7 +84,7 @@ export const api = {
   retranscribeMeeting: (id: string, model: string, language: string | null) =>
     invoke<number>("retranscribe_meeting", { id, model, language }),
 
-  /** Meeting detection (D64): the apps it can watch (none outside macOS), the panel and its buttons. */
+  /** Meeting detection (D64): the apps it can watch (none outside macOS and Windows), the panel and its buttons. */
   listMeetingApps: () => invoke<MeetingAppInfo[]>("list_meeting_apps"),
   getDetectionPanel: () => invoke<DetectionPanel>("get_detection_panel"),
   detectionAction: (action: "record" | "dismiss" | "keep") => invoke<void>("detection_action", { action }),

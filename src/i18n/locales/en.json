@@ -451,7 +451,7 @@
     "detection": {
       "title": "Meeting detection",
       "enabled": "Offer to record meetings",
-      "enabledInfo": "When one of these apps starts using the microphone, a small panel under the menu bar icon offers to record. When the call ends, the recording stops on its own about 20 seconds later. It never records without your click.",
+      "enabledInfo": "When one of these apps starts using the microphone, a small panel next to the app's icon (in the menu bar, or in the taskbar on Windows) offers to record. When the call ends, the recording stops on its own about 20 seconds later. It never records without your click.",
       "apps": "Apps that count as a meeting",
       "appsInfo": "The app only sees which app uses the microphone, not what it hears. In a browser it can't tell the tab, so any website that uses the microphone counts.",
       "noApps": "Tick at least one app.",

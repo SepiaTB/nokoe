@@ -14,7 +14,7 @@ function syncLanguage() {
 }
 
 /**
- * Meeting detection panel (D64), in its own small window under the menu bar icon. It
+ * Meeting detection panel (D64), in its own small window next to the tray icon. It
  * offers to record when a watched app opens the microphone, and counts down to the
  * end of the recording when the call ends. The core shows and hides the window.
  */

@@ -1,6 +1,6 @@
 /**
  * Entry of the meeting detection panel window (D64): `panel.html`, a small window of
- * its own that the core shows under the menu bar icon.
+ * its own that the core shows next to the tray icon.
  */
 import React from "react";
 import ReactDOM from "react-dom/client";
