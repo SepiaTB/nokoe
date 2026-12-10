@@ -87,16 +87,17 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] **Live notes:** turn them on with a 1-minute interval and check that they appear during the recording.
 - [ ] **Vocabulary:** add names that get transcribed wrong and regenerate the notes.
 - [ ] **Corrections:** in Settings → Transcription → Corrections, add `Ikker = Iker` (or a name your meetings get wrong). In a new recording, the transcript, the export and Ask use the right spelling; re-transcribing an old meeting applies them too.
-- [ ] **Automatic template:** with it as the default, the notes of a daily come out with the daily structure and the transcript's selector says Automatic (Daily or check-in). The notes don't show the `<!-- plantilla: … -->` line.
+- [ ] **Automatic template:** with it as the default, the notes of a daily come out with the daily structure and the transcript's selector says Automatic (Daily or check-in). The notes don't show the `<!-- template: … -->` line.
 - [ ] **Custom templates:** in Settings, New from Daily → change the name and one section → Save template. It appears in a transcript's selector; when you regenerate with it, the notes follow your structure.
 - [ ] **Export to a folder:** choose a folder in Settings. When the notes are generated, "YYYY-MM-DD Title.md" appears; when you change the title, the file is renamed (the old one doesn't stay behind).
+- [ ] **Export format:** the exported file's front matter has `title`, `date`, `duration` and, if set, `participants`; the transcript is under `## Transcript` with "Me", "Others" and "Person N". Obsidian shows them as properties. A file exported before this version keeps its Spanish names until that transcript is exported again.
 
 ## 6. Voice separation
 
 - [ ] In Settings → Transcription, Separate the voices in "Others" is on and, if needed, downloads the voice models (35 MB).
 - [ ] In a call with two or more people, when you stop, the transcript shows Person 1, Person 2… instead of "Others", and it matches who spoke.
 - [ ] In the transcript's detail, Voices lets you name each person; the transcript uses the name right away, and the notes do once they are regenerated.
-- [ ] When you generate the notes of a recording with unnamed voices, some of them show a Name? ✓ suggestion, with the name the AI infers in place of Name. Accepting it, dismissing it and Accept the N suggested names work, and the notes don't show the `<!-- voces: … -->` line.
+- [ ] When you generate the notes of a recording with unnamed voices, some of them show a Name? ✓ suggestion, with the name the AI infers in place of Name. Accepting it, dismissing it and Accept the N suggested names work, and the notes don't show the `<!-- voices: … -->` line.
 
 ## 7. Import audio
 
@@ -120,7 +121,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 
 - [ ] In Transcripts, Import from URL: the field says that yt-dlp is downloaded the first time and that downloading content is your responsibility.
 - [ ] Paste a short video with a free license, for example `https://www.youtube.com/watch?v=aqz-KE-bpKQ` (Big Buck Bunny, CC BY). The first time you see downloading yt-dlp N%, then downloading the audio N%, reading the audio and transcribing N%.
-- [ ] The transcript opens titled with the video's title, dated with the time of the import, with the address as a link under the date (it opens in the browser). Export it: the front matter has `fuente`.
+- [ ] The transcript opens titled with the video's title, dated with the time of the import, with the address as a link under the date (it opens in the browser). Export it: the front matter has `source`.
 - [ ] `models/yt-dlp/` has the executable and `checked`; the temporary `nokoe-url-*` folder is gone.
 - [ ] A site with no audio-only stream the app can read, such as TED (`https://www.ted.com/talks/matt_cutts_try_something_new_for_30_days`), imports through its small video file (0.15.1).
 - [ ] A direct link to an audio file, such as a LibriVox chapter on archive.org, imports too, and its title is the one in the notes, not the file name (0.16.0).
@@ -128,7 +129,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Offline: with yt-dlp installed, the import still starts; without it, you get a clear error.
 - [ ] `ftp://…`, `file:///…` or plain text give a clear error and download nothing. A private or removed video gives yt-dlp's reason (for example "Video unavailable").
 - [ ] Windows: the same with `yt-dlp.exe`.
-- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks.
+- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks, in the app language ("Yo:" in Spanish, "Me:" in English).
 - [ ] **Never an older yt-dlp (S25).** This simulates an installed copy that is "newer" than the latest release:
   1. Quit Nokoe. Note the folder `~/Library/Application Support/app.nokoe/models/yt-dlp/` (on Windows, the app data folder in About's logs path; macOS is enough).
   2. Move the real `yt-dlp_macos` aside. Put in its place a script that prints a future version, and make the weekly check due:
