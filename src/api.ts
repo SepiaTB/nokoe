@@ -10,6 +10,7 @@ import type {
   DetectionPanel,
   EngineStatus,
   FeedbackInfo,
+  McpSetup,
   MeetingAppInfo,
   Microphone,
   MeetingDetail,
@@ -105,6 +106,7 @@ export const api = {
   listConnectors: () => invoke<ConnectorInfo[]>("list_connectors"),
   checkNotesProvider: (settings: Settings) =>
     invoke<ProviderCheck>("check_notes_provider", { settings }),
+  getMcpSetup: () => invoke<McpSetup>("get_mcp_setup"),
 };
 
 /** Core event names (`src-tauri/src/events.rs`). */

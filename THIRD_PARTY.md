@@ -23,7 +23,7 @@ The Rust core and the window use several hundred open source libraries, listed i
 - `cssparser`, `cssparser-macros`, `selectors` and `dtoa-short` (through Tauri's HTML handling);
 - `option-ext`.
 
-Notable libraries: [Tauri](https://tauri.app), [cpal](https://github.com/RustAudio/cpal), [transcribe-rs](https://docs.rs/crate/transcribe-rs), [ONNX Runtime](https://onnxruntime.ai) through [`ort`](https://ort.pyke.io), [whisper.cpp](https://github.com/ggerganov/whisper.cpp), [sonora](https://github.com/dignifiedquire/sonora) (WebRTC echo cancellation), [React](https://react.dev), [i18next](https://www.i18next.com) and [Lucide](https://lucide.dev) icons.
+Notable libraries: [Tauri](https://tauri.app), [cpal](https://github.com/RustAudio/cpal), [transcribe-rs](https://docs.rs/crate/transcribe-rs), [ONNX Runtime](https://onnxruntime.ai) through [`ort`](https://ort.pyke.io), [whisper.cpp](https://github.com/ggerganov/whisper.cpp), [sonora](https://github.com/dignifiedquire/sonora) (WebRTC echo cancellation), [rmcp](https://github.com/modelcontextprotocol/rust-sdk) (the MCP server; Apache-2.0), [React](https://react.dev), [i18next](https://www.i18next.com) and [Lucide](https://lucide.dev) icons.
 
 To list every Rust library with its license:
 

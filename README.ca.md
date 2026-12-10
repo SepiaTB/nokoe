@@ -54,6 +54,7 @@
 - 🔁 **També sense auriculars.** Cancel·la l'eco dels altaveus, com Teams o Meet, perquè el que diuen els altres no aparegui com a teu.
 - 👥 **Qui va dir què.** En acabar, separa les veus dels altres («Persona 1», «Persona 2»…) i la IA et suggereix els seus noms pel context.
 - 💬 **Pregunta-li a la reunió.** «Quines tasques em toquen?», «què es va decidir sobre…?»: la IA respon amb la transcripció i les notes, citant el minut.
+- 🤖 **Pregunta a la teva pròpia IA per les teves reunions.** Connecta Claude Desktop, Claude Code, Codex o Gemini CLI a Configuració → Connecta la teva IA: poden llistar, cercar i llegir les teves transcripcions i notes, només lectura, fins i tot amb Nokoe tancada. El que llegeixen va al seu proveïdor.
 - 🗒️ **Notes ràpides.** Per capturar només un moment (una pluja d'idees, un comentari, algú explicant com escriure un prompt) sense transcriure tota la reunió: prem Ctrl+⌥+K, parla i torna-hi a prémer. Obtens una nota amb títol i unes vinyetes, a la seva pròpia llista. Durant una gravació, agafa només aquest fragment.
 - 🔔 **S'adona de les teves reunions.** Activa Detecció de reunions a Configuració: quan Teams (o Zoom, Slack, Webex, FaceTime o el navegador, els que marquis) comença a fer servir el micròfon, un tauler petit ofereix gravar, i quan la trucada acaba la gravació s'atura sola. Només mira quina app fa servir el micròfon, mai no grava sense el teu clic i no apareix si comparteixes pantalla. En Mac.
 - 📱 **També en persona.** Grava amb el mòbil i importa l'àudio: es transcriu com una reunió més.
@@ -88,6 +89,7 @@ Si l'app és oberta, ho fa sense mostrar la finestra; si no, s'obre i ho fa tan 
 - **L'àudio no surt mai del teu Mac.** Es transcriu en local i es desa a `~/Library/Application Support/app.nokoe/meetings/`.
 - **Importar des d'una URL baixa yt-dlp** de les seves versions a GitHub la primera vegada, el comprova amb les sumes i la signatura de la versió i només l'executa amb l'adreça que escrius. Res del teu àudio s'envia enlloc.
 - **A la IA només li arriba el text** de la transcripció, i només quan es generen les notes: en prémer «Generar les notes», o després de cada gravació si ho actives. Amb un model local, no en surt res.
+- **La teva pròpia IA, si la connectes,** llegeix només el que demana i ho envia al seu proveïdor. Nokoe no obre cap port de xarxa per a això.
 - **Les API keys es desen al Clauer** de macOS, mai en fitxers.
 
 ## Ús responsable

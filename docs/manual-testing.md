@@ -196,6 +196,16 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Starting from the menu bar menu, Ctrl+⌥+R, the window or the detection panel shows no notification.
 - [ ] With Nokoe's notifications turned off in System Settings → Notifications, the command still records, and the log has "A recording was started from the command line". Write down whether macOS asked for permission the first time.
 
+## 11d. Connect your AI (MCP)
+
+- [ ] macOS: with the built `.app` in Applications, opened once, and some real meetings: Settings → Connect your AI shows `/Applications/Nokoe.app/Contents/MacOS/nokoe`. Copy the Claude Desktop entry into `claude_desktop_config.json`, restart Claude Desktop: Nokoe's four tools appear; "What meetings did I have this week?", "Summarize the notes of <a meeting>", "What did <someone> say about <a topic>?" get answers from `list_meetings`, `get_notes`, `search` and `get_transcript`.
+- [ ] The same with Nokoe quit, and with Nokoe open and recording: no Nokoe window opens, nothing appears in the Dock, the running app is not disturbed, and the `nokoe --mcp` process ends when Claude Desktop quits (Activity Monitor).
+- [ ] Claude Code: the copied command, then `claude mcp list` shows `nokoe` connected; a question about a meeting works. Codex and Gemini CLI, if at hand.
+- [ ] The app opened from the disk image, or a downloaded copy opened from Downloads without moving it, which macOS runs from a temporary place (App Translocation: the path shown in Settings contains `AppTranslocation`): the temporary warning shows. The same copy moved to Applications: no warning. A copy that is not translocated (for example one built locally and copied to Downloads) shows no warning either; that is expected.
+- [ ] `npx @modelcontextprotocol/inspector /Applications/Nokoe.app/Contents/MacOS/nokoe --mcp`: the tools list and calls work, and stderr shows nothing alarming.
+- [ ] Windows (installed with the NSIS installer): Claude Desktop with the copied entry works; no console or Nokoe window flashes when Claude starts it; the Claude Code command works in Command Prompt.
+- [ ] Windows: with Claude Desktop open and Nokoe's tools connected, install a newer Nokoe with the NSIS installer. Write down what the installer does with the running `nokoe.exe --mcp` (asks to close it, closes it, or fails); after the install, restarting Claude Desktop connects to Nokoe again.
+
 ## 12. What to write down if something fails
 
 - Logs: `~/Library/Logs/app.nokoe/`, in local time. When each recording stops there is a summary line with the lines per channel, the ones flagged as echo and the engine's workload. If the share of recording time spent computing gets close to 100 %, the engine is saturated and drafts will arrive late. When notes are generated, the provider and how long it took are logged.

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { CONNECTORS } from "../../dev/connectors";
 import { core } from "../../test/core";
-import { settings as defaults, templates } from "../../test/fixtures";
+import { mcpSetup, settings as defaults, templates } from "../../test/fixtures";
 import type { MeetingAppInfo, ProviderCheck, Settings } from "../../types";
 import { SettingsView } from "./SettingsView";
 
@@ -27,6 +27,7 @@ function setup(
       { name: "MacBook Pro Microphone", isDefault: true },
       { name: "AirPods Pro", isDefault: false },
     ])
+    .on("get_mcp_setup", mcpSetup)
     .on("save_settings", ({ settings }) => (saved = settings as Settings))
     .on("check_notes_provider", ({ settings }) =>
       typeof check === "function" ? check(settings as Settings) : check,
@@ -453,5 +454,13 @@ describe("Notes settings", () => {
     await user.click(await screen.findByRole("switch", { name: "Generate notes with AI" }));
 
     expect(await screen.findByText(/Could not save: El intervalo/)).toBeInTheDocument();
+  });
+});
+
+describe("Connect your AI (D85)", () => {
+  it("shows the section with the program to give the AI app", async () => {
+    setup();
+    const section = await screen.findByRole("region", { name: "Connect your AI" });
+    expect(within(section).getByText(mcpSetup.command)).toBeInTheDocument();
   });
 });
