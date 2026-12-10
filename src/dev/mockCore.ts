@@ -950,6 +950,19 @@ const handlers: Record<string, Handler> = {
     await new Promise((r) => setTimeout(r, 400));
     return mockCheck(s as Settings);
   },
+  get_mcp_setup: () => {
+    const command = "/Applications/Nokoe.app/Contents/MacOS/nokoe";
+    return {
+      command,
+      args: ["--mcp"],
+      claudeDesktop: JSON.stringify({ mcpServers: { nokoe: { command, args: ["--mcp"] } } }, null, 2),
+      claudeCode: `claude mcp add --scope user nokoe -- ${command} --mcp`,
+      codex: `codex mcp add nokoe -- ${command} --mcp`,
+      gemini: `gemini mcp add --scope user nokoe ${command} -- --mcp`,
+      windows: false,
+      temporary: false,
+    };
+  },
   "plugin:event|listen": ({ event, handler }) => {
     const set = listeners.get(event as string) ?? new Set();
     set.add(handler as number);

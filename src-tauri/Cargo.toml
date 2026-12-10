@@ -58,6 +58,10 @@ sha2 = "0.11"
 # checked by `openpgp.rs` without a full OpenPGP library. Already compiled: base64.
 rsa = { version = "0.10.0", default-features = false, features = ["std", "pkcs1v15"] }
 base64 = "0.22.1"
+# MCP server for the user's own AI (D85): `nokoe --mcp`, stdio only.
+rmcp = { version = "3.12", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+# The data folder outside Tauri, computed as Tauri does. Already compiled by tauri.
+dirs = "7"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"

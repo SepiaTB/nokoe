@@ -1,5 +1,5 @@
 /** Sample data for the component tests. */
-import type { MeetingDetail, Segment, SessionInfo, Settings } from "../types";
+import type { McpSetup, MeetingDetail, Segment, SessionInfo, Settings } from "../types";
 
 export const settings: Settings = {
   notesEnabled: false,
@@ -112,3 +112,19 @@ export function meeting(extra: Partial<MeetingDetail> = {}): MeetingDetail {
     ...extra,
   };
 }
+
+/** What `get_mcp_setup` returns for Nokoe in Applications on a Mac (D85). */
+export const mcpSetup: McpSetup = {
+  command: "/Applications/Nokoe.app/Contents/MacOS/nokoe",
+  args: ["--mcp"],
+  claudeDesktop: JSON.stringify(
+    { mcpServers: { nokoe: { command: "/Applications/Nokoe.app/Contents/MacOS/nokoe", args: ["--mcp"] } } },
+    null,
+    2,
+  ),
+  claudeCode: "claude mcp add --scope user nokoe -- /Applications/Nokoe.app/Contents/MacOS/nokoe --mcp",
+  codex: "codex mcp add nokoe -- /Applications/Nokoe.app/Contents/MacOS/nokoe --mcp",
+  gemini: "gemini mcp add --scope user nokoe /Applications/Nokoe.app/Contents/MacOS/nokoe -- --mcp",
+  windows: false,
+  temporary: false,
+};

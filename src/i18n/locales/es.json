@@ -359,6 +359,24 @@
       "unavailable": "{{model}} (no disponible)",
       "modelName": "Nombre del modelo"
     },
+    "mcp": {
+      "title": "Conecta tu IA",
+      "intro": "Deja que tu propia app de IA (Claude Desktop, Claude Code, Codex, Gemini CLI…) lea tus transcripciones y notas, para preguntarle por tus reuniones. Solo puede leer: no puede cambiar ni borrar nada. Nokoe no tiene que estar abierta.",
+      "privacy": "Lo que lee tu IA (títulos, notas y transcripciones) va a su proveedor, con tu cuenta y con sus condiciones. Lo que se dijo en una reunión le llega a tu IA como texto: una IA que también puede usar otras herramientas podría dejarse engañar por él.",
+      "temporary": "Nokoe se está ejecutando desde un lugar temporal, así que esta ruta dejará de funcionar. Mueve Nokoe a Aplicaciones, ábrela desde ahí y vuelve aquí.",
+      "claudeDesktop": "Claude Desktop",
+      "claudeDesktopInfo": "En Claude Desktop, abre los ajustes de desarrollador (Settings → Developer → Edit Config), pega esto en claude_desktop_config.json y reinicia Claude. Si el archivo ya tiene \"mcpServers\", añade solo la entrada \"nokoe\".",
+      "claudeCode": "Claude Code",
+      "codex": "Codex",
+      "gemini": "Gemini CLI",
+      "terminalInfo": "Ejecútalo en un terminal.",
+      "terminalInfoWindows": "Ejecútalo en el Símbolo del sistema (cmd).",
+      "other": "Otras apps",
+      "otherInfo": "Cualquier app que pueda iniciar un servidor MCP por stdio: dale este programa, con el argumento --mcp.",
+      "copy": "Copiar",
+      "copyLabel": "Copiar para {{name}}",
+      "copied": "Copiado"
+    },
     "secret": {
       "saved": "Guardada en el Llavero",
       "paste": "Pega aquí la clave",

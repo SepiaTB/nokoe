@@ -4,6 +4,7 @@ import { api } from "../../api";
 import type { SecretsStatus, Settings } from "../../types";
 import { DetectionSettings } from "./DetectionSettings";
 import { GeneralSettings } from "./GeneralSettings";
+import { McpSettings } from "./McpSettings";
 import { NotesSettings } from "./NotesSettings";
 import { StorageCard } from "./StorageCard";
 import { TranscriptionSettings } from "./TranscriptionSettings";
@@ -95,6 +96,8 @@ export function SettingsView() {
         onUpdate={update}
         onSecretsChange={setSecrets}
       />
+
+      <McpSettings />
 
       <TranscriptionSettings settings={settings} onUpdate={update} />
 
