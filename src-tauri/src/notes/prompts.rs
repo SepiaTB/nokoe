@@ -3,9 +3,10 @@
 //! The prompts are written in English (D62) and tell the AI to write in the app
 //! language, which each function receives as a code ("es", "en"…). The note templates
 //! come already in that language (see `templates.rs`). What the app reads back from the
-//! AI (the `# Title`, the `<!-- voces: … -->` and `<!-- plantilla: … -->` lines) and the
-//! transcript labels ("Yo", "Otros", "Persona N") keep their Spanish names: they are a
-//! file format, and renaming them goes with the export format (D49).
+//! AI (the `# Title`, the `<!-- voices: … -->` and `<!-- template: … -->` lines) and the
+//! transcript labels ("Me", "Others", "Person N") are in English too (D78). The template
+//! ids (`reunion`, `daily`…) stay as they are: they are saved in the settings and in each
+//! meeting.
 
 use super::templates;
 use crate::meetings::{format_transcript, format_transcript_with_names, MeetingKind, MeetingMeta, Segment};
@@ -28,8 +29,8 @@ const QUICK_NOTE_SYSTEM: &str = "\
 You turn the automatic transcript of a specific moment recorded with the app (a brainstorm, a \
 comment someone gives, an explanation…) into a short note.
 
-The transcript has one line per sentence in the format `[mm:ss] Speaker: text`: \"Yo\" is the \
-person who uses the app (their microphone) and \"Otros\" is everyone else (the computer's audio). \
+The transcript has one line per sentence in the format `[mm:ss] Speaker: text`: \"Me\" is the \
+person who uses the app (their microphone) and \"Others\" is everyone else (the computer's audio). \
 The transcript is automatic: fix the obvious errors directly, especially in proper names and \
 technical terms, without commenting on them.
 
@@ -44,7 +45,7 @@ const LIVE_SYSTEM: &str = "\
 You maintain live notes of a meeting that is still in progress.
 
 You will receive the current notes and the new sentences of the automatic transcript \
-(`[mm:ss] Speaker: text`, where \"Yo\" is the person who uses the app and \"Otros\" is everyone else).
+(`[mm:ss] Speaker: text`, where \"Me\" is the person who uses the app and \"Others\" is everyone else).
 Return the updated notes in {language}, in Markdown, short and easy to read at a glance, with \
 these sections (write their titles in {language}):
 
@@ -72,7 +73,7 @@ fn language_in_prompt(lang: &str) -> String {
     }
 }
 
-/// Who is who: the name behind "Yo" (me) and the meeting participants.
+/// Who is who: the name behind "Me" and the meeting participants.
 fn push_speakers(system: &mut String, user_name: &str, participants: &[String]) {
     let user_name = user_name.trim();
     let others: Vec<&str> = participants
@@ -86,12 +87,12 @@ fn push_speakers(system: &mut String, user_name: &str, participants: &[String]) 
     system.push_str("\n\nWho is who:");
     if !user_name.is_empty() {
         system.push_str(&format!(
-            "\n- \"Yo\" is {user_name}. In the notes, use their name."
+            "\n- \"Me\" is {user_name}. In the notes, use their name."
         ));
     }
     if !others.is_empty() {
         system.push_str(&format!(
-            "\n- Also taking part: {}. \"Otros\" can be any of them: use their names when the \
+            "\n- Also taking part: {}. \"Others\" can be any of them: use their names when the \
              context makes it clear who is speaking (they introduce themselves, someone names them, \
              they speak about their own work) and, if not, do not attribute it to anyone.",
             others.join(", ")
@@ -121,20 +122,51 @@ fn push_vocabulary(system: &mut String, vocabulary: &str) {
     }
 }
 
+/// "Person N" in the app language, as the window shows it (`common.person`): "Persona N"
+/// in Spanish and Catalan, "Person N" in English.
+fn person_in(lang: &str) -> String {
+    crate::i18n::text(lang, "common.person", &[("number", "N".into())])
+}
+
+/// The speaker labels in the app language, so the notes and answers use the words the
+/// window shows (D78). Empty when they are the English ones.
+fn speaker_words(lang: &str) -> String {
+    let me = crate::i18n::text(lang, "common.me", &[]);
+    let others = crate::i18n::text(lang, "common.others", &[]);
+    let person = person_in(lang);
+    if me == "Me" && others == "Others" && person == "Person N" {
+        return String::new();
+    }
+    format!(
+        "\n\nThe app shows \"Me\", \"Others\" and \"Person N\" as \"{me}\", \"{others}\" and \"{person}\" in {}: write them that way.",
+        language_in_prompt(lang)
+    )
+}
+
+/// One way to write a person the AI names from context (D66), with the app's word
+/// for "Person N": a test transcript had "Persona 2 (Ana)" in one heading and
+/// "Pedro (Persona 8)" in another.
+fn unnamed_voices(lang: &str) -> String {
+    let person = person_in(lang);
+    format!(
+        "\n\nFor a \"Person N\" the user has not named: if the context makes their name clear, \
+         write them as `Name ({person})`, always that way, in headings, lists and tables alike; \
+         if not, write `{person}`."
+    )
+}
+
+/// The mark of the line with the voice names (D35). Never saved: the app strips it from
+/// the answer before saving the notes.
+const VOICES_MARK: &str = "voices";
+
 /// Request for the names of unnamed voices (D35). The line goes in an HTML comment,
 /// which stays hidden even if left in the notes, and the app strips it when saving.
-/// One way to write a person the AI names from context: a test transcript had
-/// "Persona 2 (Ana)" in one heading and "Pedro (Persona 8)" in another.
-const UNNAMED_VOICES: &str = "\n\nFor a \"Persona N\" the user has not named: if the context makes \
-their name clear, write them as `Name (Persona N)`, always that way, in headings, lists and tables \
-alike; if not, write `Persona N`.";
-
 const VOICE_NAMES_REQUEST: &str = "\n\nBesides the notes, if the context makes it clear what some \
-\"Persona N\" is called (they introduce themselves, someone hands over to them or answers them by \
+\"Person N\" is called (they introduce themselves, someone hands over to them or answers them by \
 name), add a single line at the end in this exact format: \
-`<!-- voces: {\"Persona 1\": \"Name\", \"Persona 3\": \"Name\"} -->`. \
-Keep the keys exactly as \"Persona N\", whatever the language of the notes. Include only the \
-names you are sure about, as they appear in the transcript. If you cannot work out any, do not \
+`<!-- voices: {\"Person 1\": \"Name\", \"Person 3\": \"Name\"} -->`. \
+Keep the keys exactly as \"Person N\", in English, whatever the language of the notes. Include only \
+the names you are sure about, as they appear in the transcript. If you cannot work out any, do not \
 add the line.";
 
 /// Removes from the notes a `<!-- mark: content -->` control line requested from the
@@ -153,18 +185,30 @@ pub fn take_comment(markdown: &str, mark: &str) -> (String, Option<String>) {
     (notes.trim_end().to_string(), Some(content))
 }
 
+/// The person's number in a key of the voices line: "Person 2" → 2. The Spanish and
+/// Catalan "Persona 2" counts too, in case the AI translates the key into the language
+/// of the notes; a bare "2" counts, as before.
+fn voice_number(key: &str) -> Option<u32> {
+    let key = key.trim();
+    let rest = key
+        .strip_prefix("Persona")
+        .or_else(|| key.strip_prefix(crate::meetings::PERSON_LABEL))
+        .unwrap_or(key);
+    rest.trim().parse::<u32>().ok()
+}
+
 /// Splits off from the notes the line with the names the AI infers for the voices
-/// (D35). Returns the notes without that line and the names by person (`Persona 1`
+/// (D35). Returns the notes without that line and the names by person (`Person 1`
 /// is key 0).
 pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<u32, String>) {
     let mut names = std::collections::BTreeMap::new();
-    let (notes, json) = take_comment(markdown, "voces");
+    let (notes, json) = take_comment(markdown, VOICES_MARK);
     let Some(json) = json else {
         return (notes, names);
     };
     if let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(&json) {
         for (key, value) in map {
-            let number = key.trim().trim_start_matches("Persona").trim().parse::<u32>().ok();
+            let number = voice_number(&key);
             let name = value.as_str().map(str::trim).unwrap_or_default();
             if let (Some(n @ 1..), false) = (number, name.is_empty() || name.chars().count() > 60) {
                 names.insert(n - 1, name.to_string());
@@ -176,7 +220,7 @@ pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<
 
 /// Prompt for a meeting's final notes.
 /// What the transcript is and who speaks in it, so the AI does not take a class or a
-/// podcast for a meeting: imports have everything under "Otros", and a video from a
+/// podcast for a meeting: imports have everything under "Others", and a video from a
 /// URL is not a meeting the user attended.
 fn what_it_is(meta: &MeetingMeta) -> String {
     let host = |url: &str| {
@@ -189,15 +233,15 @@ fn what_it_is(meta: &MeetingMeta) -> String {
         (MeetingKind::Import, Some(url)) => format!(
             "What it is: the audio of a video or podcast imported from {}, not a meeting the user \
              attended. It can be a class, a talk, an interview, a podcast, a tutorial, a news \
-             piece… Everyone who speaks in it is under \"Otros\".",
+             piece… Everyone who speaks in it is under \"Others\".",
             host(url)
         ),
         (MeetingKind::Import, None) => "What it is: an audio file the user imported. It can be a meeting \
              recorded on a phone, a voice memo, a class, a podcast… Everyone who speaks in it is \
-             under \"Otros\", the user included: tell what it is from what is said."
+             under \"Others\", the user included: tell what it is from what is said."
             .to_string(),
         _ => "What it is: a recording made with the app on the user's computer, usually a call or a \
-             meeting.\n- \"Yo\" is the person who uses the app (their microphone).\n- \"Otros\" \
+             meeting.\n- \"Me\" is the person who uses the app (their microphone).\n- \"Others\" \
              groups all the other participants (the computer's audio). If the context makes it \
              clear who is speaking, you may name them; if not, do not make it up."
             .to_string(),
@@ -230,10 +274,11 @@ pub fn final_notes(
     system.push_str(&templates::structure(template, custom_templates, lang));
     system.push_str(FINAL_CLOSING);
     push_speakers(&mut system, user_name, &meta.participants);
+    system.push_str(&speaker_words(lang));
     if segments.iter().any(|s| s.speaker.is_some()) {
         system.push_str(
-            "\n\nThe voices of \"Otros\" have been separated automatically: \"Persona 1\", \
-             \"Persona 2\"… (or the name the user gave them) are different people. Attribute what \
+            "\n\nThe voices of \"Others\" have been separated automatically: \"Person 1\", \
+             \"Person 2\"… (or the name the user gave them) are different people. Attribute what \
              each one says using those names. The separation can be wrong on sentences where two \
              people speak at once.",
         );
@@ -242,7 +287,7 @@ pub fn final_notes(
             .filter_map(|s| s.speaker)
             .any(|n| !meta.speaker_names.contains_key(&n))
         {
-            system.push_str(UNNAMED_VOICES);
+            system.push_str(&unnamed_voices(lang));
             system.push_str(VOICE_NAMES_REQUEST);
         }
     }
@@ -271,6 +316,7 @@ pub fn quick_note(
 ) -> (String, String) {
     let mut system = QUICK_NOTE_SYSTEM.replace("{language}", &language_in_prompt(lang));
     push_speakers(&mut system, user_name, &[]);
+    system.push_str(&speaker_words(lang));
     push_vocabulary(&mut system, vocabulary);
     let user = format!(
         "Date: {}\n\nTranscript:\n{}",
@@ -291,6 +337,7 @@ pub fn live_notes(
 ) -> (String, String) {
     let mut system = LIVE_SYSTEM.replace("{language}", &language_in_prompt(lang));
     push_speakers(&mut system, user_name, participants);
+    system.push_str(&speaker_words(lang));
     push_vocabulary(&mut system, vocabulary);
     let previous = previous
         .filter(|p| !p.trim().is_empty())
@@ -333,6 +380,7 @@ pub fn ask(
         .replace("{language}", &language_in_prompt(lang))
         .replace("{what}", &what_it_is(meta));
     push_speakers(&mut system, user_name, &meta.participants);
+    system.push_str(&speaker_words(lang));
     let mut user = format!("{}\n", heading(meta));
     if let Some(notes) = notes.filter(|n| !n.trim().is_empty()) {
         user.push_str(&format!("Notes:\n{}\n\n", notes.trim()));
@@ -388,9 +436,9 @@ mod tests {
 
     #[test]
     fn the_prompts_say_what_the_transcript_is() {
-        // A recording made with the app: a call, with "Yo" and "Otros".
+        // A recording made with the app: a call, with "Me" and "Others".
         let (system, user) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "en");
-        assert!(system.contains("usually a call or a meeting") && system.contains("\"Yo\" is the person"));
+        assert!(system.contains("usually a call or a meeting") && system.contains("\"Me\" is the person"));
         assert!(user.starts_with("Title: Reunión del 03/12/2026 17:30\nDate: "));
         assert!(!user.contains("Source:"));
 
@@ -403,11 +451,11 @@ mod tests {
         };
         let (system, user) = final_notes(&video, &[], "", "", "", "automatica", &[], "en");
         assert!(system.contains("imported from youtube.com, not a meeting the user attended"));
-        assert!(!system.contains("\"Yo\" is the person"));
+        assert!(!system.contains("\"Me\" is the person"));
         assert!(system.contains("First decide what kind of content the transcript is"));
         assert!(user.contains("Title: Cómo funciona un motor eléctrico\nSource: https://www.youtube.com/watch?v=abc\n"));
 
-        // An imported file: everyone under "Otros", the user included.
+        // An imported file: everyone under "Others", the user included.
         let file = MeetingMeta { kind: MeetingKind::Import, ..meta() };
         let (system, _) = final_notes(&file, &[], "", "", "", "reunion", &[], "en");
         assert!(system.contains("an audio file the user imported"));
@@ -433,8 +481,8 @@ mod tests {
         assert!(system.contains("Reply in English"));
         assert!(system.contains("# Title"));
         assert!(system.contains("Parakeet"));
-        assert!(system.contains("\"Yo\" is Alex"));
-        assert!(user.contains("[00:00] Yo: Probamos con Parakeet"));
+        assert!(system.contains("\"Me\" is Alex"));
+        assert!(user.contains("[00:00] Me: Probamos con Parakeet"));
     }
 
     #[test]
@@ -452,7 +500,7 @@ mod tests {
         assert!(system.contains("Use short bullets"));
         assert!(system.contains("Additional instructions from the user"));
         assert!(system.contains("Parakeet, Tauri"));
-        assert!(user.contains("[00:00] Yo: Hola"));
+        assert!(user.contains("[00:00] Me: Hola"));
         assert!(user.contains("Duration: 2 min"));
     }
 
@@ -472,28 +520,28 @@ mod tests {
     fn voice_names_are_requested_only_for_unnamed_voices() {
         let segs = vec![system_seg(0, 0), system_seg(2_000, 1)];
         let (system, _) = final_notes(&meta(), &segs, "", "", "", "reunion", &[], "es");
-        assert!(system.contains("<!-- voces:"), "{system}");
+        assert!(system.contains("<!-- voices:"), "{system}");
 
         let mut named = meta();
         named.speaker_names = [(0, "Ana".to_string()), (1, "Brais".to_string())].into();
         let (system, _) = final_notes(&named, &segs, "", "", "", "reunion", &[], "es");
-        assert!(!system.contains("<!-- voces:"));
+        assert!(!system.contains("<!-- voices:"));
         let (system, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "es");
-        assert!(!system.contains("<!-- voces:"));
+        assert!(!system.contains("<!-- voices:"));
     }
 
     #[test]
     fn voice_names_line_is_split_from_the_notes() {
-        let raw = "# Daily\n\n## Resumen\nTodo bien.\n\n<!-- voces: {\"Persona 1\": \"Laura\", \"Persona 3\": \" Iker \", \"Persona 0\": \"X\", \"Yo\": \"Y\", \"Persona 4\": \"\"} -->\n";
+        let raw = "# Daily\n\n## Resumen\nTodo bien.\n\n<!-- voices: {\"Person 1\": \"Laura\", \"Persona 3\": \" Iker \", \"Person 0\": \"X\", \"Me\": \"Y\", \"Person 4\": \"\", \"2\": \"Bea\"} -->\n";
         let (notes, names) = split_voice_names(raw);
         assert_eq!(notes, "# Daily\n\n## Resumen\nTodo bien.");
-        assert_eq!(names, [(0, "Laura".to_string()), (2, "Iker".to_string())].into());
+        assert_eq!(names, [(0, "Laura".to_string()), (1, "Bea".to_string()), (2, "Iker".to_string())].into());
 
         let (same, none) = split_voice_names("# Notas\n\nSin línea de voces.");
         assert_eq!(same, "# Notas\n\nSin línea de voces.");
         assert!(none.is_empty());
         // If the JSON is malformed, the line is still removed and nothing is suggested.
-        let (notes, none) = split_voice_names("# Notas\n<!-- voces: {roto -->");
+        let (notes, none) = split_voice_names("# Notas\n<!-- voices: {roto -->");
         assert_eq!(notes, "# Notas");
         assert!(none.is_empty());
     }
@@ -532,7 +580,7 @@ mod tests {
         let mut m = meta();
         m.participants = vec!["Ana López".into(), "Laura".into(), " ".into()];
         let (system, _) = final_notes(&m, &[], "", "", "Laura", "reunion", &[], "es");
-        assert!(system.contains("\"Yo\" is Laura"), "{system}");
+        assert!(system.contains("\"Me\" is Laura"), "{system}");
         // The user is not repeated among the other participants.
         assert!(system.contains("Also taking part: Ana López."), "{system}");
     }
@@ -577,10 +625,10 @@ mod tests {
         b.speaker = Some(1);
         let (system, user) = final_notes(&m, &[a, b], "", "", "", "reunion", &[], "es");
         assert!(system.contains("separated automatically"));
-        // Persona 1 has no name: one way to write it, and the names line.
+        // Person 1 has no name: one way to write it, and the names line.
         assert!(system.contains("`Name (Persona N)`, always that way"));
-        assert!(system.contains("<!-- voces:"));
-        assert!(user.contains("Persona 1: Empezamos"), "{user}");
+        assert!(system.contains("<!-- voices:"));
+        assert!(user.contains("Person 1: Empezamos"), "{user}");
         assert!(user.contains("Ana: Vale"), "{user}");
 
         // Everyone named: nothing to ask.
@@ -588,22 +636,23 @@ mod tests {
         let mut a = seg(Channel::System, 0, "Empezamos");
         a.speaker = Some(0);
         let (system, _) = final_notes(&m, &[a], "", "", "", "reunion", &[], "es");
-        assert!(!system.contains("`Name (Persona N)`"));
+        assert!(!system.contains("`Name ("));
     }
 
     #[test]
     fn the_chosen_template_shapes_the_notes() {
         let (daily, _) = final_notes(&meta(), &[], "", "", "", "daily", &[], "es");
         assert!(daily.contains("Bloqueos"));
-        assert!(daily.ends_with("Reply with the notes only."));
+        assert!(daily.contains("Reply with the notes only."), "{daily}");
         let (default, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "es");
         assert!(default.contains("## Decisiones"));
         // The structure comes in the app language: no Spanish headings in English.
         let (english, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "en");
+        assert!(english.ends_with("Reply with the notes only."));
         assert!(english.contains("## Decisions") && !english.contains("## Decisiones"));
         let (auto, _) = final_notes(&meta(), &[], "", "", "", "automatica", &[], "en");
         assert!(auto.contains("<template id=\"daily\"") && auto.contains("**Blockers**"));
-        assert!(auto.contains("<!-- plantilla: daily -->"));
+        assert!(auto.contains("<!-- template: daily -->"));
     }
 
     #[test]
@@ -614,7 +663,7 @@ mod tests {
         assert!(system.contains("say so clearly"));
         assert!(system.contains("be brief"));
         assert!(user.contains("Notes:\n# Notas"));
-        assert!(user.contains("[01:05] Otros: El jueves lo cerramos"));
+        assert!(user.contains("[01:05] Others: El jueves lo cerramos"));
         assert!(user.contains("Question: ¿Quién vino?\nAnswer: Ana y Luis."));
         assert!(user.ends_with("Question: ¿Cuándo se cierra?"));
     }
@@ -644,8 +693,53 @@ mod tests {
         for word in ["Eres ", "Escribe ", "Responde ", "transcripción", "Quién es quién", "Usa esta"] {
             assert!(!system.contains(word) && !user.contains(word), "{word}: {system}");
         }
-        // What the app parses stays as it was.
-        assert!(system.contains("<!-- voces: {\"Persona 1\": \"Name\""));
-        assert!(system.contains("`<!-- plantilla: daily -->`"));
+        // What the app parses is English too (D78).
+        assert!(system.contains("<!-- voices: {\"Person 1\": \"Name\""));
+        assert!(system.contains("`<!-- template: daily -->`"));
+
+        let with_participant = MeetingMeta { participants: vec!["Luis".into()], ..meta() };
+        let participant = final_notes(&with_participant, &segs, "", "Parakeet", "Ana", "reunion", &[], "en");
+        assert!(participant.0.contains("\"Others\" can be any of them"), "{}", participant.0);
+        let file = MeetingMeta { kind: MeetingKind::Import, ..meta() };
+        let url = MeetingMeta { kind: MeetingKind::Import, source_url: Some("https://example.com/v".into()), ..meta() };
+        let prompts = [
+            (system, user),
+            participant,
+            final_notes(&file, &segs, "", "", "Ana", "reunion", &[], "en"),
+            final_notes(&url, &segs, "", "", "Ana", "reunion", &[], "en"),
+            quick_note(&meta(), &segs, "", "Ana", "en"),
+            live_notes(None, &segs, "", "Ana", &["Luis".into()], "en"),
+            ask(&meta(), &segs, None, &[], "Who?", "Ana", "en"),
+        ];
+        for (system, user) in &prompts {
+            for spanish in ["\"Yo\"", "\"Otros\"", "Persona", "voces", "plantilla"] {
+                assert!(!system.contains(spanish) && !user.contains(spanish), "{spanish}: {system}\n{user}");
+            }
+        }
+    }
+
+    #[test]
+    fn speakers_are_written_in_the_app_language() {
+        let segs = vec![system_seg(0, 0)];
+        let (system, user) = final_notes(&meta(), &segs, "", "", "", "reunion", &[], "es");
+        assert!(system.contains("`Name (Persona N)`"), "{system}");
+        assert!(system.contains("\"Yo\", \"Otros\" and \"Persona N\" in Spanish"), "{system}");
+        // The transcript the AI reads stays English.
+        assert!(user.contains("Person 1:"), "{user}");
+
+        let (system, _) = final_notes(&meta(), &segs, "", "", "", "reunion", &[], "ca");
+        assert!(system.contains("`Name (Persona N)`"), "{system}");
+        assert!(system.contains("\"Jo\", \"Altres\""), "{system}");
+
+        let (system, _) = final_notes(&meta(), &segs, "", "", "", "reunion", &[], "en");
+        assert!(system.contains("`Name (Person N)`"), "{system}");
+        assert!(!system.contains("The app shows"), "{system}");
+
+        let (quick, _) = quick_note(&meta(), &segs, "", "", "es");
+        let (live, _) = live_notes(None, &segs, "", "", &[], "es");
+        let (answer, _) = ask(&meta(), &segs, None, &[], "¿Quién?", "", "es");
+        for system in [quick, live, answer] {
+            assert!(system.contains("\"Yo\", \"Otros\""), "{system}");
+        }
     }
 }

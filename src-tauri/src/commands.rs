@@ -259,7 +259,8 @@ pub async fn export_subtitles(app: AppHandle, id: String) -> CmdResult<Option<St
     crate::meetings::check_subtitles_path(&path).map_err(err)?;
     let format = crate::meetings::SubtitleFormat::of(&path).ok_or_else(|| tr!("errors.exportNotSubtitles"))?;
     let segments = state.store.load_transcript(&id).map_err(err)?;
-    let text = crate::meetings::export_subtitles(&meta, &segments, format);
+    let words = crate::meetings::SpeakerWords::in_language(crate::i18n::current());
+    let text = crate::meetings::export_subtitles(&meta, &segments, format, &words);
     std::fs::write(&path, text).map_err(|e| tr!("errors.exportWriteFailed", path = path.display(), error = e))?;
     Ok(Some(path.to_string_lossy().to_string()))
 }

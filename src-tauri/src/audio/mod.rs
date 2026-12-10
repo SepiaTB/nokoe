@@ -13,7 +13,9 @@ use serde::{Deserialize, Serialize};
 /// Sample rate used by the VAD and Parakeet.
 pub const TARGET_SAMPLE_RATE: u32 = 16_000;
 
-/// Audio source. The microphone is "Me" ("Yo") and system audio is "Others" ("Otros").
+/// Audio source. The microphone is "Me" and system audio is "Others" (the labels sent
+/// to the AI and written in the Markdown export, D78; the window and the subtitles use
+/// the app language's words).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Channel {
@@ -32,11 +34,11 @@ impl Channel {
         }
     }
 
-    /// Label shown in the transcript.
+    /// Label in the transcript sent to the AI and in the Markdown export (D78).
     pub fn speaker_label(&self) -> &'static str {
         match self {
-            Channel::Mic => "Yo",
-            Channel::System => "Otros",
+            Channel::Mic => "Me",
+            Channel::System => "Others",
         }
     }
 }
