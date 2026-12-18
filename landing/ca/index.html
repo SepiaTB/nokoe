@@ -78,68 +78,55 @@
 
       <section id="features" class="features">
         <h2>Què fa</h2>
-        <div class="grid">
-          <article>
-            <span class="emoji">🎙️</span>
-            <h3>Sap qui parla</h3>
-            <p>Grava el teu micròfon i l'àudio de l'ordinador per separat, distingeix les altres veus quan acaba la trucada i en proposa els noms a partir del que es diu.</p>
-          </article>
-          <article>
-            <span class="emoji">⚡</span>
-            <h3>Transcriu mentre es parla</h3>
-            <p>Cada frase apareix mentre la sents, en 25 llengües europees amb Parakeet. Per al català i gairebé 100 més, baixa un model Whisper des de l'app.</p>
-          </article>
-          <article>
-            <span class="emoji">📝</span>
-            <h3>Notes segons el contingut</h3>
-            <p>Una reunió, una daily, un 1:1, una classe, una xerrada o un pòdcast: la IA tria l'estructura, o n'escrius una de teva. Amb Claude, ChatGPT, Gemini o un model al teu ordinador.</p>
-          </article>
-          <article>
-            <span class="emoji">🔔</span>
-            <h3>Detecta les teves reunions</h3>
-            <p>Quan Teams o una altra app que triïs comença a fer servir el micròfon, t'ofereix gravar, i s'atura sola quan acaba la trucada. Mai sense el teu clic.</p>
-          </article>
-          <article>
-            <span class="emoji">🗒️</span>
-            <h3>Notes ràpides</h3>
-            <p>Prem Ctrl+⌥+K per captar només un moment, una pluja d'idees o uns comentaris, i rep una nota amb títol i uns quants punts.</p>
-          </article>
-          <article>
-            <span class="emoji">🔗</span>
-            <h3>Vídeos, pòdcasts i notes de veu</h3>
-            <p>Enganxa un enllaç de YouTube o d'un pòdcast, o importa una gravació del mòbil. Es transcriu i es resumeix com qualsevol reunió, amb subtítols si en vols.</p>
-          </article>
-          <article>
-            <span class="emoji">💬</span>
+        <article class="feature">
+          <div class="feature-text">
+            <h3>Qui diu què, mentre es diu</h3>
+            <p>Grava el teu micròfon com a «Jo» i l'àudio de l'ordinador com a «Altres», així que funciona amb qualsevol app de trucades, sense bots. Cada frase apareix mentre la sents, i quan acaba la trucada distingeix les altres veus i en proposa els noms.</p>
+          </div>
+          <picture class="feature-shot">
+            <source media="(prefers-color-scheme: dark)" srcset="./recording-dark.png" />
+            <img src="./recording-light.png" width="1640" height="1280" loading="lazy" alt="Gravant: les frases teves i dels altres apareixen mentre es parla" />
+          </picture>
+        </article>
+        <article class="feature">
+          <div class="feature-text">
+            <h3>Notes escrites per la IA que ja fas servir</h3>
+            <p>Un resum, les decisions i les tasques, amb l'estructura que encaixa amb el contingut: una reunió, un 1:1, una classe o un pòdcast. Amb la teva subscripció de Claude, ChatGPT o Gemini a través de Claude Code, Codex o Antigravity, una API key o un model gratuït al teu ordinador. La IA només rep el text.</p>
+          </div>
+          <picture class="feature-shot">
+            <source media="(prefers-color-scheme: dark)" srcset="./ai-dark.png" />
+            <img src="./ai-light.png" width="1640" height="1280" loading="lazy" alt="Configuració: Claude Code, Codex i Antigravity escriuen les notes amb el compte que tens iniciat" />
+          </picture>
+        </article>
+        <article class="feature">
+          <div class="feature-text">
+            <h3>Vídeos i pòdcasts des d'un enllaç</h3>
+            <p>Enganxa un enllaç de YouTube, de Vimeo o d'un pòdcast i rep la transcripció i les notes, com en qualsevol reunió, amb subtítols si en vols. També notes de veu del mòbil: importa el fitxer d'àudio.</p>
+          </div>
+          <picture class="feature-shot">
+            <source media="(prefers-color-scheme: dark)" srcset="./import-dark.png" />
+            <img src="./import-light.png" width="1640" height="1280" loading="lazy" alt="Transcripcions: un enllaç de YouTube a «Importar des d'una URL» i un vídeo ja transcrit a la llista" />
+          </picture>
+        </article>
+        <article class="feature">
+          <div class="feature-text">
             <h3>Pregunta a la transcripció</h3>
-            <p>«Quines tasques són meves?», «què vam decidir sobre…?»: respon a partir de la transcripció i les notes, citant el minut.</p>
-          </article>
-          <article>
-            <span class="emoji">🔁</span>
-            <h3>Funciona també sense auriculars</h3>
-            <p>Cancel·la l'eco dels altaveus, com fan Teams o Meet, perquè el que diuen els altres no aparegui mai com a teu.</p>
-          </article>
-          <article>
-            <span class="emoji">🗂️</span>
-            <h3>Tot a mà</h3>
-            <p>Historial amb cerca, exportació a Markdown (també automàtica a la teva bòveda d'Obsidian), dreceres de teclat, Dreceres o Raycast, i la teva pròpia IA (Claude, Codex…) per MCP. En anglès, castellà i català.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="shots" aria-label="Captures">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="./recording-dark.png" />
-          <img src="./recording-light.png" alt="Gravant: les frases teves i dels altres apareixen mentre es parla" />
-        </picture>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="./notes-dark.png" />
-          <img src="./notes-light.png" alt="Una nota ràpida amb el seu títol i els seus punts" />
-        </picture>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="./settings-dark.png" />
-          <img src="./settings-light.png" alt="Configuració: idioma, detecció de reunions i notes amb IA" />
-        </picture>
+            <p>«Quines tasques són meves?», «què vam decidir sobre…?»: la IA respon a partir de la transcripció i les notes, i et dona el minut perquè ho comprovis.</p>
+          </div>
+          <picture class="feature-shot">
+            <source media="(prefers-color-scheme: dark)" srcset="./ask-dark.png" />
+            <img src="./ask-light.png" width="1640" height="1280" loading="lazy" alt="Preguntar: una pregunta sobre una reunió, resposta amb el minut d'on surt" />
+          </picture>
+        </article>
+        <h3 class="more-title">I a més</h3>
+        <ul class="more">
+          <li><strong>Detecta les teves reunions.</strong> Quan Teams o una altra app que triïs comença a fer servir el micròfon, t'ofereix gravar, i s'atura sola quan acaba la trucada. Mai sense el teu clic.</li>
+          <li><strong>Notes ràpides.</strong> Prem Ctrl+⌥+K per captar només un moment i rep una nota amb títol i uns quants punts.</li>
+          <li><strong>Funciona també sense auriculars.</strong> Cancel·la l'eco dels altaveus, perquè el que diuen els altres no aparegui mai com a teu.</li>
+          <li><strong>Transcrit al teu ordinador.</strong> En 25 llengües europees amb Parakeet, i en català i moltes més amb un model Whisper.</li>
+          <li><strong>Tot a mà.</strong> Historial amb cerca, exportació a Markdown (també automàtica a la teva bòveda d'Obsidian), dreceres de teclat, Dreceres o Raycast, i la teva pròpia IA (Claude, Codex…) per MCP.</li>
+          <li><strong>En anglès, castellà i català.</strong> L'app, i les notes que escriu la IA.</li>
+        </ul>
       </section>
 
       <section id="privacy" class="privacy">

@@ -64,4 +64,4 @@ The findings behind the decisions, in the order they came up.
 | [18-naming.md](research/18-naming.md) | How the name was chosen, and every candidate checked |
 | [19-mcp-server.md](research/19-mcp-server.md) | An MCP server so the user's own AI can read the meetings: the protocol, the library and the clients |
 
-The README screenshots are in [images/](images/) (English), [images/es/](images/es/) and [images/ca/](images/ca/), made with `node scripts/screenshots.mjs`.
+The screenshots of the READMEs and the landing page are in [images/](images/) (English), [images/es/](images/es/) and [images/ca/](images/ca/), made with `node scripts/screenshots.mjs`.

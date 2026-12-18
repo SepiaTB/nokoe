@@ -1,6 +1,7 @@
 // Download page (D45): developed locally, to be published on GitHub Pages once the
-// repository is public. It uses the README screenshots as assets, so each language's
-// page shows the screenshots of its README (docs/images/es/ and docs/images/ca/).
+// repository is public. Its assets are the app's screenshots in docs/images/, the same
+// ones as the READMEs' (scripts/screenshots.mjs), so each language's page shows them in
+// its language (docs/images/es/ and docs/images/ca/).
 //
 //   npm run landing          → http://localhost:4321
 //   npm run landing:build    → landing/dist (static, ready for GitHub Pages)

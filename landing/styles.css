@@ -158,7 +158,7 @@ h1 {
 }
 
 .hero-shot img,
-.shots img {
+.feature-shot img {
   width: 100%;
   height: auto;
   border: 1px solid var(--border);
@@ -183,39 +183,80 @@ h2 {
   text-align: center;
 }
 
-.grid {
+/* What it does (D92): a row per feature, text and screenshot side by side, every other
+   row the other way round; then the rest as a short list. */
+.feature {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 40px;
+  align-items: center;
+  margin: 0 0 56px;
 }
 
-.grid article {
-  padding: 20px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
+.feature:nth-of-type(even) {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
 }
 
-.grid h3 {
-  margin: 10px 0 6px;
+.feature:nth-of-type(even) .feature-text {
+  order: 2;
+}
+
+.feature h3 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.feature p {
+  margin: 0;
+  color: var(--muted);
   font-size: 17px;
 }
 
-.grid p {
+.feature-shot {
+  display: block;
+}
+
+.more-title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  text-align: center;
+}
+
+.more {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 12px;
   margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.more li {
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--muted);
   font-size: 15px;
 }
 
-.emoji {
-  font-size: 26px;
+.more strong {
+  color: var(--text);
 }
 
-.shots {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 20px;
-  align-items: start;
+@media (max-width: 760px) {
+  .feature,
+  .feature:nth-of-type(even) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    margin-bottom: 44px;
+  }
+
+  .feature:nth-of-type(even) .feature-text {
+    order: 0;
+  }
 }
 
 .privacy ul {
