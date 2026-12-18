@@ -32,6 +32,12 @@ A task in the backlog is a GitHub issue labelled `task` with a plan in it (D77).
   - A gate that decides who sees something (a first-run flag, a migration, a permission): its test goes through the real entry point (`AppState::new` with temporary folders, `Settings::load` on a file), not only the helper it calls.
   - A new command that starts a process, waits on the network or a dialog, or reads a file: `async`, with the blocking part in `tauri::async_runtime::spawn_blocking` (Tauri runs synchronous commands on the main thread).
   - A component that copies a prop into state (`useState(prop)`) takes it once: if the prop can arrive later (the app info, the settings), say what happens then.
+  - Text cut or counted by characters: the test uses multi-byte text (accents, emoji) across the cut, so a version that counts bytes fails or panics.
+  - A new way to start the binary (a flag handled in `run()`): an integration test in `src-tauri/tests/` runs `env!("CARGO_BIN_EXE_nokoe")` with that flag and a temporary home folder, and checks its stdout and exit code. An ad hoc run does not replace it.
+  - Ids confined to a folder: say whether symbolic links inside it are followed, and test or document it.
+  - A tool or command that returns the user's content (a transcript, notes): a size limit, or the plan says why not and which client limits apply.
+  - Every value the code reads from the system (the tray icon's rect, the monitor, the scale): the states the system puts it in by default (Windows 11 hides a new app's tray icon, 125-150 % scaling), each with a guard or a hand check.
+  - A choice per system that only the running app makes (which list to match, where the panel goes): put it in a constant or a pure function that a test pins, so breaking the caller fails a test.
 - **Other ready tasks:** `gh issue list --label ready` and read the plans that touch the same files (`npm run pr-check -- --issue <n> <n>…` lists them). Two plans must not edit the same line or adjacent table rows; when they have to (a capability file, a shared table), the second plan gives the combined final text. Two plans that both raise the settings version, change the same shared type (`Settings`, `AppInfo`, `MeetingDetail`) or change the same function say their order in both ("after #12, on its branch"): they go to one agent, in that order (D88).
 
 ## 3. Settle the decisions with the user
@@ -50,11 +56,15 @@ Use the "Task with a plan" form's sections (`.github/ISSUE_TEMPLATE/task.yml`), 
 - **Files it changes:** every file the pull request edits or adds, one per line in backticks, and none it only reads. `pr-check --issue` compares them with `main` and with the other tasks (D88).
 - **Steps:** in order, each naming its file. Concrete: names of new functions, commands, events, settings fields and locale keys, with the English, Spanish and Catalan texts written out. Say which existing code to follow as a model.
   - Everything the implementer must copy is written out in full (code, doc comments, decision text, docs sentences, manual-testing steps, the CHANGELOG entry): the implementer copies it word for word. So it must read correctly after the change: no "today", "now" or "new" relative to the plan, and every factual claim checked against what the repository already says (an amendment must not contradict the decision it amends).
+    - A comment cites the decision that sets the rule it describes, not the one that started the task.
+    - A text that names other apps calls this one Nokoe ("next to Nokoe's icon", not "the app's icon").
+    - Strikethrough: never glue `~~` to the word before it when punctuation follows (`heading~~, the…~~` does not render). Put the punctuation before the tildes, and check with `gh api markdown -f mode=gfm -F text=@<file>`.
   - **Where exactly:** when a step inserts into an existing paragraph, list or file (`Cargo.toml`, a JSON file), quote the line it goes after. A text that goes inside an existing sentence or paragraph is given as the whole resulting sentence, never a fragment to fit in. Text for a YAML file (issue forms, workflows) is given as the YAML line itself, double-quoted when it contains `: `; a locale key the core reads says which object it goes in.
   - **Docs:** for every row of the `docs-update` skill's table, say what changes or "no change", the READMEs and landing pages included. The implementer changes nothing that is not listed.
   - **Not in the pull request** (D81): the version, `CHANGELOG.md`, the roadmap's status lines and the status columns of the review tables. Write them under "On merge", for the maintainer.
 - **Tests and checks:** the tests to add (file, name and what each asserts), the commands to run (the `checks` skill), and what the user must try by hand.
   - A test must fail if the feature is wired wrong, not only if a helper's truth table changes. Give concrete values for each case, chosen so it fails under a plausible wrong implementation.
+  - Every condition the plan writes into a function has a case that fails without it; a guard no case needs is dropped. When a value goes in more than one place (a word in a prompt), the test asserts every place, not only the first.
   - A consistency test takes its list from the source of truth (`LOCALES`, `invoke_handler`, a `read_dir`), not a hard-coded copy.
   - Every security item in "Done when" (for example "no window can send notifications") gets an automated check.
   - Say which checks an agent can run in the built app (inspect the `.app`, quit it with `osascript` and look for a crash report, drive the mock UI), and leave to a person only what needs one. A check that starts or quits Nokoe only runs when the user's own copy is not running.
