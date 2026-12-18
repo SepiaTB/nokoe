@@ -28,6 +28,8 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
       - run: npm test
+      # The scripts of the issue workflows and the workflow rules (D89), with Node's own test runner.
+      - run: node --test ".github/scripts/*.test.mjs"
       - run: npm run build
 
   core:

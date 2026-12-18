@@ -64,6 +64,10 @@ Never attach recordings, transcripts or notes of real meetings: other people's v
 
 For a security problem, do not open an issue: see [SECURITY.md](SECURITY.md).
 
+## What happens to an issue
+
+An issue from anyone but the people who run the repository gets the `triage` label, and the maintainer is notified (D89). They may ask about it in a comment, then decide with a label: `accepted` means it goes on to be planned as a backlog task; `wontfix` closes it as not planned, with an automated thank-you. Either way, `triage` comes off.
+
 ## Proposing a change
 
 - **One change per pull request**, small enough to review.
@@ -76,6 +80,7 @@ For a security problem, do not open an issue: see [SECURITY.md](SECURITY.md).
   npx tsc --noEmit
   npm test
   npm run build
+  node --test ".github/scripts/*.test.mjs"
   cd src-tauri && cargo test
   ```
 

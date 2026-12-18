@@ -20,7 +20,7 @@ Everything about Nokoe, by who it is for. The documents are in English (D47); th
 | [development.md](development.md) | Commands, code structure, tests, translations and conventions |
 | [architecture.md](architecture.md) | Modules, threads, the window ↔ core contract and the data on disk |
 | [building.md](building.md) | Building on each system, with the [macOS](building-macos.md) and [Windows](building-windows.md) guides |
-| [releasing.md](releasing.md) | Versions during development, the GitHub workflows and publishing a release |
+| [releasing.md](releasing.md) | Versions during development, the GitHub workflows, the triage of new issues and publishing a release |
 | [manual-testing.md](manual-testing.md) | What to try by hand, with real audio and the system's permissions |
 | [SECURITY.md](../SECURITY.md) | How to report a security problem |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) | How everyone taking part is expected to behave |
