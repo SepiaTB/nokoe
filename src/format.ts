@@ -37,8 +37,8 @@ export function formatPercent(fraction: number): string {
 }
 
 /** Name of whoever says a line: "Me", "Others", the name given to a detected person,
- * or "Person N". The core writes "Yo", "Otros" and "Persona N" in what it sends to the
- * AI and in the exports (`speaker_name`). */
+ * or "Person N", in the app language. The core writes the English labels in what it
+ * sends to the AI and in the Markdown export (`speaker_name`, D78). */
 export function speakerName(
   segment: { channel: "mic" | "system"; speaker?: number | null },
   names: Record<string, string> = {},

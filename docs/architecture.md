@@ -105,8 +105,8 @@ The quoted names are the thread names set in the code.
 | `accept_speaker_suggestions(id)` | `MeetingMeta` with the names suggested by the AI already accepted (D35) |
 | `dismiss_speaker_suggestion(id, speaker)` | `MeetingMeta` without that person's name suggestion |
 | `get_questions` / `ask_meeting(id, question)` / `clear_questions(id)` | Conversation with the AI about a meeting (D33) |
-| `export_meeting(id)` | Opens the save dialog from the core (the window passes no path, D61), proposes `<date> <title>.md` and saves the meeting as Markdown: YAML header, notes and transcript. Returns the path, or `null` if the user cancelled; the path is also checked to be an absolute `.md` file in an existing folder. With `exportFolder` set in the settings, the core also exports it on its own when the notes are generated, when it is renamed, when the voices are separated, and when their names or the participants change (`state::auto_export`, D38) |
-| `export_subtitles(id)` | The same with subtitles: the core's save dialog offers `.srt` and `.vtt`, and the transcript is written in the chosen format, each sentence in cues of at most two lines of 42 characters (`meetings::export_subtitles`). Returns the path or `null` |
+| `export_meeting(id)` | Opens the save dialog from the core (the window passes no path, D61), proposes `<date> <title>.md` and saves the meeting as Markdown: YAML header (`title`, `date`, `duration`, `source`, `participants`, D78), notes and transcript. Returns the path, or `null` if the user cancelled; the path is also checked to be an absolute `.md` file in an existing folder. With `exportFolder` set in the settings, the core also exports it on its own when the notes are generated, when it is renamed, when the voices are separated, and when their names or the participants change (`state::auto_export`, D38) |
+| `export_subtitles(id)` | The same with subtitles: the core's save dialog offers `.srt` and `.vtt`, and the transcript is written in the chosen format, each sentence in cues of at most two lines of 42 characters, and who speaks, when there is more than one voice, in the app language (`meetings::export_subtitles`, D79). A `-->` in a cue's text becomes `→`, so a name or a sentence cannot start a cue of its own, nor a tag in a `.vtt` file, which writes `&`, `<` and `>` as `&amp;`, `&lt;` and `&gt;` (S32). Returns the path or `null` |
 | `get_storage(days)` / `delete_meeting_audio(id)` / `delete_old_audio(days)` | Space used by meetings and models / moves audio to the Trash, for one meeting or for those older than N days (D34) |
 | `list_templates(lang?)` / `set_meeting_template(id, template)` | Note templates, built-in and custom (`customTemplates` in the settings, D37), with their structure in the language `lang` or the app's / picks the one for a meeting (`null`: the default one) (D32) |
 | `delete_meeting(id)` | Moves the meeting folder to the Trash (refuses to delete the one being recorded) |
@@ -160,7 +160,7 @@ The quoted names are the thread names set in the code.
     yt-dlp/                      yt-dlp_macos (~37 MB), downloaded the first time a URL is imported (D58)
   meetings/
     2026-12-04_173000/
-      meeting.json      kind (meeting, import or note), title, start, end, duration, participants, voice names and, if imported from a URL, `sourceUrl`
+      meeting.json      kind (meeting, import or note), title, start, end, duration, participants, voice names and, if imported from a URL, `sourceUrl`; the title, participants and voice names always on one line (S32)
       transcript.jsonl  one final sentence per line (with channel, times, echo flag and person)
       notes.md          final notes
       live-notes.md     latest live notes
