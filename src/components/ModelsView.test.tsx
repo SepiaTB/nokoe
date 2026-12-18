@@ -159,4 +159,58 @@ describe("Models", () => {
     expect(await screen.findByText("Español")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Español/ })).not.toBeInTheDocument();
   });
+
+  it("a failed save puts the languages back and shows the error", async () => {
+    const { user } = setup();
+    core.on("save_settings", () => Promise.reject("The disk is full"));
+
+    await user.type(await screen.findByRole("combobox", { name: "Languages you use" }), "catala{Enter}");
+
+    expect(await screen.findByText("The disk is full")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Català/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /English/ })).toBeInTheDocument();
+  });
+
+  it("when two quick saves both fail, it shows what was last saved", async () => {
+    const { user } = setup({}, [PARAKEET, { ...TURBO, languages: ["es", "en", "ca", "gl"] }]);
+    const answers: ((error: string) => void)[] = [];
+    core.on("save_settings", () => new Promise((_, reject) => answers.push(reject)));
+    const input = await screen.findByRole("combobox", { name: "Languages you use" });
+
+    await user.type(input, "catala{Enter}");
+    await user.type(input, "galego{Enter}");
+    await act(async () => {
+      answers[0]("The disk is full");
+      answers[1]("The disk is full");
+    });
+
+    // Neither was saved, so Català goes too: the second save built on it.
+    expect(screen.getByText("The disk is full")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Català/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Galego/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /English/ })).toBeInTheDocument();
+  });
+
+  it("after a failed save, it shows the latest save that worked, whatever order the answers came in", async () => {
+    const { user } = setup({}, [PARAKEET, { ...TURBO, languages: ["es", "en", "ca", "gl"] }]);
+    const answers: { resolve: () => void; reject: (error: string) => void }[] = [];
+    core.on(
+      "save_settings",
+      ({ settings }) => new Promise((resolve, reject) => answers.push({ resolve: () => resolve(settings), reject })),
+    );
+    const input = await screen.findByRole("combobox", { name: "Languages you use" });
+
+    await user.type(input, "catala{Enter}");
+    await user.type(input, "galego{Enter}");
+    await user.click(screen.getByRole("button", { name: /English/ }));
+    // The second save's answer comes first and the first one's late; the third save fails.
+    await act(async () => {
+      answers[1].resolve();
+      answers[0].resolve();
+      answers[2].reject("The disk is full");
+    });
+
+    expect(screen.getByRole("button", { name: /English/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Galego/ })).toBeInTheDocument();
+  });
 });
