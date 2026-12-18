@@ -1708,4 +1708,17 @@ mod tests {
         );
         fs::remove_dir_all(root).ok();
     }
+
+    #[test]
+    fn default_titles_are_already_on_one_line() {
+        // load_meta puts the title on one line (S32), and is_default_title compares the loaded
+        // title with these: one that one_line changed (a padded day or hour, a non-breaking
+        // space in a translation) would never be replaced with the title from the notes.
+        let at = chrono::TimeZone::with_ymd_and_hms(&Local, 2026, 12, 4, 9, 5, 0).unwrap();
+        for (lang, _) in crate::i18n::LOCALES {
+            for title in [crate::i18n::default_title(lang, at), crate::i18n::default_note_title(lang, at)] {
+                assert_eq!(one_line(&title), title, "{lang}");
+            }
+        }
+    }
 }
