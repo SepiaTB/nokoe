@@ -47,6 +47,10 @@ The detailed work lives in the backlog: GitHub issues labelled `task`, each with
 - ⬜ **Connect your own AI:** a read-only MCP server, `nokoe --mcp` (D79) [#15](https://github.com/SepiaTB/nokoe/issues/15).
 - ⬜ **The export format and the labels sent to the AI in English** (D78, D79) [#12](https://github.com/SepiaTB/nokoe/issues/12).
 - ⬜ **Windows:** meeting detection [#16](https://github.com/SepiaTB/nokoe/issues/16), faster Whisper on the CPU [#17](https://github.com/SepiaTB/nokoe/issues/17), and a full test pass by a person [#1](https://github.com/SepiaTB/nokoe/issues/1).
+- ⬜ **Fixes:** a freeze when the menu bar menu is rebuilt during a recording [#34](https://github.com/SepiaTB/nokoe/issues/34), and a window that stays responsive after a long recording with it hidden [#35](https://github.com/SepiaTB/nokoe/issues/35).
+- ⬜ **Languages and models:** choose your languages from a searchable list [#40](https://github.com/SepiaTB/nokoe/issues/40), every language Whisper knows (D91) [#41](https://github.com/SepiaTB/nokoe/issues/41), and the model grades and speed explained on hover [#36](https://github.com/SepiaTB/nokoe/issues/36).
+- ⬜ **Showing what the app does** (D92): start cards in the empty transcript list [#32](https://github.com/SepiaTB/nokoe/issues/32), a last setup step [#33](https://github.com/SepiaTB/nokoe/issues/33), the landing page with a screenshot per feature [#43](https://github.com/SepiaTB/nokoe/issues/43) and a shorter README [#44](https://github.com/SepiaTB/nokoe/issues/44); one download button for the visitor's system [#42](https://github.com/SepiaTB/nokoe/issues/42).
+- ⬜ **Triage of new issues:** a label and a notice to the maintainer (D89) [#37](https://github.com/SepiaTB/nokoe/issues/37), and Claude drafting the plan of an accepted idea (D90) [#39](https://github.com/SepiaTB/nokoe/issues/39).
 - ⬜ **To decide first:** suggested transcript corrections [#4](https://github.com/SepiaTB/nokoe/issues/4).
 
 ## Done from the backlog
