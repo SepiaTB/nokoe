@@ -892,9 +892,13 @@ Decisions D12–D18 were made during the autonomous development session on the a
 - **Why:** the first launch only offered Parakeet, which does not know Catalan; the permissions were asked for in the middle of the first meeting; and AI notes had to be found in Settings.
 - **Rejected:** a wizard that cannot be skipped; asking only on the first recording, as before.
 
-## D85 · An MCP server for the user's own AI (reserved for #15)
+## D85 · An MCP server for the user's own AI (decided with the user)
 
-- Planned in [#15](https://github.com/SepiaTB/nokoe/issues/15); the pull request that implements it writes this entry.
+- **Date:** December 10, 2026.
+- **Decision:** the same program, started as `nokoe --mcp`, serves the meetings over the Model Context Protocol on stdin/stdout, without a window and without the app running, so Claude Desktop, Claude Code, Codex, Gemini CLI or any MCP client can read them. Read-only: `list_meetings`, `get_notes`, `get_transcript` and `search`. Settings → "Connect your AI" gives the configuration for each client with the real path of the program, and says that what the AI reads goes to its provider.
+- **How:** the official Rust SDK, `rmcp`, which speaks both the `initialize` era and the stateless 2026-07-28 one; the flag is handled in `lib.rs` before the Tauri builder, so the single-instance plugin never sees it. The data folder is computed as Tauri does (`dirs::data_dir()` + `app.nokoe`). Stdio only, no network listener; ids go through the store's allow-list.
+- **Why:** people already use these AIs; reading the meetings there needs no AI connector in Nokoe, and Meetily sells the same thing (MCP) in its paid plan.
+- **Rejected:** a hand-written JSON-RPC server (two protocol eras to follow by hand); a separate small binary (one more thing to build, bundle, sign and keep in step, for no real gain: the GUI-subsystem binary on Windows opens no window with pipes, and nothing shows on macOS); an HTTP server (a port on the machine). Later, not now: write tools (rename, set speaker names…) and a `.mcpb` bundle for Claude Desktop.
 
 ## D86 · Whisper on the CPU gets a window fitted to each sentence (reserved for #17)
 
