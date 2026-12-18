@@ -405,6 +405,13 @@ pub(crate) mod tests {
         assert_eq!(*text, format!("{}…", long_line.chars().take(299).collect::<String>()));
         assert_eq!(search(&store, "papaya", None).unwrap()[0].matches[0].text, exact_line);
 
+        // Cut by characters, not bytes: accents and emoji count as one each.
+        let wide = meeting(&store, at(3, 5, 10, 0), "Wide", &[ana(1_000, "Hola.")]);
+        let wide_line = format!("Guayaba {}", "ñ🎉".repeat(200));
+        store.save_notes(&wide, &wide_line).unwrap();
+        let text = &search(&store, "guayaba", None).unwrap()[0].matches[0].text;
+        assert_eq!(*text, format!("{}…", wide_line.chars().take(299).collect::<String>()));
+
         // Two matching meetings with a limit of one: the newer one.
         let older = meeting(&store, at(3, 6, 9, 0), "Older melon", &[]);
         let newer = meeting(&store, at(3, 7, 9, 0), "Newer melon", &[]);
