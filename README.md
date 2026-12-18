@@ -54,6 +54,7 @@
 - 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
 - 👥 **Who said what.** When the meeting ends, it tells the other voices apart as Person 1, Person 2… and the AI suggests their names from context.
 - 💬 **Ask the meeting.** "Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and notes, citing the minute.
+- 🤖 **Ask your own AI about your meetings.** Connect Claude Desktop, Claude Code, Codex or Gemini CLI in Settings → Connect your AI: they can list, search and read your transcripts and notes, read-only, even with Nokoe closed. What they read goes to their provider.
 - 🗒️ **Quick notes.** To capture just one moment (a brainstorm, some feedback, someone explaining how to write a prompt) without transcribing the whole meeting: press Ctrl+⌥+K, speak, press it again. You get a note with a title and a few bullet points, in its own list. During a recording, it takes only that fragment.
 - 🔔 **Notices your meetings.** Turn on Meeting detection in Settings: when Teams (or Zoom, Slack, Webex, FaceTime or your browser, the ones you tick) starts using the microphone, a small panel offers to record, and when the call ends the recording stops on its own. It only looks at which app uses the microphone, never records without your click, and doesn't show up when you share your screen. On Mac.
 - 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
@@ -88,6 +89,7 @@ If the app is open, it does it without showing the window; if not, it opens and 
 - **Audio never leaves your Mac.** It is transcribed locally and stored in `~/Library/Application Support/app.nokoe/meetings/`.
 - **Import from a URL downloads yt-dlp** from its GitHub releases the first time, checks it against the release's checksums and their signature, and runs it only on the address you type. Nothing of your audio is sent anywhere.
 - **The AI only gets the transcript text**, and only when notes are generated: when you press Generate notes, or after each recording if you turn that on. With a local model, nothing leaves your Mac.
+- **Your own AI, if you connect it,** reads only what it asks for and sends it to its provider. Nokoe opens no network port for it.
 - **API keys are stored in the macOS Keychain**, never in files.
 
 The details are in [PRIVACY.md](PRIVACY.md).
