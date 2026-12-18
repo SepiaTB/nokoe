@@ -671,7 +671,7 @@ mod tests {
         let code = code();
         let refresher = function_body("fn start_tray_refresher(");
         assert!(refresher.contains(".name(\"tray-menu\".into())"), "{refresher}");
-        assert!(refresher.contains("serve_requests(&received, || rebuild_tray(&app))"), "{refresher}");
+        assert!(refresher.contains(".spawn(move || serve_requests(&received, || rebuild_tray(&app)))"), "{refresher}");
         assert_eq!(code.matches("rebuild_tray(&app)").count(), 1, "rebuild_tray is called outside the tray-menu thread");
         assert_eq!(code.matches("build_menu(app)").count(), 2, "build_menu is called outside rebuild_tray and setup_tray");
         assert!(function_body("fn rebuild_tray(").contains("build_menu(app)"));
