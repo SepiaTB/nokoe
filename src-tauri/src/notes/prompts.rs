@@ -129,7 +129,7 @@ fn person_in(lang: &str) -> String {
 }
 
 /// The speaker labels in the app language, so the notes and answers use the words the
-/// window shows (D78). Empty when they are the English ones.
+/// window shows (D79). Empty when they are the English ones.
 fn speaker_words(lang: &str) -> String {
     let me = crate::i18n::text(lang, "common.me", &[]);
     let others = crate::i18n::text(lang, "common.others", &[]);
@@ -723,6 +723,8 @@ mod tests {
         let segs = vec![system_seg(0, 0)];
         let (system, user) = final_notes(&meta(), &segs, "", "", "", "reunion", &[], "es");
         assert!(system.contains("`Name (Persona N)`"), "{system}");
+        // Both places of the word, the fallback included.
+        assert!(system.contains("if not, write `Persona N`."), "{system}");
         assert!(system.contains("\"Yo\", \"Otros\" and \"Persona N\" in Spanish"), "{system}");
         // The transcript the AI reads stays English.
         assert!(user.contains("Person 1:"), "{user}");
@@ -733,6 +735,7 @@ mod tests {
 
         let (system, _) = final_notes(&meta(), &segs, "", "", "", "reunion", &[], "en");
         assert!(system.contains("`Name (Person N)`"), "{system}");
+        assert!(system.contains("if not, write `Person N`."), "{system}");
         assert!(!system.contains("The app shows"), "{system}");
 
         let (quick, _) = quick_note(&meta(), &segs, "", "", "es");
