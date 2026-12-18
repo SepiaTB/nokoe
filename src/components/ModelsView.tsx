@@ -8,8 +8,9 @@ import { catalogText } from "../i18n";
 import type { DownloadProgress, Settings, SpeechModelInfo } from "../types";
 import { ChipsInput } from "./ChipsInput";
 import { SettingRow, SettingsSection } from "./settings/SettingRow";
+import { GradeChip, ModelScaleLegend, SpeedBars } from "./ModelScale";
 
-/** Languages graded in the catalog; for the rest it shows whether the model knows them or not. */
+/** Languages graded in the catalog, named in `modelScale.gradesAbout`; for the rest it shows whether the model knows them or not. */
 const GRADED = ["es", "en", "ca"];
 
 /**
@@ -96,7 +97,10 @@ export function ModelsView() {
   return (
     <section className="panel scroll models">
       <div className="models-header">
-        <h2>{t("models.title")}</h2>
+        <div className="models-title">
+          <h2>{t("models.title")}</h2>
+          <ModelScaleLegend />
+        </div>
         <p className="help">{t("models.intro")}</p>
       </div>
 
@@ -167,26 +171,10 @@ export function ModelsView() {
                       : m.languages.includes(l)
                         ? "✓"
                         : "—";
-                    return (
-                      <span
-                        key={l}
-                        className={grade === "—" ? "grade none" : "grade"}
-                        title={t("models.grade", {
-                          language: languageName(l),
-                          grade: grade === "—" ? t("models.unknownLanguage") : grade,
-                        })}
-                      >
-                        <small>{l.toUpperCase()}</small>
-                        {grade}
-                      </span>
-                    );
+                    return <GradeChip key={l} language={l} grade={grade} />;
                   })}
                 </div>
-                <span className="speed" title={t("models.speed", { speed: m.speed })} aria-label={t("models.speed", { speed: m.speed })}>
-                  {[1, 2, 3, 4].map((n) => (
-                    <i key={n} className={n <= m.speed ? "on" : ""} />
-                  ))}
-                </span>
+                <SpeedBars speed={m.speed} cpuOnly={m.cpuOnly} />
                 <span className="model-size">{formatBytes(m.sizeBytes)}</span>
                 <div className="model-action">
                   {!m.available ? (
