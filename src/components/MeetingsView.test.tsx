@@ -302,6 +302,22 @@ describe("Start cards (D92)", () => {
     expect(core.callsTo("import_audio")).toEqual([{ path: "/Users/demo/Voice memo.m4a" }]);
   });
 
+  it("while an import runs, the cards cannot start another one", async () => {
+    const { user, onOpen } = renderList();
+    let finish: (id: string) => void = () => undefined;
+    core
+      .on("plugin:dialog|open", "/Users/demo/Voice memo.m4a")
+      .on("import_audio", () => new Promise<string>((resolve) => (finish = resolve)));
+    await user.click(await screen.findByRole("button", { name: "Choose a file" }));
+    // The list is still empty, so the cards stay, next to the import's progress.
+    expect(await screen.findByRole("status")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose a file" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Paste a link" })).toBeDisabled();
+    finish("2026-12-10_120000");
+    await waitFor(() => expect(onOpen).toHaveBeenCalledWith("2026-12-10_120000"));
+    expect(core.callsTo("import_audio")).toHaveLength(1);
+  });
+
   it("Paste a link opens the address field with the cursor in it, and keeps it open", async () => {
     const { user } = renderList();
     await user.click(await screen.findByRole("button", { name: "Paste a link" }));
