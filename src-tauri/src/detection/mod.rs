@@ -705,6 +705,9 @@ mod tests {
             // Reused process ids that are each other's parent.
             (60, entry("msedgewebview2.exe", 61)),
             (61, entry("msedgewebview2.exe", 60)),
+            // ToolHelp lists the system process as id 0; an orphan's parent id is 0 too.
+            (0, entry("[system process]", 0)),
+            (70, entry("msedgewebview2.exe", 0)),
         ]
         .into_iter()
         .collect();
@@ -715,6 +718,8 @@ mod tests {
         assert_eq!(owner_exe(50, &processes).as_deref(), Some("msedgewebview2.exe"));
         // Returns, no hang.
         assert_eq!(owner_exe(60, &processes).as_deref(), Some("msedgewebview2.exe"));
+        // Parent id 0 is not a parent: never the system process.
+        assert_eq!(owner_exe(70, &processes).as_deref(), Some("msedgewebview2.exe"));
         // Gone.
         assert_eq!(owner_exe(7, &processes), None);
     }
