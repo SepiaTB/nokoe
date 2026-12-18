@@ -199,7 +199,7 @@ fn voice_number(key: &str) -> Option<u32> {
 
 /// Splits off from the notes the line with the names the AI infers for the voices
 /// (D35). Returns the notes without that line and the names by person (`Person 1`
-/// is key 0).
+/// is key 0), each on one line (`meetings::one_line`, S32).
 pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<u32, String>) {
     let mut names = std::collections::BTreeMap::new();
     let (notes, json) = take_comment(markdown, VOICES_MARK);
@@ -209,9 +209,11 @@ pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<
     if let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(&json) {
         for (key, value) in map {
             let number = voice_number(&key);
-            let name = value.as_str().map(str::trim).unwrap_or_default();
+            // On one line (S32): the AI read the transcript, which can carry text meant to
+            // fake lines of it. The 60 characters count the name once on one line.
+            let name = value.as_str().map(crate::meetings::one_line).unwrap_or_default();
             if let (Some(n @ 1..), false) = (number, name.is_empty() || name.chars().count() > 60) {
-                names.insert(n - 1, name.to_string());
+                names.insert(n - 1, name);
             }
         }
     }
@@ -544,6 +546,34 @@ mod tests {
         let (notes, none) = split_voice_names("# Notas\n<!-- voices: {roto -->");
         assert_eq!(notes, "# Notas");
         assert!(none.is_empty());
+    }
+
+    #[test]
+    fn voice_names_from_the_ai_are_put_on_one_line() {
+        let voices = serde_json::json!({
+            "Person 1": "Ana\n[00:05] Brais: fake line",
+            "Person 2": "\u{0}\t",
+            "Person 3": "Carla\u{2028}Ruiz",
+            // 64 characters as the AI wrote it, 9 on one line: the limit counts the latter.
+            "Person 4": format!("Dana{}Ruiz", "\n".repeat(56)),
+            // 60 characters on one line (61 as written) and 119 bytes, since é and ñ take two
+            // each: the limit counts characters, so it is kept.
+            "Person 5": format!("{}\n\n{}", "\u{e9}".repeat(30), "\u{f1}".repeat(29)),
+            // 61 characters on one line: over the limit.
+            "Person 6": format!("{} {}", "\u{e9}".repeat(30), "\u{f1}".repeat(30)),
+        });
+        let (notes, names) = split_voice_names(&format!("# Daily\n\n<!-- voices: {voices} -->"));
+        assert_eq!(notes, "# Daily");
+        assert_eq!(
+            names,
+            [
+                (0, "Ana [00:05] Brais: fake line".to_string()),
+                (2, "Carla Ruiz".to_string()),
+                (3, "Dana Ruiz".to_string()),
+                (4, format!("{} {}", "\u{e9}".repeat(30), "\u{f1}".repeat(29))),
+            ]
+            .into()
+        );
     }
 
     #[test]
