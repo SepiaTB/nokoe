@@ -44,3 +44,4 @@ Last updated: December 6, 2026, with version 0.25.0. Quit the app with "Quit" fr
 ## Someone else
 
 - [ ] **Windows:** someone with Windows builds and runs it with [building-windows.md](building-windows.md) and goes through [manual-testing.md](manual-testing.md), URL import included.
+- [ ] **Meeting detection on Windows in a real Teams call**: [Section 11a](manual-testing.md#11a-meeting-detection-windows).
