@@ -1,6 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Tooltip } from "./Tooltip";
 
 function renderTooltip(note?: string) {
@@ -18,6 +18,10 @@ function renderTooltip(note?: string) {
 }
 
 describe("Tooltip", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("shows at once on hover, with its title, text and note, and hides when the pointer leaves", async () => {
     const { user, element } = renderTooltip("A note.");
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
@@ -129,4 +133,41 @@ describe("Tooltip", () => {
     expect(screen.getByRole("tooltip")).toHaveTextContent("First.");
   });
 
+  it("goes above its element, below it when there is no room, stays inside the window and follows a scroll", async () => {
+    // jsdom has no layout: the tooltip measures 200 x 50, and the element is wherever `box` says.
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(200);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(50);
+    const { user, element } = renderTooltip();
+    let box = { top: 300, left: 400 };
+    vi.spyOn(element.parentElement!, "getBoundingClientRect").mockImplementation(
+      () =>
+        ({ ...box, x: box.left, y: box.top, width: 40, height: 20, right: box.left + 40, bottom: box.top + 20 }) as DOMRect,
+    );
+    const shownAt = async (where: typeof box) => {
+      box = where;
+      await user.hover(element);
+      const tip = screen.getByRole("tooltip");
+      return { top: tip.style.top, left: tip.style.left, unhover: () => user.unhover(element) };
+    };
+
+    // Centered above it, 6 px away.
+    let tip = await shownAt({ top: 300, left: 400 });
+    expect(tip).toMatchObject({ top: "244px", left: "320px" });
+    await tip.unhover();
+    // No room above: below it.
+    tip = await shownAt({ top: 20, left: 400 });
+    expect(tip).toMatchObject({ top: "46px", left: "320px" });
+    await tip.unhover();
+    // Near the edges (the window is 1024 px wide): 8 px inside them.
+    tip = await shownAt({ top: 300, left: 990 });
+    expect(tip.left).toBe("816px");
+    await tip.unhover();
+    tip = await shownAt({ top: 300, left: 0 });
+    expect(tip.left).toBe("8px");
+
+    // A scroll moves the element: the tooltip goes with it and stays open.
+    box = { top: 200, left: 400 };
+    fireEvent.scroll(element);
+    expect(screen.getByRole("tooltip")).toHaveStyle({ top: "144px", left: "320px" });
+  });
 });
