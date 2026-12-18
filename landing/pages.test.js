@@ -92,7 +92,9 @@ const README_SHOTS = ["meeting", "recording", "import", "ask", "setup"];
 // The "And also" items, by their emoji, in order.
 const ALSO = ["🔒", "🔁", "🔔", "🗒️", "📱", "🗂️", "🤖", "🌍"];
 
-const readme = (file) => readFileSync(file, "utf8");
+// As LF: git on Windows (core.autocrlf) checks the READMEs out with CRLF line endings, and
+// the checks below match whole lines.
+const readme = (file) => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 const shownIn = (file) => [...readme(file).matchAll(/(?:src|srcset)="(docs\/images\/[^"]+)"/g)].map((m) => m[1]);
 /** The README's "What it does" section, from its heading to the next "## ". */
 function whatItDoes(file) {
