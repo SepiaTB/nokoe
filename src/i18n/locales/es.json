@@ -68,6 +68,7 @@
   "modelSetup": {
     "title": "Modelo de transcripción",
     "body": "La transcripción se hace en tu Mac con <strong>Parakeet v3</strong> (25 idiomas europeos, incluido el español). Hay que descargarlo una vez: unos {{size}}.",
+    "bodyChosen": "La transcripción se hace en este ordenador con <strong>{{name}}</strong>, el modelo elegido para tus idiomas. Hay que descargarlo una vez: unos {{size}}.",
     "progress": "Progreso de la descarga",
     "progressText": "{{done}} de {{total}} ({{percent}})",
     "starting": "Empezando…",
