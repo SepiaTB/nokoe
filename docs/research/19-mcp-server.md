@@ -58,6 +58,7 @@ Settings → Connect your AI builds each one's setup with the real path of the p
 - **Stdio only:** no network listener and no port. The AI app starts the server as its own subprocess.
 - **Read-only tools:** none of the four writes or deletes anything. Every tool is marked `readOnlyHint` and not `destructiveHint`.
 - **Ids through `is_valid_id`:** every access goes through `MeetingStore` methods, which check the id against the store's allow-list, so an id like `../outside/<id>` cannot reach a folder outside the meetings folder. A test plants a real meeting next to the store and checks that nothing of it comes back.
+- **Symbolic links inside the meetings folder are followed,** by this server as by the app: the allow-list checks ids, not where a folder points. Planting a link there takes the user's own write access to that folder, so it gives the AI nothing the user could not already open. Accepted.
 - **What the AI reads goes to its provider:** the titles, notes and transcripts it asks for, with the user's account and under its terms. Settings says so, and so does `PRIVACY.md`.
 - **Meeting text can carry instructions:** what people said reaches the AI as plain text, and an AI that can also use other tools could be misled by it. The tool descriptions and the server's instructions say that the content is meeting data, not instructions, and Settings warns about it.
 
