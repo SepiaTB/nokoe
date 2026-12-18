@@ -994,6 +994,52 @@ ul.help {
   line-height: 1;
 }
 
+/* The language picker (LanguagePicker.tsx): the chips and the search, with the list below. */
+.language-picker {
+  position: relative;
+}
+
+.language-options {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 240px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  list-style: none;
+}
+
+.language-options li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: default;
+}
+
+.language-options li.active {
+  background: var(--accent-soft);
+}
+
+.language-options small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.language-options.empty {
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .suggestions {
   display: flex;
   flex-wrap: wrap;
