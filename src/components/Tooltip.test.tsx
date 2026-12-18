@@ -95,4 +95,38 @@ describe("Tooltip", () => {
 
     expect(element).toHaveAccessibleDescription("What it means.");
   });
+
+  it("shows one tooltip at a time: one that opens hides the one that was open", async () => {
+    render(
+      <>
+        <Tooltip text="First.">
+          <span tabIndex={0} role="img" aria-label="First">
+            1
+          </span>
+        </Tooltip>
+        <Tooltip text="Second.">
+          <span tabIndex={0} role="img" aria-label="Second">
+            2
+          </span>
+        </Tooltip>
+      </>,
+    );
+    const user = userEvent.setup();
+    const first = screen.getByRole("img", { name: "First" });
+    const second = screen.getByRole("img", { name: "Second" });
+
+    // A click focuses the first one, so its tooltip would stay while the pointer moves on.
+    await user.click(first);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("First.");
+    await user.hover(second);
+    expect(screen.getAllByRole("tooltip")).toHaveLength(1);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Second.");
+
+    // The first one was hidden as Escape hides it: it comes back with the pointer.
+    await user.unhover(second);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    await user.hover(first);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("First.");
+  });
+
 });

@@ -6,6 +6,9 @@
  * its note are always the element's accessible description, so a screen reader reads them
  * on focus even while the tooltip is hidden; the title is not, since it repeats the
  * element's name.
+ * Only one shows at a time: one that opens hides the one that was open, as Escape would
+ * (a clicked grade keeps the focus, so pointing at the next one would show both, one over
+ * the other).
  * It is drawn in a portal with a fixed position, above the element or below it when
  * there is no room, so the scrolling panels do not clip it.
  *
@@ -18,6 +21,9 @@ import { createPortal } from "react-dom";
 /** Space between the element and the tooltip, and the least space to the window's edges, in px. */
 const GAP = 6;
 const EDGE = 8;
+
+/** Hides the tooltip that is open, if any: only one shows at a time. */
+let hideOpen: (() => void) | null = null;
 
 export function Tooltip({
   title,
@@ -60,12 +66,16 @@ export function Tooltip({
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") setDismissed(true);
     }
+    const hide = () => setDismissed(true);
+    hideOpen?.();
+    hideOpen = hide;
     place();
     // A panel that scrolls while the tooltip is open (Tab scrolls it) takes the element along.
     window.addEventListener("scroll", place, true);
     window.addEventListener("resize", place);
     document.addEventListener("keydown", onKeyDown);
     return () => {
+      if (hideOpen === hide) hideOpen = null;
       window.removeEventListener("scroll", place, true);
       window.removeEventListener("resize", place);
       document.removeEventListener("keydown", onKeyDown);
