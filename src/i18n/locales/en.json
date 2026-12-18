@@ -2,6 +2,11 @@
   "language": {
     "name": "English"
   },
+  "languagePicker": {
+    "placeholder": "Search for a language…",
+    "noMatch": "No language found",
+    "list": "Languages to add"
+  },
   "common": {
     "loading": "Loading…",
     "cancel": "Cancel",
@@ -196,7 +201,7 @@
     "intro": "They transcribe on your Mac, without sending the audio anywhere. Parakeet is the fastest; Whisper knows Catalan and other languages.",
     "yourLanguages": "Your languages",
     "languages": "Languages you use",
-    "languagesHelp": "To recommend models. Available: {{list}}.",
+    "languagesHelp": "To recommend models that know them.",
     "transcriptionLanguage": "Transcription language",
     "transcriptionLanguageInfo": "Whisper detects the language on its own, but in short sentences it can mix up Catalan and Spanish. If the audio is in one language, choose it.",
     "automatic": "Automatic",

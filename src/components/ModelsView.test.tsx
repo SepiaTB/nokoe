@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { EVENTS } from "../api";
@@ -117,11 +117,46 @@ describe("Models", () => {
     expect(screen.queryByRole("button", { name: "Download Whisper Large v3 Turbo" })).not.toBeInTheDocument();
   });
 
-  it("adding a language saves it to the settings", async () => {
+  it("adding a language found by a search without accents saves it to the settings", async () => {
     const { user, saved } = setup();
 
-    await user.type(await screen.findByLabelText("Languages you use"), "Català{Enter}");
+    await user.type(await screen.findByRole("combobox", { name: "Languages you use" }), "catala{Enter}");
 
     await waitFor(() => expect(saved().languages).toEqual(["es", "en", "ca"]));
+  });
+
+  it("removing a language saves the others", async () => {
+    const { user, saved } = setup();
+
+    await user.click(await screen.findByRole("button", { name: /English/ }));
+
+    await waitFor(() => expect(saved().languages).toEqual(["es"]));
+  });
+
+  it("keeps both languages added before the first save comes back", async () => {
+    const { user } = setup({}, [PARAKEET, { ...TURBO, languages: ["es", "en", "ca", "gl"] }]);
+    const answers: (() => void)[] = [];
+    core.on("save_settings", ({ settings }) => new Promise((resolve) => answers.push(() => resolve(settings))));
+    const input = await screen.findByRole("combobox", { name: "Languages you use" });
+
+    await user.type(input, "catala{Enter}");
+    await user.type(input, "galego{Enter}");
+    expect(screen.getByRole("button", { name: /Català/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Galego/ })).toBeInTheDocument();
+    expect(core.callsTo("save_settings")[1]).toMatchObject({ settings: { languages: ["es", "en", "ca", "gl"] } });
+
+    // The first answer comes back last: it must not take Galego away.
+    await act(async () => {
+      answers[1]();
+      answers[0]();
+    });
+    expect(screen.getByRole("button", { name: /Galego/ })).toBeInTheDocument();
+  });
+
+  it("keeps at least one language: with none saved, Español shows without ×", async () => {
+    setup({ languages: [] });
+
+    expect(await screen.findByText("Español")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Español/ })).not.toBeInTheDocument();
   });
 });
