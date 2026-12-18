@@ -261,6 +261,11 @@ describe("the menu", () => {
     await user.click(button);
     await user.click(document.body);
     expect($("download-menu").hidden).toBe(true);
+    // The main button is outside the menu too: a click on it starts its download.
+    $("download-main").addEventListener("click", (e) => e.preventDefault());
+    await user.click(button);
+    await user.click($("download-main"));
+    expect($("download-menu").hidden).toBe(true);
     await user.click(button);
     await user.click(button);
     expect($("download-menu").hidden).toBe(true);

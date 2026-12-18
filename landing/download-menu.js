@@ -191,7 +191,7 @@ export function wireMenu(doc) {
     if (e.target.closest('[role="menuitem"]')) close(false);
   });
   doc.addEventListener("click", (e) => {
-    if (!button.parentElement.contains(e.target)) close(false);
+    if (!button.contains(e.target) && !menu.contains(e.target)) close(false);
   });
 }
 
