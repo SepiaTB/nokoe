@@ -83,7 +83,7 @@ function setup({
 }
 
 describe("SetupWizard", () => {
-  it("macOS with one meeting app steps through all 5 steps and finishes", async () => {
+  it("macOS with one meeting app steps through all 5 steps, then the last page, and finishes", async () => {
     const { user, saved, onDone } = setup();
 
     expect(await screen.findByText("Step 1 of 5")).toBeInTheDocument();
@@ -100,6 +100,25 @@ describe("SetupWizard", () => {
 
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("heading", { level: 2, name: "Meeting detection" })).toBeInTheDocument();
+
+    // The last step: still counted, with Skip setup, and Next instead of Start using Nokoe.
+    expect(screen.getByText("Step 5 of 5")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Skip setup" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Start using Nokoe" })).not.toBeInTheDocument();
+
+    // The last page (D92) asks nothing: no step line, no Skip setup and no Next.
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "What else Nokoe does" })).toBeInTheDocument();
+    expect(screen.queryByText(/^Step \d+ of \d+$/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Skip setup" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(6);
+    expect(screen.getByText("Meeting detection")).toBeInTheDocument();
+    expect(screen.getByText(/press Ctrl\+⌥\+K from any app/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("heading", { level: 2, name: "Meeting detection" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Next" }));
 
     await user.click(screen.getByRole("button", { name: "Start using Nokoe" }));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
@@ -120,6 +139,12 @@ describe("SetupWizard", () => {
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByRole("heading", { level: 2, name: "AI notes" })).toBeInTheDocument();
     noPermissions();
+    expect(screen.getByRole("button", { name: "Skip setup" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "What else Nokoe does" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.queryByText("Meeting detection")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start using Nokoe" })).toBeInTheDocument();
   });
 
