@@ -293,11 +293,12 @@ describe("Meeting detail", () => {
     ["de", "de"],
   ])("re-transcribing lists your languages first, and sends a saved %s as %s", async (saved, sent) => {
     const { user } = setup();
+    // Cantonese is one of your languages, but Whisper Small does not know it: it is left out.
     core
       .on("list_speech_models", [
         { id: "whisper-small", name: "Whisper Small", engine: "whisper", languages: ["es", "en", "ca", "de"], downloaded: true, available: true },
       ])
-      .on("get_settings", { ...settings, speechModel: "whisper-small", languages: ["ca", "es"], transcriptionLanguage: saved })
+      .on("get_settings", { ...settings, speechModel: "whisper-small", languages: ["ca", "yue", "es"], transcriptionLanguage: saved })
       .on("retranscribe_meeting", 3);
 
     await user.click(await screen.findByRole("button", { name: "Transcript" }));
