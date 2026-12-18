@@ -1,6 +1,6 @@
 import { open } from "@tauri-apps/plugin-dialog";
-import { FileAudio, Link as LinkIcon } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { FileAudio, Link as LinkIcon, Mic, NotebookPen } from "lucide-react";
+import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
 import { formatDateTime, formatDuration, formatPercent } from "../format";
@@ -12,16 +12,20 @@ type Props = {
   onOpen: (id: string) => void;
   /** Which list: the recordings and imported audio, or the quick notes (D59). Transcripts by default. */
   section?: "transcripts" | "notes";
-  /** Shortcut of the quick note, for the button's tooltip. */
+  /** Shortcut of the quick note, for the button's tooltip and the quick note start card. */
   quickNoteShortcut?: string;
+  /** The "Record a meeting" start card (D92): shows the Recording view. */
+  onRecord?: () => void;
+  /** After the Transcripts list's quick note card started or finished a note (D92): shows the Notes list, where the note is. */
+  onShowNotes?: () => void;
 };
 
 /**
  * The "Transcripts" list (recordings and imported audio) or the "Notes" list (quick
  * notes). Both are meetings in the code and on disk (D49); they are told apart by their
- * kind (D59).
+ * kind (D59). With nothing saved yet, each list shows start cards (D92).
  */
-export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcut }: Props) {
+export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcut, onRecord, onShowNotes }: Props) {
   const { t } = useTranslation();
   const [meetings, setMeetings] = useState<MeetingSummary[] | null>(null);
   const [query, setQuery] = useState("");
@@ -32,6 +36,7 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
   const notes = section === "notes";
   const [urlOpen, setUrlOpen] = useState(false);
   const [url, setUrl] = useState("");
+  const urlInput = useRef<HTMLInputElement>(null);
 
   useTauriEvent<ImportProgressEvent>(EVENTS.importProgress, (e) => {
     setImporting(e.stage === "done" || e.stage === "error" ? null : e);
@@ -74,6 +79,12 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
     }
   }
 
+  /** The "Transcribe a video or podcast" start card (D92): opens the address field, or puts the cursor back in it if it is open. */
+  function pasteLink() {
+    setUrlOpen(true);
+    urlInput.current?.focus();
+  }
+
   // Search after a short delay so we don't fire a search on every keystroke.
   useEffect(() => {
     let cancelled = false;
@@ -96,11 +107,13 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
 
   const shown = meetings.filter((m) => (m.kind === "note") === notes);
   const empty = shown.length === 0;
+  // Nothing saved yet and no search typed: start cards instead of a one-line message (D92).
+  const starting = empty && !query;
 
   return (
     <section className="panel">
       <div className="meetings-toolbar">
-        {(!empty || query) && (
+        {!starting && (
           <input
             type="search"
             placeholder={notes ? t("notes.search") : t("transcripts.search")}
@@ -109,7 +122,8 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
           />
         )}
         {notes ? (
-          <QuickNoteControl shortcut={quickNoteShortcut} onError={setImportError} />
+          // While the start card shows, the Quick note button is in it (D92).
+          !starting && <QuickNoteControl shortcut={quickNoteShortcut} onError={setImportError} />
         ) : (
           <div className="import-buttons">
             <button
@@ -138,6 +152,7 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
         <form className="url-import" onSubmit={importUrl}>
           <div className="url-row">
             <input
+              ref={urlInput}
               type="text"
               inputMode="url"
               autoFocus
@@ -173,16 +188,51 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
       )}
       {importError && <p className="error">{importError}</p>}
 
-      {empty ? (
-        <p className="placeholder">
-          {query
-            ? notes
-              ? t("notes.noMatch")
-              : t("transcripts.noMatch")
-            : notes
-              ? t("notes.empty")
-              : t("transcripts.empty")}
-        </p>
+      {starting ? (
+        <>
+          <p className="placeholder">{notes ? t("notes.empty") : t("transcripts.empty")}</p>
+          <ul className="start-cards">
+            {!notes && (
+              <>
+                <StartCard icon={<Mic size={18} aria-hidden />} title={t("start.record.title")} body={t("start.record.body")}>
+                  <button onClick={onRecord}>{t("start.record.action")}</button>
+                </StartCard>
+                <StartCard
+                  icon={<FileAudio size={18} aria-hidden />}
+                  title={t("start.importFile.title")}
+                  body={t("start.importFile.body")}
+                >
+                  <button onClick={importAudio} disabled={importing !== null}>
+                    {t("start.importFile.action")}
+                  </button>
+                </StartCard>
+                <StartCard
+                  icon={<LinkIcon size={18} aria-hidden />}
+                  title={t("start.importUrl.title")}
+                  body={t("start.importUrl.body")}
+                >
+                  <button onClick={pasteLink} disabled={importing !== null}>
+                    {t("start.importUrl.action")}
+                  </button>
+                </StartCard>
+              </>
+            )}
+            <StartCard
+              icon={<NotebookPen size={18} aria-hidden />}
+              title={t("start.quickNote.title")}
+              body={t("start.quickNote.body")}
+              hint={quickNoteShortcut ? t("start.quickNote.shortcut", { shortcut: quickNoteShortcut }) : undefined}
+            >
+              <QuickNoteControl
+                shortcut={quickNoteShortcut}
+                onError={setImportError}
+                onToggled={notes ? undefined : onShowNotes}
+              />
+            </StartCard>
+          </ul>
+        </>
+      ) : empty ? (
+        <p className="placeholder">{notes ? t("notes.noMatch") : t("transcripts.noMatch")}</p>
       ) : (
         <ul className="meeting-list">
           {shown.map((m) => (
@@ -201,5 +251,34 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
         </ul>
       )}
     </section>
+  );
+}
+
+/** One start card of an empty list (D92): what Nokoe can do, in a sentence, and the button that does it. */
+function StartCard({
+  icon,
+  title,
+  body,
+  hint,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  body: string;
+  /** A second, smaller line, such as a shortcut. */
+  hint?: string;
+  /** The button. */
+  children: ReactNode;
+}) {
+  return (
+    <li className="card start-card">
+      <h3 className="start-card-title">
+        {icon}
+        {title}
+      </h3>
+      <p>{body}</p>
+      {hint && <p className="help">{hint}</p>}
+      <div className="start-card-action">{children}</div>
+    </li>
   );
 }

@@ -90,8 +90,30 @@
     "decoding": "leyendo el audio",
     "transcribing": "transcribiendo {{percent}}",
     "noMatch": "Ninguna transcripción coincide con la búsqueda.",
-    "empty": "Todavía no hay transcripciones. Graba la primera desde Grabación o importa un audio.",
+    "empty": "Todavía no hay transcripciones. Empieza con una de estas opciones:",
     "notesBadge": "Notas"
+  },
+  "start": {
+    "record": {
+      "title": "Graba una reunión",
+      "body": "Teams, Meet, Zoom o cualquier otra llamada: Nokoe graba tu micrófono y lo que suena en tu ordenador, y lo transcribe mientras habláis.",
+      "action": "Ir a Grabación"
+    },
+    "importFile": {
+      "title": "Importa un fichero de audio",
+      "body": "Una nota de voz del móvil o una grabación de otra app (m4a, mp3, wav…) se convierte en una transcripción.",
+      "action": "Elegir un fichero"
+    },
+    "importUrl": {
+      "title": "Transcribe un vídeo o un podcast",
+      "body": "Pega un enlace de YouTube, Vimeo o una web de podcasts: Nokoe descarga el audio y lo transcribe.",
+      "action": "Pegar un enlace"
+    },
+    "quickNote": {
+      "title": "Toma una nota rápida",
+      "body": "Guarda solo un momento (una idea, un comentario, una explicación) en lugar de toda una reunión, como una nota aparte.",
+      "shortcut": "Desde cualquier app: {{shortcut}}"
+    }
   },
   "detail": {
     "back": "← Transcripciones",
@@ -703,7 +725,7 @@
     "new": "Nota rápida",
     "newTitle": "Graba el micrófono y el audio del sistema y lo convierte en una nota ({{shortcut}})",
     "noMatch": "Ninguna nota coincide con la búsqueda.",
-    "empty": "Todavía no hay notas. Usa «Nota rápida» para capturar un momento concreto: una lluvia de ideas, un comentario, una explicación.",
+    "empty": "Todavía no hay notas.",
     "recording": "Grabando una nota rápida · {{elapsed}}",
     "finish": "Terminar nota"
   },

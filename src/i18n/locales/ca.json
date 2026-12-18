@@ -90,8 +90,30 @@
     "decoding": "llegint l'àudio",
     "transcribing": "transcrivint {{percent}}",
     "noMatch": "Cap transcripció coincideix amb la cerca.",
-    "empty": "Encara no hi ha transcripcions. Grava la primera des de Gravació o importa un àudio.",
+    "empty": "Encara no hi ha transcripcions. Comença amb una d'aquestes opcions:",
     "notesBadge": "Notes"
+  },
+  "start": {
+    "record": {
+      "title": "Grava una reunió",
+      "body": "Teams, Meet, Zoom o qualsevol altra trucada: Nokoe grava el teu micròfon i el que sona a l'ordinador, i ho transcriu mentre parleu.",
+      "action": "Anar a Gravació"
+    },
+    "importFile": {
+      "title": "Importa un fitxer d'àudio",
+      "body": "Una nota de veu del mòbil o una gravació d'una altra app (m4a, mp3, wav…) es converteix en una transcripció.",
+      "action": "Triar un fitxer"
+    },
+    "importUrl": {
+      "title": "Transcriu un vídeo o un podcast",
+      "body": "Enganxa un enllaç de YouTube, Vimeo o un web de podcasts: Nokoe en baixa l'àudio i el transcriu.",
+      "action": "Enganxar un enllaç"
+    },
+    "quickNote": {
+      "title": "Pren una nota ràpida",
+      "body": "Guarda només un moment (una idea, un comentari, una explicació) en lloc de tota una reunió, com una nota a part.",
+      "shortcut": "Des de qualsevol app: {{shortcut}}"
+    }
   },
   "detail": {
     "back": "← Transcripcions",
@@ -703,7 +725,7 @@
     "new": "Nota ràpida",
     "newTitle": "Grava el micròfon i l'àudio del sistema i ho converteix en una nota ({{shortcut}})",
     "noMatch": "Cap nota coincideix amb la cerca.",
-    "empty": "Encara no hi ha notes. Fes servir «Nota ràpida» per capturar un moment concret: una pluja d'idees, un comentari, una explicació.",
+    "empty": "Encara no hi ha notes.",
     "recording": "Gravant una nota ràpida · {{elapsed}}",
     "finish": "Acabar la nota"
   },

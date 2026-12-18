@@ -928,6 +928,13 @@ Decisions D12–D18 were made during the autonomous development session on the a
 
 - Planned in [#41](https://github.com/SepiaTB/nokoe/issues/41); the pull request that implements it writes this entry.
 
-## D92 · How Nokoe shows what it can do (reserved for #32)
+## D92 · How Nokoe shows what it can do (extends D84; decided with the user)
 
-- Planned in [#32](https://github.com/SepiaTB/nokoe/issues/32); the pull request that implements it writes this entry.
+- **Date:** December 10, 2026.
+- **Context:** someone who was shown the app did not know it could transcribe and sum up a YouTube video. The features were there, but only as buttons and settings found by looking around, and the empty Transcripts list said only that there were no transcripts yet.
+- **Decision:** Nokoe shows what it can do where a new user already looks, without interrupting:
+  - **Start cards in the empty lists:** with no transcripts yet and no search typed, Transcripts shows four cards, one sentence each with the button that does it: record a meeting (it shows the Recording view), import an audio file, transcribe a video or podcast from a link, and take a quick note (it starts one and shows the Notes list). An empty Notes list shows the quick note card, which then holds the list's Quick note button. A search with no match keeps its one-line message, and the cards go away with the first transcript or note.
+  - **A last page in the first-run setup** (extends D84): after the steps, "What else Nokoe does" lists importing from a link, quick notes, asking a transcript, exporting (Markdown, Obsidian, subtitles), AI notes on demand or automatic, and meeting detection where the system has it, one line each with where to find it. It asks nothing, so "Step N of M" does not count it; "Start using Nokoe" finishes the setup there, and "Skip setup" leaves before it, as before.
+  - **The landing page and the READMEs** show each feature with a screenshot and open with the highlights; the landing page offers one download button for the visitor's system.
+- **Why:** features such as transcribing a YouTube video went unnoticed. An empty list and the end of the setup are the two moments when a new user is looking for what to do; shown there, the features need no extra screen or setting, and they make way for the person's own transcripts.
+- **Rejected:** a guided tour over the app (it interrupts, and is skipped without being read); tips that pop up while the app is used (they distract during a meeting and need a setting to turn them off); a features page in About (only found by those who already look around).

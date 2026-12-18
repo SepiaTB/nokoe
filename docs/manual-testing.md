@@ -52,6 +52,17 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] **Windows:** 3 steps (no permissions, no detection); the download and AI notes work.
 - [ ] `npm run dev`, `http://localhost:1420/?setup`: the setup with the simulated core; `http://localhost:1420/`: the app as before.
 
+## 2b. Start cards
+
+With no transcripts or notes: a fresh install, or `npm run dev` with `http://localhost:1420/?empty`. In the built app, quit Nokoe and move `~/Library/Application Support/app.nokoe/meetings` aside first, and back afterwards.
+
+- [ ] Transcripts says "No transcripts yet. Start with one of these:" and shows four cards, with no search box: Record a meeting, Import an audio file, Transcribe a video or podcast, and Take a quick note with "From any app: Ctrl+⌥+K".
+- [ ] Go to Recording opens the Recording view. Choose a file opens the file dialog, as Import audio does, and the chosen file is imported and opened. Paste a link opens the address field with the cursor in it; with the field already open, it stays open and the cursor goes back to it.
+- [ ] Quick note on the Transcripts card starts a quick note and shows the Notes list. In the built app the note is listed there in progress and the toolbar shows Finish note; with `npm run dev` the mock core lists it only once it is saved, so the Notes card stays, its button reading Finish note. Finish it: the note is in Notes, and Transcripts still shows the cards. Go back to Transcripts while a note is being recorded: the card's button reads Finish note, and pressing it saves the note and shows the Notes list.
+- [ ] Notes with no notes says "No notes yet." and shows only the quick note card; its Quick note button is the only one on the screen.
+- [ ] Once there is a transcript, Transcripts shows the list and the search box, without cards; a search with no match says "No transcript matches the search.".
+- [ ] At the default window size the cards are two columns; at the smallest (480×520), one column that scrolls. Light and dark, and in Spanish and Catalan (Settings → App language).
+
 ## 3. Permissions and capture
 
 - [ ] When you press Start recording, macOS asks for permission to use the **microphone** and to **record system audio**. Accept both.

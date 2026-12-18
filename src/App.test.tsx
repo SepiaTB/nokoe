@@ -127,3 +127,35 @@ describe("First-run setup", () => {
     expect(await screen.findByRole("button", { name: "Start recording" })).toBeInTheDocument();
   });
 });
+
+describe("Start cards (D92)", () => {
+  it("the empty Transcripts list shows the quick note shortcut, and Go to Recording shows the Recording view", async () => {
+    setup();
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup();
+    const nav = await screen.findByRole("navigation", { name: "Sections" });
+
+    await user.click(within(nav).getByRole("button", { name: "Transcripts" }));
+    // From `get_app_info`, through App.tsx.
+    expect(await screen.findByText("From any app: Ctrl+⌥+K")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Go to Recording" }));
+    expect(within(nav).getByRole("button", { name: "Recording" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("button", { name: "Start recording" })).toBeVisible();
+  });
+
+  it("Quick note, in the empty Transcripts list, starts a note and shows the Notes list", async () => {
+    setup();
+    core.on("toggle_quick_note", { action: "started", meetingId: "2026-12-10_120000" });
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup();
+    const nav = await screen.findByRole("navigation", { name: "Sections" });
+
+    await user.click(within(nav).getByRole("button", { name: "Transcripts" }));
+    await user.click(await screen.findByRole("button", { name: "Quick note" }));
+
+    expect(await screen.findByText("No notes yet.")).toBeInTheDocument();
+    expect(within(nav).getByRole("button", { name: "Notes" })).toHaveAttribute("aria-current", "page");
+    expect(core.callsTo("toggle_quick_note")).toHaveLength(1);
+  });
+});
