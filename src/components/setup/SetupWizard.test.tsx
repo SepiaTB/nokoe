@@ -45,7 +45,8 @@ function appInfo(platform = "macos"): AppInfo {
     version: "0.25.0",
     toggleShortcut: "Ctrl+⌥+N",
     recordShortcut: "Ctrl+⌥+R",
-    quickNoteShortcut: "Ctrl+⌥+K",
+    // Not the app's default shortcut, so a hard-coded one on the last page fails test 1.
+    quickNoteShortcut: "Ctrl+⌥+J",
     meetingsDir: "/tmp/meetings",
     logsDir: "/tmp/logs",
     systemLanguage: "en",
@@ -114,7 +115,7 @@ describe("SetupWizard", () => {
     expect(screen.queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(6);
     expect(screen.getByText("Meeting detection")).toBeInTheDocument();
-    expect(screen.getByText(/press Ctrl\+⌥\+K from any app/)).toBeInTheDocument();
+    expect(screen.getByText(/press Ctrl\+⌥\+J from any app/)).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     expect(screen.getByRole("heading", { level: 2, name: "Meeting detection" })).toBeInTheDocument();
