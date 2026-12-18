@@ -75,13 +75,14 @@ export function releaseFiles(release) {
 
 /** The visitor's system, as far as the browser says. Phones and tablets get the Mac, the
  * system the app is used on every day, as does anything else it cannot tell. ChromeOS
- * says Linux, and gets it: its Linux environment runs the AppImage and the .deb. */
+ * gets Linux, since its Linux environment runs the AppImage and the .deb: its
+ * `navigator.platform` says Linux, and Chrome's client hints say "Chrome OS". */
 export function visitorOs(nav) {
   const agent = (nav.userAgent ?? "").toLowerCase();
   if (/android|iphone|ipad|ipod/.test(agent)) return "mac";
   const platform = (nav.userAgentData?.platform || nav.platform || agent).toLowerCase();
   if (platform.includes("win")) return "windows";
-  if (platform.includes("linux")) return "linux";
+  if (/linux|chrom(e|ium) ?os/.test(platform)) return "linux";
   return "mac";
 }
 
