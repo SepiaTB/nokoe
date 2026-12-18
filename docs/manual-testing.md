@@ -70,6 +70,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] The same call **without headphones**: the other people's lines shouldn't come out as "Me" (echo cancellation). The Me meter should barely move when only the others are speaking.
 - [ ] **Without headphones, talking over** someone or over a video: your line comes out as "Me" and is transcribed correctly. Write down the cases where it fails.
 - [ ] Ctrl+⌥+R starts and stops recording; "● REC" appears in the menu bar.
+- [ ] **The menu during a recording:** while recording, press Quick note and then Cancel note in the window thirty times in a row, and rename an older transcript three times. The window and the menu bar menu keep responding, the recording time in the menu keeps counting, and Recent transcripts shows the new title a moment later.
 - [ ] When you stop, the recording appears in the Transcripts tab with its transcript and a "Recording <date>" title, and its folder contains `mic.wav`, `system.wav`, `transcript.jsonl` and `meeting.json`.
 - [ ] Quitting with Quit or Cmd+Q during a recording saves it correctly.
 - [ ] In Transcripts, the search box finds the recording by a word from the transcript, with or without accents.
