@@ -2,11 +2,11 @@ import { Check, Download, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
-import { formatBytes, formatPercent, LANGUAGES, languageName } from "../format";
+import { formatBytes, formatPercent, languageName, modelLanguages } from "../format";
 import { useTauriEvent } from "../hooks";
 import { catalogText } from "../i18n";
 import type { DownloadProgress, Settings, SpeechModelInfo } from "../types";
-import { LanguagePicker } from "./LanguagePicker";
+import { LanguagePicker, LanguageSelectOptions } from "./LanguagePicker";
 import { SettingRow, SettingsSection } from "./settings/SettingRow";
 
 /** Languages graded in the catalog; for the rest it shows whether the model knows them or not. */
@@ -125,7 +125,7 @@ export function ModelsView() {
             id="idiomas"
             label={t("models.languages")}
             value={mine}
-            options={LANGUAGES.map((l) => l.code)}
+            options={modelLanguages(models)}
             onChange={(languages) => save({ languages })}
             keepOne
             help={t("models.languagesHelp")}
@@ -139,15 +139,12 @@ export function ModelsView() {
           >
             <select
               id="idioma-transcripcion"
-              value={settings.transcriptionLanguage}
+              // A language the model does not know shows as Automatic, which is what the core does (D91).
+              value={active.languages.includes(settings.transcriptionLanguage) ? settings.transcriptionLanguage : ""}
               onChange={(e) => save({ transcriptionLanguage: e.target.value })}
             >
               <option value="">{t("models.automatic")}</option>
-              {LANGUAGES.map((l) => (
-                <option key={l.code} value={l.code}>
-                  {l.name}
-                </option>
-              ))}
+              <LanguageSelectOptions codes={active.languages} mine={mine} />
             </select>
           </SettingRow>
         )}

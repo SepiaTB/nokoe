@@ -359,6 +359,19 @@ const TEMPLATES = [
   { id: "preguntas", name: "Preguntas frecuentes", description: "Las preguntas que surgieron, con su respuesta" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
 ];
 
+// The core's lists (`WHISPER_LANGUAGES` and `PARAKEET_LANGUAGES` in models.rs, D91).
+const WHISPER_LANGUAGES = [
+  "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it", "id", "hi", "fi", "vi",
+  "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur", "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk",
+  "te", "fa", "lv", "bn", "sr", "az", "sl", "kn", "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw",
+  "gl", "mr", "pa", "si", "km", "sn", "yo", "so", "af", "oc", "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo",
+  "ht", "ps", "tk", "nn", "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha", "ba", "jw", "su", "yue",
+];
+const PARAKEET_LANGUAGES = [
+  "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk",
+  "sl", "es", "sv", "ru", "uk",
+];
+
 const SPEECH_MODELS = [
   {
     id: "parakeet-v3",
@@ -366,7 +379,7 @@ const SPEECH_MODELS = [
     description: "El más rápido y preciso en 25 idiomas europeos. No sabe catalán",
     engine: "parakeet" as const,
     grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "—" }],
-    languages: ["es", "en", "fr", "de", "it", "pt"],
+    languages: PARAKEET_LANGUAGES,
     speed: 4,
     sizeBytes: 670_384_103,
     downloaded: true,
@@ -380,7 +393,7 @@ const SPEECH_MODELS = [
     description: "Casi 100 idiomas, también catalán, euskera y gallego, con buena precisión",
     engine: "whisper" as const,
     grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "B+" }],
-    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    languages: WHISPER_LANGUAGES,
     speed: 3,
     sizeBytes: 574_041_195,
     downloaded: false,
@@ -394,7 +407,7 @@ const SPEECH_MODELS = [
     description: "Ligero y con muchos idiomas, pero menos preciso",
     engine: "whisper" as const,
     grades: [{ language: "es", grade: "B+" }, { language: "en", grade: "B" }, { language: "ca", grade: "C" }],
-    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    languages: WHISPER_LANGUAGES.filter((code) => code !== "yue"),
     speed: 3,
     sizeBytes: 264_464_607,
     downloaded: false,
@@ -408,7 +421,7 @@ const SPEECH_MODELS = [
     description: "El más preciso en catalán y otros idiomas, pero más lento",
     engine: "whisper" as const,
     grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "A-" }],
-    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    languages: WHISPER_LANGUAGES,
     speed: 1,
     sizeBytes: 1_081_140_203,
     downloaded: false,

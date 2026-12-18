@@ -5,6 +5,8 @@
   "languagePicker": {
     "placeholder": "Search for a language…",
     "noMatch": "No language found",
+    "yours": "Your languages",
+    "others": "Other languages",
     "list": "Languages to add"
   },
   "common": {

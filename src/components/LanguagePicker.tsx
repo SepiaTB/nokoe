@@ -1,24 +1,41 @@
 import { type KeyboardEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { languageName, languageNameIn } from "../format";
+import { languageLabel, languageName, languageNameIn, sortLanguages } from "../format";
 
 /** Lower case and without accents ("Català" → "catala"), to compare what people type. */
 function plain(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+/** What people type that the system's names miss: whisper.cpp's English names where they
+ * differ ("Bengali" for "Bangla") and two common ones (D91). */
+const ALIASES: Record<string, string[]> = {
+  bn: ["Bengali"],
+  fa: ["Farsi"],
+  my: ["Myanmar"],
+  tl: ["Tagalog"],
+  zh: ["Mandarin"],
+};
+
 /**
  * The languages among `codes` that match `query`, ignoring case and accents: by their own
- * name, their name in `uiLanguage` or in English, or their code. An exact match comes first,
- * then the names that start with the query, then the ones that contain it; within each, the
- * order of `codes`. A start before a middle, as Handy's `searchLanguages` does (MIT).
+ * name, their name in `uiLanguage` or in English, their code, or an alias. An exact match
+ * comes first, then the names that start with the query, then the ones that contain it;
+ * within each, the order of `codes`. A start before a middle, as Handy's `searchLanguages`
+ * does (MIT).
  */
 export function searchLanguages(query: string, codes: string[], uiLanguage: string): string[] {
   const q = plain(query.trim());
   if (!q) return codes;
   const found: { code: string; rank: number }[] = [];
   for (const code of codes) {
-    const names = [languageName(code), languageNameIn(code, uiLanguage), languageNameIn(code, "en"), code].map(plain);
+    const names = [
+      languageName(code),
+      languageNameIn(code, uiLanguage),
+      languageNameIn(code, "en"),
+      code,
+      ...(ALIASES[code] ?? []),
+    ].map(plain);
     const rank = names.includes(q) ? 0 : names.some((n) => n.startsWith(q)) ? 1 : names.some((n) => n.includes(q)) ? 2 : -1;
     if (rank >= 0) found.push({ code, rank });
   }
@@ -185,5 +202,27 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
       </div>
       {help && <span className="help">{help}</span>}
     </div>
+  );
+}
+
+/**
+ * The `<option>`s of a transcription-language list (D91): the user's languages first, in
+ * their order, then the others in alphabetical order, each group under its title.
+ */
+export function LanguageSelectOptions({ codes, mine }: { codes: string[]; mine: string[] }) {
+  const { t } = useTranslation();
+  const yours = mine.filter((code) => codes.includes(code));
+  const others = sortLanguages(codes.filter((code) => !yours.includes(code)));
+  const option = (code: string) => (
+    <option key={code} value={code}>
+      {languageLabel(code)}
+    </option>
+  );
+  if (!yours.length) return <>{others.map(option)}</>;
+  return (
+    <>
+      <optgroup label={t("languagePicker.yours")}>{yours.map(option)}</optgroup>
+      {others.length > 0 && <optgroup label={t("languagePicker.others")}>{others.map(option)}</optgroup>}
+    </>
   );
 }

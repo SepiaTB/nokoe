@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
-import { LanguagePicker } from "./LanguagePicker";
+import { LanguagePicker, searchLanguages } from "./LanguagePicker";
 
 const NINE = ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"];
 
@@ -64,6 +64,14 @@ describe("LanguagePicker", () => {
     await user.type(input, "german{Enter}");
 
     expect(onChange).toHaveBeenLastCalledWith(["de"]);
+  });
+
+  it("knows the names whisper.cpp uses where the system's differ, and two common ones", () => {
+    expect(searchLanguages("bengali", ["en", "bn"], "en")).toEqual(["bn"]);
+    expect(searchLanguages("tagalog", ["en", "tl"], "en")).toEqual(["tl"]);
+    expect(searchLanguages("myanmar", ["en", "my"], "en")).toEqual(["my"]);
+    expect(searchLanguages("farsi", ["en", "fa"], "en")).toEqual(["fa"]);
+    expect(searchLanguages("mandarin", ["en", "zh"], "en")).toEqual(["zh"]);
   });
 
   it("puts an exact match before a name that only starts with the text", async () => {

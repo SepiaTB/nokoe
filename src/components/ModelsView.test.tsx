@@ -125,6 +125,46 @@ describe("Models", () => {
     await waitFor(() => expect(saved().languages).toEqual(["es", "en", "ca"]));
   });
 
+  it("offers every language the models know", async () => {
+    const { user, saved } = setup({}, [PARAKEET, { ...TURBO, languages: ["es", "en", "ca", "haw"] }]);
+
+    await user.type(await screen.findByRole("combobox", { name: "Languages you use" }), "hawai{Enter}");
+
+    await waitFor(() => expect(saved().languages).toEqual(["es", "en", "haw"]));
+  });
+
+  it("lists your languages first in Transcription language, then the others the model knows", async () => {
+    setup({ speechModel: "whisper-large-v3-turbo", languages: ["ca", "es"] }, [
+      PARAKEET,
+      { ...TURBO, languages: ["es", "en", "ca", "de"], downloaded: true },
+    ]);
+
+    const select = await screen.findByRole("combobox", { name: "Transcription language" });
+
+    expect(within(select).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "ca", "es", "de", "en"]);
+    expect(within(select).getByRole("option", { name: "Deutsch (German)" })).toBeInTheDocument();
+  });
+
+  it("with no languages saved, counts Español as yours in Transcription language", async () => {
+    setup({ speechModel: "whisper-large-v3-turbo", languages: [] }, [
+      PARAKEET,
+      { ...TURBO, languages: ["es", "en", "ca", "de"], downloaded: true },
+    ]);
+
+    const select = await screen.findByRole("combobox", { name: "Transcription language" });
+
+    expect(within(select).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "es", "ca", "de", "en"]);
+  });
+
+  it("shows Automatic for a saved language the model in use does not know", async () => {
+    setup({ speechModel: "whisper-small", transcriptionLanguage: "yue" }, [
+      PARAKEET,
+      model({ id: "whisper-small", name: "Whisper Small", languages: ["es", "en", "ca"], downloaded: true }),
+    ]);
+
+    expect(await screen.findByRole("combobox", { name: "Transcription language" })).toHaveValue("");
+  });
+
   it("removing a language saves the others", async () => {
     const { user, saved } = setup();
 
