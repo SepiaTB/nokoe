@@ -20,6 +20,8 @@ pub const LIVE_NOTES: &str = "live-notes";
 pub const NOTES_STATUS: &str = "notes-status";
 /// Model download progress (`models::DownloadProgress`).
 pub const MODEL_DOWNLOAD: &str = "model-download";
+/// A model download finished or failed (`ModelDownloadEndedEvent`).
+pub const MODEL_DOWNLOAD_ENDED: &str = "model-download-ended";
 /// Transcription engine state (`EngineStatus`).
 pub const ENGINE_STATUS: &str = "engine-status";
 /// Non-blocking warning to show the user (text).
@@ -104,4 +106,17 @@ pub struct NotesStatusEvent {
     /// `generating`, `ready` or `error`.
     pub status: &'static str,
     pub error: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ModelDownloadEndedEvent {
+    /// Why the download failed, the same text its command returns; `None` if it finished.
+    pub error: Option<String>,
+}
+
+impl ModelDownloadEndedEvent {
+    pub fn of(result: &anyhow::Result<()>) -> Self {
+        Self { error: result.as_ref().err().map(|e| format!("{e:#}")) }
+    }
 }

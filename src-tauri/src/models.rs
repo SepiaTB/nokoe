@@ -127,6 +127,9 @@ pub struct ModelStatus {
     pub total_bytes: u64,
     pub missing_bytes: u64,
     pub dir: String,
+    /// A model download (`download_models` or `download_speech_model`) is running.
+    /// `AppState::model_status` fills it in: the files on disk cannot tell.
+    pub downloading: bool,
 }
 
 pub fn status(models_dir: &Path) -> ModelStatus {
@@ -144,6 +147,7 @@ pub fn status(models_dir: &Path) -> ModelStatus {
         total_bytes,
         missing_bytes,
         dir: models_dir.to_string_lossy().to_string(),
+        downloading: false,
     }
 }
 

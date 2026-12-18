@@ -62,8 +62,7 @@ pub fn get_app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
 
 #[tauri::command]
 pub fn get_model_status(state: State<'_, AppState>) -> ModelStatus {
-    let model = state.settings.lock().unwrap().speech_model.clone();
-    models::status_for(&state.models_dir, &model)
+    state.model_status()
 }
 
 #[tauri::command]
