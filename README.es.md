@@ -27,40 +27,59 @@
     <img src="docs/images/es/meeting-light.png" width="720" alt="Una transcripción guardada con sus notas: resumen, decisiones y tareas">
   </picture>
 </p>
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/es/recording-dark.png">
-    <img src="docs/images/es/recording-light.png" width="236" alt="Grabación: frases de «Yo» y «Otros» apareciendo mientras se habla">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/es/notes-dark.png">
-    <img src="docs/images/es/notes-light.png" width="236" alt="Notas: una nota rápida con su título y viñetas">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/es/settings-dark.png">
-    <img src="docs/images/es/settings-light.png" width="236" alt="Ajustes: elegir la IA que genera las notas">
-  </picture>
-</p>
 
 > [!NOTE]
 > Proyecto en sus inicios: la app se usa a diario en el Mac. En Windows compila y funciona, y en Linux es experimental. Se descarga desde [Releases](../../releases/latest) o [nokoe.app](https://nokoe.app). El resto de la documentación está en inglés.
 
 ## Qué hace
 
-- 🎙️ **Separa quién habla sin configurar nada.** Graba tu micrófono («Yo») y el audio del ordenador («Otros») por separado, así que funciona con cualquier app de videollamadas, sin bots ni conectores.
-- ⚡ **Transcribe mientras se habla.** Ves cada frase en borrador y se fija en cuanto hay una pausa.
-- 🔒 **El audio no sale de tu Mac.** La transcripción la hace Parakeet v3 en local, unas 30 veces más rápido que el tiempo real, en 25 idiomas europeos. Para catalán y otros idiomas, descarga un modelo Whisper desde la propia app.
-- 📝 **Notas con la IA que prefieras.** Cuando las pides, o solas al terminar cada reunión si lo activas (o en vivo, cada pocos minutos): resumen, decisiones, tareas y preguntas abiertas. Con Claude Code, Codex, Antigravity, Claude por API, un modelo local (Ollama, LM Studio) o Gemini, OpenRouter, Groq u OpenAI.
-- 🔁 **Sin auriculares también.** Cancela el eco de los altavoces, como Teams o Meet, para que lo que dicen los demás no aparezca como tuyo.
-- 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
-- 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
-- 🤖 **Pregunta a tu propia IA por tus reuniones.** Conecta Claude Desktop, Claude Code, Codex o Gemini CLI en Ajustes → Conecta tu IA: pueden listar, buscar y leer tus transcripciones y notas, solo lectura, incluso con Nokoe cerrada. Lo que leen va a su proveedor.
-- 🗒️ **Notas rápidas.** Para capturar solo un momento (una lluvia de ideas, un comentario, alguien explicando cómo escribir un prompt) sin transcribir toda la reunión: pulsa Ctrl+⌥+K, habla y vuelve a pulsarlo. Obtienes una nota con título y unas viñetas, en su propia lista. Durante una grabación, toma solo ese fragmento.
-- 🔔 **Se da cuenta de tus reuniones.** Activa Detección de reuniones en Ajustes: cuando Teams (o Zoom, Slack, Webex, FaceTime o el navegador, los que marques) empieza a usar el micrófono, un panel pequeño ofrece grabar, y cuando la llamada termina la grabación se para sola. Solo mira qué app usa el micrófono, nunca graba sin tu clic y no aparece si compartes pantalla. En Mac.
-- 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
-- 🔗 **También vídeos y podcasts.** Pega una URL (YouTube, Vimeo, podcasts y cientos de sitios más): la app descarga el audio con yt-dlp, que ella misma descarga y mantiene al día, y lo transcribe. Descargar contenido es responsabilidad tuya, según las condiciones de cada sitio.
-- 🗂️ **Todas tus transcripciones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, subtítulos (.srt o .vtt) para los vídeos, y una carpeta por transcripción con el audio.
-- 🌍 **En español, catalán o inglés.** La app usa el idioma del sistema, o el que elijas en Ajustes, y la IA escribe las notas en él.
+### 🎙️ Quién dice qué, mientras se dice
+
+Graba tu micrófono («Yo») y el audio del ordenador («Otros») por separado, así que funciona con cualquier app de videollamadas, sin bots. Cada frase aparece mientras se habla; al terminar la reunión, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/es/recording-dark.png">
+    <img src="docs/images/es/recording-light.png" width="480" alt="Grabación: frases de «Yo» y «Otros» apareciendo mientras se habla">
+  </picture>
+</p>
+
+### 📝 Notas con la IA que ya usas
+
+Resumen, decisiones, tareas y preguntas abiertas, con la estructura que encaja con el contenido o con tu propia plantilla. Con Claude Code, Codex o Antigravity y la cuenta que ya tienes iniciada, una API key (Claude, Gemini, OpenRouter, Groq, OpenAI) o un modelo local (Ollama, LM Studio).
+
+### 🔗 Vídeos y podcasts desde un enlace
+
+Pega un enlace de YouTube, de Vimeo, de un podcast o de cientos de sitios más: la app descarga el audio con yt-dlp y lo transcribe como cualquier reunión, con subtítulos si los quieres. Descargar contenido es responsabilidad tuya, según las condiciones de cada sitio.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/es/import-dark.png">
+    <img src="docs/images/es/import-light.png" width="480" alt="Transcripciones: un enlace de YouTube en «Importar desde URL» y un vídeo ya transcrito en la lista">
+  </picture>
+</p>
+
+### 💬 Pregúntale a la reunión
+
+«¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/es/ask-dark.png">
+    <img src="docs/images/es/ask-light.png" width="480" alt="Preguntar: una pregunta sobre una reunión, respondida con el minuto de donde sale">
+  </picture>
+</p>
+
+### Y además
+
+- 🔒 **El audio no sale de tu Mac.** Parakeet v3 lo transcribe en local, en 25 idiomas europeos; para catalán y muchos más, descarga un modelo Whisper en la app.
+- 🔁 **Sin auriculares.** Cancela el eco de los altavoces, como Teams o Meet.
+- 🔔 **Se da cuenta de tus reuniones.** Cuando Teams, Zoom, FaceTime u otra app que marques empieza a usar el micrófono, ofrece grabar, y para sola cuando acaba la llamada. Nunca sin tu clic. En Mac.
+- 🗒️ **Notas rápidas.** Ctrl+⌥+K convierte un momento, también en medio de una reunión, en una nota con título y unas viñetas.
+- 📱 **También en persona.** Graba con el móvil e importa el audio.
+- 🗂️ **Todo a mano.** Historial con búsqueda, exportación a Markdown (también automática a tu carpeta de Obsidian) y una carpeta por transcripción con su audio.
+- 🤖 **Tu propia IA, conectada.** Claude Desktop, Claude Code, Codex o Gemini CLI pueden buscar y leer tus transcripciones y notas por MCP, solo lectura, incluso con Nokoe cerrada (Ajustes → Conecta tu IA). Lo que leen va a su proveedor.
+- 🌍 **En español, catalán o inglés**, el del sistema o el que elijas, y las notas en el mismo idioma.
 
 ## Cómo funciona
 
