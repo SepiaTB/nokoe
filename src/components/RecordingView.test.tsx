@@ -387,5 +387,26 @@ describe("Recording", () => {
       expect(lines()).toHaveLength(1);
       expect(lines()[0]).toHaveTextContent("Buenos días a todos.");
     });
+
+    it("a sentence that came after the core's copy stays, in its place, whatever the other channel has", async () => {
+      const { user } = setup();
+      await startRecording(user);
+
+      setPageVisibility("hidden");
+      // Both talk at once: the mic sentence starts at 6 s, before the copy's latest system
+      // sentence (9 s), but it was transcribed after the core's copy was taken.
+      sendSegment(segment("mic-2", "Empezamos por el presupuesto."), true);
+      core.on("get_live_transcript", {
+        meetingId: session.meetingId,
+        segments: [segment("mic-0", "Buenos días a todos."), segment("system-3", "De acuerdo.")],
+      });
+      setPageVisibility("visible");
+
+      // Only the copy's latest on the same channel (0 s, mic) counts, and the result is in order.
+      await waitFor(() => expect(lines()).toHaveLength(3));
+      expect(lines()[0]).toHaveTextContent("Buenos días a todos.");
+      expect(lines()[1]).toHaveTextContent("Empezamos por el presupuesto.");
+      expect(lines()[2]).toHaveTextContent("De acuerdo.");
+    });
   });
 });
