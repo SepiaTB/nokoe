@@ -1,6 +1,6 @@
-// The three landing pages (D68, D92): every image they show exists, each row of "What it
-// does" shows its screenshot, and the Spanish and Catalan pages stay in step with the
-// English one.
+// The pages that show the app's screenshots (D68, D92): the three landing pages and the
+// three READMEs. Every image they show exists, each feature shows its screenshot, and the
+// Spanish and Catalan ones stay in step with the English one.
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -66,5 +66,70 @@ describe("the landing pages", () => {
       other.alts.forEach((alt, i) => expect(alt).not.toBe(english.alts[i]));
       other.headings.forEach((heading, i) => expect(heading).not.toBe(english.headings[i]));
     }
+  });
+});
+
+// The three READMEs (D68, D92): the same sections and screenshots, each in its language.
+const READMES = {
+  "README.md": {
+    folder: "docs/images/",
+    section: "What it does",
+    headings: ["🎙️ Who says what, as it is said", "📝 Notes from the AI you already use", "🔗 Videos and podcasts from a link", "💬 Ask the meeting", "And also"],
+  },
+  "README.es.md": {
+    folder: "docs/images/es/",
+    section: "Qué hace",
+    headings: ["🎙️ Quién dice qué, mientras se dice", "📝 Notas con la IA que ya usas", "🔗 Vídeos y podcasts desde un enlace", "💬 Pregúntale a la reunión", "Y además"],
+  },
+  "README.ca.md": {
+    folder: "docs/images/ca/",
+    section: "Què fa",
+    headings: ["🎙️ Qui diu què, mentre es diu", "📝 Notes amb la IA que ja fas servir", "🔗 Vídeos i podcasts des d'un enllaç", "💬 Pregunta-li a la reunió", "I a més"],
+  },
+};
+// The README's screenshots, in order: the big one, the three highlights, the setup.
+const README_SHOTS = ["meeting", "recording", "import", "ask", "setup"];
+// The "And also" items, by their emoji, in order.
+const ALSO = ["🔒", "🔁", "🔔", "🗒️", "📱", "🗂️", "🤖", "🌍"];
+
+const readme = (file) => readFileSync(file, "utf8");
+const shownIn = (file) => [...readme(file).matchAll(/(?:src|srcset)="(docs\/images\/[^"]+)"/g)].map((m) => m[1]);
+/** The README's "What it does" section, from its heading to the next "## ". */
+function whatItDoes(file) {
+  const text = readme(file);
+  const start = text.indexOf(`\n## ${READMES[file].section}\n`);
+  expect(start, `"## ${READMES[file].section}" in ${file}`).toBeGreaterThan(0);
+  return text.slice(start, text.indexOf("\n## ", start + 1));
+}
+/** Each screenshot of a part of a README: [dark srcset, light src, alt]. */
+const pictures = (text) =>
+  [...text.matchAll(/<source media="\(prefers-color-scheme: dark\)" srcset="([^"]+)">\s*<img src="([^"]+)" width="\d+" alt="([^"]*)">/g)].map((m) => m.slice(1));
+
+describe("the READMEs", () => {
+  it.each(Object.keys(READMES))("every image %s shows exists", (file) => {
+    const shown = shownIn(file);
+    expect(shown.length).toBeGreaterThan(5);
+    for (const path of shown) expect(existsSync(path), `${path} in ${file}`).toBe(true);
+  });
+
+  it.each(Object.entries(READMES))("%s shows its language's screenshots, dark and light, each with a text", (file, { folder }) => {
+    const shots = pictures(readme(file));
+    expect(shots.map(([dark, light]) => [dark, light])).toEqual(
+      README_SHOTS.map((shot) => [`${folder}${shot}-dark.png`, `${folder}${shot}-light.png`]),
+    );
+    for (const [, , alt] of shots) expect(alt).not.toBe("");
+  });
+
+  it.each(Object.entries(READMES))("%s opens What it does with the four highlights, then the list", (file, { headings }) => {
+    const section = whatItDoes(file);
+    expect([...section.matchAll(/^### (.+)$/gm)].map((m) => m[1])).toEqual(headings);
+    const also = section.slice(section.indexOf(`### ${headings[4]}`));
+    expect([...also.matchAll(/^- (\S+) \*\*/gm)].map((m) => m[1])).toEqual(ALSO);
+    expect(pictures(section).map(([, light]) => light.split("/").pop())).toEqual(["recording-light.png", "import-light.png", "ask-light.png"]);
+  });
+
+  it("the Spanish and Catalan READMEs translate the screenshots' texts", () => {
+    const [english, ...others] = Object.keys(READMES).map((file) => pictures(readme(file)).map(([, , alt]) => alt));
+    for (const other of others) other.forEach((alt, i) => expect(alt).not.toBe(english[i]));
   });
 });
