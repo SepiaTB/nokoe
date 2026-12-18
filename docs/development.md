@@ -14,7 +14,7 @@ Everything you need to work on the code. To build the app, see [building.md](bui
 |---|---|
 | `npm install` | UI and Tauri dependencies |
 | `npm run tauri dev` | The full app in development mode. macOS asks for permissions for the terminal it is launched from, not for the app. Quit the installed or built app first (tray menu → Quit): the app is single instance, so a second launch exits silently and only shows the window of the one that is already running |
-| `npm run dev` and open http://localhost:1420 | The UI only, with a **mock core** that simulates a recording: no mic, no permissions and no Rust build (D17) |
+| `npm run dev` and open http://localhost:1420 | The UI only, with a **mock core** that simulates a recording: no mic, no permissions and no Rust build (D17). Add `?setup` for a first run (the setup, then no transcripts or notes) or `?empty` for no transcripts or notes (D92) |
 | `npm test` | UI component tests (Vitest) |
 | `npx tsc --noEmit` | Type checking |
 | `cd src-tauri && cargo test` | Core tests, including the recording pipeline integration test. It must pass with no warnings |

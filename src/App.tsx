@@ -164,7 +164,12 @@ function App() {
                 onOpenSettings={() => setView("settings")}
               />
             ) : (
-              <MeetingsView onOpen={setOpenMeeting} />
+              <MeetingsView
+                onOpen={setOpenMeeting}
+                quickNoteShortcut={info?.quickNoteShortcut}
+                onRecord={() => go("recording")}
+                onShowNotes={() => go("notes")}
+              />
             ))}
           {view === "notes" &&
             (openNote ? (
