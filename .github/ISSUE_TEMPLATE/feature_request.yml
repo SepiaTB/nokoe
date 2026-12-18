@@ -6,6 +6,7 @@ body:
     attributes:
       value: |
         Ideas are welcome. Keep in mind that audio stays on the computer (transcription is local); see "What the app tries to be" in CONTRIBUTING.md.
+        If the maintainer accepts it, Claude (Anthropic's AI) reads it to draft a plan for it (D90).
   - type: textarea
     id: problem
     attributes:
