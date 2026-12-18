@@ -62,13 +62,18 @@ export async function latestRelease(fetchRelease) {
   return releases.find((r) => !r.draft) ?? null;
 }
 
+/** Only addresses on GitHub go into the page's links. GitHub's API gives nothing else for
+ * this repository's releases; anything else (a `javascript:` address, say) counts as
+ * missing, so the page keeps its own link. */
+const onGitHub = (url) => typeof url === "string" && url.startsWith("https://github.com/");
+
 /** The download address of each file of `release`, by `FILES` id; a file it lacks is left out. */
 export function releaseFiles(release) {
   const assets = release?.assets ?? [];
   const files = {};
   for (const file of FILES) {
     const asset = assets.find((a) => file.match(a.name));
-    if (asset) files[file.id] = asset.browser_download_url;
+    if (asset && onGitHub(asset.browser_download_url)) files[file.id] = asset.browser_download_url;
   }
   return files;
 }
@@ -116,8 +121,9 @@ export function showDownloads(doc, release, os) {
 
   for (const item of doc.querySelectorAll("#download-menu [data-file]")) {
     const file = item.dataset.file;
-    if (file === "all") item.href = release.html_url;
-    else if (files[file]) item.href = files[file];
+    if (file === "all") {
+      if (onGitHub(release.html_url)) item.href = release.html_url;
+    } else if (files[file]) item.href = files[file];
     else item.parentElement.remove();
   }
   doc.getElementById("download-more").hidden = false;

@@ -145,6 +145,17 @@ describe("the download button", () => {
     expect($("download-label").textContent).toBe("Download for Mac");
     expect(menuLinks().map((a) => a.textContent)).toEqual(["Mac · Apple Silicon (.dmg)", "All downloads on GitHub"]);
   });
+
+  it("only addresses on GitHub go into the page's links", () => {
+    const odd = release(["Nokoe_0.26.0_x64-setup.exe"]);
+    odd.html_url = "javascript:alert(1)";
+    odd.assets.unshift({ name: "Nokoe_0.26.0_aarch64.dmg", browser_download_url: "javascript:alert(1)" });
+    odd.assets.push({ name: "Nokoe_0.26.0_amd64.deb", browser_download_url: "http://github.com/SepiaTB/nokoe/releases/download/v0.26.0/Nokoe_0.26.0_amd64.deb" });
+    expect(releaseFiles(odd)).toEqual({ windows: url("Nokoe_0.26.0_x64-setup.exe") });
+    showDownloads(document, odd, "mac");
+    expect($("download-main").getAttribute("href")).toBe(LATEST);
+    expect(menuLinks().map((a) => a.getAttribute("href"))).toEqual([url("Nokoe_0.26.0_x64-setup.exe"), LATEST]);
+  });
 });
 
 describe("the three pages", () => {
