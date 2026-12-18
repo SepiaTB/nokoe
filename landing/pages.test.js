@@ -1,0 +1,70 @@
+// The three landing pages (D68, D92): every image they show exists, each row of "What it
+// does" shows its screenshot, and the Spanish and Catalan pages stay in step with the
+// English one.
+import { existsSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+// Each page and the address it is served at. vite.config.mjs serves docs/images/ at the
+// root, so "./ask-light.png" on /es/ is docs/images/es/ask-light.png.
+const PAGES = { "landing/index.html": "/", "landing/es/index.html": "/es/", "landing/ca/index.html": "/ca/" };
+// The rows of "What it does", in order, by the screenshot each one shows.
+const ROWS = ["recording", "ai", "import", "ask"];
+// The screenshots this task adds, in each page's folder.
+const NEW_SHOTS = ["ai", "import", "ask"];
+
+const parse = (file) => new DOMParser().parseFromString(readFileSync(file, "utf8"), "text/html");
+const images = (page) =>
+  [...page.querySelectorAll("img[src], source[srcset]")].map((el) => el.getAttribute("src") ?? el.getAttribute("srcset"));
+
+describe("the landing pages", () => {
+  it.each(Object.entries(PAGES))("every image %s shows exists", (file, path) => {
+    const local = images(parse(file)).filter((src) => !/^https?:/.test(src));
+    expect(local.length).toBeGreaterThan(10);
+    for (const src of local) {
+      const served = new URL(src, `https://nokoe.app${path}`).pathname;
+      expect(existsSync(`docs/images${served}`), `${src} in ${file}`).toBe(true);
+    }
+  });
+
+  it.each(Object.values(PAGES))("the new screenshots are in docs/images%s, light and dark", (path) => {
+    for (const shot of NEW_SHOTS) {
+      for (const scheme of ["light", "dark"]) {
+        const file = `docs/images${path}${shot}-${scheme}.png`;
+        expect(existsSync(file), file).toBe(true);
+      }
+    }
+  });
+
+  it.each(Object.keys(PAGES))("%s has a row with its screenshot for each feature, then the list", (file) => {
+    const page = parse(file);
+    const rows = [...page.querySelectorAll("#features .feature")];
+    expect(rows.map((row) => [row.querySelector("source").getAttribute("srcset"), row.querySelector("img").getAttribute("src")])).toEqual(
+      ROWS.map((shot) => [`./${shot}-dark.png`, `./${shot}-light.png`]),
+    );
+    for (const row of rows) {
+      expect(row.querySelector(".feature-text h3").textContent.trim()).not.toBe("");
+      expect(row.querySelector(".feature-text p").textContent.trim()).not.toBe("");
+      expect(row.querySelector("img").getAttribute("alt")).not.toBe("");
+    }
+    expect(page.querySelectorAll("#features .more li")).toHaveLength(6);
+    expect(page.querySelector("#features .grid")).toBeNull();
+    expect(page.querySelector(".shots")).toBeNull();
+  });
+
+  it("the three pages show the same images in the same order, with texts in their language", () => {
+    const shape = (file) => {
+      const page = parse(file);
+      return {
+        images: images(page).map((src) => src.split("/").pop()),
+        alts: [...page.querySelectorAll("#features img")].map((img) => img.getAttribute("alt")),
+        headings: [...page.querySelectorAll("#features h3")].map((h) => h.textContent),
+      };
+    };
+    const [english, ...others] = Object.keys(PAGES).map(shape);
+    for (const other of others) {
+      expect(other.images).toEqual(english.images);
+      other.alts.forEach((alt, i) => expect(alt).not.toBe(english.alts[i]));
+      other.headings.forEach((heading, i) => expect(heading).not.toBe(english.headings[i]));
+    }
+  });
+});
