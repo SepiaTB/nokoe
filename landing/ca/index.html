@@ -57,19 +57,41 @@
           de menús, i l'àudio no surt mai del teu ordinador.
         </p>
         <div class="downloads">
-          <a class="button primary" id="download-mac" data-os="mac" href="https://github.com/SepiaTB/nokoe/releases/latest">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-              <path
-                fill="currentColor"
-                d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.9-.9-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3.1.7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.2 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2.1-.5 2.7-1.3z"
-              />
-            </svg>
-            Baixa per a Mac
-          </a>
-          <a class="button disabled" id="download-windows" data-os="windows" aria-disabled="true">Windows · aviat</a>
-          <a class="button disabled" id="download-linux" data-os="linux" aria-disabled="true">Linux · aviat</a>
+          <div class="download">
+            <a class="button primary" id="download-main" href="https://github.com/SepiaTB/nokoe/releases/latest">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path
+                  fill="currentColor"
+                  d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9-.7 0-1.9-.9-3.1-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3.1.7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.2 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2.1-.5 2.7-1.3z"
+                />
+              </svg>
+              <span id="download-label">Baixa per a Mac</span>
+            </a>
+            <button
+              class="button primary download-more"
+              id="download-more"
+              type="button"
+              aria-label="Altres baixades"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="download-menu"
+              hidden
+            >
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+                <path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+            <ul class="download-menu" id="download-menu" role="menu" aria-labelledby="download-more" hidden>
+              <li role="none"><a role="menuitem" tabindex="-1" data-file="mac">Mac · Apple Silicon (.dmg)</a></li>
+              <li role="none"><a role="menuitem" tabindex="-1" data-file="windows">Windows · instal·lador (.exe)</a></li>
+              <li role="none"><a role="menuitem" tabindex="-1" data-file="appimage">Linux · AppImage</a></li>
+              <li role="none"><a role="menuitem" tabindex="-1" data-file="deb">Linux · Debian, Ubuntu (.deb)</a></li>
+              <li role="separator"></li>
+              <li role="none"><a role="menuitem" tabindex="-1" data-file="all" href="https://github.com/SepiaTB/nokoe/releases/latest">Totes les baixades a GitHub</a></li>
+            </ul>
+          </div>
         </div>
-        <p class="small" id="version">Gratuïta i de codi obert (MIT) · Mac amb Apple Silicon i macOS 14.6 o posterior</p>
+        <p class="small" id="version">Gratuïta i de codi obert (MIT) · <span id="requirements">Mac amb Apple Silicon i macOS 14.6 o posterior</span></p>
         <picture class="hero-shot">
           <source media="(prefers-color-scheme: dark)" srcset="./meeting-dark.png" />
           <img src="./meeting-light.png" alt="Una transcripció desada amb les seves notes: resum, decisions i tasques" />

@@ -63,6 +63,6 @@ With the user's explicit go-ahead:
 gh release edit vX.Y.Z --draft=false --latest
 ```
 
-It is a regular release, marked as the latest (D79): GitHub's "latest" link and the in-app updates skip prereleases. The notes say how early the app is. Give the user the release link. The landing page's download buttons read the latest release, so they light up for each system that has a file.
+It is a regular release, marked as the latest (D79): GitHub's "latest" link and the in-app updates skip prereleases. The notes say how early the app is. Give the user the release link. The landing page's download button reads the latest release: it offers the visitor's system, and its menu lists every file the release has.
 
 If the files do not work: ask before deleting the draft (`gh release delete vX.Y.Z --yes`) and the tag, fix the problem with its own version bump (`version-batch`), and start this skill again with the new version.
