@@ -2,7 +2,8 @@
 // commit; `permissions:` at the top, read-only or empty; every checkout without the
 // token in .git/config (`persist-credentials: false`); and no expression in a `run:`
 // script whose value someone else can choose (the event, a branch or actor name, inputs,
-// outputs of steps or jobs) and no secret there: they go through `env:`.
+// outputs of steps or jobs) and no secret there: they go through `env:`, and the script
+// reads them as "$NAME", never as `${{ env.NAME }}`, which puts the value back into it.
 // node --test ".github/scripts/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -14,10 +15,13 @@ const workflows = readdirSync(dir)
   .filter((name) => /\.ya?ml$/.test(name))
   .map((name) => ({ name, content: readFileSync(new URL(name, dir), "utf8") }));
 
-const UNTRUSTED = /\$\{\{[^}]*\b(?:github\.(?:event|head_ref|ref_name|actor|triggering_actor)\b|inputs\.|steps\.[\w-]+\.outputs|needs\.[\w-]+\.outputs|secrets\.)/;
+// A whole `${{ }}` expression: a `}` inside it, as in `format('{0}', …)`, or a `}}` in
+// a quoted string does not end it.
+const EXPRESSION = /\$\{\{(?:'[^']*'|[^}]|\}(?!\}))*(?:\}\}|$)/g;
+const UNTRUSTED = /\b(?:github\.(?:event|ref|head_ref|ref_name|actor|triggering_actor)\b|inputs\.|steps\.[\w-]+\.outputs|needs\.[\w-]+\.outputs|secrets\.|env\.)/;
 // `${{ inputs.flag && '…' || '…' }}` can only be one of its two constants: allowed.
 const CONSTANT_CHOICE = /\$\{\{\s*inputs\.[\w-]+\s*&&\s*'[^'$]*'\s*\|\|\s*'[^'$]*'\s*\}\}/g;
-const untrusted = (line) => UNTRUSTED.test(line.replace(CONSTANT_CHOICE, ""));
+const untrusted = (line) => (line.replace(CONSTANT_CHOICE, "").match(EXPRESSION) ?? []).some((expression) => UNTRUSTED.test(expression));
 
 // The lines of every `run:` script: the value on the `run:` line and, for a block
 // (`run: |`), the lines after it indented deeper than the `run` key.
@@ -85,6 +89,9 @@ test("the checks find what they look for", () => {
     "          echo \"${{ needs.draft.outputs.draft }}\"",
     "          echo \"${{ steps.claude.outputs.structured_output }}\"",
     "          echo \"${{ inputs.issue }} ${{ secrets.TOKEN }} ${{ github.ref_name }}\"",
+    "          echo \"${{ env.TITLE }}\"",
+    "          echo \"${{ format('{0}', github.event.issue.title) }}\"",
+    "          echo \"${{ github.ref }}\"",
     "          echo \"${{ matrix.bundles }} ${{ github.repository }}\"",
     "          npm run tauri build -- ${{ inputs.updater && '--config x.json' || '' }}",
     "      - uses: actions/checkout@v7",
@@ -94,8 +101,10 @@ test("the checks find what they look for", () => {
     "          persist-credentials: false",
   ].join("\n");
   const flagged = runScripts(sample).filter((s) => untrusted(s.text)).map((s) => s.line);
-  assert.deepEqual(flagged, [5, 12, 13, 14, 15]);
+  assert.deepEqual(flagged, [5, 12, 13, 14, 15, 16, 17, 18]);
   assert.equal(untrusted("echo ${{ inputs.updater && '--config x' || '' }} ${{ inputs.issue }}"), true);
+  assert.equal(untrusted("echo ${{ format('}}', github.event.issue.title) }}"), true);
+  assert.equal(untrusted("echo ${{ github.event_name }} ${{ github.ref_type }} ${{ format('{0}', matrix.os) }}"), false);
   assert.deepEqual(uses(sample), ["actions/checkout@v7", "./.github/workflows/tests.yml", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"]);
   assert.deepEqual(topPermissions(sample), ["permissions: write-all"]);
   assert.deepEqual(topPermissions("permissions:\n  contents: read\n  issues: write\njobs: {}\n"), ["issues: write"]);
