@@ -359,6 +359,24 @@
       "unavailable": "{{model}} (not available)",
       "modelName": "Model name"
     },
+    "mcp": {
+      "title": "Connect your AI",
+      "intro": "Let your own AI app (Claude Desktop, Claude Code, Codex, Gemini CLI…) read your transcripts and notes, so you can ask it about your meetings. It can only read: it cannot change or delete anything. Nokoe does not need to be open.",
+      "privacy": "What your AI reads (titles, notes and transcripts) goes to its provider, with your account and under its terms. What people said in a meeting reaches your AI as plain text: an AI that can also use other tools could be misled by it.",
+      "temporary": "Nokoe is running from a temporary place, so this path will stop working. Move Nokoe to Applications, open it from there and come back here.",
+      "claudeDesktop": "Claude Desktop",
+      "claudeDesktopInfo": "In Claude Desktop, open the developer settings (Settings → Developer → Edit Config), paste this into claude_desktop_config.json and restart Claude. If the file already has \"mcpServers\", add only the \"nokoe\" entry.",
+      "claudeCode": "Claude Code",
+      "codex": "Codex",
+      "gemini": "Gemini CLI",
+      "terminalInfo": "Run this in a terminal.",
+      "terminalInfoWindows": "Run this in Command Prompt (cmd).",
+      "other": "Other apps",
+      "otherInfo": "Any app that can start an MCP server over stdio: give it this program, with the argument --mcp.",
+      "copy": "Copy",
+      "copyLabel": "Copy for {{name}}",
+      "copied": "Copied"
+    },
     "secret": {
       "saved": "Saved in the Keychain",
       "paste": "Paste the key here",

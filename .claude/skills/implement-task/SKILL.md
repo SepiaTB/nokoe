@@ -51,7 +51,7 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
 
 ## 4. Test it to the plan's standard
 
-- **Every test the plan lists, committed**, with the names and assertions it gives. A test must fail if the feature is wired wrong: run it once against a broken version (comment out the check it guards, or invert a condition) and see it fail, then restore it. Say in the pull request which mutation you tried.
+- **Every test the plan lists, committed**, with the names and assertions it gives. A test must fail if the feature is wired wrong: run it once against a broken version (comment out the check it guards, invert a condition, or count bytes where the code cuts by characters) and see it fail, then restore it. Say in the pull request which mutation you tried.
 - **If the plan's tests cover only a helper, also break its caller** (the `if` in `AppState::new`, the command that calls it). If nothing fails, add a test through the real entry point and list it under "Deviations".
 - **The checks** (the `checks` skill): `npx tsc --noEmit`, `npm test`, `npm run build`, `cd src-tauri && cargo test` with no warnings, `npm run landing:build` if `landing/` changed, and the real-model tests if the audio pipeline or an engine changed. The real-model run must end with exit code 0: an abort at exit after the tests passed is a regression of #5.
 - **Evidence is reproducible or labelled.** A check done with throwaway code (a script in `/tmp`, a one-off server, a measurement) is reported as "ad hoc, not committed", with the command or script in the pull request. Never present it as a test.
@@ -77,5 +77,6 @@ A branch from the latest `main` (the `feature-branch` skill; from a fork if you 
   - **Test plan:** keep every checkbox of the template; tick what you did, leave the rest unticked with the reason; then the plan's own checks, and what is left for a person.
   - **Written by:** you (agent and model) or the person.
 - Then `npm run pr-check -- --pr <n>` on the opened pull request, and fix what it reports. The PR check workflow runs the same check on GitHub, again whenever you push or edit the description.
+- Before you hand over, look at `gh pr checks <n>` once. A job that was cancelled or never started (no runner) is re-run with `gh run rerun <run id> --failed`; say in your report which jobs were still running.
 - Remove your worktree (`git worktree remove <path>`) once the pull request is open: a branch checked out in a worktree cannot be checked out anywhere else, which blocks whoever reviews or fixes it.
 - Give the user the link. Do not merge it: the maintainer reviews it (the `review-pr` skill). Tasks of size L, or anything in the AI connectors, paths, workflows or the audio pipeline, get a careful review by a strong model or the maintainer.
