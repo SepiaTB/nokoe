@@ -282,20 +282,28 @@ impl RecordingSession {
     /// Stops the recording and waits for pending audio to be transcribed. Blocks for a
     /// few seconds at most: call it off the main thread.
     pub fn stop(mut self) -> Result<MeetingMeta> {
+        // Each wait is logged, so a stop that takes long shows where it waited.
+        let stopping = Instant::now();
+        let id = self.meta.id.clone();
+        let waited = |step: &str| log::info!("Stopping {id}: {step} after {} ms", stopping.elapsed().as_millis());
         self.running.store(false, Ordering::SeqCst);
         let _ = self.stop_tx.send(());
         if let Some(h) = self.capture.take() {
             let _ = h.join();
         }
+        waited("audio devices closed");
         for h in self.processors.drain(..) {
             let _ = h.join();
         }
+        waited("channels finished");
         if let Some(h) = self.collector.take() {
             let _ = h.join();
         }
+        waited("last sentences transcribed");
         if let Some(h) = self.levels.take() {
             let _ = h.join();
         }
+        waited("level meters stopped");
 
         let mut meta = self.store.load_meta(&self.meta.id).unwrap_or_else(|_| self.meta.clone());
         meta.ended_at = Some(Local::now());

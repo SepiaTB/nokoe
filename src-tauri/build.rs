@@ -13,6 +13,7 @@ const COMMANDS: &[&str] = &[
     "stop_recording",
     "toggle_quick_note",
     "cancel_quick_note",
+    "get_live_transcript",
     "list_meetings",
     "get_meeting",
     "rename_meeting",

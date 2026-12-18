@@ -46,6 +46,11 @@ class FakeCore {
     return this.calls.filter((c) => c.cmd === cmd).map((c) => c.args);
   }
 
+  /** How many listeners an event has now: one that stopped listening is gone. */
+  listenerCount(event: string) {
+    return this.listeners.get(event)?.size ?? 0;
+  }
+
   reset() {
     this.handlers.clear();
     this.listeners.clear();

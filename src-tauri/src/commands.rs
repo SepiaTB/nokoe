@@ -106,6 +106,27 @@ pub fn cancel_quick_note(app: AppHandle) {
     state::cancel_quick_note(&app);
 }
 
+/// The final sentences of the recording in progress so far, for the Recording view to
+/// catch up when the window is shown again or opened during a recording.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveTranscript {
+    meeting_id: String,
+    segments: Vec<crate::meetings::Segment>,
+}
+
+/// `None` when nothing is recording. Async, so the main thread never waits for the
+/// recording's lock, which a recording that is starting holds while it opens the devices.
+#[tauri::command]
+pub async fn get_live_transcript(app: AppHandle) -> Option<LiveTranscript> {
+    let state = app.state::<AppState>();
+    let recording = state.recording.lock().unwrap();
+    recording.as_ref().map(|session| LiveTranscript {
+        meeting_id: session.info.meeting_id.clone(),
+        segments: session.segments(),
+    })
+}
+
 // ── Meetings ────────────────────────────────────────────────────────────────
 
 /// Lists the meetings; with `query`, only those that contain it in the title, notes

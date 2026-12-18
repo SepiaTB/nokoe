@@ -3,12 +3,13 @@ import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { api, EVENTS } from "./api";
 import type { RecordingStatus } from "./types";
 
-/** Subscribes to a core event while the component is mounted. */
-export function useTauriEvent<T>(name: string, handler: (payload: T) => void) {
+/** Subscribes to a core event while the component is mounted and `enabled` is true. */
+export function useTauriEvent<T>(name: string, handler: (payload: T) => void, enabled = true) {
   const handlerRef = useRef(handler);
   handlerRef.current = handler;
 
   useEffect(() => {
+    if (!enabled) return;
     let unlisten: UnlistenFn | undefined;
     let cancelled = false;
     listen<T>(name, (event) => handlerRef.current(event.payload)).then((fn) => {
@@ -19,7 +20,7 @@ export function useTauriEvent<T>(name: string, handler: (payload: T) => void) {
       cancelled = true;
       unlisten?.();
     };
-  }, [name]);
+  }, [name, enabled]);
 }
 
 /** The recording state, kept up to date from the core's events. */
@@ -42,4 +43,15 @@ export function useNow(active: boolean, intervalMs = 1000) {
     return () => window.clearInterval(id);
   }, [active, intervalMs]);
   return now;
+}
+
+/** Whether the page is visible (`document.visibilityState` is not "hidden"), updated on `visibilitychange`. */
+export function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState !== "hidden");
+  useEffect(() => {
+    const update = () => setVisible(document.visibilityState !== "hidden");
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+  return visible;
 }

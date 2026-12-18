@@ -72,6 +72,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Ctrl+⌥+R starts and stops recording; "● REC" appears in the menu bar.
 - [ ] When you stop, the recording appears in the Transcripts tab with its transcript and a "Recording <date>" title, and its folder contains `mic.wav`, `system.wav`, `transcript.jsonl` and `meeting.json`.
 - [ ] Quitting with Quit or Cmd+Q during a recording saves it correctly.
+- [ ] **A long recording with the window closed:** start recording from the menu bar menu (or Record on the detection panel), close the window and play 25 minutes of speech through the speakers. Stop from the menu bar menu and open the window: it responds at once, and the Recording view has the whole transcript. The log (`~/Library/Logs/app.nokoe/`) has four `Stopping <id>: … after N ms` lines before `Recording <id> saved`.
 - [ ] In Transcripts, the search box finds the recording by a word from the transcript, with or without accents.
 - [ ] Delete asks for confirmation with Yes, delete, and the folder ends up in the Trash.
 

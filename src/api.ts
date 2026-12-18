@@ -20,6 +20,7 @@ import type {
   Question,
   QuickNoteOutcome,
   RecordingStatus,
+  LiveTranscript,
   SecretsStatus,
   SessionInfo,
   Settings,
@@ -41,6 +42,8 @@ export const api = {
   /** Quick note (D59): starts one, marks the start or end of a fragment of the recording, or stops. */
   toggleQuickNote: () => invoke<QuickNoteOutcome>("toggle_quick_note"),
   cancelQuickNote: () => invoke<void>("cancel_quick_note"),
+  /** The recording in progress's final sentences so far, or null when nothing is recording. */
+  getLiveTranscript: () => invoke<LiveTranscript | null>("get_live_transcript"),
 
   listMeetings: (query?: string) =>
     invoke<MeetingSummary[]>("list_meetings", { query: query?.trim() || null }),

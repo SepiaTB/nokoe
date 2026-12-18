@@ -24,6 +24,7 @@
     "allow-stop-recording",
     "allow-toggle-quick-note",
     "allow-cancel-quick-note",
+    "allow-get-live-transcript",
     "allow-list-meetings",
     "allow-delete-meeting",
     "allow-get-meeting",
