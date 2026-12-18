@@ -94,6 +94,7 @@ describe("the download button", () => {
     expect($("download-main").getAttribute("href")).toBe(LATEST);
     expect($("download-label").textContent).toBe("Download for Mac");
     expect($("download-more").hidden).toBe(true);
+    expect(document.querySelector(".download").classList.contains("has-menu")).toBe(false);
     expect($("version").textContent).toBe("Free and open source (MIT) · Mac with Apple Silicon and macOS 14.6 or later");
   });
 
@@ -111,6 +112,8 @@ describe("the download button", () => {
     expect($("download-main").querySelector("svg")).toBeNull();
     expect($("version").textContent).toBe("Version 0.26.0 · Free and open source (MIT) · Windows 10 or 11, 64-bit");
     expect($("download-more").hidden).toBe(false);
+    // The main button's right corners square off to join the arrow.
+    expect(document.querySelector(".download").classList.contains("has-menu")).toBe(true);
     expect(menuLinks().map((a) => a.getAttribute("href"))).toEqual([
       url("Nokoe_0.26.0_aarch64.dmg"),
       url("Nokoe_0.26.0_x64-setup.exe"),
