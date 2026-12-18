@@ -4,7 +4,7 @@ These are the rules for any agent working on this repository: Claude Code (throu
 
 - **What it is:** a Tauri v2 menu-bar app that transcribes the microphone and the system audio locally and writes notes with AI. See `README.md`; every document is listed in `docs/README.md`; the code in `docs/architecture.md`; commands, structure and conventions in `docs/development.md`; building in `docs/building.md` (one guide per OS) and releasing in `docs/releasing.md`.
 - **Language** (D47, D48): everything that lives in the repository is in English, with straight quotes and apostrophes (`'`, `"`), never typographic ones: code, comments, logs, docs, commit messages, CHANGELOG and release notes. `README.md` is English, with `README.es.md` in Spanish and `README.ca.md` in Catalan (D68); the landing page too (`landing/`, `landing/es/`, `landing/ca/`). Talk to the person you work with in their language.
-  - The strings the user sees live in `src/i18n/locales/<lang>.json` (English, Spanish and Catalan, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. The AI prompts are in English (D62); the export format and the transcript labels sent to the AI (`title`, "Me", "Others", "Person N") are English too (D78). The macOS permission prompts are in `src-tauri/Info.plist` (English) and `src-tauri/locales/macos/<lang>.lproj/InfoPlist.strings`.
+  - The strings the user sees live in `src/i18n/locales/<lang>.json` (English, Spanish and Catalan, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. A name from the system's own interface (Command Prompt, System Settings) is the one that system shows in that language, not a translation of another language's. The AI prompts are in English (D62); the export format and the transcript labels sent to the AI (`title`, "Me", "Others", "Person N") are English too (D78). The macOS permission prompts are in `src-tauri/Info.plist` (English) and `src-tauri/locales/macos/<lang>.lproj/InfoPlist.strings`.
 - **Before proposing architecture changes**, read `docs/decisions.md`. When a decision changes, mark it as replaced and add the new one; never delete it.
 - **Workflows** (D53) are written as Claude Code skills in `.claude/skills/<name>/SKILL.md`. Any agent can follow them as plain instructions: `checks`, `docs-update`, `feature-branch`, `version-batch`, `release`, `plan-task` and `implement-task`.
 
@@ -34,6 +34,7 @@ The work to do is in GitHub issues labelled `task`. Their labels say where each 
 - The transcription engine sits behind the `SpeechEngine` trait.
 - Microphone and system audio are processed as separate channels and two WAV files are always saved to disk.
 - Session events go through the `EventSink` trait, so the session can be tested without Tauri.
+- A `// SAFETY:` comment names only the API's preconditions and why they hold, never call-site habits the code does not enforce ("called once, on the detection thread").
 
 ## How to check changes
 
