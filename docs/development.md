@@ -69,6 +69,7 @@ The strategy is in D22 in [decisions.md](decisions.md). In short:
 - **Core:** unit tests in each module and an integration test of the recording pipeline with synthetic audio (`session.rs`).
 - **UI:** component tests with Vitest and Testing Library. `src/test/core.ts` replaces Tauri's `invoke` and `listen`: each test declares the commands it needs with `core.on(...)` and fires events with `core.emit(...)`. They run in English (`src/test/setup.ts`), so they query the English labels.
 - **Real model:** `tests/real_model.rs`, ignored by default because it needs the models.
+- **Landing page:** the `landing/*.test.js` files test the three pages as they are, in Vitest's jsdom: for example which file of a release each system gets, and the download menu's keyboard.
 - **Manual:** permissions and real audio, with [manual-testing.md](manual-testing.md).
 
 ## UI languages
