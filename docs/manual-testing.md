@@ -46,6 +46,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] "Test the sound": macOS asks for the microphone and for system audio; with a video playing both meters move and both lines say it works. Deny system audio once (or reset): the silent line and its button open the Screen & System Audio Recording pane; the microphone button opens the Microphone pane.
 - [ ] AI notes: each choice; with a service, the privacy sentence shows and the connector check runs.
 - [ ] Meeting detection: the switch and the apps, as in Settings.
+- [ ] "Next" on the last step shows "What else Nokoe does", without "Step N of M": videos and podcasts, quick notes with Ctrl+⌥+K, asking a transcript, export, AI notes, and meeting detection only when the setup had its Meeting detection step; each says where to find it, in the app language. "Skip setup" is not on this page, and "Back" returns to the last step.
 - [ ] "Start using Nokoe" opens the Recording view with "Start recording" (no download card), also with only the Whisper model downloaded; a recording transcribes.
 - [ ] Quitting in the middle and opening again shows the setup again, with the model already downloaded.
 - [ ] **Existing users:** over an install of 0.24.0 with a `settings.json`, and over one with a downloaded model but no `settings.json`: the setup never shows.

@@ -773,6 +773,35 @@
       "cloudInfo": "Claude, ChatGPT, Gemini and others, with your own account.",
       "cloudPrivacy": "The service you choose receives the text of each transcript you get notes for, under its own terms. The audio never leaves your computer."
     },
+    "features": {
+      "title": "What else Nokoe does",
+      "body": "Besides recording your meetings, Nokoe can do all this. Under each one, where to find it.",
+      "aTranscript": "A transcript",
+      "link": {
+        "title": "Videos and podcasts",
+        "body": "Paste a link from YouTube or another site: Nokoe transcribes it, and the AI can sum it up."
+      },
+      "quickNotes": {
+        "title": "Quick notes",
+        "body": "Just one moment, such as an idea or some feedback: press {{shortcut}} from any app, speak, and press it again."
+      },
+      "ask": {
+        "title": "Ask a transcript",
+        "body": "Ask what was decided or which tasks are yours, and the AI answers from what was said."
+      },
+      "export": {
+        "title": "Export",
+        "body": "Markdown for Obsidian or any notes app, and subtitles (.srt or .vtt) for videos. With AI notes on, it can also export automatically to a folder."
+      },
+      "notes": {
+        "title": "AI notes",
+        "body": "Summary, decisions and tasks: ask for them in each transcript, or have them written when each recording ends."
+      },
+      "detection": {
+        "title": "Meeting detection",
+        "body": "When a call app starts using the microphone, Nokoe offers to record."
+      }
+    },
     "detection": {
       "title": "Meeting detection",
       "body": "Optional. When a call app starts using the microphone, Nokoe can offer to record. It never records without your click."

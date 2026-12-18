@@ -1897,3 +1897,34 @@ button.with-icon.active {
   flex-direction: column;
   gap: 8px;
 }
+
+/* The setup's last page (D92): what else Nokoe does. */
+.setup-features {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.setup-feature-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--surface-2);
+}
+
+.setup-feature p {
+  margin: 0;
+}
