@@ -345,7 +345,7 @@ test("draft-plan.yml: Claude's tools are a strict list, its files stay in the ch
       "--max-turns 80",
       "--permission-mode default",
       '--allowedTools "Read,Glob,Grep,Skill(plan-task),StructuredOutput"',
-      '--disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch"',
+      '--disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"',
       `--json-schema '{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string"}},"required":["title","body"],"additionalProperties":false}'`,
     ].join("\n"),
   );

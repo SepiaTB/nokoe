@@ -47,7 +47,8 @@ jobs:
       issues: read
     env:
       # Takes the Anthropic and other secrets out of the commands Claude runs, which
-      # also cannot see other processes (GH_TOKEN stays, and it cannot write).
+      # also cannot see other processes (GH_TOKEN stays, and it cannot write). A second
+      # layer: Claude's shell is denied (claude_args below).
       CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
     outputs:
       go: ${{ steps.prepare.outputs.go }}
@@ -91,13 +92,15 @@ jobs:
           # The file tools stay in the checkout.
           settings: '{"permissions":{"blockReadsOutsideWorkingDirectories":true,"blockWritesOutsideWorkingDirectories":true}}'
           # A strict list (not auto mode): reading the checkout, the skill, and the draft as
-          # structured output; read-only commands need no rule; anything else is denied.
+          # structured output; anything else is denied. No shell at all, not even the
+          # commands Claude Code counts as read-only: one it misjudges would run code on a
+          # runner where sudo needs no password (the job's secrets, the Actions cache).
           claude_args: |
             --model opus
             --max-turns 80
             --permission-mode default
             --allowedTools "Read,Glob,Grep,Skill(plan-task),StructuredOutput"
-            --disallowedTools "Edit,Write,NotebookEdit,WebFetch,WebSearch"
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
             --json-schema '{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string"}},"required":["title","body"],"additionalProperties":false}'
 
   publish:
