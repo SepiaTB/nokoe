@@ -14,6 +14,7 @@ The work to do is in GitHub issues labelled `task`. Their labels say where each 
 
 - **Sign what you write on GitHub** ("Codex (gpt-5.5): taking this."): agents often use the maintainer's account, so an unsigned comment reads as the maintainer's.
 - **Handing out several tasks at once** (to agents working in parallel): tasks that both raise the settings version, change the same shared type (`Settings`, `AppInfo`, `MeetingDetail`) or change the same function go to one agent, in order, each building on the previous one's branch. Tasks that only add to the same files (a command at the end of `commands.rs`, locale keys, a row in a table) can go to different agents: those conflicts are solved when merging, by keeping both sides. `pr-check --issue` shows both kinds.
+- **Drafts from accepted issues** (D89, D90): issues from other people get `triage` until the maintainer decides. When the maintainer labels one `accepted`, a workflow has Claude draft its plan with `plan-task` (its "Automated run" section), as a new task labelled `needs decision` or `needs plan`. Treat it like any other plan that is not `ready`: it still needs the maintainer and a review.
 
 ## Settled decisions
 
