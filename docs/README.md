@@ -63,4 +63,4 @@ The findings behind the decisions, in the order they came up.
 | [17-ideas-from-handy-and-forks.md](research/17-ideas-from-handy-and-forks.md) | How Handy builds for every system, and ideas from its forks |
 | [18-naming.md](research/18-naming.md) | How the name was chosen, and every candidate checked |
 
-The README screenshots are in [images/](images/) (English), [images/es/](images/es/) and [images/ca/](images/ca/), made with `node scripts/screenshots.mjs`.
+The screenshots of the READMEs and the landing page are in [images/](images/) (English), [images/es/](images/es/) and [images/ca/](images/ca/), made with `node scripts/screenshots.mjs`.
