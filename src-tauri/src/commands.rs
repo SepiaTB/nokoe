@@ -578,3 +578,16 @@ pub fn open_privacy_settings(app: AppHandle, pane: String) -> CmdResult<()> {
     }
     Ok(())
 }
+
+// ── Connect your AI (D85) ────────────────────────────────────────────────────
+
+/// What Settings → "Connect your AI" shows: the program's path and each client's setup.
+#[tauri::command]
+pub async fn get_mcp_setup() -> CmdResult<crate::mcp::setup::McpSetup> {
+    // Off the main thread: finding the program's path reads the file system.
+    let command = tauri::async_runtime::spawn_blocking(crate::mcp::setup::server_command)
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(err)?;
+    Ok(crate::mcp::setup::McpSetup::for_command(&command, cfg!(windows)))
+}

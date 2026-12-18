@@ -54,6 +54,7 @@
 - 🔁 **Sin auriculares también.** Cancela el eco de los altavoces, como Teams o Meet, para que lo que dicen los demás no aparezca como tuyo.
 - 👥 **Quién dijo qué.** Al terminar, separa las voces de los demás («Persona 1», «Persona 2»…) y la IA te sugiere sus nombres por el contexto.
 - 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
+- 🤖 **Pregunta a tu propia IA por tus reuniones.** Conecta Claude Desktop, Claude Code, Codex o Gemini CLI en Ajustes → Conecta tu IA: pueden listar, buscar y leer tus transcripciones y notas, solo lectura, incluso con Nokoe cerrada. Lo que leen va a su proveedor.
 - 🗒️ **Notas rápidas.** Para capturar solo un momento (una lluvia de ideas, un comentario, alguien explicando cómo escribir un prompt) sin transcribir toda la reunión: pulsa Ctrl+⌥+K, habla y vuelve a pulsarlo. Obtienes una nota con título y unas viñetas, en su propia lista. Durante una grabación, toma solo ese fragmento.
 - 🔔 **Se da cuenta de tus reuniones.** Activa Detección de reuniones en Ajustes: cuando Teams (o Zoom, Slack, Webex, FaceTime o el navegador, los que marques) empieza a usar el micrófono, un panel pequeño ofrece grabar, y cuando la llamada termina la grabación se para sola. Solo mira qué app usa el micrófono, nunca graba sin tu clic y no aparece si compartes pantalla. En Mac.
 - 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
@@ -88,6 +89,7 @@ Si la app está abierta, lo hace sin mostrar la ventana; si no, se abre y lo hac
 - **El audio nunca sale de tu Mac.** Se transcribe en local y se guarda en `~/Library/Application Support/app.nokoe/meetings/`.
 - **Importar desde una URL descarga yt-dlp** de sus versiones en GitHub la primera vez, lo comprueba con las sumas y la firma de la versión y solo lo ejecuta con la dirección que escribes. Nada de tu audio se envía a ningún sitio.
 - **A la IA solo le llega el texto** de la transcripción, y solo cuando se generan las notas: al pulsar «Generar notas», o tras cada grabación si lo activas. Con un modelo local, no sale nada.
+- **Tu propia IA, si la conectas,** lee solo lo que pide y lo envía a su proveedor. Nokoe no abre ningún puerto de red para ello.
 - **Las API keys se guardan en el Llavero** de macOS, nunca en ficheros.
 
 ## Uso responsable
