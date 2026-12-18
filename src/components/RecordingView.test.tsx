@@ -1,17 +1,31 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
 import { core } from "../test/core";
 import { segment, session } from "../test/fixtures";
-import type { Segment } from "../types";
+import { fakeVisibility, setPageVisibility } from "../test/visibility";
+import type { RecordingStatus, Segment } from "../types";
 import { RecordingView } from "./RecordingView";
 
-function setup({ modelReady = true } = {}) {
+// Counts the renders of the transcript list, to check what re-renders it.
+const transcriptRenders = vi.hoisted(() => ({ count: 0 }));
+vi.mock("./TranscriptList", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./TranscriptList")>();
+  return {
+    ...actual,
+    TranscriptList: (props: Parameters<typeof actual.TranscriptList>[0]) => {
+      transcriptRenders.count += 1;
+      return actual.TranscriptList(props);
+    },
+  };
+});
+
+function setup({ modelReady = true, recording = { state: "idle", session: null } as RecordingStatus } = {}) {
   core
     .on("get_model_status", { ready: modelReady, totalBytes: 670e6, missingBytes: modelReady ? 0 : 670e6, dir: "/m" })
     .on("get_engine_status", { state: "ready", engineName: "Parakeet", error: null })
-    .on("get_recording_status", { state: "idle", session: null })
+    .on("get_recording_status", recording)
     .on("start_recording", session)
     .on("stop_recording", { id: session.meetingId, title: session.title, startedAt: session.startedAt, endedAt: null, durationMs: 61_000 });
   const onOpenMeeting = vi.fn();
@@ -231,5 +245,168 @@ describe("Recording", () => {
     core.emit(EVENTS.recordingState, { state: "recording", session: { ...session, meetingId: "nueva" } });
 
     expect(lines()).toHaveLength(0);
+  });
+
+  /** The meters' fills, mic first. */
+  const meters = () => document.querySelectorAll<HTMLElement>(".meter-fill");
+
+  it("a level event moves the meters without re-rendering the transcript", async () => {
+    const { user } = setup();
+    await startRecording(user);
+
+    // From here on, nothing awaits: no timer (the clock) can re-render the view.
+    const before = transcriptRenders.count;
+    sendSegment(segment("system-0", "Buenos días a todos."), true);
+    expect(transcriptRenders.count).toBeGreaterThan(before);
+    const renders = transcriptRenders.count;
+    for (let i = 1; i <= 20; i++) core.emit(EVENTS.audioLevel, { mic: i / 40, system: 0.5 });
+
+    expect(transcriptRenders.count).toBe(renders);
+    expect(meters()[0].style.transform).toBe("scaleX(0.5)");
+    expect(meters()[1].style.transform).toBe("scaleX(0.5)");
+  });
+
+  it("a window opened with nothing recording does not ask for the live transcript", async () => {
+    setup();
+    await screen.findByRole("button", { name: "Start recording" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    expect(core.callsTo("get_live_transcript")).toHaveLength(0);
+  });
+
+  it("a window opened during a recording shows what was already said", async () => {
+    core.on("get_live_transcript", {
+      meetingId: session.meetingId,
+      segments: [segment("system-0", "Buenos días a todos."), segment("mic-1", "Empezamos por el presupuesto.")],
+    });
+    setup({ recording: { state: "recording", session } });
+
+    await waitFor(() => expect(lines()).toHaveLength(2));
+    expect(lines()[1]).toHaveTextContent("Empezamos por el presupuesto.");
+    expect(core.callsTo("get_live_transcript")).toHaveLength(1);
+  });
+
+  describe("With the window hidden and shown again", () => {
+    it("the meters stop listening while the window is hidden; the sentences keep coming", async () => {
+      const { user } = setup();
+      await startRecording(user);
+      await waitFor(() => expect(core.listenerCount(EVENTS.audioLevel)).toBe(1));
+
+      setPageVisibility("hidden");
+      await waitFor(() => expect(core.listenerCount(EVENTS.audioLevel)).toBe(0));
+      expect(core.listenerCount(EVENTS.transcriptSegment)).toBe(1);
+      expect(core.listenerCount(EVENTS.transcriptSegmentRemoved)).toBe(1);
+      expect(core.listenerCount(EVENTS.liveNotes)).toBe(1);
+      sendSegment(segment("system-0", "Buenos días a todos."), true);
+      expect(lines()).toHaveLength(1);
+
+      core.on("get_live_transcript", null);
+      setPageVisibility("visible");
+      await waitFor(() => expect(core.listenerCount(EVENTS.audioLevel)).toBe(1));
+      core.emit(EVENTS.audioLevel, { mic: 0.25, system: 0.75 });
+      expect(meters()[0].style.transform).toBe("scaleX(0.25)");
+      expect(meters()[1].style.transform).toBe("scaleX(0.75)");
+    });
+
+    it("the meters do not listen when the window starts hidden", async () => {
+      fakeVisibility("hidden");
+      setup();
+      await screen.findByRole("button", { name: "Start recording" });
+      expect(meters()).toHaveLength(2);
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+      expect(core.listenerCount(EVENTS.audioLevel)).toBe(0);
+
+      setPageVisibility("visible");
+      await waitFor(() => expect(core.listenerCount(EVENTS.audioLevel)).toBe(1));
+    });
+
+    it("the clock does not tick while the window is hidden", async () => {
+      // Only the interval and the clock are faked; `shouldAdvanceTime` lets the fake clock
+      // follow real time, so `findByText` and the fake core work as usual.
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"], shouldAdvanceTime: true, now: Date.parse(session.startedAt) + 5_000 });
+      core.on("get_live_transcript", null);
+      setup({ recording: { state: "recording", session } });
+      expect(await screen.findByText(/^Recording · 00:0\d$/)).toBeInTheDocument();
+
+      setPageVisibility("hidden");
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(screen.getByText(/^Recording · 00:0\d$/)).toBeInTheDocument();
+
+      setPageVisibility("visible");
+      expect(screen.getByText(/^Recording · 01:0\d$/)).toBeInTheDocument();
+    });
+
+    it("when the window is shown again, it catches up with the core's transcript", async () => {
+      const { user } = setup();
+      await startRecording(user);
+      sendSegment(segment("system-0", "Buenos días a todos."), true);
+      // Its sentence will come out empty, and the page never gets the removal.
+      sendSegment(segment("mic-1", "vale ent"), false);
+
+      setPageVisibility("hidden");
+      // They arrive after the core's copy below was taken.
+      sendSegment(segment("mic-4", "Perfecto."), true);
+      sendSegment(segment("system-5", "y lue"), false);
+      core.on("get_live_transcript", {
+        meetingId: session.meetingId,
+        segments: [
+          segment("system-0", "Buenos días a todos."),
+          segment("mic-2", "Empezamos por el presupuesto."),
+          segment("system-3", "De acuerdo."),
+        ],
+      });
+      setPageVisibility("visible");
+
+      // The copy's latest sentences start at 6 s (mic) and 9 s (system): "vale ent" (3 s,
+      // mic) is older and goes; "Perfecto." (12 s) and "y lue" (15 s) are newer and stay.
+      await waitFor(() => expect(lines()).toHaveLength(5));
+      expect(lines()[0]).toHaveTextContent("Buenos días a todos.");
+      expect(lines()[1]).toHaveTextContent("Empezamos por el presupuesto.");
+      expect(lines()[2]).toHaveTextContent("De acuerdo.");
+      expect(lines()[3]).toHaveTextContent("Perfecto.");
+      expect(lines()[4]).toHaveTextContent("y lue");
+      expect(lines()[4]).toHaveClass("draft");
+      expect(screen.queryByText("vale ent")).toBeNull();
+      expect(core.callsTo("get_live_transcript")).toHaveLength(1);
+    });
+
+    it("it ignores the core's transcript of another recording", async () => {
+      const { user } = setup();
+      await startRecording(user);
+      sendSegment(segment("system-0", "Buenos días a todos."), true);
+      core.on("get_live_transcript", { meetingId: "otra-reunion", segments: [segment("mic-1", "Esto es de otra reunión.")] });
+
+      setPageVisibility("hidden");
+      setPageVisibility("visible");
+      await waitFor(() => expect(core.callsTo("get_live_transcript")).toHaveLength(1));
+      // Lets the answer arrive.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+      expect(lines()).toHaveLength(1);
+      expect(lines()[0]).toHaveTextContent("Buenos días a todos.");
+    });
+
+    it("a sentence that came after the core's copy stays, in its place, whatever the other channel has", async () => {
+      const { user } = setup();
+      await startRecording(user);
+
+      setPageVisibility("hidden");
+      // Both talk at once: the mic sentence starts at 6 s, before the copy's latest system
+      // sentence (9 s), but it was transcribed after the core's copy was taken.
+      sendSegment(segment("mic-2", "Empezamos por el presupuesto."), true);
+      core.on("get_live_transcript", {
+        meetingId: session.meetingId,
+        segments: [segment("mic-0", "Buenos días a todos."), segment("system-3", "De acuerdo.")],
+      });
+      setPageVisibility("visible");
+
+      // Only the copy's latest on the same channel (0 s, mic) counts, and the result is in order.
+      await waitFor(() => expect(lines()).toHaveLength(3));
+      expect(lines()[0]).toHaveTextContent("Buenos días a todos.");
+      expect(lines()[1]).toHaveTextContent("Empezamos por el presupuesto.");
+      expect(lines()[2]).toHaveTextContent("De acuerdo.");
+    });
   });
 });

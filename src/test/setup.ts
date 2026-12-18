@@ -38,4 +38,8 @@ vi.mock("@tauri-apps/plugin-autostart", async () => {
 afterEach(() => {
   cleanup();
   core.reset();
+  // A test may fake the page's visibility (`visibility.ts`) or the timers: back to
+  // jsdom's own visibility ("visible") and to real timers.
+  Reflect.deleteProperty(document, "visibilityState");
+  vi.useRealTimers();
 });

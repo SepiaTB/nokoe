@@ -141,6 +141,7 @@ pub fn run() {
             commands::stop_recording,
             commands::toggle_quick_note,
             commands::cancel_quick_note,
+            commands::get_live_transcript,
             commands::list_meetings,
             commands::get_meeting,
             commands::rename_meeting,
@@ -259,6 +260,17 @@ mod tests {
         assert_eq!(granted(include_str!("../capabilities/panel.json")), panel);
         let main: BTreeSet<String> = declared.into_iter().filter(|c| !PANEL_ONLY.contains(&c.as_str())).collect();
         assert_eq!(granted(include_str!("../capabilities/default.json")), main);
+    }
+
+    /// The main window is never suspended while hidden (macOS 14 or later): with
+    /// WebKit's default, a page hidden for a few minutes stops, and the events sent to
+    /// it during a recording wait until it is shown again.
+    #[test]
+    fn the_main_window_keeps_running_while_hidden() {
+        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let windows = config["app"]["windows"].as_array().expect("app.windows");
+        let main = windows.iter().find(|w| w["label"] == crate::shell::MAIN_WINDOW).expect("the main window");
+        assert_eq!(main["backgroundThrottling"], "disabled");
     }
 
     /// Whether the permissions let `command` through from this window.
