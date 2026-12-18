@@ -16,6 +16,7 @@ import {
   draftOf,
   findDraft,
   firstLine,
+  hasLiveMention,
   inputFiles,
   missingSections,
   parseDraft,
@@ -51,7 +52,8 @@ function drafted(from, overrides = {}) {
 }
 
 // A fake gh: answers GET calls from `routes` (path → value), records every call as
-// [method, path, payload], and answers writes with `writes` (path → value).
+// [method, path, payload], and answers writes with `writes` (path → value; a string
+// as it is, like the HTML of POST /markdown).
 function fakeGh({ routes = {}, writes = {} } = {}) {
   const calls = [];
   const gh = (args, input) => {
@@ -63,7 +65,8 @@ function fakeGh({ routes = {}, writes = {} } = {}) {
     const [, , method, path] = args;
     calls.push([method, path, input === undefined ? undefined : JSON.parse(input)]);
     if (method === "GET") return JSON.stringify(routes[path]);
-    return JSON.stringify(writes[path] ?? {});
+    const answer = writes[path] ?? {};
+    return typeof answer === "string" ? answer : JSON.stringify(answer);
   };
   return { gh, calls };
 }
@@ -72,6 +75,9 @@ const PERMISSION = `repos/${REPO}/collaborators/SepiaTB/permission`;
 const OPEN = `${ISSUES}?state=open&per_page=100`;
 const COMMENTS = `${ISSUES}/42/comments?per_page=100`;
 const TASKS = `${ISSUES}?labels=task&state=all&per_page=100`;
+// What GitHub's renderer gives for a mention in backticks, and for one it links.
+const RENDERED = '<p dir="auto">Thanks <code class="notranslate">@someone</code>.</p>';
+const LINKED = '<p dir="auto">Thanks <a class="user-mention notranslate" data-hovercard-type="user" href="https://github.com/someone">@someone</a>.</p>';
 
 function runPrepare({ permission = "admin", issue = idea(), eventIssue = issue, open = [], comments = [], tasks = [], sender = "SepiaTB" } = {}) {
   const { gh, calls } = fakeGh({ routes: { [PERMISSION]: { permission }, [`${ISSUES}/42`]: issue, [OPEN]: open, [COMMENTS]: comments, [TASKS]: tasks } });
@@ -89,10 +95,10 @@ function runPrepare({ permission = "admin", issue = idea(), eventIssue = issue, 
   return { calls, written, outputs, logs };
 }
 
-function runPublish(env, { issue = idea(), open = [], task = { number: 57 }, labels = ["task", "enhancement", "needs plan"] } = {}) {
+function runPublish(env, { issue = idea(), open = [], rendered = RENDERED, task = { number: 57 }, labels = ["task", "enhancement", "needs plan"] } = {}) {
   const { gh, calls } = fakeGh({
     routes: { [`${ISSUES}/42`]: issue, [OPEN]: open },
-    writes: { [ISSUES]: task, [`${ISSUES}/57/labels`]: labels.map((name) => ({ name })) },
+    writes: { markdown: rendered, [ISSUES]: task, [`${ISSUES}/57/labels`]: labels.map((name) => ({ name })) },
   });
   const code = publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", ...env }, gh, log: () => {} });
   return { code, calls };
@@ -218,6 +224,7 @@ test("publish: creates the task with its first line, then its labels, then point
   assert.deepEqual(calls, [
     ["GET", `${ISSUES}/42`, undefined],
     ["LIST", OPEN],
+    ["POST", "markdown", { text: `${firstLine("42", REPO)}\n\n${BODY}\n`, mode: "gfm", context: REPO }],
     ["POST", ISSUES, { title: "Copy the whole transcript", body: `${firstLine("42", REPO)}\n\n${BODY}\n` }],
     ["POST", `${ISSUES}/57/labels`, { labels: ["task", "enhancement", "needs plan"] }],
     ["POST", `${ISSUES}/42/comments`, { body: pointerComment(57) }],
@@ -236,6 +243,23 @@ test("publish: nothing for an issue closed, made a task, labelled wontfix or dra
     assert.equal(code, 0);
     assert.ok(!calls.some(([method]) => method === "POST"), JSON.stringify(calls));
   }
+});
+
+test("hasLiveMention: a person or a team linked by GitHub's renderer; code and emails are not", () => {
+  assert.equal(hasLiveMention(LINKED), true);
+  assert.equal(hasLiveMention('<p><a class="team-mention notranslate" href="https://github.com/orgs/some-org/teams/core">@some-org/core</a></p>'), true);
+  assert.equal(hasLiveMention(RENDERED), false);
+  assert.equal(hasLiveMention('<p>mail <a href="mailto:me@example.com">me@example.com</a></p>'), false);
+  assert.equal(hasLiveMention(""), false);
+});
+
+test("publish: a mention GitHub still links stops it before anything is created", () => {
+  // quoteMentions leaves "x-@someone" as it is; GitHub links it.
+  const { gh, calls } = fakeGh({ routes: { [`${ISSUES}/42`]: idea(), [OPEN]: [] }, writes: { markdown: LINKED } });
+  const draft = JSON.stringify({ title: "T", body: `${BODY}\nThanks x-@someone.` });
+  assert.throws(() => publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", DRAFT: draft }, gh, log: () => {} }), /still mentions someone/);
+  assert.deepEqual(calls.map(([method, path]) => `${method} ${path}`), [`GET ${ISSUES}/42`, `LIST ${OPEN}`, "POST markdown"]);
+  assert.equal(calls[2][2].text, `${firstLine("42", REPO)}\n\n${BODY}\nThanks x-@someone.\n`, "GitHub renders the body that would be published");
 });
 
 test("publish: a draft that is not usable fails before anything is created", () => {

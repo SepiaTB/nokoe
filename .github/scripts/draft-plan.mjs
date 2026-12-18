@@ -110,6 +110,16 @@ export function quoteMentions(body) {
     .join("\n");
 }
 
+/** Whether HTML from GitHub's Markdown renderer links a person or a team, as a mention that notifies does. */
+export function hasLiveMention(html) {
+  return /class="[^"]*\b(?:user|team)-mention\b/.test(html ?? "");
+}
+
+/** The text as GitHub renders it in this repository (`POST /markdown`, the text as JSON on stdin). */
+export function render(gh, repository, text) {
+  return gh(["api", "--method", "POST", "markdown", "--input", "-"], JSON.stringify({ text, mode: "gfm", context: repository }));
+}
+
 /** Reads Claude's structured output; throws with the reason if it is not a usable draft. */
 export function parseDraft(text) {
   let draft;
@@ -252,6 +262,10 @@ export function publish({ env = process.env, gh = runGh, log = console.log } = {
   }
   const draft = parseDraft(env.DRAFT);
   const body = `${firstLine(number, env.GH_REPO)}\n\n${draft.body}\n`;
+  // quoteMentions misses forms GitHub still links (after "-", "." or "/", as an HTML
+  // entity, or after a line it takes for a code fence that GitHub does not): GitHub's own
+  // renderer has the last word, before anything is created.
+  if (hasLiveMention(render(gh, env.GH_REPO, body))) throw new Error("The draft still mentions someone as GitHub renders it: nothing is published");
   const task = api(gh, "POST", `${repo}/issues`, { title: draft.title, body });
   const labels = taskLabels(issue, draft.body);
   const added = labelNames(api(gh, "POST", `${repo}/issues/${task.number}/labels`, { labels }));
