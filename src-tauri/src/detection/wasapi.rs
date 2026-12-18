@@ -21,7 +21,7 @@ use super::{exe_name_from_wide, owner_exe, ProcessEntry};
 /// Starts COM on the polling thread, once. A thread that already has COM in another mode
 /// (`RPC_E_CHANGED_MODE`) can still use it. Never undone: the thread lives as long as the app.
 pub fn init_thread() {
-    // SAFETY: no reserved pointer; called once, on the detection thread.
+    // SAFETY: the reserved pointer is null, as the API requires.
     let result = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) };
     if result.is_err() && result != RPC_E_CHANGED_MODE {
         log::warn!("Meeting detection: COM did not start ({result:?})");
@@ -33,8 +33,8 @@ pub fn init_thread() {
 /// the system sounds session.
 fn capture_session_pids() -> windows::core::Result<Vec<u32>> {
     let mut pids = Vec::new();
-    // SAFETY: COM calls on interfaces the windows crate releases when dropped; COM was
-    // started on this thread by `init_thread`.
+    // SAFETY: COM calls on interfaces the windows crate releases when dropped; on a thread
+    // without COM they return an error instead.
     unsafe {
         let enumerator = CoCreateInstance::<_, IMMDeviceEnumerator>(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
         let devices = enumerator.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)?;
