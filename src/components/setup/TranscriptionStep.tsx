@@ -1,8 +1,9 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { formatBytes, formatPercent, LANGUAGES, languageName } from "../../format";
+import { formatBytes, formatPercent, languageName, modelLanguages } from "../../format";
 import { catalogText } from "../../i18n";
 import type { Settings, SpeechModelInfo } from "../../types";
+import { LanguagePicker } from "../LanguagePicker";
 import { type DownloadState, recommendedModel } from "./steps";
 
 export function TranscriptionStep({
@@ -27,14 +28,6 @@ export function TranscriptionStep({
     }
   }, [model.id, model.downloaded]);
 
-  function toggleLanguage(code: string, checked: boolean) {
-    const chosen = new Set(settings.languages);
-    if (checked) chosen.add(code);
-    else chosen.delete(code);
-    const languages = LANGUAGES.map((l) => l.code).filter((c) => chosen.has(c));
-    onUpdate({ languages });
-  }
-
   const missingLanguages = settings.languages
     .filter((l) => !model.languages.includes(l))
     .map(languageName)
@@ -48,21 +41,13 @@ export function TranscriptionStep({
   return (
     <>
       <p className="help">{t("setup.transcription.body")}</p>
-      <fieldset className="setup-fieldset">
-        <legend>{t("setup.transcription.languages")}</legend>
-        <div className="check-list">
-          {LANGUAGES.map((lang) => (
-            <label key={lang.code} className="check">
-              <input
-                type="checkbox"
-                checked={settings.languages.includes(lang.code)}
-                onChange={(e) => toggleLanguage(lang.code, e.target.checked)}
-              />
-              {lang.name}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <LanguagePicker
+        id="setup-languages"
+        label={t("setup.transcription.languages")}
+        value={settings.languages}
+        options={modelLanguages(models)}
+        onChange={(languages) => onUpdate({ languages })}
+      />
 
       <div className="setup-model">
         <strong>{t("setup.transcription.model", { name: model.name })}</strong>

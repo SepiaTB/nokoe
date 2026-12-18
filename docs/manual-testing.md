@@ -43,6 +43,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 
 - [ ] The setup shows instead of the app, "Step 1 of 5"; choosing a language switches the window and the menu bar menu.
 - [ ] Español + English → Parakeet; adding Català → Whisper Large v3 Turbo; the download shows progress, "Next" works during it, and the progress line shows on later steps.
+- [ ] In the languages step, type "neder" and press Enter: Nederlands is added and the model stays Parakeet v3. Pick Català with a click: the model becomes Whisper Large v3 Turbo.
 - [ ] "Test the sound": macOS asks for the microphone and for system audio; with a video playing both meters move and both lines say it works. Deny system audio once (or reset): the silent line and its button open the Screen & System Audio Recording pane; the microphone button opens the Microphone pane.
 - [ ] AI notes: each choice; with a service, the privacy sentence shows and the connector check runs.
 - [ ] Meeting detection: the switch and the apps, as in Settings.
@@ -146,7 +147,10 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 
 ## 8. Models and Catalan
 
-- [ ] In Models, add Catalan ("Català") to your languages: its column appears, with "—" for Parakeet.
+- [ ] In Models, type "catala" in Languages you use and press Enter: Català is added, and its column appears, with "—" for Parakeet.
+- [ ] In Languages you use, a click opens the list of languages; the arrow keys move through it, Escape closes it (a second Escape clears the text), and a click on a language adds it. Typing "català" with its accent (a dead key, then the letter) and pressing Enter adds Català. Adding two languages quickly keeps both, and the last language left has no ×.
+- [ ] Languages you use offers about 100 languages, each by its own name with its name in the app language beside it (change App language in Settings and look again). Add Nederlands: Parakeet v3 is still a model for your languages. Add Hawaiian (type "haw"): its column appears, and only the Whisper models know it. With a Whisper model in use, Transcription language lists your languages first, then the others.
+- [ ] Windows: the same languages are offered; one whose own name the system does not have shows its name in the app language.
 - [ ] Download Whisper Large v3 Turbo (574 MB) and press Use. The bottom bar changes to "Whisper Large v3 Turbo" once it has finished loading.
 - [ ] With Transcription language set to "Català", record a video in Catalan: it is transcribed in Catalan, live, and no made-up lines appear during silences.
 - [ ] In a recording that is already saved, Transcript tab → Re-transcribe with Whisper and "Català": the transcript changes, the voices are separated again and `transcript.anterior.jsonl` is left in the folder.
