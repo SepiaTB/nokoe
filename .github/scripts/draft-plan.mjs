@@ -19,7 +19,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { fenced, hasHiddenText } from "./markdown.mjs";
-import { BOT, TEAM, api, labelNames, runGh } from "./triage.mjs";
+import { BOT, TEAM, api, labelNames, list, runGh } from "./triage.mjs";
 
 /** How every comment of this workflow starts (D88: agents sign what they write). */
 export const SIGNATURE = "Claude (automated run, D90):";
@@ -207,11 +207,6 @@ function issueNumber(env) {
   const number = String(env.ISSUE ?? "").trim();
   if (!/^[1-9][0-9]*$/.test(number)) throw new Error(`Not an issue number: "${number}"`);
   return number;
-}
-
-/** Every item of a paged list, through `gh api --paginate --slurp`. */
-export function list(gh, path) {
-  return JSON.parse(gh(["api", "--paginate", "--slurp", path])).flat();
 }
 
 export function prepare({
