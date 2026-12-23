@@ -73,7 +73,7 @@ The strategy is in D22 in [decisions.md](decisions.md). In short:
 - **UI:** component tests with Vitest and Testing Library. `src/test/core.ts` replaces Tauri's `invoke` and `listen`: each test declares the commands it needs with `core.on(...)` and fires events with `core.emit(...)`. They run in English (`src/test/setup.ts`), so they query the English labels.
 - **Real model:** `tests/real_model.rs`, ignored by default because it needs the models.
 - **Manual:** permissions and real audio, with [manual-testing.md](manual-testing.md).
-- **Issue workflows:** `.github/scripts/*.test.mjs`, with Node's own test runner (`node --test`), not Vitest: the triage script (D89), the draft-plan script and workflow (D90), their Markdown helpers, and the rules every workflow in `.github/workflows/` follows (S15), read with `.github/scripts/workflow-text.mjs`.
+- **Issue workflows:** `.github/scripts/*.test.mjs`, with Node's own test runner (`node --test`), not Vitest: the triage script (D89), the draft-plan script and workflow (D90), the comparison of a plan with its page (against what GitHub's renderer answered, in `page-text.fixtures.json`), their Markdown helpers, and the rules every workflow in `.github/workflows/` follows (S15), read with `.github/scripts/workflow-text.mjs`.
 
 ## UI languages
 

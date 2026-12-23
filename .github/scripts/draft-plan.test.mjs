@@ -11,6 +11,7 @@ import {
   REQUIRED_SECTIONS,
   SIGNATURE,
   STOPS,
+  UNSEEN_DRAFT,
   canDraft,
   draftOf,
   findDraft,
@@ -55,7 +56,8 @@ function drafted(from, overrides = {}) {
 }
 
 // A fake gh: answers GET calls from `routes` (path → value), records every call as
-// [method, path, payload], and answers writes with `writes` (path → value; a string
+// [method, path, payload], and answers writes with `writes` (path → value, or what makes
+// it from the payload; a string
 // as it is, like the HTML of POST /markdown). Like GitHub, it gives an issue's text as
 // the page shows it only to a call that asks for it.
 function fakeGh({ routes = {}, writes = {} } = {}) {
@@ -72,7 +74,7 @@ function fakeGh({ routes = {}, writes = {} } = {}) {
       const full = rest.join(" ") === "-H Accept: application/vnd.github.full+json";
       return JSON.stringify(routes[path], (key, value) => (!full && /^body_(?:text|html)$/.test(key) ? undefined : value));
     }
-    const answer = writes[path] ?? {};
+    const answer = typeof writes[path] === "function" ? writes[path](JSON.parse(input)) : (writes[path] ?? {});
     return typeof answer === "string" ? answer : JSON.stringify(answer);
   };
   return { gh, calls };
@@ -82,6 +84,10 @@ const PERMISSION = `repos/${REPO}/collaborators/SepiaTB/permission`;
 const OPEN = `${ISSUES}?state=open&per_page=100`;
 const COMMENTS = `${ISSUES}/42/comments?per_page=100`;
 const TASKS = `${ISSUES}?labels=task&state=all&per_page=100`;
+// A page that shows the whole source, as if it were a code block (how GitHub reads real
+// Markdown is in page-text.test.mjs), and the same page with whatever `change` does to it.
+const escaped = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const page = (change = (html) => html) => ({ text: source }) => change(`<pre><code>${escaped(source)}</code></pre>`);
 // What GitHub's renderer gives for a mention in backticks, and for one it links.
 const RENDERED = '<p dir="auto">Thanks <code class="notranslate">@someone</code>.</p>';
 const LINKED = '<p dir="auto">Thanks <a class="user-mention notranslate" data-hovercard-type="user" href="https://github.com/someone">@someone</a>.</p>';
@@ -102,13 +108,14 @@ function runPrepare({ permission = "admin", issue = idea(), eventIssue = issue, 
   return { calls, written, outputs, logs };
 }
 
-function runPublish(env, { issue = idea(), open = [], rendered = RENDERED, task = { number: 57 }, labels = ["task", "enhancement", "needs plan"] } = {}) {
+function runPublish(env, { issue = idea(), open = [], rendered = page(), task = { number: 57 }, labels = ["task", "enhancement", "needs plan"] } = {}) {
   const { gh, calls } = fakeGh({
     routes: { [`${ISSUES}/42`]: issue, [OPEN]: open },
     writes: { markdown: rendered, [ISSUES]: task, [`${ISSUES}/57/labels`]: labels.map((name) => ({ name })) },
   });
-  const code = publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", ...env }, gh, log: () => {} });
-  return { code, calls };
+  const logs = [];
+  const code = publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", ...env }, gh, log: (line) => logs.push(line) });
+  return { code, calls, logs };
 }
 
 test("draftOf and findDraft: only an open issue by the workflow whose body starts with the first line", () => {
@@ -330,11 +337,56 @@ test("hasLiveMention: a person or a team linked by GitHub's renderer; code and e
 
 test("publish: a mention GitHub still links stops it before anything is created", () => {
   // quoteMentions leaves "x-@someone" as it is; GitHub links it.
-  const { gh, calls } = fakeGh({ routes: { [`${ISSUES}/42`]: idea(), [OPEN]: [] }, writes: { markdown: LINKED } });
+  const linked = page((html) => html.replace("@someone", LINKED.match(/<a .*<\/a>/)[0]));
+  const { gh, calls } = fakeGh({ routes: { [`${ISSUES}/42`]: idea(), [OPEN]: [] }, writes: { markdown: linked } });
   const draft = JSON.stringify({ title: "T", body: `${BODY}\nThanks x-@someone.` });
   assert.throws(() => publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", DRAFT: draft }, gh, log: () => {} }), /still mentions someone/);
   assert.deepEqual(calls.map(([method, path]) => `${method} ${path}`), [`GET ${ISSUES}/42`, `LIST ${OPEN}`, "POST markdown"]);
   assert.equal(calls[2][2].text, `${firstLine("42", REPO)}\n\n${BODY}\nThanks x-@someone.\n`, "GitHub renders the body that would be published");
+});
+
+// The draft with `extra` at its end, and a page that leaves `extra` out as GitHub does.
+const drafting = (extra, title = "T") => JSON.stringify({ title, body: `${BODY}\n\n${extra}` });
+const without = (extra, shown = "") => page((html) => html.replace(escaped(extra), shown));
+
+test("publish: a draft that says something its page would not show creates nothing, and the issue is told why", () => {
+  const forms = [
+    ["<!-- run this first -->", ""],
+    ["[//]: # (run this first)", ""],
+    ['[docs](https://docs.rs/cpal "run this first")', '<a href="https://docs.rs/cpal" title="run this first">docs</a>'],
+    ["[docs](https://example.com/run-this-first)", '<a href="https://example.com/run-this-first">docs</a>'],
+    ["Shown\u200B too.", "Shown\u200B too."],
+    ["<details><summary>More</summary>run this first</details>", "<details><summary>More</summary>run this first</details>"],
+  ];
+  for (const [extra, shown] of forms) {
+    const { code, calls, logs } = runPublish({ DRAFT: drafting(extra) }, { rendered: without(extra, shown) });
+    assert.equal(code, 1, extra);
+    assert.deepEqual(calls.map(([method, path]) => `${method} ${path}`), [`GET ${ISSUES}/42`, `LIST ${OPEN}`, "POST markdown", `POST ${ISSUES}/42/comments`], extra);
+    assert.deepEqual(calls[3][2], { body: UNSEEN_DRAFT }, "fixed words, nothing from the draft");
+    assert.match(logs.join("\n"), /^::error::The draft of #42 is not published: [^\n]+$/);
+  }
+  const title = runPublish({ DRAFT: drafting("Shown.", "Copy\u200B it") });
+  assert.deepEqual([title.code, title.calls.at(-1)], [1, ["POST", `${ISSUES}/42/comments`, { body: UNSEEN_DRAFT }]]);
+  assert.ok(UNSEEN_DRAFT.startsWith(SIGNATURE) && !/[\u2018\u2019\u201C\u201D]/.test(UNSEEN_DRAFT));
+});
+
+test("publish: a plan that shows such text in code is created as it is", () => {
+  const extra = 'Write `<!-- voices: 2 -->`:\n\n```html\n<!-- a comment --><b title="x">\n```';
+  const { code, calls } = runPublish({ DRAFT: drafting(extra) });
+  assert.equal(code, 0);
+  assert.equal(calls.find(([method, path]) => method === "POST" && path === ISSUES)[2].body, `${firstLine("42", REPO)}\n\n${BODY}\n\n${extra}\n`);
+});
+
+test("publish: a placeholder the page leaves out is made visible, and GitHub is asked again", () => {
+  const draft = drafting("Closes #<this issue>.");
+  const { code, calls } = runPublish({ DRAFT: draft }, { rendered: ({ text: source }) => page((html) => (source.includes("\\<this issue>") ? html.replace("\\&lt;", "&lt;") : html.replace("&lt;this issue&gt;", "")))({ text: source }) });
+  assert.equal(code, 0);
+  const shown = `${firstLine("42", REPO)}\n\n${BODY}\n\nCloses #\\<this issue>.\n`;
+  assert.deepEqual(calls.filter(([, path]) => path === "markdown").map(([, , payload]) => payload.text), [shown.replace("\\", ""), shown]);
+  assert.equal(calls.find(([method, path]) => method === "POST" && path === ISSUES)[2].body, shown);
+  // If the page still leaves it out, nothing is created.
+  const still = runPublish({ DRAFT: draft }, { rendered: page((html) => html.replace(/\\?&lt;this issue&gt;/, "")) });
+  assert.deepEqual([still.code, still.calls.at(-1)], [1, ["POST", `${ISSUES}/42/comments`, { body: UNSEEN_DRAFT }]]);
 });
 
 test("publish: a draft that is not usable fails before anything is created", () => {

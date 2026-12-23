@@ -9,7 +9,8 @@
 //       $GITHUB_OUTPUT.
 //   node .github/scripts/draft-plan.mjs publish   in a job of its own, after Claude: creates
 //       the task from the draft in $DRAFT and comments on the issue; or, if the draft
-//       did not come, or the run stopped, says so on the issue.
+//       did not come or says something its page would not show, or the run stopped, says
+//       so on the issue.
 //
 // The draft (claude-code-action's structured output, {"title", "body"}) is untrusted:
 // its text comes from an issue anyone could write. It is checked here, reaches GitHub's
@@ -18,7 +19,8 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { fenced, hasHiddenText } from "./markdown.mjs";
+import { fenced, hasHiddenText, hasInvisibleCharacter } from "./markdown.mjs";
+import { compare, showPlaceholders } from "./page-text.mjs";
 import { BOT, TEAM, api, labelNames, list, runGh } from "./triage.mjs";
 
 /** How every comment of this workflow starts (D88: agents sign what they write). */
@@ -37,6 +39,8 @@ export const STOPS = {
   hidden: `${SIGNATURE} I did not draft a plan: the issue has text that GitHub does not show (an HTML comment, a hidden link definition, invisible characters, the source of a formula or a diagram, or a \`<rp>\` tag). The maintainer reads it raw, edits that text out, then takes \`accepted\` off and adds it again.`,
 };
 export const NO_DRAFT = `${SIGNATURE} no plan came back from this run; the workflow's log says why. The maintainer can take \`accepted\` off and add it again.`;
+/** What the issue is told of a draft with text nobody would see on its page (a fixed text: the log quotes the place). */
+export const UNSEEN_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task: the task's page would not show everything the draft says (a comment, a link's title or address, an image, a tag, a formula, an invisible character...). The maintainer reviews the page, and whoever implements a plan reads its source, so the two must say the same. The workflow's log says where it is. The maintainer can take \`accepted\` off and add it again; if it happens again, the text of this issue may be what asks for it.`;
 
 /** The first line of a drafted task; `draftOf` reads the issue number back from it. */
 export function firstLine(issueNumber, repository) {
@@ -133,6 +137,20 @@ export function hasLiveMention(html) {
 /** The text as GitHub renders it in this repository (`POST /markdown`, the text as JSON on stdin). */
 export function render(gh, repository, text) {
   return gh(["api", "--method", "POST", "markdown", "--input", "-"], JSON.stringify({ text, mode: "gfm", context: repository }));
+}
+
+/**
+ * The body as it can be published, with its page; and what the page does not show, if
+ * anything. A placeholder like `<this issue>`, which GitHub takes for a tag and leaves
+ * out, gets a backslash so that the page shows it: many honest plans have one.
+ */
+export function shownBody(gh, repository, body) {
+  const html = render(gh, repository, body);
+  const { unseen, placeholders } = compare(body, html, repository);
+  if (!placeholders.length) return { body, html, unseen };
+  const shown = showPlaceholders(body, placeholders);
+  const page = render(gh, repository, shown);
+  return { body: shown, html: page, unseen: compare(shown, page, repository).unseen };
 }
 
 /** Reads Claude's structured output; throws with the reason if it is not a usable draft. */
@@ -279,11 +297,17 @@ export function publish({ env = process.env, gh = runGh, log = console.log } = {
     return 0;
   }
   const draft = parseDraft(env.DRAFT);
-  const body = `${firstLine(number, env.GH_REPO)}\n\n${draft.body}\n`;
+  // GitHub's own renderer has the last word, before anything is created.
+  const { body, html, unseen } = shownBody(gh, env.GH_REPO, `${firstLine(number, env.GH_REPO)}\n\n${draft.body}\n`);
+  const reason = hasInvisibleCharacter(draft.title) ? "the title has an invisible character" : unseen;
+  if (reason) {
+    log(`::error::The draft of #${number} is not published: ${reason}`);
+    comment(UNSEEN_DRAFT);
+    return 1;
+  }
   // quoteMentions misses forms GitHub still links (after "-", "." or "/", as an HTML
-  // entity, or after a line it takes for a code fence that GitHub does not): GitHub's own
-  // renderer has the last word, before anything is created.
-  if (hasLiveMention(render(gh, env.GH_REPO, body))) throw new Error("The draft still mentions someone as GitHub renders it: nothing is published");
+  // entity, or after a line it takes for a code fence that GitHub does not).
+  if (hasLiveMention(html)) throw new Error("The draft still mentions someone as GitHub renders it: nothing is published");
   const task = api(gh, "POST", `${repo}/issues`, { title: draft.title, body });
   const labels = taskLabels(issue, draft.body);
   const added = labelNames(api(gh, "POST", `${repo}/issues/${task.number}/labels`, { labels }));
