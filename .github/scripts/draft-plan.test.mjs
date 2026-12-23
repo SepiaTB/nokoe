@@ -238,6 +238,11 @@ test("quoteMentions: mentions in prose go in backticks; code, emails and spans s
   assert.equal(quoteMentions("Install @tauri-apps/api, mail me@example.com"), "Install `@tauri-apps/api`, mail me@example.com");
   assert.equal(quoteMentions("Already `@quoted` here"), "Already `@quoted` here");
   assert.equal(quoteMentions("```bash\nnpm i @scope/pkg\n```\n@after"), "```bash\nnpm i @scope/pkg\n```\n`@after`");
+  // Text to copy stays as it is also in a list or a quote, and next to another code span.
+  const code = (before) => `${before}\`\`\`ts\n${" ".repeat(before.length)}import { act } from "@testing-library/react";\n${" ".repeat(before.length)}\`\`\``;
+  for (const block of [code("- "), code("* "), code("+ "), code("10. "), "1. a\n\n    ```css\n    @media print {}\n    ```", "> ```css\n> @media print {}\n> ```", "- > ~~~css\n  > @media print {}\n  > ~~~"]) assert.equal(quoteMentions(`${block}\n\n@after`), `${block}\n\n\`@after\``);
+  assert.equal(quoteMentions("Add ``| `npm test`, then `npx @scope/pkg` |`` for @someone"), "Add ``| `npm test`, then `npx @scope/pkg` |`` for `@someone`");
+  assert.equal(quoteMentions("- Thanks @someone, a ` b @other"), "- Thanks `@someone`, a ` b `@other`");
 });
 
 test("parseDraft: a complete draft, with straight quotes and no live mentions", () => {

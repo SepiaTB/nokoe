@@ -149,17 +149,12 @@ export function hasOpenQuestions(body) {
 /** Puts every @mention outside code in backticks, so publishing the draft notifies nobody. */
 export function quoteMentions(body) {
   const lines = body.split("\n");
-  const code = fenced(lines);
-  return lines
-    .map((line, i) => {
-      if (code[i]) return line;
-      // Odd parts are inline code spans; mentions there notify nobody already.
-      return line
-        .split(/(`+[^`]*`+)/)
-        .map((part, j) => (j % 2 ? part : part.replace(/(^|[^\w`/.-])@([A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\/[\w.-]+)?)/g, "$1`@$2`")))
-        .join("");
-    })
-    .join("\n");
+  // Without the marks of the lists and quotes that a block of code may be in: a mention in
+  // one is text to copy, like `from "@testing-library/react"`.
+  const code = fenced(lines.map((line) => line.replace(/^[ \t>*+\d.)-]+/, "")));
+  // A code span first, up to as many backticks as it starts with, so none in it changes.
+  const found = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|(?<![\w`/.-])@[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\/[\w.-]+)?/g;
+  return lines.map((line, i) => (code[i] ? line : line.replace(found, (text, span) => (span ? text : `\`${text}\``)))).join("\n");
 }
 
 /** Whether HTML from GitHub's Markdown renderer links a person or a team, as a mention that notifies does. */
