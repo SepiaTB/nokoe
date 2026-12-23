@@ -1,10 +1,12 @@
 // Whether an issue's page shows everything its Markdown source says (D90). The maintainer
 // reviews a drafted plan on its page; the agent that implements it reads the source, in a
-// session with a shell. So every letter and digit of the source has to be on the page, in
-// the same order, except the few things named here. Anything else is not shown, however
-// it is written: a comment, a link's title or address, a definition, an image, a tag, a
-// table's extra cell... The page is GitHub's own HTML (`POST /markdown`), which also says
-// what is a code block: `fenced` in markdown.mjs does not always agree with it.
+// session with a shell. So every letter and digit of the source, and every character that
+// is not ASCII, has to be on the page, in the same order, except the few things named
+// here. Anything else is not shown, however it is written: a comment, a link's title or
+// address, a definition, an image, a tag, a table's extra cell... The page is GitHub's own
+// HTML (`POST /markdown`), which also says what is a code block: `fenced` in markdown.mjs
+// does not always agree with it. ASCII punctuation is Markdown's syntax, so it is not
+// compared, except the start of a comment.
 import { hasInvisibleCharacter } from "./markdown.mjs";
 
 // The elements whose text the page displays as it is. Not here, so refused: a collapsed
@@ -108,13 +110,17 @@ function pageTexts(html) {
   return { texts };
 }
 
-/** A text's letters and digits, in upper case (the page shows an alert's NOTE as Note), and where each one is in it. */
+// What is compared: not spaces, control characters or ASCII punctuation. Not only letters:
+// Unicode has whole alphabets that it counts as symbols (circled, squared, flags).
+const COMPARED = /[\p{L}\p{N}]|[^\p{ASCII}\p{Cc}\s]/u;
+
+/** A text's characters that are compared, in upper case (the page shows an alert's NOTE as Note), and where each one is in it. */
 function letters(text) {
   let found = "";
   const places = [];
   let place = 0;
   for (const character of text) {
-    if (/[\p{L}\p{N}]/u.test(character)) {
+    if (COMPARED.test(character)) {
       const upper = character.toUpperCase();
       found += upper;
       for (let i = 0; i < upper.length; i++) places.push(place);
@@ -135,6 +141,9 @@ export function compare(source, html, repository) {
   if (unknown) return missing(`the page has ${JSON.stringify(unknown)}`);
   // Written as an entity, its name or number is what the page does not show.
   if (hasInvisibleCharacter(source)) return missing("there is an invisible character");
+
+  const comments = (text) => text.split("<!--").length;
+  if (comments(source) > comments(texts.map(({ text }) => text).join(""))) return missing("the page does not show", source.indexOf("<!--"));
 
   const { found, places } = letters(source);
   // The parts to skip: where one starts → where it ends, counted in letters.
@@ -171,7 +180,8 @@ export function compare(source, html, repository) {
   };
   const follow = (from, text) => {
     let ways = from;
-    for (const letter of letters(text).found) {
+    // By UTF-16 units, as `found[at]` reads them: an emoji has two.
+    for (const letter of letters(text).found.split("")) {
       if (!ways.size || ways.size > MAX_WAYS) return new Map();
       const next = new Map();
       for (const [at, skipped] of ways) if (found[at] === letter) reach(next, at + 1, skipped);
