@@ -4,6 +4,33 @@ The changes in each version of Nokoe (called meeting-notes until 0.20.0). The fo
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.28.0] - 2026-12-23
+
+Twelve backlog tasks, implemented by AI agents from their plans and reviewed before merging (D81).
+
+### Added
+
+- With no transcripts yet, the Transcripts list shows what you can do, each with its button: record a meeting, import an audio file, transcribe a video or podcast from a link (YouTube and others; not on Linux) or take a quick note. An empty Notes list shows the quick note (D92).
+- The first-run setup ends with a page on what else Nokoe does and where to find it: transcribing videos and podcasts from a link (not on Linux), quick notes, asking a transcript, exporting, AI notes and, on macOS and Windows, meeting detection (D92).
+- Models: pointing at a grade or at the speed bars, or reaching them with Tab, explains what they mean, and the "?" next to the title shows the whole scale. The grades are rough estimates from published results, and the speeds are for a Mac with Apple Silicon.
+
+### Changed
+
+- Languages you use, in Models, is a searchable list, and so is the setup's languages step: type part of a language's name, with or without accents ("catala", "catalan" or "ca" all find Català), or another usual name for it (castellano, holandés, vasco, valencià), and pick it with the arrow keys and Enter, or with a click.
+- Every language Whisper knows, about 100, in those lists and in the transcription-language ones, by their own names and with their names in the app language (D91). Parakeet counts its 25 European languages, so Dutch, Polish or Swedish keep the faster model. The transcription-language lists show your languages first.
+- The download page has one button for your system and an arrow with every download: Mac (Apple Silicon), the Windows installer, the Linux AppImage and .deb, and all the files on GitHub.
+- The download page shows four things Nokoe does with a screenshot each (who says what as it is said, notes from the AI you already use, videos and podcasts from a link, and asking the transcript), and the rest in a short list (D92).
+- The READMEs start with four highlights, three of them with a screenshot, and list the rest briefly (D92).
+
+### Fixed
+
+- The app no longer freezes when you cancel a quick note, rename or delete a transcript, or change the app language during a recording.
+- After the first-run setup, the Recording view shows the download of the model you chose there, with its progress, instead of offering Parakeet; if that download fails, it says why and offers it again.
+- Voice names, participants and titles stay on one line: a line break or another control character in them becomes a space, also in transcripts saved before. A name the AI suggested from what a video said could otherwise add lines of its own to the transcript sent to the AI and to the Markdown export (security review S32).
+- Subtitles: a `-->` in a name or a sentence is written as `→`, so no text can start a cue of its own, and `.vtt` files escape `&`, `<` and `>`, so a voice named `R&D <team>` shows as typed in them (S32).
+- Models: with many languages chosen, the name of each model no longer loses its width to the grades, which now go on several lines.
+- In a low window, each step of the first-run setup opens at its top, not halfway down.
+
 ## [0.27.0] - 2026-12-23
 
 Three more backlog tasks, implemented by AI agents from their plans and reviewed before merging (D81).

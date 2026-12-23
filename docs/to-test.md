@@ -2,7 +2,12 @@
 
 What is built but still needs a real try, in the order that gives the most for the least time. Each line links to its steps in [manual-testing.md](manual-testing.md). Tick it here when done, and write down anything odd as the last section of that guide says.
 
-Last updated: December 6, 2026, with version 0.25.0. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.25.0.
+Last updated: December 23, 2026, with version 0.28.0. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.28.0.
+
+## New in 0.28.0
+
+- [ ] **No freeze during a recording:** press Quick note and Cancel note thirty times while recording, and rename a transcript: nothing freezes. [Section 4](manual-testing.md#4-real-meeting)
+- [ ] **Leaving the setup during a download:** add Català, Download, then Skip setup: the Recording view names Whisper Large v3 Turbo with its progress, then shows Start recording. [Section 2](manual-testing.md#2-first-run-setup)
 
 ## New in 0.25.0
 
