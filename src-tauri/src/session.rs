@@ -1051,6 +1051,19 @@ mod tests {
         assert!(existing[1].echo);
     }
 
+    /// Whichever of the two gets transcribed first.
+    #[test]
+    fn a_short_answer_to_a_question_is_not_echo() {
+        let question = seg(Channel::System, 1_000, "¿Lo cerramos el jueves, no?");
+        let answer = seg(Channel::Mic, 3_900, "No.");
+        let (s, _) = apply_echo_rules(&mut [question.clone()], answer.clone());
+        assert!(!s.echo);
+        let mut existing = vec![answer];
+        let (_, updated) = apply_echo_rules(&mut existing, question);
+        assert!(updated.is_empty());
+        assert!(!existing[0].echo);
+    }
+
     #[test]
     fn own_speech_is_not_echo() {
         let mut existing = vec![seg(Channel::System, 1_000, "¿Qué te parece la propuesta?")];
