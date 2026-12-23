@@ -13,6 +13,11 @@ const ROWS = ["recording", "ai", "import", "ask"];
 const NEW_SHOTS = ["ai", "import", "ask"];
 
 const parse = (file) => new DOMParser().parseFromString(readFileSync(file, "utf8"), "text/html");
+/** The names the app gives Settings and meeting detection in a language. */
+function appNames(language) {
+  const texts = JSON.parse(readFileSync(`src/i18n/locales/${language}.json`, "utf8"));
+  return { settings: texts.nav.settings, detection: texts.settings.detection.title };
+}
 const images = (page) =>
   [...page.querySelectorAll("img[src], source[srcset]")].map((el) => el.getAttribute("src") ?? el.getAttribute("srcset"));
 
@@ -49,6 +54,15 @@ describe("the landing pages", () => {
     expect(page.querySelectorAll("#features .more li")).toHaveLength(6);
     expect(page.querySelector("#features .grid")).toBeNull();
     expect(page.querySelector(".shots")).toBeNull();
+  });
+
+  // Meeting detection is off until the person turns it on, so the page says where.
+  it.each(Object.keys(PAGES))("%s says meeting detection is turned on in Settings, with the app's names", (file) => {
+    const page = parse(file);
+    const { settings, detection } = appNames(page.documentElement.lang);
+    const item = [...page.querySelectorAll("#features .more li")].find((li) => li.textContent.includes(detection));
+    expect(item, `an item that names "${detection}" in ${file}`).toBeDefined();
+    expect(item.textContent).toContain(settings);
   });
 
   it("the three pages show the same images in the same order, with texts in their language", () => {
