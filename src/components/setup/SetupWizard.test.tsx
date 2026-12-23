@@ -171,6 +171,39 @@ describe("SetupWizard", () => {
     expect(screen.queryByText("Videos and podcasts")).not.toBeInTheDocument();
   });
 
+  it("each step opens at its top, forwards and backwards, and the focus stays on the button", async () => {
+    const { user } = setup({ platform: "windows", meetingApps: [] });
+    await screen.findByText("Step 1 of 3");
+    // jsdom has no layout: scrollTop only keeps the value it is given.
+    const page = document.documentElement;
+    const clickScrolledDown = async (name: string) => {
+      page.scrollTop = 300;
+      await user.click(screen.getByRole("button", { name }));
+    };
+
+    await clickScrolledDown("Next");
+    expect(screen.getByText("Step 2 of 3")).toBeInTheDocument();
+    expect(page.scrollTop).toBe(0);
+    expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
+
+    // A change within a step does not move the page.
+    page.scrollTop = 300;
+    await user.click(screen.getByRole("checkbox", { name: "Català" }));
+    expect(screen.getByText("Model: Whisper Large v3 Turbo")).toBeInTheDocument();
+    expect(page.scrollTop).toBe(300);
+
+    await clickScrolledDown("Next");
+    await clickScrolledDown("Next");
+    expect(screen.getByRole("heading", { level: 2, name: "What else Nokoe does" })).toBeInTheDocument();
+    expect(page.scrollTop).toBe(0);
+    expect(screen.getByRole("button", { name: "Start using Nokoe" })).toHaveFocus();
+
+    await clickScrolledDown("Back");
+    expect(screen.getByText("Step 3 of 3")).toBeInTheDocument();
+    expect(page.scrollTop).toBe(0);
+    expect(screen.getByRole("button", { name: "Back" })).toHaveFocus();
+  });
+
   it.each([
     ["a click", (user: UserEvent) => user.click(screen.getByRole("button", { name: "Start using Nokoe" }))],
     ["the keyboard", (user: UserEvent) => user.keyboard("{Enter}")],

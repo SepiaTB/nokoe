@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../../api";
 import icono from "../../assets/icon.png";
@@ -75,6 +75,12 @@ export function SetupWizard({ info, onDone }: { info: AppInfo | null; onDone: ()
       }
     };
   }, []);
+
+  // Each step opens at its top. In the setup the document scrolls, not the panel: there is
+  // no `.app` around it to limit its height.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [index]);
 
   useTauriEvent<DownloadProgress>(EVENTS.modelDownload, (progress) => {
     setDownload((d) =>
