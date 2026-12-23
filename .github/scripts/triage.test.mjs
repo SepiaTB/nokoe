@@ -1,7 +1,9 @@
 // Tests of the triage script and workflow (D89): node --test ".github/scripts/*.test.mjs"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import {
   BOT,
   EXCERPT_LENGTH,
@@ -14,6 +16,7 @@ import {
   formSections,
   kindOf,
   main,
+  runGh,
   shouldNotify,
   webhookUrl,
 } from "./triage.mjs";
@@ -77,6 +80,24 @@ async function run({ eventName = "issues", event, env = {}, ghFails = () => fals
   });
   return { code, ...calls };
 }
+
+// The real runGh, with a `gh` of our own first on PATH: every other test replaces runGh.
+test("runGh: an answer longer than Node's own limit of 1 MiB arrives whole, and so does what goes in", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "nokoe-gh-"));
+  const path = process.env.PATH;
+  t.after(() => {
+    process.env.PATH = path;
+    rmSync(dir, { recursive: true, force: true });
+  });
+  // Answers with its arguments, a line, and three times what it reads.
+  writeFileSync(join(dir, "gh"), '#!/bin/sh\necho "$@"\ntext=$(cat)\nprintf %s "$text" "$text" "$text"\n', { mode: 0o755 });
+  process.env.PATH = `${dir}${delimiter}${path}`;
+  const input = "x".repeat(1024 * 1024);
+  const answer = runGh(["api", "--input", "-"], input);
+  assert.equal(answer.length, "api --input -\n".length + 3 * input.length);
+  assert.ok(answer.startsWith("api --input -\nxxx"));
+  assert.equal(runGh(["api", "a path; $(not a command)"]), "api a path; $(not a command)\n");
+});
 
 test("kindOf: the bug form is a bug, the idea form an idea, anything else other", () => {
   assert.equal(kindOf([{ name: "bug" }]), "bug");

@@ -26,6 +26,8 @@ export const TEAM = ["OWNER", "MEMBER", "COLLABORATOR"];
 /** The excerpt in the notice: at most this many characters, "…" included. */
 export const EXCERPT_LENGTH = 300;
 export const WEBHOOK_TIMEOUT_MS = 10_000;
+/** The most `gh` may answer. Node's own limit is 1 MiB, less than a list of the backlog's plans. */
+const MAX_ANSWER = 64 * 1024 * 1024;
 /** Who writes the comments of the repository's workflows (the job's own token). */
 export const BOT = "github-actions[bot]";
 /** The fields of the notice, in order (docs/releasing.md documents them). */
@@ -156,7 +158,7 @@ export async function postNotice(url, notice, fetchImpl = fetch) {
 
 /** Runs `gh` without a shell; `input` goes to its stdin. */
 export function runGh(args, input) {
-  return execFileSync("gh", args, { encoding: "utf8", input, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"] });
+  return execFileSync("gh", args, { encoding: "utf8", input, maxBuffer: MAX_ANSWER, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"] });
 }
 
 /** A REST call through `gh api`: the payload goes as JSON on stdin, the answer comes back parsed. */
