@@ -5,12 +5,12 @@
 //       that whoever added the label has write access, that the issue has no open draft,
 //       and that its text has not changed since the label nor hides anything; then writes
 //       what Claude reads into draft-plan-input/ (the issue as its page shows it, the
-//       maintainer's comments, the backlog's tasks). Writes go=true, or stop=<reason>, to
-//       $GITHUB_OUTPUT.
+//       maintainer's comments, the backlog's tasks). Writes go=true, stop=<reason>, or
+//       finish=true if a run that failed left the open draft incomplete, to $GITHUB_OUTPUT.
 //   node .github/scripts/draft-plan.mjs publish   in a job of its own, after Claude: creates
 //       the task from the draft in $DRAFT and comments on the issue; or, if the draft
 //       did not come or says something its page would not show, or the run stopped, says
-//       so on the issue.
+//       so on the issue. If the issue already has a draft, it only adds what that one lacks.
 //
 // The draft (claude-code-action's structured output, {"title", "body"}) is untrusted:
 // its text comes from an issue anyone could write. It is checked here, reaches GitHub's
@@ -61,6 +61,19 @@ export function draftOf(issue) {
 /** The open draft for this issue among `issues`, or null. */
 export function findDraft(issues, issueNumber) {
   return issues.find((issue) => draftOf(issue) === Number(issueNumber)) ?? null;
+}
+
+/**
+ * What a run that failed halfway left to do for a draft: its labels, only if the task has
+ * none and nothing has happened to it since it was created (GitHub moves `updated_at` with
+ * an edit, a label or a comment), so a task someone changed is never touched; and the
+ * comment on the issue it comes from.
+ */
+export function leftToDo(task, issueComments) {
+  return {
+    labels: !labelNames(task.labels).length && Boolean(task.created_at) && task.updated_at === task.created_at,
+    comment: !issueComments.some((comment) => comment.user?.login === BOT && comment.body === pointerComment(task.number)),
+  };
 }
 
 /** Whether the issue can get a draft: open, not a task, not `wontfix`, not a pull request. */
@@ -177,6 +190,12 @@ export function taskLabels(issue, body) {
   return ["task", kind, hasOpenQuestions(body) ? "needs decision" : "needs plan"];
 }
 
+/** Throws unless GitHub's answer has every label: it leaves out, without an error, those the token may not set. */
+function checkLabels(taskNumber, labels, answer) {
+  const added = labelNames(answer);
+  if (!labels.every((label) => added.includes(label))) throw new Error(`#${taskNumber} did not get the labels ${labels.join(", ")}: run this job again to add them`);
+}
+
 /** Someone else's text with `> ` before every line, so none of it can pass for the file's own headings or the maintainer's comments. */
 export function quoted(text) {
   return text
@@ -255,6 +274,8 @@ export function prepare({
   if (draft) {
     log(`::notice::#${number} already has an open draft, #${draft.number}. To draft it again, close that one, then take the label off and add it again.`);
     output("go=false");
+    const left = leftToDo(draft, list(gh, `${repo}/issues/${number}/comments?per_page=100`));
+    if (left.labels || left.comment) output("finish=true");
     return 0;
   }
   const reason = stopReason(readEvent(env.GITHUB_EVENT_PATH).issue, issue);
@@ -281,8 +302,9 @@ export function publish({ env = process.env, gh = runGh, log = console.log } = {
     comment(STOPS[env.STOP]);
     return 0;
   }
-  if (env.GO !== "true") return 0;
-  if (!env.DRAFT) {
+  const finishing = env.FINISH === "true";
+  if (env.GO !== "true" && !finishing) return 0;
+  if (!env.DRAFT && !finishing) {
     comment(NO_DRAFT);
     return 1;
   }
@@ -293,7 +315,18 @@ export function publish({ env = process.env, gh = runGh, log = console.log } = {
   }
   const existing = findDraft(list(gh, `${repo}/issues?state=open&per_page=100`), number);
   if (existing) {
-    log(`#${number} already has an open draft, #${existing.number}: nothing is published`);
+    const left = leftToDo(existing, list(gh, `${repo}/issues/${number}/comments?per_page=100`));
+    if (left.labels) {
+      const labels = taskLabels(issue, existing.body);
+      checkLabels(existing.number, labels, api(gh, "POST", `${repo}/issues/${existing.number}/labels`, { labels }));
+    }
+    if (left.comment) comment(pointerComment(existing.number));
+    const added = [left.labels && "its labels", left.comment && "the comment on the issue"].filter(Boolean).join(" and ");
+    log(`#${number} already has an open draft, #${existing.number}: ${added ? `added ${added}` : "nothing is published"}`);
+    return 0;
+  }
+  if (finishing) {
+    log(`The draft of #${number} was closed meanwhile: nothing to finish`);
     return 0;
   }
   const draft = parseDraft(env.DRAFT);
@@ -308,10 +341,10 @@ export function publish({ env = process.env, gh = runGh, log = console.log } = {
   // quoteMentions misses forms GitHub still links (after "-", "." or "/", as an HTML
   // entity, or after a line it takes for a code fence that GitHub does not).
   if (hasLiveMention(html)) throw new Error("The draft still mentions someone as GitHub renders it: nothing is published");
-  const task = api(gh, "POST", `${repo}/issues`, { title: draft.title, body });
+  // The labels go in the same call: no failure in between can leave the task without them.
   const labels = taskLabels(issue, draft.body);
-  const added = labelNames(api(gh, "POST", `${repo}/issues/${task.number}/labels`, { labels }));
-  if (!labels.every((label) => added.includes(label))) throw new Error(`#${task.number} did not get the labels ${labels.join(", ")}`);
+  const task = api(gh, "POST", `${repo}/issues`, { title: draft.title, body, labels });
+  checkLabels(task.number, labels, task.labels);
   comment(pointerComment(task.number));
   log(`#${number}: drafted plan in #${task.number}`);
   return 0;

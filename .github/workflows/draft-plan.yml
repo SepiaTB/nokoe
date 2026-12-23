@@ -11,7 +11,8 @@
 #   of tools.
 # - A second job, without Claude, checks the draft, creates the task (labelled
 #   `needs decision` or `needs plan`, never `ready`) and points the issue to it; or says
-#   on the issue why there is no draft.
+#   on the issue why there is no draft. If an earlier run failed halfway, it adds what
+#   that draft lacks.
 #
 # The issue's text is untrusted: the prompt carries only the issue's number, the skill
 # reads the text as data, and the maintainer reviews the plan before anyone implements
@@ -53,6 +54,7 @@ jobs:
     outputs:
       go: ${{ steps.prepare.outputs.go }}
       stop: ${{ steps.prepare.outputs.stop }}
+      finish: ${{ steps.prepare.outputs.finish }}
       draft: ${{ steps.claude.outputs.structured_output }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -110,7 +112,7 @@ jobs:
     # contains a secret, so a draft that carries one never gets here.
     if: >-
       !cancelled() &&
-      (needs.draft.outputs.go == 'true' || needs.draft.outputs.stop != '')
+      (needs.draft.outputs.go == 'true' || needs.draft.outputs.stop != '' || needs.draft.outputs.finish == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -131,5 +133,6 @@ jobs:
           ISSUE: ${{ github.event.issue.number }}
           GO: ${{ needs.draft.outputs.go }}
           STOP: ${{ needs.draft.outputs.stop }}
+          FINISH: ${{ needs.draft.outputs.finish }}
           DRAFT: ${{ needs.draft.outputs.draft }}
         run: node .github/scripts/draft-plan.mjs publish
