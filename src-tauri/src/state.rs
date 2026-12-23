@@ -701,7 +701,6 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
     let models_dir = state.models_dir.clone();
     let (model, language, meeting) = (model.to_string(), language.to_string(), id.to_string());
     let progress_emit = emit.clone();
-    let corrections = app.state::<AppState>().settings.lock().unwrap().corrections.clone();
     let app_for_engine = app.clone();
     let result = tauri::async_runtime::spawn_blocking(move || -> Result<usize> {
         let started = std::time::Instant::now();
@@ -733,6 +732,9 @@ pub async fn retranscribe_meeting(app: &AppHandle, id: &str, model: &str, langua
             engine.shutdown();
         }
         let mut segments = result?;
+        // Read now, not when it started: a suggested correction applied meanwhile (#4) fixed
+        // the transcript this one replaces.
+        let corrections = app_state.settings.lock().unwrap().corrections.clone();
         crate::transcription::corrections::Corrections::parse(&corrections).apply_all(&mut segments);
         let previous = dir.join("transcript.jsonl");
         if previous.exists() {
@@ -1524,8 +1526,8 @@ mod tests {
         let file = std::fs::read_to_string(vault.join(exported)).unwrap();
         assert!(file.contains("Probamos Parakeet con Ikker."), "{file}");
 
-        // generate_notes and the command need a running app and an AI, so their wiring is
-        // checked in the source.
+        // generate_notes, retranscribe_meeting and the command need a running app, and an AI
+        // or a model, so their wiring is checked in the source.
         let body = |file: &str, signature: &str| {
             let source = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
             let start = source.find(signature).expect(signature);
@@ -1542,6 +1544,11 @@ mod tests {
             notes.contains("\n        save_correction_suggestions(&state, meeting_id, suggested_corrections, &segments)?;\n"),
             "{notes}"
         );
+        // The rules of a re-transcription are those there are when it ends, so it keeps a
+        // correction applied while it ran.
+        let again = body("state.rs", "pub async fn retranscribe_meeting(");
+        let transcribed = again.find("offline::transcribe_meeting(").expect("it transcribes");
+        assert!(again.find(".corrections.clone()").expect("it reads the rules") > transcribed, "{again}");
         let command = body("commands.rs", "pub async fn apply_correction_suggestion(");
         assert!(command.contains("state::apply_correction_suggestion(&app.state::<AppState>(), &id, &wrong)"), "{command}");
         std::fs::remove_dir_all(&root).ok();

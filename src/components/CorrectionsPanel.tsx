@@ -8,8 +8,8 @@ type Props = {
   suggestions: SuggestedCorrection[];
   /** The notes, the voices or a re-transcription are under way. */
   disabled: boolean;
-  /** A correction was applied: the transcript changed, so the meeting is reloaded. */
-  onApplied: () => void;
+  /** A correction was applied (the transcript changed) or something failed: the meeting is reloaded. */
+  onReload: () => void;
   onMetaChange: (meta: MeetingMeta) => void;
 };
 
@@ -17,12 +17,13 @@ type Props = {
  * Corrections the AI suggests for the transcript (#4). Applying one fixes this
  * transcript and adds it to Settings → Transcription → Corrections; one at a time.
  */
-export function CorrectionsPanel({ meetingId, suggestions, disabled, onApplied, onMetaChange }: Props) {
+export function CorrectionsPanel({ meetingId, suggestions, disabled, onReload, onMetaChange }: Props) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  if (suggestions.length === 0) return null;
+  // The last one could not be applied and is no longer suggested: only why.
+  if (suggestions.length === 0) return message && <p className="help">{message}</p>;
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -31,6 +32,7 @@ export function CorrectionsPanel({ meetingId, suggestions, disabled, onApplied, 
       await action();
     } catch (e) {
       setMessage(String(e));
+      onReload();
     } finally {
       setBusy(false);
     }
@@ -47,8 +49,8 @@ export function CorrectionsPanel({ meetingId, suggestions, disabled, onApplied, 
               disabled={busy || disabled}
               onClick={() =>
                 run(async () => {
-                  await api.applyCorrectionSuggestion(meetingId, c.wrong);
-                  onApplied();
+                  onMetaChange(await api.applyCorrectionSuggestion(meetingId, c.wrong));
+                  onReload();
                 })
               }
               aria-label={t("corrections.apply", { wrong: c.wrong, right: c.right })}

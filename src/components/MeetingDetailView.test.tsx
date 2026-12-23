@@ -431,8 +431,13 @@ describe("Meeting detail", () => {
       meta: { ...detail.meta, correctionSuggestions: [{ wrong: "parakit", right: "Parakeet" }] },
       segments: [said("system-0", "Le paso la palabra a Iker."), detail.segments[1]],
     };
-    core.on("get_meeting", fixed);
+    let reload: (value: unknown) => void = () => undefined;
+    core.on("get_meeting", () => new Promise((resolve) => (reload = resolve)));
     finish(fixed.meta);
+    // It goes right away, so it cannot be applied again while the transcript is reloaded.
+    await waitFor(() => expect(screen.queryByRole("button", { name: /"Ikker"/ })).not.toBeInTheDocument());
+    expect(screen.getByText("Le paso la palabra a Ikker.")).toBeInTheDocument();
+    reload(fixed);
 
     expect(await screen.findByText("Le paso la palabra a Iker.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Transcript, 1 suggested correction" })).toBeInTheDocument();
@@ -476,6 +481,12 @@ describe("Meeting detail", () => {
 
     expect(await screen.findByText("That correction is no longer suggested")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Apply \"Ikker\" → \"Iker\"" })).toBeEnabled();
+
+    // The core dropped it (it could not be a rule): it goes from the window too, and why stays.
+    core.on("get_meeting", { ...detail, meta: { ...detail.meta, correctionSuggestions: [] } });
+    await user.click(screen.getByRole("button", { name: "Apply \"Ikker\" → \"Iker\"" }));
+    await waitFor(() => expect(screen.queryByText("Suggested corrections")).not.toBeInTheDocument());
+    expect(screen.getByText("That correction is no longer suggested")).toBeInTheDocument();
   });
 
   it("applies no correction while the voices are separated or the transcript is re-transcribed", async () => {
@@ -492,15 +503,12 @@ describe("Meeting detail", () => {
     core.emit(EVENTS.meetingsChanged, null);
     await waitFor(() => expect(screen.getByRole("button", { name: apply })).toBeEnabled());
 
-    // A re-transcription of this transcript is under way.
-    core.emit(EVENTS.retranscribeProgress, {
-      file: "Whisper Large v3 Turbo",
-      stage: "transcribing",
-      progress: 0.3,
-      meetingId: detail.meta.id,
-      error: null,
-    });
+    // A re-transcription of this transcript is under way, and then done.
+    const progress = { file: "Whisper Large v3 Turbo", meetingId: detail.meta.id, error: null };
+    core.emit(EVENTS.retranscribeProgress, { ...progress, stage: "transcribing", progress: 0.3 });
     expect(screen.getByRole("button", { name: apply })).toBeDisabled();
+    core.emit(EVENTS.retranscribeProgress, { ...progress, stage: "done", progress: 1 });
+    expect(screen.getByRole("button", { name: apply })).toBeEnabled();
     expect(core.callsTo("apply_correction_suggestion")).toEqual([]);
   });
 });

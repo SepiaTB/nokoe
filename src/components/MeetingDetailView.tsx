@@ -93,7 +93,10 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
     }
   });
   useTauriEvent<ImportProgressEvent>(EVENTS.retranscribeProgress, (e) => {
-    if (e.meetingId === id && e.stage === "transcribing") setRetranscribing({ progress: e.progress, model: e.file });
+    if (e.meetingId !== id) return;
+    if (e.stage === "transcribing") setRetranscribing({ progress: e.progress, model: e.file });
+    // Also when it was started from this view before leaving it and coming back.
+    if (e.stage === "done" || e.stage === "error") setRetranscribing(null);
   });
   useTauriEvent(EVENTS.meetingsChanged, () => {
     if (!editingTitle) load();
@@ -501,7 +504,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
           meetingId={id}
           suggestions={corrections}
           disabled={generating || separating || retranscribing !== null}
-          onApplied={load}
+          onReload={load}
           onMetaChange={(meta) => setDetail((d) => (d ? { ...d, meta } : d))}
         />
       )}
