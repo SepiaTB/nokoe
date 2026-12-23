@@ -49,7 +49,7 @@ They live in `.github/workflows/`. When each one runs is D75; in a public reposi
 
 They run on every push to `main` and on every pull request, including the ones from forks (D23, D74). On a first-time contributor's pull request they wait until a maintainer approves the run (Actions → the run → Approve and run). Branch protection requires both jobs, "UI (types, Vitest and build)" and "Core (cargo test)", to pass before merging.
 
-A new push to a pull request cancels the Tests and Build runs of its previous commit, which show as cancelled, not failed. Runs on `main`, by hand and from a release are never cancelled.
+When a new push to a pull request starts Tests or Build again, it cancels that workflow's run of the previous commit, which shows as cancelled, not failed. Do not re-run one of those: it would cancel the newest commit's run. Runs on `main`, by hand and from a release are never cancelled this way.
 
 ### Building on GitHub
 
