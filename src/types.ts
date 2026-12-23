@@ -121,6 +121,8 @@ export type MeetingMeta = {
   speakerNames: Record<string, string>;
   /** Names the AI suggests for unnamed voices (D35), pending acceptance. */
   speakerSuggestions?: Record<string, string>;
+  /** Corrections the AI suggests for the transcript (#4), until applied or dismissed. */
+  correctionSuggestions?: SuggestedCorrection[];
   /** Notes template for this meeting, if it is not the default one. */
   template?: string | null;
   /** Template used for the notes; with "automatica" (Automatic), the one the AI picked (D36). */
@@ -130,6 +132,9 @@ export type MeetingMeta = {
   /** Where it was imported from, if it came from a URL (D52). */
   sourceUrl?: string | null;
 };
+
+/** A correction the AI suggests for the transcript (#4): `wrong` as the transcript writes it. */
+export type SuggestedCorrection = { wrong: string; right: string };
 
 /** A question asked to the meeting and its answer. */
 export type Question = { question: string; answer: string; askedAt: string };

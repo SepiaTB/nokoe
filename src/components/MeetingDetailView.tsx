@@ -8,6 +8,7 @@ import { useTauriEvent } from "../hooks";
 import { templateName } from "../i18n";
 import type { ImportProgressEvent, MeetingDetail, NotesStatusEvent, Settings, SpeechModelInfo, TemplateInfo } from "../types";
 import { ChipsInput } from "./ChipsInput";
+import { CorrectionsPanel } from "./CorrectionsPanel";
 import { Markdown } from "./Markdown";
 import { QuestionsPanel } from "./QuestionsPanel";
 import { TranscriptList } from "./TranscriptList";
@@ -240,6 +241,11 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   const visibleSegments = detail.segments.filter((s) => !s.echo).length;
   const isNote = detail.meta.kind === "note";
   const canCopy = !!detail.notes || (isNote && visibleSegments > 0);
+  // Corrections the AI suggests for the transcript (#4), shown in its tab.
+  const corrections = detail.meta.correctionSuggestions ?? [];
+  const transcriptTabLabel = corrections.length
+    ? t("detail.tabTranscriptCorrections", { count: corrections.length })
+    : undefined;
 
   return (
     <section className="panel">
@@ -388,8 +394,18 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
         <button className={tab === "notes" ? "tab active" : "tab"} onClick={() => setTab("notes")}>
           {isNote ? t("detail.tabNote") : t("detail.tabNotes")}
         </button>
-        <button className={tab === "transcript" ? "tab active" : "tab"} onClick={() => setTab("transcript")}>
+        <button
+          className={tab === "transcript" ? "tab active" : "tab"}
+          onClick={() => setTab("transcript")}
+          aria-label={transcriptTabLabel}
+          title={transcriptTabLabel}
+        >
           {t("detail.tabTranscript")}
+          {corrections.length > 0 && (
+            <span className="tab-count" aria-hidden>
+              {corrections.length}
+            </span>
+          )}
         </button>
         {detail.liveNotes && (
           <button className={tab === "live" ? "tab active" : "tab"} onClick={() => setTab("live")}>
@@ -478,6 +494,15 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
               setRetranscribing(null);
             }
           }}
+        />
+      )}
+      {tab === "transcript" && (
+        <CorrectionsPanel
+          meetingId={id}
+          suggestions={corrections}
+          disabled={generating || separating || retranscribing !== null}
+          onApplied={load}
+          onMetaChange={(meta) => setDetail((d) => (d ? { ...d, meta } : d))}
         />
       )}
 

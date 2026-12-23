@@ -78,6 +78,10 @@ pub struct MeetingMeta {
     /// dismisses them.
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub speaker_suggestions: std::collections::BTreeMap<u32, String>,
+    /// Corrections the notes AI suggests for the transcript (#4), until the user
+    /// applies or dismisses them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub correction_suggestions: Vec<SuggestedCorrection>,
     /// Notes template for this meeting, if it isn't the default one (D32).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub template: Option<String>,
@@ -93,6 +97,19 @@ pub struct MeetingMeta {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_url: Option<String>,
 }
+
+/// A correction the notes AI suggests for the transcript (#4): `wrong` as the
+/// transcript writes it, `right` as it should be written.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct SuggestedCorrection {
+    pub wrong: String,
+    pub right: String,
+}
+
+/// The transcript as it was before the first suggested correction applied to it
+/// (#4), kept in the meeting's folder for the user. The app never reads it.
+const TRANSCRIPT_BEFORE_CORRECTIONS: &str = "transcript.before-corrections.jsonl";
 
 /// A question asked about the meeting and its answer (D33).
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -200,6 +217,7 @@ impl MeetingStore {
             participants: Vec::new(),
             speaker_names: Default::default(),
             speaker_suggestions: Default::default(),
+            correction_suggestions: Vec::new(),
             template_used: None,
             exported_file: None,
             source_url: None,
@@ -603,6 +621,62 @@ impl MeetingStore {
         meta.participants = clean;
         self.save_meta(&meta)?;
         Ok(meta)
+    }
+
+    /// Saves the transcript corrections the AI suggests (#4), replacing the previous
+    /// ones. The caller keeps only those worth showing
+    /// (`transcription::corrections::worth_suggesting`).
+    pub fn set_correction_suggestions(&self, id: &str, suggestions: Vec<SuggestedCorrection>) -> Result<MeetingMeta> {
+        let mut meta = self.load_meta(id)?;
+        meta.correction_suggestions = suggestions;
+        self.save_meta(&meta)?;
+        Ok(meta)
+    }
+
+    /// Dismisses a suggested correction, by its wrong side.
+    pub fn dismiss_correction_suggestion(&self, id: &str, wrong: &str) -> Result<MeetingMeta> {
+        let mut meta = self.load_meta(id)?;
+        meta.correction_suggestions.retain(|c| c.wrong != wrong);
+        self.save_meta(&meta)?;
+        Ok(meta)
+    }
+
+    /// Applies a suggested correction (#4) to the saved transcript, as the corrections
+    /// in Settings are applied to a new one (whole words, ignoring case), and drops it
+    /// from the suggestions. The first time a suggested correction changes the
+    /// transcript, the transcript as it was is kept in
+    /// `transcript.before-corrections.jsonl`. Returns the meeting and the correction as
+    /// applied, cleaned again (`clean_suggestion`), to add it to the settings. A
+    /// suggestion that is no longer there is refused; one that cannot be a rule (a
+    /// `meeting.json` edited by hand) is refused and dropped.
+    pub fn apply_correction_suggestion(&self, id: &str, wrong: &str) -> Result<(MeetingMeta, SuggestedCorrection)> {
+        let mut meta = self.load_meta(id)?;
+        let Some(at) = meta.correction_suggestions.iter().position(|c| c.wrong == wrong) else {
+            return Err(anyhow!(tr!("errors.correctionGone")));
+        };
+        let suggestion = meta.correction_suggestions.remove(at);
+        // Cleaned again, since meeting.json can be edited by hand: what reaches the
+        // transcript and the settings is always the cleaned rule.
+        let cleaned = crate::transcription::corrections::clean_suggestion(&suggestion.wrong, &suggestion.right);
+        let Some((rule, wrong, right)) = cleaned.and_then(|(wrong, right)| {
+            crate::transcription::corrections::Corrections::rule(&wrong, &right).map(|rule| (rule, wrong, right))
+        }) else {
+            self.save_meta(&meta)?;
+            return Err(anyhow!(tr!("errors.correctionGone")));
+        };
+        let mut segments = self.load_transcript(id)?;
+        let before = segments.clone();
+        rule.apply_all(&mut segments);
+        if segments != before {
+            let dir = self.dir(id)?;
+            let kept = dir.join(TRANSCRIPT_BEFORE_CORRECTIONS);
+            if !kept.exists() {
+                fs::copy(dir.join("transcript.jsonl"), &kept)?;
+            }
+            self.save_transcript(id, &segments)?;
+        }
+        self.save_meta(&meta)?;
+        Ok((meta, SuggestedCorrection { wrong, right }))
     }
 }
 
@@ -1720,5 +1794,80 @@ mod tests {
                 assert_eq!(one_line(&title), title, "{lang}");
             }
         }
+    }
+
+    #[test]
+    fn suggested_corrections_are_saved_and_dismissed() {
+        let (store, root) = temp_store();
+        let (meta, dir) = store.create(Local::now()).unwrap();
+        let ikker = SuggestedCorrection { wrong: "Ikker".into(), right: "Iker".into() };
+        let parakit = SuggestedCorrection { wrong: "parakit".into(), right: "Parakeet".into() };
+
+        store.set_correction_suggestions(&meta.id, vec![ikker.clone(), parakit.clone()]).unwrap();
+        let json = fs::read_to_string(dir.join("meeting.json")).unwrap();
+        assert!(json.contains("\"correctionSuggestions\"") && json.contains("\"wrong\": \"Ikker\""), "{json}");
+        let dismissed = store.dismiss_correction_suggestion(&meta.id, "Ikker").unwrap();
+        assert_eq!(dismissed.correction_suggestions, vec![parakit.clone()]);
+        assert_eq!(store.load_meta(&meta.id).unwrap().correction_suggestions, vec![parakit]);
+        // Each set replaces the previous one, as with the voices' names (D35).
+        store.set_correction_suggestions(&meta.id, vec![ikker.clone()]).unwrap();
+        assert_eq!(store.load_meta(&meta.id).unwrap().correction_suggestions, vec![ikker]);
+        // None: the field is not written, so the file reads as before.
+        store.set_correction_suggestions(&meta.id, Vec::new()).unwrap();
+        assert!(!fs::read_to_string(dir.join("meeting.json")).unwrap().contains("correctionSuggestions"));
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn a_suggested_correction_fixes_the_saved_transcript_and_keeps_it_as_it_was() {
+        let (store, root) = temp_store();
+        let (meta, dir) = store.create(Local::now()).unwrap();
+        let said = [
+            seg(Channel::System, 0, "Le paso la palabra a Ikker.", false),
+            seg(Channel::Mic, 2_000, "Gracias, IKKER, y a Bea.", false),
+        ];
+        store.save_transcript(&meta.id, &said).unwrap();
+        let texts = || store.load_transcript(&meta.id).unwrap().into_iter().map(|s| s.text).collect::<Vec<_>>();
+        let suggest = |pairs: &[(&str, &str)]| {
+            let list = pairs
+                .iter()
+                .map(|(w, r)| SuggestedCorrection { wrong: w.to_string(), right: r.to_string() })
+                .collect();
+            store.set_correction_suggestions(&meta.id, list).unwrap();
+        };
+        let kept = dir.join("transcript.before-corrections.jsonl");
+
+        // One that changes nothing: no copy.
+        suggest(&[("Lopes", "López"), ("Ikker", "Iker")]);
+        let (after, applied) = store.apply_correction_suggestion(&meta.id, "Lopes").unwrap();
+        assert_eq!(applied, SuggestedCorrection { wrong: "Lopes".into(), right: "López".into() });
+        assert_eq!(after.correction_suggestions, vec![SuggestedCorrection { wrong: "Ikker".into(), right: "Iker".into() }]);
+        assert!(!kept.exists());
+
+        // Whole words, ignoring case, as the rules in Settings; the transcript as it was is kept.
+        let (after, _) = store.apply_correction_suggestion(&meta.id, "Ikker").unwrap();
+        assert!(after.correction_suggestions.is_empty());
+        assert!(store.load_meta(&meta.id).unwrap().correction_suggestions.is_empty());
+        assert_eq!(texts(), ["Le paso la palabra a Iker.", "Gracias, Iker, y a Bea."]);
+        assert!(fs::read_to_string(&kept).unwrap().contains("a Ikker."));
+
+        // A later one does not write over that copy. This one was written into meeting.json
+        // by hand, with line breaks: it is applied, and returned for the settings, as the
+        // rule it is once on one line.
+        suggest(&[("Bea\n", "Beatriz\u{2028}")]);
+        let (_, applied) = store.apply_correction_suggestion(&meta.id, "Bea\n").unwrap();
+        assert_eq!(applied, SuggestedCorrection { wrong: "Bea".into(), right: "Beatriz".into() });
+        assert_eq!(texts(), ["Le paso la palabra a Iker.", "Gracias, Iker, y a Beatriz."]);
+        assert!(fs::read_to_string(&kept).unwrap().contains("a Ikker."));
+
+        // One that is no longer there, and one that cannot be a rule (a meeting.json edited
+        // by hand): refused, the latter dropped, and the transcript as it was.
+        let gone = store.apply_correction_suggestion(&meta.id, "Ikker").unwrap_err();
+        assert_eq!(gone.to_string(), "That correction is no longer suggested");
+        suggest(&[("Iker = Ana", "Bea")]);
+        assert!(store.apply_correction_suggestion(&meta.id, "Iker = Ana").is_err());
+        assert!(store.load_meta(&meta.id).unwrap().correction_suggestions.is_empty());
+        assert_eq!(texts(), ["Le paso la palabra a Iker.", "Gracias, Iker, y a Beatriz."]);
+        fs::remove_dir_all(root).ok();
     }
 }

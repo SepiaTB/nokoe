@@ -30,6 +30,8 @@ const COMMANDS: &[&str] = &[
     "set_speaker_name",
     "accept_speaker_suggestions",
     "dismiss_speaker_suggestion",
+    "apply_correction_suggestion",
+    "dismiss_correction_suggestion",
     "list_templates",
     "get_storage",
     "export_meeting",

@@ -115,6 +115,7 @@ The team went over the project status and the second quarter budget.
     speakers: "MacBook Pro Speakers",
     answer: "According to the transcript, **the audio capture** will be ready on Thursday [00:06]. No dates were given for the rest.",
     names: ["Laura", "James", "Carla", "Dan"],
+    correction: { wrong: "audio capture", right: "AudioCapture" },
     cliInstalled: (name: string) => `${name} 2.1.334 installed. It will use the session you are signed in to.`,
     connected: (n: number) => `Connected (${n} models available).`,
     notListed: (n: number, model: string) => `Connected (${n} models available), but “${model}” is not on the list.`,
@@ -199,6 +200,7 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
     speakers: "Altavoces del MacBook Pro",
     answer: "Según la transcripción, **la captura de audio** estará lista el jueves [00:06]. No se habló de fechas para lo demás.",
     names: ["Laura", "Iker", "Carla", "Dani"],
+    correction: { wrong: "captura de audio", right: "AudioCapture" },
     cliInstalled: (name: string) => `${name} 2.1.334 instalado. Usará la sesión que tengas iniciada.`,
     connected: (n: number) => `Conectado (${n} modelos disponibles).`,
     notListed: (n: number, model: string) => `Conectado (${n} modelos disponibles), pero «${model}» no está en la lista.`,
@@ -283,6 +285,7 @@ Es va repassar l'estat del projecte i el pressupost del segon trimestre.
     speakers: "Altaveus del MacBook Pro",
     answer: "Segons la transcripció, **la captura d'àudio** estarà llesta dijous [00:06]. No es va parlar de dates per a la resta.",
     names: ["Laura", "Iker", "Carla", "Dani"],
+    correction: { wrong: "captura d'àudio", right: "AudioCapture" },
     cliInstalled: (name: string) => `${name} 2.1.334 instal·lat. Farà servir la sessió que tinguis iniciada.`,
     connected: (n: number) => `Connectat (${n} models disponibles).`,
     notListed: (n: number, model: string) => `Connectat (${n} models disponibles), però «${model}» no és a la llista.`,
@@ -788,6 +791,25 @@ const handlers: Record<string, Handler> = {
     delete m.meta.speakerSuggestions?.[String(speaker)];
     return m.meta;
   },
+  apply_correction_suggestion: ({ id, wrong }) => {
+    const m = meetings.get(id as string)!;
+    const correction = (m.meta.correctionSuggestions ?? []).find((c) => c.wrong === wrong);
+    if (!correction) return m.meta;
+    // The core matches whole words; the mock replaces the text as it is, ignoring case.
+    const pattern = new RegExp(correction.wrong.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+    for (const s of m.segments) s.text = s.text.replace(pattern, correction.right);
+    m.meta.correctionSuggestions = m.meta.correctionSuggestions!.filter((c) => c.wrong !== wrong);
+    const rule = `${correction.wrong} = ${correction.right}`;
+    settings = { ...settings, corrections: settings.corrections.trim() ? `${settings.corrections.trim()}\n${rule}` : rule };
+    // A new object, as the core sends: the window reloads the meeting, and React would skip the same one.
+    meetings.set(id as string, { ...m });
+    return m.meta;
+  },
+  dismiss_correction_suggestion: ({ id, wrong }) => {
+    const m = meetings.get(id as string)!;
+    m.meta.correctionSuggestions = (m.meta.correctionSuggestions ?? []).filter((c) => c.wrong !== wrong);
+    return m.meta;
+  },
   set_speaker_name: ({ id, speaker, name }) => {
     const m = meetings.get(id as string)!;
     delete m.meta.speakerSuggestions?.[String(speaker)];
@@ -824,6 +846,11 @@ const handlers: Record<string, Handler> = {
     m.meta.speakerSuggestions = Object.fromEntries(
       voices.filter((n) => !m.meta.speakerNames[String(n)]).map((n) => [String(n), names[n % names.length]]),
     );
+    // And a correction for the transcript (#4), while it still says it that way.
+    const correction = SAMPLE.correction;
+    m.meta.correctionSuggestions = m.segments.some((s) => s.text.toLowerCase().includes(correction.wrong.toLowerCase()))
+      ? [{ ...correction }]
+      : [];
     emit("notes-status", { meetingId: id, status: "ready", error: null });
     return NOTES;
   },
@@ -873,7 +900,7 @@ const handlers: Record<string, Handler> = {
     }
     meetings.set(id, structuredClone(meetings.values().next().value!));
     const m = meetings.get(id)!;
-    m.meta = { ...m.meta, id, title: messages().importedTitle(file), speakerNames: {}, speakerSuggestions: {} };
+    m.meta = { ...m.meta, id, title: messages().importedTitle(file), speakerNames: {}, speakerSuggestions: {}, correctionSuggestions: [] };
     emit("import-progress", { file, stage: "done", progress: 1, meetingId: id, error: null });
     emit("meetings-changed", null);
     return id;
@@ -899,7 +926,7 @@ const handlers: Record<string, Handler> = {
     }
     meetings.set(id, structuredClone(meetings.values().next().value!));
     const m = meetings.get(id)!;
-    m.meta = { ...m.meta, id, title: messages().urlTitle, sourceUrl: address, speakerNames: {}, speakerSuggestions: {} };
+    m.meta = { ...m.meta, id, title: messages().urlTitle, sourceUrl: address, speakerNames: {}, speakerSuggestions: {}, correctionSuggestions: [] };
     emit("import-progress", { file: messages().urlTitle, stage: "done", progress: 1, meetingId: id, error: null });
     emit("meetings-changed", null);
     return id;

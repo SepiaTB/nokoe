@@ -155,6 +155,7 @@ fn main() -> anyhow::Result<()> {
             participants: Vec::new(),
             speaker_names: Default::default(),
             speaker_suggestions: Default::default(),
+            correction_suggestions: Vec::new(),
             template_used: None,
             exported_file: None,
             source_url: None,

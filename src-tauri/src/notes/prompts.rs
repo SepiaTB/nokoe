@@ -3,10 +3,10 @@
 //! The prompts are written in English (D62) and tell the AI to write in the app
 //! language, which each function receives as a code ("es", "en"…). The note templates
 //! come already in that language (see `templates.rs`). What the app reads back from the
-//! AI (the `# Title`, the `<!-- voices: … -->` and `<!-- template: … -->` lines) and the
-//! transcript labels ("Me", "Others", "Person N") are in English too (D78). The template
-//! ids (`reunion`, `daily`…) stay as they are: they are saved in the settings and in each
-//! meeting.
+//! AI (the `# Title`, the `<!-- voices: … -->`, `<!-- corrections: … -->` and
+//! `<!-- template: … -->` lines) and the transcript labels ("Me", "Others", "Person N")
+//! are in English too (D78). The template ids (`reunion`, `daily`…) stay as they are:
+//! they are saved in the settings and in each meeting.
 
 use super::templates;
 use crate::meetings::{format_transcript, format_transcript_with_names, MeetingKind, MeetingMeta, Segment};
@@ -169,6 +169,21 @@ Keep the keys exactly as \"Person N\", in English, whatever the language of the 
 the names you are sure about, as they appear in the transcript. If you cannot work out any, do not \
 add the line.";
 
+/// The mark of the line with the corrections the AI suggests for the transcript
+/// (#4). Never saved: the app strips it from the answer before saving the notes.
+const CORRECTIONS_MARK: &str = "corrections";
+
+/// Request for the transcript corrections (#4): the words the transcription wrote
+/// wrong, which the user can then fix in the transcript itself with one click. In an
+/// HTML comment, like the voice names (D35).
+const CORRECTIONS_REQUEST: &str = "\n\nBesides the notes, if the transcript writes a proper name or \
+a technical term wrong (a misheard name, a product written as it sounds), add this line at the end, \
+in this exact format: `<!-- corrections: {\"as transcribed\": \"right\", \"other as transcribed\": \"right\"} -->`. \
+Each key is a word or a short phrase from what is said, exactly as the transcript writes it (never a \
+speaker label such as \"Me\" or \"Person 1\"), and its value is how it should be written. Include \
+only the corrections you are sure about from the context or the vocabulary, at most 10, and never \
+one that changes what someone said. If there are none, do not add the line.";
+
 /// Removes from the notes a `<!-- mark: content -->` control line requested from the
 /// AI (D35, D36) and returns its content, if present.
 pub fn take_comment(markdown: &str, mark: &str) -> (String, Option<String>) {
@@ -218,6 +233,26 @@ pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<
         }
     }
     (notes, names)
+}
+
+/// Splits off from the notes the line with the transcript corrections the AI suggests
+/// (#4). Returns the notes without that line and the corrections that can be rules
+/// (`corrections::clean_suggestion`), wrong side first, sorted by it (`serde_json`
+/// sorts an object's keys).
+pub fn split_corrections(markdown: &str) -> (String, Vec<(String, String)>) {
+    let (notes, json) = take_comment(markdown, CORRECTIONS_MARK);
+    let mut found = Vec::new();
+    if let Some(Ok(serde_json::Value::Object(map))) = json.map(|j| serde_json::from_str::<serde_json::Value>(&j)) {
+        for (wrong, right) in map {
+            let clean = right
+                .as_str()
+                .and_then(|right| crate::transcription::corrections::clean_suggestion(&wrong, right));
+            if let Some(pair) = clean {
+                found.push(pair);
+            }
+        }
+    }
+    (notes, found)
 }
 
 /// Prompt for a meeting's final notes.
@@ -294,6 +329,10 @@ pub fn final_notes(
         }
     }
     push_vocabulary(&mut system, vocabulary);
+    // Only with something to correct (#4), after the vocabulary it can use.
+    if segments.iter().any(|s| !s.echo) {
+        system.push_str(CORRECTIONS_REQUEST);
+    }
     if !extra.trim().is_empty() {
         system.push_str("\n\nAdditional instructions from the user:\n");
         system.push_str(extra.trim());
@@ -428,6 +467,7 @@ mod tests {
             participants: Vec::new(),
             speaker_names: Default::default(),
             speaker_suggestions: Default::default(),
+            correction_suggestions: Vec::new(),
             template_used: None,
             exported_file: None,
             source_url: None,
@@ -774,5 +814,48 @@ mod tests {
         for system in [quick, live, answer] {
             assert!(system.contains("\"Yo\", \"Otros\""), "{system}");
         }
+    }
+
+    #[test]
+    fn corrections_are_requested_only_with_a_transcript_and_only_with_the_notes() {
+        let segs = vec![seg(Channel::Mic, 0, "Probamos parakit")];
+        let (system, _) = final_notes(&meta(), &segs, "", "Parakeet", "", "reunion", &[], "es");
+        assert!(system.contains("`<!-- corrections: {\"as transcribed\": \"right\""), "{system}");
+        // Nothing to correct: no transcript, or only echo.
+        let (system, _) = final_notes(&meta(), &[], "", "", "", "reunion", &[], "es");
+        assert!(!system.contains("<!-- corrections:"), "{system}");
+        let mut echo = seg(Channel::Mic, 0, "Probamos parakit");
+        echo.echo = true;
+        let (system, _) = final_notes(&meta(), &[echo], "", "", "", "reunion", &[], "es");
+        assert!(!system.contains("<!-- corrections:"), "{system}");
+        // Not for quick notes, live notes or Ask.
+        let (quick, _) = quick_note(&meta(), &segs, "", "", "es");
+        let (live, _) = live_notes(None, &segs, "", "", &[], "es");
+        let (answer, _) = ask(&meta(), &segs, None, &[], "¿Quién?", "", "es");
+        for system in [quick, live, answer] {
+            assert!(!system.contains("<!-- corrections:"), "{system}");
+        }
+    }
+
+    #[test]
+    fn the_corrections_line_is_split_from_the_notes() {
+        let pair = |w: &str, r: &str| (w.to_string(), r.to_string());
+        let raw = "# Daily\n\nTodo bien.\n\n<!-- corrections: {\"Ikker\": \"Iker\", \"ana\\nlopes\": \"Ana López\", \"parakit\": \"Parakeet\", \"tauri\": 3, \"x = y\": \"z\", \"zz\": \"zz\"} -->\n";
+        let (notes, found) = split_corrections(raw);
+        assert_eq!(notes, "# Daily\n\nTodo bien.");
+        // Each through `corrections::clean_suggestion`, sorted by the wrong side.
+        assert_eq!(found, vec![pair("Ikker", "Iker"), pair("ana lopes", "Ana López"), pair("parakit", "Parakeet")]);
+
+        // With the voices line, each is split off on its own, in the order generate_notes does it.
+        let both = "# Daily\n<!-- voices: {\"Person 1\": \"Laura\"} -->\n<!-- corrections: {\"Ikker\": \"Iker\"} -->";
+        let (notes, names) = split_voice_names(both);
+        let (notes, found) = split_corrections(&notes);
+        assert_eq!(notes, "# Daily");
+        assert_eq!(names, [(0, "Laura".to_string())].into());
+        assert_eq!(found, vec![pair("Ikker", "Iker")]);
+
+        // No line, or a broken one: nothing suggested, and the broken line is still removed.
+        assert_eq!(split_corrections("# Notas"), ("# Notas".to_string(), Vec::new()));
+        assert_eq!(split_corrections("# Notas\n<!-- corrections: {roto -->"), ("# Notas".to_string(), Vec::new()));
     }
 }

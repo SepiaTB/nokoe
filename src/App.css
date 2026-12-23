@@ -1062,6 +1062,34 @@ ul.help {
   font-size: 13px;
 }
 
+/* ── Suggested transcript corrections (#4) ─────────────────────────────── */
+
+.corrections {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.correction-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tab-count {
+  display: inline-block;
+  min-width: 16px;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+
 /* ── Ask a meeting ───────────────────────────────────────────────────────── */
 
 .questions {

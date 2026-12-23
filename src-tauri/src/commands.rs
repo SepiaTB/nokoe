@@ -315,6 +315,28 @@ pub fn dismiss_speaker_suggestion(
     state.store.dismiss_speaker_suggestion(&id, speaker).map_err(err)
 }
 
+/// Applies a transcript correction the AI suggested (#4): fixes this transcript and
+/// adds the rule to the corrections in Settings. Off the main thread: it rewrites the
+/// transcript file.
+#[tauri::command]
+pub async fn apply_correction_suggestion(app: AppHandle, id: String, wrong: String) -> CmdResult<MeetingMeta> {
+    tauri::async_runtime::spawn_blocking(move || state::apply_correction_suggestion(&app.state::<AppState>(), &id, &wrong))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(err)
+}
+
+/// Dismisses a transcript correction the AI suggested (#4).
+#[tauri::command]
+pub async fn dismiss_correction_suggestion(app: AppHandle, id: String, wrong: String) -> CmdResult<MeetingMeta> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<AppState>().store.dismiss_correction_suggestion(&id, &wrong)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(err)
+}
+
 #[tauri::command]
 pub fn set_participants(
     state: State<'_, AppState>,

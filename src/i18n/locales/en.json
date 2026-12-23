@@ -126,6 +126,8 @@
     "unnamed": "{{count}} unnamed",
     "suggestedNames_one": "{{count}} suggested name",
     "suggestedNames_other": "{{count}} suggested names",
+    "tabTranscriptCorrections_one": "Transcript, {{count}} suggested correction",
+    "tabTranscriptCorrections_other": "Transcript, {{count}} suggested corrections",
     "participantsLabel": "Participants",
     "participantsPlaceholder": "Who was there",
     "participantsHelp": "The notes will use their names when the context makes clear who is speaking.",
@@ -173,6 +175,14 @@
     "placeholder": "Type a question…",
     "ask": "Ask",
     "clear": "Clear the conversation"
+  },
+  "corrections": {
+    "title": "Suggested corrections",
+    "help": "The AI thinks the transcript writes these words wrong. Applying one fixes it in this transcript and adds it to Settings → Transcription → Corrections, so the next transcripts come out right.",
+    "suggestion": "{{wrong}} → {{right}} ✓",
+    "applyTitle": "Fixes this transcript and the next ones",
+    "apply": "Apply \"{{wrong}}\" → \"{{right}}\"",
+    "dismiss": "Dismiss \"{{wrong}}\" → \"{{right}}\""
   },
   "voices": {
     "missingModels": "The voice separation models are missing: download them in Settings → Transcription.",
@@ -441,7 +451,7 @@
       "separate": "Separate the voices in “Others”",
       "separateInfo": "When each recording ends, it tells apart the people speaking through the computer (“Person 1”, “Person 2”…). You can then name them in the transcript.",
       "corrections": "Corrections",
-      "correctionsInfo": "Words the transcription keeps getting wrong, one per line: wrong = right. They are fixed in the transcript of new recordings, imports and re-transcriptions, so the notes, Ask and the exports get them right too. The vocabulary in AI notes only helps the AI.",
+      "correctionsInfo": "Words the transcription keeps getting wrong, one per line: wrong = right. They are fixed in the transcript of new recordings, imports and re-transcriptions, so the notes, Ask and the exports get them right too. When the AI writes the notes, it suggests corrections in the Transcript tab, and those you apply are added here. The vocabulary in AI notes only helps the AI.",
       "correctionsPlaceholder": "Ikker = Iker\nparakit = Parakeet",
       "voiceModels": "Voice models",
       "voiceModelsInfo": "Needed to separate the voices. They are downloaded only once.",
@@ -569,6 +579,8 @@
     "noSystemAudio": "The system audio is gone: the voices can't be separated",
     "diarizationFailed": "Error separating the voices: {{error}}",
     "notesInProgress": "The notes for this transcript are already being generated",
+    "correctionGone": "That correction is no longer suggested",
+    "transcriptBusy": "Wait until the voices or the notes of this transcript are ready",
     "liveInterval": "The live notes interval must be between 1 and 60 minutes",
     "templateName": "Every template of your own needs a name",
     "templateStructure": "The template “{{name}}” has no structure",

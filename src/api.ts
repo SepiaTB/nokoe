@@ -57,6 +57,11 @@ export const api = {
   acceptSpeakerSuggestions: (id: string) => invoke<MeetingMeta>("accept_speaker_suggestions", { id }),
   dismissSpeakerSuggestion: (id: string, speaker: number) =>
     invoke<MeetingMeta>("dismiss_speaker_suggestion", { id, speaker }),
+  /** Fixes the transcript with a correction the AI suggested and adds it to Settings → Corrections (#4). */
+  applyCorrectionSuggestion: (id: string, wrong: string) =>
+    invoke<MeetingMeta>("apply_correction_suggestion", { id, wrong }),
+  dismissCorrectionSuggestion: (id: string, wrong: string) =>
+    invoke<MeetingMeta>("dismiss_correction_suggestion", { id, wrong }),
   /** `lang`: the language of the built-in structures (the window's, if the core does not have it yet). */
   listTemplates: (lang?: string) => invoke<TemplateInfo[]>("list_templates", { lang }),
   getStorage: (days: number) => invoke<StorageInfo>("get_storage", { days }),

@@ -126,6 +126,8 @@
     "unnamed": "{{count}} sin nombre",
     "suggestedNames_one": "{{count}} nombre sugerido",
     "suggestedNames_other": "{{count}} nombres sugeridos",
+    "tabTranscriptCorrections_one": "Transcripción, {{count}} corrección sugerida",
+    "tabTranscriptCorrections_other": "Transcripción, {{count}} correcciones sugeridas",
     "participantsLabel": "Participantes",
     "participantsPlaceholder": "Quién estaba",
     "participantsHelp": "Las notas usarán sus nombres cuando el contexto deje claro quién habla.",
@@ -173,6 +175,14 @@
     "placeholder": "Escribe una pregunta…",
     "ask": "Preguntar",
     "clear": "Borrar la conversación"
+  },
+  "corrections": {
+    "title": "Correcciones sugeridas",
+    "help": "La IA cree que la transcripción escribe mal estas palabras. Al aplicar una, se corrige en esta transcripción y se añade a Ajustes → Transcripción → Correcciones, para que las próximas transcripciones salgan bien.",
+    "suggestion": "{{wrong}} → {{right}} ✓",
+    "applyTitle": "Corrige esta transcripción y las próximas",
+    "apply": "Aplicar «{{wrong}}» → «{{right}}»",
+    "dismiss": "Descartar «{{wrong}}» → «{{right}}»"
   },
   "voices": {
     "missingModels": "Faltan los modelos de separación de voces: descárgalos en Ajustes → Transcripción.",
@@ -441,7 +451,7 @@
       "separate": "Separar las voces de «Otros»",
       "separateInfo": "Al terminar cada grabación, distingue a las personas que hablan por el ordenador («Persona 1», «Persona 2»…). Después les puedes poner nombre en la transcripción.",
       "corrections": "Correcciones",
-      "correctionsInfo": "Palabras que la transcripción escribe mal, una por línea: mal = bien. Se corrigen en la transcripción de las grabaciones, importaciones y retranscripciones nuevas, así que las notas, Preguntar y las exportaciones también las tienen bien. El vocabulario de las notas con IA solo ayuda a la IA.",
+      "correctionsInfo": "Palabras que la transcripción escribe mal, una por línea: mal = bien. Se corrigen en la transcripción de las grabaciones, importaciones y retranscripciones nuevas, así que las notas, Preguntar y las exportaciones también las tienen bien. Al escribir las notas, la IA sugiere correcciones en la pestaña Transcripción, y las que apliques se añaden aquí. El vocabulario de las notas con IA solo ayuda a la IA.",
       "correctionsPlaceholder": "Ikker = Iker\nparakit = Parakeet",
       "voiceModels": "Modelos de voces",
       "voiceModelsInfo": "Hacen falta para separar las voces. Se descargan una sola vez.",
@@ -569,6 +579,8 @@
     "noSystemAudio": "Ya no está el audio del sistema: no se pueden separar las voces",
     "diarizationFailed": "Error al separar las voces: {{error}}",
     "notesInProgress": "Ya se están generando las notas de esta transcripción",
+    "correctionGone": "Esa corrección ya no está sugerida",
+    "transcriptBusy": "Espera a que estén listas las voces o las notas de esta transcripción",
     "liveInterval": "El intervalo de notas en vivo debe estar entre 1 y 60 minutos",
     "templateName": "Cada plantilla propia necesita un nombre",
     "templateStructure": "La plantilla «{{name}}» no tiene estructura",

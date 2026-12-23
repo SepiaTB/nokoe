@@ -1167,6 +1167,7 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
             markdown.chars().count()
         );
         let (markdown, voice_names) = prompts::split_voice_names(&markdown);
+        let (markdown, suggested_corrections) = prompts::split_corrections(&markdown);
         let (markdown, chosen) = templates::split_used(&markdown, &settings.custom_templates);
         state.store.save_notes(meeting_id, &markdown)?;
         let used = if template == templates::AUTOMATIC {
@@ -1187,6 +1188,8 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
                 log::info!("The AI suggests {} names for the voices", meta.speaker_suggestions.len());
             }
         }
+        // Only those that would change this transcript and are not a rule yet (#4).
+        save_correction_suggestions(&state, meeting_id, suggested_corrections, &segments)?;
         if crate::i18n::is_default_title(&meta.title, meta.started_at) {
             if let Some(title) = prompts::extract_title(&markdown) {
                 state.store.rename(meeting_id, &title)?;
@@ -1206,6 +1209,43 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
     }
     notify_meetings_changed(app);
     result
+}
+
+/// Keeps the transcript corrections the AI suggests (#4) that are worth showing
+/// (`corrections::worth_suggesting`), replacing the previous ones.
+fn save_correction_suggestions(
+    state: &AppState,
+    meeting_id: &str,
+    suggested: Vec<(String, String)>,
+    segments: &[crate::meetings::Segment],
+) -> Result<MeetingMeta> {
+    let rules = state.settings.lock().unwrap().corrections.clone();
+    let suggestions = crate::transcription::corrections::worth_suggesting(suggested, &rules, segments);
+    if !suggestions.is_empty() {
+        log::info!("The AI suggests {} corrections for the transcript", suggestions.len());
+    }
+    state.store.set_correction_suggestions(meeting_id, suggestions)
+}
+
+/// Applies a transcript correction the AI suggested (#4): fixes the meeting's
+/// transcript and adds the rule to the corrections in Settings, so the next transcripts
+/// come out right. Not while the meeting's voices or notes are being made: the notes
+/// would replace the suggestions with ones made from the transcript before the
+/// correction. The settings stay locked throughout, so two corrections applied at once
+/// lose neither a sentence nor a rule.
+pub fn apply_correction_suggestion(state: &AppState, id: &str, wrong: &str) -> Result<MeetingMeta> {
+    if state.processing(id).is_some() {
+        return Err(anyhow!(tr!("errors.transcriptBusy")));
+    }
+    let mut settings = state.settings.lock().unwrap();
+    let (meta, applied) = state.store.apply_correction_suggestion(id, wrong)?;
+    let corrections = crate::transcription::corrections::with_rule(&settings.corrections, &applied.wrong, &applied.right);
+    let updated = Settings { corrections, ..settings.clone() };
+    updated.save(&state.settings_path)?;
+    *settings = updated;
+    drop(settings);
+    auto_export(state, id);
+    Ok(meta)
 }
 
 #[cfg(test)]
@@ -1400,5 +1440,94 @@ mod tests {
         assert!(notes_after_saving(&with(true, false), true));
         assert!(!notes_after_saving(&with(false, true), false));
         assert!(!notes_after_saving(&with(false, true), true));
+    }
+
+    #[test]
+    fn a_suggested_correction_fixes_the_transcript_and_goes_to_the_settings() {
+        let root = std::env::temp_dir().join(format!("nokoe-corrections-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let config_dir = root.join("config");
+        let settings_path = crate::settings::settings_path(&config_dir);
+        // With an export folder (D38), so the export follows the fixed transcript.
+        let vault = root.join("vault");
+        std::fs::create_dir_all(&vault).unwrap();
+        // In English, the language the other tests read the core's texts in, and with a
+        // rule of the user's own.
+        let english = Settings {
+            app_language: "en".into(),
+            corrections: "Ikker = Iker".into(),
+            export_folder: vault.to_string_lossy().into_owned(),
+            ..Settings::default()
+        };
+        english.save(&settings_path).unwrap();
+        let state = AppState::new(root.join("data"), config_dir);
+        let (meta, _) = state.store.create(Local::now()).unwrap();
+        let said = crate::meetings::Segment {
+            id: "system-0".into(),
+            channel: Channel::System,
+            start_ms: 0,
+            end_ms: 2_000,
+            text: "Probamos parakit con Ikker.".into(),
+            echo: false,
+            speaker: None,
+        };
+        state.store.save_transcript(&meta.id, std::slice::from_ref(&said)).unwrap();
+        // Suggestions come with the notes, and only a meeting with notes is exported.
+        state.store.save_notes(&meta.id, "# Daily").unwrap();
+
+        // What generate_notes keeps of the AI's line: what would change this transcript and
+        // is not a rule yet.
+        let suggested = [("parakit", "Parakeet"), ("Ikker", "Iker"), ("Zoe", "Zoë")]
+            .map(|(wrong, right)| (wrong.to_string(), right.to_string()))
+            .to_vec();
+        let saved = save_correction_suggestions(&state, &meta.id, suggested, std::slice::from_ref(&said)).unwrap();
+        let parakit = crate::meetings::SuggestedCorrection { wrong: "parakit".into(), right: "Parakeet".into() };
+        assert_eq!(saved.correction_suggestions, vec![parakit.clone()]);
+
+        // Not while the voices or the notes are being made: the notes would replace the
+        // suggestions. Nothing changes.
+        state.after_jobs.lock().unwrap().insert(meta.id.clone(), "voices");
+        let busy = apply_correction_suggestion(&state, &meta.id, "parakit").unwrap_err();
+        assert_eq!(busy.to_string(), "Wait until the voices or the notes of this transcript are ready");
+        state.after_jobs.lock().unwrap().clear();
+        state.notes_jobs.lock().unwrap().insert(meta.id.clone());
+        assert!(apply_correction_suggestion(&state, &meta.id, "parakit").is_err());
+        state.notes_jobs.lock().unwrap().clear();
+        assert_eq!(state.store.load_meta(&meta.id).unwrap().correction_suggestions, vec![parakit]);
+        assert_eq!(state.store.load_transcript(&meta.id).unwrap()[0].text, "Probamos parakit con Ikker.");
+        assert_eq!(state.settings.lock().unwrap().corrections, "Ikker = Iker");
+
+        let applied = apply_correction_suggestion(&state, &meta.id, "parakit").unwrap();
+        assert!(applied.correction_suggestions.is_empty());
+        assert_eq!(state.store.load_transcript(&meta.id).unwrap()[0].text, "Probamos Parakeet con Ikker.");
+        // After the user's own rule, in memory and on disk.
+        assert_eq!(state.settings.lock().unwrap().corrections, "Ikker = Iker\nparakit = Parakeet");
+        assert_eq!(Settings::load(&settings_path).corrections, "Ikker = Iker\nparakit = Parakeet");
+        // And exported again, with the fixed transcript.
+        let exported = state.store.load_meta(&meta.id).unwrap().exported_file.expect("exported to the folder");
+        let file = std::fs::read_to_string(vault.join(exported)).unwrap();
+        assert!(file.contains("Probamos Parakeet con Ikker."), "{file}");
+
+        // generate_notes and the command need a running app and an AI, so their wiring is
+        // checked in the source.
+        let body = |file: &str, signature: &str| {
+            let source = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
+            let start = source.find(signature).expect(signature);
+            let end = start + source[start..].find("\n}\n").expect("end of the function");
+            source[start..end].to_string()
+        };
+        let notes = body("state.rs", "pub async fn generate_notes(");
+        let split = notes
+            .find("let (markdown, suggested_corrections) = prompts::split_corrections(&markdown);")
+            .expect("the corrections line is split off");
+        assert!(split < notes.find("state.store.save_notes(meeting_id, &markdown)?;").unwrap(), "before the notes are saved");
+        // Eight spaces: for every meeting, not only inside the voices' block (twelve).
+        assert!(
+            notes.contains("\n        save_correction_suggestions(&state, meeting_id, suggested_corrections, &segments)?;\n"),
+            "{notes}"
+        );
+        let command = body("commands.rs", "pub async fn apply_correction_suggestion(");
+        assert!(command.contains("state::apply_correction_suggestion(&app.state::<AppState>(), &id, &wrong)"), "{command}");
+        std::fs::remove_dir_all(&root).ok();
     }
 }
