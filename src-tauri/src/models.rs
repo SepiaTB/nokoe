@@ -176,7 +176,7 @@ pub struct DownloadProgress {
 
 /// Downloads the missing base files (Parakeet, Silero and voice separation).
 pub async fn download_missing(models_dir: &Path, on_progress: impl FnMut(DownloadProgress)) -> Result<()> {
-    download_files(models_dir, files(), on_progress).await
+    download_files(models_dir, files(), READ_TIMEOUT, on_progress).await
 }
 
 /// Downloads a transcription model from the catalog, plus the voice detector if missing.
@@ -188,7 +188,7 @@ pub async fn download_speech_model(
     let spec = speech_model(id).ok_or_else(|| anyhow!(tr!("errors.unknownModel", model = id)))?;
     let mut files = spec_files(spec);
     files.extend(files_base().into_iter().filter(|f| f.path == SILERO_FILE));
-    download_files(models_dir, files, on_progress).await
+    download_files(models_dir, files, READ_TIMEOUT, on_progress).await
 }
 
 fn hex(bytes: &[u8]) -> String {
@@ -222,10 +222,16 @@ fn sha256_file(path: &Path) -> Result<String> {
     Ok(hex(&hasher.finalize()))
 }
 
+/// Longest silence from the server, before it answers or between two pieces of a file.
+/// Without it, a connection that stalls never ends, and no other model can be downloaded
+/// until Nokoe quits. It does not limit the whole download, which can take hours.
+const READ_TIMEOUT: Duration = Duration::from_secs(60);
+
 /// Downloads the missing files. `on_progress` is called at most every 250 ms.
 async fn download_files(
     models_dir: &Path,
     files: Vec<ModelFile>,
+    read_timeout: Duration,
     mut on_progress: impl FnMut(DownloadProgress),
 ) -> Result<()> {
     let total_bytes: u64 = files.iter().map(|f| f.size).sum();
@@ -237,6 +243,7 @@ async fn download_files(
 
     let client = reqwest::Client::builder()
         .connect_timeout(Duration::from_secs(20))
+        .read_timeout(read_timeout)
         .build()?;
     let mut last_emit = Instant::now() - Duration::from_secs(1);
 
@@ -257,15 +264,7 @@ async fn download_files(
             return Err(anyhow!(tr!("errors.downloadStatus", file = file.path, status = response.status())));
         }
 
-        let mut out = tokio::fs::File::create(&part).await?;
-        let mut hasher = Sha256::new();
-        let mut written: u64 = 0;
-        let mut stream = response.bytes_stream();
-        while let Some(chunk) = stream.next().await {
-            let chunk = chunk.with_context(|| tr!("errors.downloadCut", file = file.path))?;
-            out.write_all(&chunk).await?;
-            hasher.update(&chunk);
-            written += chunk.len() as u64;
+        let received = receive(response, file, &part, |written| {
             if last_emit.elapsed() >= Duration::from_millis(250) {
                 last_emit = Instant::now();
                 on_progress(DownloadProgress {
@@ -274,16 +273,10 @@ async fn download_files(
                     total_bytes,
                 });
             }
-        }
-        out.flush().await?;
-        drop(out);
-
-        if written != file.size {
-            let _ = tokio::fs::remove_file(&part).await;
-            return Err(anyhow!(tr!("errors.downloadSize", file = file.path, written = written, size = file.size)));
-        }
-        let actual = hex(&hasher.finalize());
-        if let Err(err) = check_hash(file, &actual) {
+        })
+        .await;
+        if let Err(err) = received {
+            // A retry starts from zero, so what arrived is of no use.
             let _ = tokio::fs::remove_file(&part).await;
             return Err(err);
         }
@@ -297,6 +290,33 @@ async fn download_files(
         total_bytes,
     });
     Ok(())
+}
+
+/// Writes the body of `response` to `part` and checks its size and its hash. `on_written`
+/// gets the bytes written so far. If it fails, `part` stays for the caller to delete.
+async fn receive(
+    response: reqwest::Response,
+    file: &ModelFile,
+    part: &Path,
+    mut on_written: impl FnMut(u64),
+) -> Result<()> {
+    let mut out = tokio::fs::File::create(part).await?;
+    let mut hasher = Sha256::new();
+    let mut written: u64 = 0;
+    let mut stream = response.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        let chunk = chunk.with_context(|| tr!("errors.downloadCut", file = file.path))?;
+        out.write_all(&chunk).await?;
+        hasher.update(&chunk);
+        written += chunk.len() as u64;
+        on_written(written);
+    }
+    out.flush().await?;
+
+    if written != file.size {
+        return Err(anyhow!(tr!("errors.downloadSize", file = file.path, written = written, size = file.size)));
+    }
+    check_hash(file, &hex(&hasher.finalize()))
 }
 
 #[cfg(test)]
@@ -363,6 +383,116 @@ mod tests {
         assert!(s.total_bytes > 600_000_000);
     }
 
+    /// What the local server of the tests below sends.
+    const BODY: &[u8] = b"0123456789";
+
+    /// Serves `BODY` on this computer, one connection per entry of `replies`: how many of
+    /// its bytes to send, one every `pause`, or `None` to never answer. After an incomplete
+    /// reply it stays connected and silent until the client hangs up.
+    fn serve(pause: Duration, replies: Vec<Option<usize>>) -> String {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/model.bin", listener.local_addr().unwrap());
+        std::thread::spawn(move || {
+            for reply in replies {
+                let (mut stream, _) = listener.accept().unwrap();
+                let mut request = Vec::new();
+                let mut byte = [0u8];
+                while !request.ends_with(b"\r\n\r\n") {
+                    stream.read_exact(&mut byte).unwrap();
+                    request.push(byte[0]);
+                }
+                if let Some(sent) = reply {
+                    let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", BODY.len());
+                    stream.write_all(head.as_bytes()).unwrap();
+                    for piece in BODY[..sent].chunks(1) {
+                        std::thread::sleep(pause);
+                        stream.write_all(piece).unwrap();
+                    }
+                }
+                if reply != Some(BODY.len()) {
+                    let _ = stream.read(&mut byte);
+                }
+            }
+        });
+        url
+    }
+
+    /// `BODY` at `url`, as a file of the catalog.
+    fn body_file(url: &str) -> ModelFile {
+        ModelFile {
+            path: "test/model.bin".into(),
+            url: url.into(),
+            size: BODY.len() as u64,
+            sha256: hex(&Sha256::digest(BODY)).leak(),
+            required: false,
+        }
+    }
+
+    /// Downloads `file` as a model of the catalog would be. A download that never ends fails
+    /// the test instead of hanging it.
+    async fn download(file: ModelFile, dir: &Path, read_timeout: Duration) -> Result<()> {
+        tokio::time::timeout(Duration::from_secs(20), download_files(dir, vec![file], read_timeout, |_| {}))
+            .await
+            .expect("the download never ended")
+    }
+
+    #[tokio::test]
+    async fn a_download_that_stalls_is_cut_and_can_be_retried() {
+        let dir = std::env::temp_dir().join(format!("nokoe-stall-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        // Silent halfway through the file, then before answering, then well.
+        let url = serve(Duration::ZERO, vec![Some(4), None, Some(BODY.len())]);
+        let read_timeout = Duration::from_millis(500);
+
+        let err = download(body_file(&url), &dir, read_timeout).await.unwrap_err();
+        assert_eq!(err.to_string(), "The download of test/model.bin was cut off");
+        assert!(!dir.join("test/model.part").exists());
+        assert!(!dir.join("test/model.bin").exists());
+
+        let err = download(body_file(&url), &dir, read_timeout).await.unwrap_err();
+        assert_eq!(err.to_string(), "Could not download test/model.bin");
+
+        download(body_file(&url), &dir, READ_TIMEOUT).await.unwrap();
+        assert_eq!(std::fs::read(dir.join("test/model.bin")).unwrap(), BODY);
+        assert!(!dir.join("test/model.part").exists());
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[tokio::test]
+    async fn a_slow_download_can_take_longer_than_the_read_timeout() {
+        let dir = std::env::temp_dir().join(format!("nokoe-slow-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let url = serve(Duration::from_millis(150), vec![Some(BODY.len())]);
+        let read_timeout = Duration::from_secs(1);
+
+        let start = Instant::now();
+        download(body_file(&url), &dir, read_timeout).await.unwrap();
+        assert!(start.elapsed() > read_timeout, "{:?}", start.elapsed());
+        assert_eq!(std::fs::read(dir.join("test/model.bin")).unwrap(), BODY);
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[tokio::test]
+    async fn a_download_with_the_wrong_size_or_hash_leaves_no_file() {
+        let dir = std::env::temp_dir().join(format!("nokoe-wrong-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let url = serve(Duration::ZERO, vec![Some(BODY.len()); 2]);
+        let larger = ModelFile { size: BODY.len() as u64 + 1, ..body_file(&url) };
+        let other = ModelFile { sha256: hex(&Sha256::digest(b"other")).leak(), ..body_file(&url) };
+
+        for (file, message) in [
+            (larger, "Unexpected size for test/model.bin: 10 bytes instead of 11"),
+            (other, "The downloaded test/model.bin does not match the expected checksum and was discarded"),
+        ] {
+            let err = download(file, &dir, READ_TIMEOUT).await.unwrap_err();
+            assert_eq!(err.to_string(), message);
+            assert!(!dir.join("test/model.part").exists());
+            assert!(!dir.join("test/model.bin").exists());
+        }
+        std::fs::remove_dir_all(dir).ok();
+    }
+
     /// Real download of the smallest file (Silero, 1.8 MB) through the new code.
     /// Run with `cargo test --lib models::tests::downloads_silero -- --ignored`.
     #[tokio::test]
@@ -370,7 +500,7 @@ mod tests {
     async fn downloads_silero_and_verifies_it() {
         let dir = std::env::temp_dir().join(format!("mn-real-dl-{}", std::process::id()));
         let silero: Vec<_> = files_base().into_iter().filter(|f| f.path == SILERO_FILE).collect();
-        download_files(&dir, silero, |_| {}).await.unwrap();
+        download_files(&dir, silero, READ_TIMEOUT, |_| {}).await.unwrap();
         let path = silero_path(&dir);
         assert_eq!(
             sha256_file(&path).unwrap(),
@@ -387,7 +517,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("mn-real-bad-{}", std::process::id()));
         let mut silero: Vec<_> = files_base().into_iter().filter(|f| f.path == SILERO_FILE).collect();
         silero[0].sha256 = "0000000000000000000000000000000000000000000000000000000000000000";
-        assert!(download_files(&dir, silero, |_| {}).await.is_err());
+        assert!(download_files(&dir, silero, READ_TIMEOUT, |_| {}).await.is_err());
         assert!(!silero_path(&dir).exists());
         assert!(!silero_path(&dir).with_extension("part").exists());
         std::fs::remove_dir_all(dir).ok();
