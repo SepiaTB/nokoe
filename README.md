@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
   <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=release&color=c8432b"></a>
-  <img alt="Version 0.26.0, on main" src="https://img.shields.io/badge/version-0.26.0%20(main)-8a4fd8">
+  <img alt="Version 0.27.0, on main" src="https://img.shields.io/badge/version-0.27.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -153,7 +153,7 @@ The app speaks your system's language (English, Spanish or Catalan, otherwise En
 - [x] Public repository, the first release for Mac, Windows and Linux, and the page [nokoe.app](https://nokoe.app)
 - [ ] In-app updates
 - [ ] AI notes on demand, a first-run setup, and reporting a problem from the app
-- [ ] Connect your own AI (Claude, Codex, Gemini…) to your meetings, through MCP
+- [x] Connect your own AI (Claude, Codex, Gemini…) to your meetings, through MCP
 - [ ] Windows tried in depth, with meeting detection
 
 See the [roadmap](docs/roadmap.md) for the full status, the [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) for the tasks with a plan, and the [CHANGELOG](CHANGELOG.md) for what changed in each version.

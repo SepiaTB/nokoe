@@ -4,6 +4,21 @@ The changes in each version of Nokoe (called meeting-notes until 0.20.0). The fo
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.27.0] - 2026-12-23
+
+Three more backlog tasks, implemented by AI agents from their plans and reviewed before merging (D81).
+
+### Added
+
+- Connect your own AI: `nokoe --mcp` lets Claude Desktop, Claude Code, Codex, Gemini CLI or any MCP app list, search and read your transcripts and notes, read-only, even with Nokoe closed. Settings → Connect your AI gives each app's setup (D85).
+- Meeting detection on Windows: when Teams, or another app you tick, starts using the microphone, a panel next to the tray icon offers to record, and the recording stops on its own when the call ends (Settings → Meeting detection, off by default). The first-run setup offers it on Windows too (D64).
+
+### Changed
+
+- Exported Markdown uses English property names: `title`, `date`, `duration`, `source` and `participants` instead of `titulo`, `fecha`, `duracion`, `fuente` and `participantes`, and the transcript is under `## Transcript`, with "Me", "Others" and "Person N" for who speaks. **If you use Obsidian**, searches, Dataview queries or templates that use the old property names need the new ones. Files exported before keep the old names until that transcript is exported again; with an export folder, that happens the next time its notes, title, participants or voice names change (D78, D79).
+- Subtitles with more than one voice name the speakers in the app's language, as the window does.
+- The notes name the people the AI recognizes the way the app does in your language: "Ana (Person 2)" in English, "Ana (Persona 2)" in Spanish. Before, English notes said "Persona".
+
 ## [0.26.0] - 2026-12-06
 
 Three more backlog tasks, implemented by AI agents from their plans and reviewed before merging (D81).

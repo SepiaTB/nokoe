@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripció en local" src="https://img.shields.io/badge/transcripci%C3%B3-en%20local-2e8540">
   <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Última versió publicada" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=versi%C3%B3%20publicada&color=c8432b"></a>
-  <img alt="Versió 0.26.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.26.0%20(main)-8a4fd8">
+  <img alt="Versió 0.27.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.27.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -151,7 +151,7 @@ L'app fa servir l'idioma del sistema (català, castellà o anglès; si és un al
 - [x] Repositori públic, la primera versió per a Mac, Windows i Linux, i la pàgina [nokoe.app](https://nokoe.app)
 - [ ] Actualitzacions des de l'app
 - [ ] Notes amb IA a demanda, un assistent per a la primera vegada i informar d'un problema des de l'app
-- [ ] Connectar la teva pròpia IA (Claude, Codex, Gemini…) a les teves reunions, amb MCP
+- [x] Connectar la teva pròpia IA (Claude, Codex, Gemini…) a les teves reunions, amb MCP
 - [ ] Windows provat a fons, amb detecció de reunions
 
 L'estat complet és al [full de ruta](docs/roadmap.md), les tasques amb el seu pla al [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) i el que ha canviat, al [CHANGELOG](CHANGELOG.md) (en anglès).

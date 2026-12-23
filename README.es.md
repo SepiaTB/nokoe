@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripción en local" src="https://img.shields.io/badge/transcripci%C3%B3n-en%20local-2e8540">
   <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Última versión publicada" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=versi%C3%B3n%20publicada&color=c8432b"></a>
-  <img alt="Versión 0.26.0, en main" src="https://img.shields.io/badge/versi%C3%B3n-0.26.0%20(main)-8a4fd8">
+  <img alt="Versión 0.27.0, en main" src="https://img.shields.io/badge/versi%C3%B3n-0.27.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -151,7 +151,7 @@ La app usa el idioma del sistema (español, catalán o inglés; si es otro, ingl
 - [x] Repositorio público, la primera versión para Mac, Windows y Linux, y la página [nokoe.app](https://nokoe.app)
 - [ ] Actualizaciones desde la app
 - [ ] Notas con IA bajo demanda, un asistente para la primera vez e informar de un problema desde la app
-- [ ] Conectar tu propia IA (Claude, Codex, Gemini…) a tus reuniones, con MCP
+- [x] Conectar tu propia IA (Claude, Codex, Gemini…) a tus reuniones, con MCP
 - [ ] Windows probado a fondo, con detección de reuniones
 
 El estado completo está en la [hoja de ruta](docs/roadmap.md), las tareas con su plan en el [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) y lo que ha cambiado, en el [CHANGELOG](CHANGELOG.md).
