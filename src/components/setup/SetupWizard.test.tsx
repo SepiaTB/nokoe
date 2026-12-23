@@ -1,5 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../../api";
 import { CONNECTORS } from "../../dev/connectors";
@@ -147,6 +147,28 @@ describe("SetupWizard", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
     expect(screen.queryByText("Meeting detection")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Start using Nokoe" })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["a click", (user: UserEvent) => user.click(screen.getByRole("button", { name: "Start using Nokoe" }))],
+    ["the keyboard", (user: UserEvent) => user.keyboard("{Enter}")],
+  ])("a double click on the last step's Next stops at the last page, and %s then finishes", async (_, start) => {
+    const { user, saved, onDone } = setup({ platform: "windows", meetingApps: [] });
+    await screen.findByText("Step 1 of 3");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Step 3 of 3")).toBeInTheDocument();
+
+    await user.dblClick(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "What else Nokoe does" })).toBeInTheDocument();
+    expect(core.callsTo("save_settings")).toEqual([]);
+    expect(onDone).not.toHaveBeenCalled();
+
+    // The focus is still on the button, which now says Start using Nokoe.
+    expect(screen.getByRole("button", { name: "Start using Nokoe" })).toHaveFocus();
+    await start(user);
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(saved().setupDone).toBe(true);
   });
 
   it("Skip setup on step 1 saves setupDone and changes nothing else", async () => {

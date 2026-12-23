@@ -223,8 +223,10 @@ export function SetupWizard({ info, onDone }: { info: AppInfo | null; onDone: ()
             <button disabled={isFirst} onClick={() => setIndex((i) => Math.max(0, i - 1))}>
               {t("setup.back")}
             </button>
+            {/* The last page's button takes the place of "Next": the second click of a double
+                click there would end the setup before the page is seen. A key press has detail 0. */}
             {onFeatures ? (
-              <button className="primary" onClick={finish}>
+              <button className="primary" onClick={(e) => e.detail <= 1 && finish()}>
                 {t("setup.finish")}
               </button>
             ) : (
