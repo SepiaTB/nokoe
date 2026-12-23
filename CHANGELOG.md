@@ -4,6 +4,12 @@ The changes in each version of Nokoe (called meeting-notes until 0.20.0). The fo
 
 Every batch of changes bumps the version, even if it isn't released (D27): the version shown in the app tells you which build you have open. Versions published as releases are under GitHub → Releases. See [docs/releasing.md](docs/releasing.md#versions-during-development).
 
+## [0.28.1] - 2026-12-23
+
+### Fixed
+
+- A long recording with the window closed uses less CPU, and when you open the window it has the whole live transcript, also in the middle of the recording.
+
 ## [0.28.0] - 2026-12-23
 
 Twelve backlog tasks, implemented by AI agents from their plans and reviewed before merging (D81).

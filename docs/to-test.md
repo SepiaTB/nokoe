@@ -2,7 +2,11 @@
 
 What is built but still needs a real try, in the order that gives the most for the least time. Each line links to its steps in [manual-testing.md](manual-testing.md). Tick it here when done, and write down anything odd as the last section of that guide says.
 
-Last updated: December 23, 2026, with version 0.28.0. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.28.0.
+Last updated: December 23, 2026, with version 0.28.1. Quit the app with "Quit" from the menu bar and open it again first, so the version at the bottom of the window is 0.28.1.
+
+## New in 0.28.1
+
+- [ ] **A long recording with the window closed:** record 25 minutes with the window closed, stop, open it: it responds at once and has the whole transcript. If it hangs, run `sample "$(pgrep -x nokoe)" 3` before forcing it to quit, and add the result to [#35](https://github.com/SepiaTB/nokoe/issues/35) after taking out anything from the meeting. [Section 4](manual-testing.md#4-real-meeting)
 
 ## New in 0.28.0
 
