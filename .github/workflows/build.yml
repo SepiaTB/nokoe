@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       use-cache:
-        description: "Restore the Rust cache (faster). Releases build from scratch."
+        description: "Restore the npm and Rust caches (faster). Releases build from scratch."
         type: boolean
         default: true
   workflow_call:
@@ -71,7 +71,13 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
-          cache: npm
+          # A release does not restore the npm cache: an empty `cache` means none. `format` tells
+          # false from no input at all (a push or a pull request, which keep the cache);
+          # compared with `!= false`, both count as 0.
+          cache: ${{ format('{0}', inputs.use-cache) != 'false' && 'npm' || '' }}
+          # Without this, setup-node caches on its own if package.json names npm as the
+          # package manager.
+          package-manager-cache: false
       - run: npm ci
 
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
