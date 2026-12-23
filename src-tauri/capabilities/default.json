@@ -64,6 +64,7 @@
     "allow-get-secrets-status",
     "allow-set-secret",
     "allow-list-connectors",
-    "allow-check-notes-provider"
+    "allow-check-notes-provider",
+    "allow-get-mcp-setup"
   ]
 }

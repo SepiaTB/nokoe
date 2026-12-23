@@ -1,6 +1,6 @@
 [package]
 name = "nokoe"
-version = "0.26.0"
+version = "0.27.0"
 description = "Local meeting transcription and AI notes"
 authors = []
 license = "MIT"
@@ -58,6 +58,10 @@ sha2 = "0.11"
 # checked by `openpgp.rs` without a full OpenPGP library. Already compiled: base64.
 rsa = { version = "0.10.0", default-features = false, features = ["std", "pkcs1v15"] }
 base64 = "0.22.1"
+# MCP server for the user's own AI (D85): `nokoe --mcp`, stdio only.
+rmcp = { version = "3.12", default-features = false, features = ["base64", "macros", "server", "transport-io"] }
+# The data folder outside Tauri, computed as Tauri does. Already compiled by tauri.
+dirs = "7"
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-global-shortcut = "2"
@@ -85,3 +89,6 @@ objc2-core-foundation = { version = "0.3.2", default-features = false, features 
 
 [target.'cfg(target_os = "windows")'.dependencies]
 transcribe-rs = { version = "0.3.12", features = ["whisper-cpp"] }
+# Which apps use the microphone, for meeting detection (D64): WASAPI audio sessions and
+# the process list. Already compiled by cpal (same version).
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Media_Audio", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Variant", "Win32_System_Diagnostics_ToolHelp"] }

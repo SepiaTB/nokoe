@@ -50,7 +50,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] "Start using Nokoe" opens the Recording view with "Start recording" (no download card), also with only the Whisper model downloaded; a recording transcribes.
 - [ ] Quitting in the middle and opening again shows the setup again, with the model already downloaded.
 - [ ] **Existing users:** over an install of 0.24.0 with a `settings.json`, and over one with a downloaded model but no `settings.json`: the setup never shows.
-- [ ] **Windows:** 3 steps (no permissions, no detection); the download and AI notes work.
+- [ ] **Windows:** 4 steps (no permissions); the download, AI notes and meeting detection work.
 - [ ] `npm run dev`, `http://localhost:1420/?setup`: the setup with the simulated core; `http://localhost:1420/`: the app as before.
 
 ## 3. Permissions and capture
@@ -88,16 +88,17 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] **Live notes:** turn them on with a 1-minute interval and check that they appear during the recording.
 - [ ] **Vocabulary:** add names that get transcribed wrong and regenerate the notes.
 - [ ] **Corrections:** in Settings → Transcription → Corrections, add `Ikker = Iker` (or a name your meetings get wrong). In a new recording, the transcript, the export and Ask use the right spelling; re-transcribing an old meeting applies them too.
-- [ ] **Automatic template:** with it as the default, the notes of a daily come out with the daily structure and the transcript's selector says Automatic (Daily or check-in). The notes don't show the `<!-- plantilla: … -->` line.
+- [ ] **Automatic template:** with it as the default, the notes of a daily come out with the daily structure and the transcript's selector says Automatic (Daily or check-in). The notes don't show the `<!-- template: … -->` line.
 - [ ] **Custom templates:** in Settings, New from Daily → change the name and one section → Save template. It appears in a transcript's selector; when you regenerate with it, the notes follow your structure.
 - [ ] **Export to a folder:** choose a folder in Settings. When the notes are generated, "YYYY-MM-DD Title.md" appears; when you change the title, the file is renamed (the old one doesn't stay behind).
+- [ ] **Export format:** the exported file's front matter has `title`, `date`, `duration` and, if set, `participants`; the transcript is under `## Transcript` with "Me", "Others" and "Person N". Obsidian shows them as properties. A file exported before this version keeps its Spanish names until that transcript is exported again.
 
 ## 6. Voice separation
 
 - [ ] In Settings → Transcription, Separate the voices in "Others" is on and, if needed, downloads the voice models (35 MB).
 - [ ] In a call with two or more people, when you stop, the transcript shows Person 1, Person 2… instead of "Others", and it matches who spoke.
 - [ ] In the transcript's detail, Voices lets you name each person; the transcript uses the name right away, and the notes do once they are regenerated.
-- [ ] When you generate the notes of a recording with unnamed voices, some of them show a Name? ✓ suggestion, with the name the AI infers in place of Name. Accepting it, dismissing it and Accept the N suggested names work, and the notes don't show the `<!-- voces: … -->` line.
+- [ ] When you generate the notes of a recording with unnamed voices, some of them show a Name? ✓ suggestion, with the name the AI infers in place of Name. Accepting it, dismissing it and Accept the N suggested names work, and the notes don't show the `<!-- voices: … -->` line.
 
 ## 7. Import audio
 
@@ -121,7 +122,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 
 - [ ] In Transcripts, Import from URL: the field says that yt-dlp is downloaded the first time and that downloading content is your responsibility.
 - [ ] Paste a short video with a free license, for example `https://www.youtube.com/watch?v=aqz-KE-bpKQ` (Big Buck Bunny, CC BY). The first time you see downloading yt-dlp N%, then downloading the audio N%, reading the audio and transcribing N%.
-- [ ] The transcript opens titled with the video's title, dated with the time of the import, with the address as a link under the date (it opens in the browser). Export it: the front matter has `fuente`.
+- [ ] The transcript opens titled with the video's title, dated with the time of the import, with the address as a link under the date (it opens in the browser). Export it: the front matter has `source`.
 - [ ] `models/yt-dlp/` has the executable and `checked`; the temporary `nokoe-url-*` folder is gone.
 - [ ] A site with no audio-only stream the app can read, such as TED (`https://www.ted.com/talks/matt_cutts_try_something_new_for_30_days`), imports through its small video file (0.15.1).
 - [ ] A direct link to an audio file, such as a LibriVox chapter on archive.org, imports too, and its title is the one in the notes, not the file name (0.16.0).
@@ -129,7 +130,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Offline: with yt-dlp installed, the import still starts; without it, you get a clear error.
 - [ ] `ftp://…`, `file:///…` or plain text give a clear error and download nothing. A private or removed video gives yt-dlp's reason (for example "Video unavailable").
 - [ ] Windows: the same with `yt-dlp.exe`.
-- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks.
+- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks, in the app language ("Yo:" in Spanish, "Me:" in English).
 - [ ] **Never an older yt-dlp (S25).** This simulates an installed copy that is "newer" than the latest release:
   1. Quit Nokoe. Note the folder `~/Library/Application Support/app.nokoe/models/yt-dlp/` (on Windows, the app data folder in About's logs path; macOS is enough).
   2. Move the real `yt-dlp_macos` aside. Put in its place a script that prints a future version, and make the weekly check due:
@@ -186,6 +187,24 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Share your screen in Teams while the panel is up: the others don't see it.
 - [ ] Untick Teams, or turn the switch off: no panel in the next call.
 
+## 11a. Meeting detection (Windows)
+
+A build from `node scripts/build-windows.mjs --with-tests`, which also runs the core tests on Windows. The log is in `%LOCALAPPDATA%\app.nokoe\logs`.
+
+- [ ] In Settings, Meeting detection → Offer to record meetings is off by default. Turn it on: Microsoft Teams, Zoom, Slack, Webex and Browsers appear (no FaceTime), with only Microsoft Teams ticked.
+- [ ] Open Nokoe first, then join a Teams call (new Teams). A few seconds after Teams opens the microphone, a panel over the tray icon, inside the screen, says "Looks like you're in a Teams meeting". Windows' microphone indicator in the taskbar shows Teams too (hover it, or Settings → Privacy & security → Microphone → Recent activity). Write down whether the panel already appears on the pre-join screen.
+- [ ] While the panel shows, keep typing in Teams' chat: the focus stays in Teams. If the panel takes it, write it down in the pull request.
+- [ ] With Nokoe's icon hidden among the hidden icons (the ^ arrow, where Windows 11 puts a new app's icon), and again with the display at 150 % scale: the panel appears inside the screen, near the bottom right. If it shows anywhere else, write down where.
+- [ ] With the call on, run `cd src-tauri && cargo test --lib detection::wasapi -- --ignored --nocapture` and write down which process holds the microphone (`ms-teams.exe`, or `msedgewebview2.exe` counted as `ms-teams.exe`). The log has `Watched apps on the microphone: ["ms-teams.exe"]`. If the test lists the call's process but the log never does, write it down: the app does not see sessions that start after it.
+- [ ] Not now hides it, and it doesn't come back during that call. Leave it alone instead: it hides on its own after a minute.
+- [ ] Record starts the recording with one click. Mute yourself in Teams for a while: the recording goes on.
+- [ ] Hang up: the panel says "The Teams call has ended" and counts down from about 20 seconds; at 0 the recording stops and is saved. In another call, Keep recording cancels the stop.
+- [ ] Share your screen in Teams while the panel is up: the others don't see it.
+- [ ] With Browsers ticked, a call in a browser tab (Teams or Meet on the web, in Edge or Chrome) also offers to record. Windows' own apps that use WebView2 (Widgets, new Outlook) don't count as Edge.
+- [ ] With a headset that is not the default microphone, chosen in Teams' settings: the call is still detected.
+- [ ] Untick Teams, or turn the switch off: no panel in the next call.
+- [ ] A recording started by hand in Nokoe with no call: no panel (Nokoe's own microphone never counts).
+
 ## 11b. From the command line (Shortcuts, Raycast)
 
 - [ ] With the app open, run `"<the app>/Contents/MacOS/nokoe" --toggle-recording`: it starts recording without showing the window (the menu bar says ● REC). Run it again: it stops and saves.
@@ -196,6 +215,16 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] `--quick-note` with nothing recording shows the notification; during a recording (it marks a fragment) it shows none.
 - [ ] Starting from the menu bar menu, Ctrl+⌥+R, the window or the detection panel shows no notification.
 - [ ] With Nokoe's notifications turned off in System Settings → Notifications, the command still records, and the log has "A recording was started from the command line". Write down whether macOS asked for permission the first time.
+
+## 11d. Connect your AI (MCP)
+
+- [ ] macOS: with the built `.app` in Applications, opened once, and some real meetings: Settings → Connect your AI shows `/Applications/Nokoe.app/Contents/MacOS/nokoe`. Copy the Claude Desktop entry into `claude_desktop_config.json`, restart Claude Desktop: Nokoe's four tools appear; "What meetings did I have this week?", "Summarize the notes of <a meeting>", "What did <someone> say about <a topic>?" get answers from `list_meetings`, `get_notes`, `search` and `get_transcript`.
+- [ ] The same with Nokoe quit, and with Nokoe open and recording: no Nokoe window opens, nothing appears in the Dock, the running app is not disturbed, and the `nokoe --mcp` process ends when Claude Desktop quits (Activity Monitor).
+- [ ] Claude Code: the copied command, then `claude mcp list` shows `nokoe` connected; a question about a meeting works. Codex and Gemini CLI, if at hand.
+- [ ] The app opened from the disk image, or a downloaded copy opened from Downloads without moving it, which macOS runs from a temporary place (App Translocation: the path shown in Settings contains `AppTranslocation`): the temporary warning shows. The same copy moved to Applications: no warning. A copy that is not translocated (for example one built locally and copied to Downloads) shows no warning either; that is expected.
+- [ ] `npx @modelcontextprotocol/inspector /Applications/Nokoe.app/Contents/MacOS/nokoe --mcp`: the tools list and calls work, and stderr shows nothing alarming.
+- [ ] Windows (installed with the NSIS installer): Claude Desktop with the copied entry works; no console or Nokoe window flashes when Claude starts it; the Claude Code command works in Command Prompt.
+- [ ] Windows: with Claude Desktop open and Nokoe's tools connected, install a newer Nokoe with the NSIS installer. Write down what the installer does with the running `nokoe.exe --mcp` (asks to close it, closes it, or fails); after the install, restarting Claude Desktop connects to Nokoe again.
 
 ## 12. What to write down if something fails
 

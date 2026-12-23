@@ -7,6 +7,7 @@
 //! - `transcription`: engine (Parakeet), VAD segmenter, transcription thread, echo.
 //! - `session`: a recording in progress, which ties all of the above together.
 //! - `meetings`: meeting storage in folders.
+//! - `mcp`: `nokoe --mcp`, the meetings for the user's own AI over MCP, read-only (D85).
 //! - `notes`: prompts and AI providers for the notes.
 //! - `models`: local model downloads.
 //! - `settings`: settings and keys in the Keychain.
@@ -26,6 +27,7 @@ pub mod detection;
 pub mod diarization;
 pub mod events;
 pub mod feedback;
+pub mod mcp;
 pub mod meetings;
 pub mod models;
 pub mod notes;
@@ -42,6 +44,13 @@ use tauri::{Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // `nokoe --mcp` (D85): the meetings for the user's AI over stdin/stdout, with no
+    // window. Before the builder: the single-instance plugin would hand the arguments to
+    // the running app instead.
+    if mcp::requested(&std::env::args().collect::<Vec<_>>()) {
+        mcp::run_stdio();
+    }
+
     let builder = tauri::Builder::default();
 
     // Single instance: opening the app again shows the window of the one that is already
@@ -175,6 +184,7 @@ pub fn run() {
             commands::list_microphones,
             commands::test_audio,
             commands::open_privacy_settings,
+            commands::get_mcp_setup,
         ])
         .build(tauri::generate_context!())
         .expect("failed to start Nokoe")
@@ -276,13 +286,17 @@ mod tests {
         true
     }
 
+    /// The app with Tauri's mock runtime. `test = true`: the app's `run()` already embeds
+    /// the Info.plist on macOS, and a second copy would not link.
+    fn mock_app() -> tauri::App<MockRuntime> {
+        mock_builder()
+            .build(tauri::generate_context!("tauri.conf.json", test = true))
+            .expect("the app builds with the mock runtime")
+    }
+
     #[test]
     fn each_window_can_only_call_its_own_commands() {
-        // `test = true`: the app's `run()` already embeds the Info.plist on macOS, and a
-        // second copy would not link.
-        let app = mock_builder()
-            .build(tauri::generate_context!("tauri.conf.json", test = true))
-            .expect("the app builds with the mock runtime");
+        let app = mock_app();
         let main = app
             .get_webview_window("main")
             .unwrap_or_else(|| WebviewWindowBuilder::new(&app, "main", Default::default()).build().unwrap());
@@ -299,5 +313,20 @@ mod tests {
             assert!(!allowed(window, "plugin:notification|notify"), "{}: notify", window.label());
             assert!(allowed(window, "plugin:notification|is_permission_granted"), "{}", window.label());
         }
+    }
+
+    #[test]
+    fn the_mcp_server_reads_the_folder_the_app_uses() {
+        let app = mock_app();
+        assert_eq!(crate::mcp::meetings_dir(), Some(app.path().app_data_dir().unwrap().join("meetings")));
+    }
+
+    #[test]
+    fn the_mcp_flag_is_handled_before_the_builder() {
+        let source = include_str!("lib.rs");
+        let run = &source[source.find("pub fn run()").expect("run()")..];
+        let check = run.find("mcp::requested(").expect("the --mcp check");
+        let builder = run.find("tauri::Builder::default()").expect("the builder");
+        assert!(check < builder, "`nokoe --mcp` must be handled before the Tauri builder");
     }
 }

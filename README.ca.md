@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripció en local" src="https://img.shields.io/badge/transcripci%C3%B3-en%20local-2e8540">
   <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Última versió publicada" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=versi%C3%B3%20publicada&color=c8432b"></a>
-  <img alt="Versió 0.26.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.26.0%20(main)-8a4fd8">
+  <img alt="Versió 0.27.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.27.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -54,8 +54,9 @@
 - 🔁 **També sense auriculars.** Cancel·la l'eco dels altaveus, com Teams o Meet, perquè el que diuen els altres no aparegui com a teu.
 - 👥 **Qui va dir què.** En acabar, separa les veus dels altres («Persona 1», «Persona 2»…) i la IA et suggereix els seus noms pel context.
 - 💬 **Pregunta-li a la reunió.** «Quines tasques em toquen?», «què es va decidir sobre…?»: la IA respon amb la transcripció i les notes, citant el minut.
+- 🤖 **Pregunta a la teva pròpia IA per les teves reunions.** Connecta Claude Desktop, Claude Code, Codex o Gemini CLI a Configuració → Connecta la teva IA: poden llistar, cercar i llegir les teves transcripcions i notes, només lectura, fins i tot amb Nokoe tancada. El que llegeixen va al seu proveïdor.
 - 🗒️ **Notes ràpides.** Per capturar només un moment (una pluja d'idees, un comentari, algú explicant com escriure un prompt) sense transcriure tota la reunió: prem Ctrl+⌥+K, parla i torna-hi a prémer. Obtens una nota amb títol i unes vinyetes, a la seva pròpia llista. Durant una gravació, agafa només aquest fragment.
-- 🔔 **S'adona de les teves reunions.** Activa Detecció de reunions a Configuració: quan Teams (o Zoom, Slack, Webex, FaceTime o el navegador, els que marquis) comença a fer servir el micròfon, un tauler petit ofereix gravar, i quan la trucada acaba la gravació s'atura sola. Només mira quina app fa servir el micròfon, mai no grava sense el teu clic i no apareix si comparteixes pantalla. En Mac.
+- 🔔 **S'adona de les teves reunions.** Activa Detecció de reunions a Configuració: quan Teams (o Zoom, Slack, Webex, FaceTime o el navegador, els que marquis) comença a fer servir el micròfon, un tauler petit ofereix gravar, i quan la trucada acaba la gravació s'atura sola. Només mira quina app fa servir el micròfon, mai no grava sense el teu clic i no apareix si comparteixes pantalla. En Mac i Windows (FaceTime només en Mac).
 - 📱 **També en persona.** Grava amb el mòbil i importa l'àudio: es transcriu com una reunió més.
 - 🔗 **També vídeos i podcasts.** Enganxa una URL (YouTube, Vimeo, podcasts i centenars de llocs més): l'app baixa l'àudio amb yt-dlp, que ella mateixa baixa i manté al dia, i el transcriu. Baixar contingut és responsabilitat teva, segons les condicions de cada lloc.
 - 🗂️ **Totes les teves transcripcions a mà.** Historial amb cerca, plantilles de notes (la IA tria la que encaixa, o en crees de pròpies), exportació a Markdown, també automàtica a la teva carpeta d'Obsidian, subtítols (.srt o .vtt) per als vídeos, i una carpeta per transcripció amb l'àudio.
@@ -88,6 +89,7 @@ Si l'app és oberta, ho fa sense mostrar la finestra; si no, s'obre i ho fa tan 
 - **L'àudio no surt mai del teu Mac.** Es transcriu en local i es desa a `~/Library/Application Support/app.nokoe/meetings/`.
 - **Importar des d'una URL baixa yt-dlp** de les seves versions a GitHub la primera vegada, el comprova amb les sumes i la signatura de la versió i només l'executa amb l'adreça que escrius. Res del teu àudio s'envia enlloc.
 - **A la IA només li arriba el text** de la transcripció, i només quan es generen les notes: en prémer «Generar les notes», o després de cada gravació si ho actives. Amb un model local, no en surt res.
+- **La teva pròpia IA, si la connectes,** llegeix només el que demana i ho envia al seu proveïdor. Nokoe no obre cap port de xarxa per a això.
 - **Les API keys es desen al Clauer** de macOS, mai en fitxers.
 
 ## Ús responsable
@@ -145,11 +147,11 @@ L'app fa servir l'idioma del sistema (català, castellà o anglès; si és un al
 - [x] Triar el model de transcripció, amb Whisper per al català (en Mac i Windows)
 - [x] Interfície en català, castellà i anglès
 - [x] Notes ràpides, amb la seva pròpia llista
-- [x] Detecció de reunions: ofereix gravar quan Teams obre el micròfon (en Mac)
+- [x] Detecció de reunions: ofereix gravar quan Teams obre el micròfon (en Mac i Windows)
 - [x] Repositori públic, la primera versió per a Mac, Windows i Linux, i la pàgina [nokoe.app](https://nokoe.app)
 - [ ] Actualitzacions des de l'app
 - [ ] Notes amb IA a demanda, un assistent per a la primera vegada i informar d'un problema des de l'app
-- [ ] Connectar la teva pròpia IA (Claude, Codex, Gemini…) a les teves reunions, amb MCP
+- [x] Connectar la teva pròpia IA (Claude, Codex, Gemini…) a les teves reunions, amb MCP
 - [ ] Windows provat a fons, amb detecció de reunions
 
 L'estat complet és al [full de ruta](docs/roadmap.md), les tasques amb el seu pla al [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) i el que ha canviat, al [CHANGELOG](CHANGELOG.md) (en anglès).
