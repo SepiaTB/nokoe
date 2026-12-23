@@ -53,7 +53,7 @@ git checkout -B merge-test origin/main      # in a worktree
 for n in <open pull requests in merge order>; do git merge --no-edit pr-$n || { git diff --name-only --diff-filter=U; git merge --abort; }; done
 ```
 
-Merge every pull request that is open now and touches the same files, not only those under "Overlaps", and add the missing ones there. When two of the others conflict with each other, leave one out and merge it alone on this one. If other agents share the repository, use ref names of your own and none under `refs/remotes/`, which another agent's `git fetch --prune` deletes, and delete them when you finish.
+Merge every pull request that is open now and touches the same files, not only those under "Overlaps"; one that is missing there is a finding. When two of the others conflict with each other, leave one out and merge it alone on this one. If other agents share the repository, use ref names of your own and none under `refs/remotes/origin/`, where another agent's `git fetch --prune` deletes what GitHub does not have, and delete them when you finish.
 
 Then run the checks on the merged result (`npx tsc --noEmit`, `npm test`, `cd src-tauri && cargo test`): a merge with no conflict can still break, as a new required field in a shared type does. Look too for lines both branches changed to the same value (`SETTINGS_VERSION`, a counter, a decision number): git merges them silently, and a versioned migration then needs the next number. Conflicts in shared docs are usually trivial; conflicts in code or capability files need the combined final text, which goes in the pull request (and the plan, next time).
 
