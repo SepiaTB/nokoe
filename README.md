@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
   <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=release&color=c8432b"></a>
-  <img alt="Version 0.27.0, on main" src="https://img.shields.io/badge/version-0.27.0%20(main)-8a4fd8">
+  <img alt="Version 0.28.0, on main" src="https://img.shields.io/badge/version-0.28.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -27,40 +27,59 @@
     <img src="docs/images/meeting-light.png" width="720" alt="A saved transcript with its notes: summary, decisions and tasks">
   </picture>
 </p>
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/recording-dark.png">
-    <img src="docs/images/recording-light.png" width="236" alt="Recording: phrases from Me and Others appearing as people speak">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/notes-dark.png">
-    <img src="docs/images/notes-light.png" width="236" alt="Notes: a quick note with its title and bullet points">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/settings-dark.png">
-    <img src="docs/images/settings-light.png" width="236" alt="Settings: choosing the AI that writes the notes">
-  </picture>
-</p>
 
 > [!NOTE]
 > Early days: the app is used every day on the Mac. Windows builds and runs, and Linux is experimental. Download it from [Releases](../../releases/latest) or [nokoe.app](https://nokoe.app).
 
 ## What it does
 
-- 🎙️ **Knows who is speaking, with zero setup.** It records your microphone as Me and your computer's audio as Others, separately, so it works with any video call app: no bots, no per-app integrations.
-- ⚡ **Transcribes as people speak.** Each phrase shows up as a draft and is finalized at the next pause.
-- 🔒 **Audio never leaves your Mac.** Transcription runs locally with Parakeet v3, about 30× faster than real time, in 25 European languages. For Catalan and other languages, download a Whisper model from the app itself.
-- 📝 **Notes from the AI you prefer.** When you ask for them, or on their own when each meeting ends if you turn that on (or live, every few minutes): summary, decisions, tasks and open questions. With Claude Code, Codex, Antigravity, the Claude API, a local model (Ollama, LM Studio) or Gemini, OpenRouter, Groq or OpenAI.
-- 🔁 **Works without headphones too.** It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.
-- 👥 **Who said what.** When the meeting ends, it tells the other voices apart as Person 1, Person 2… and the AI suggests their names from context.
-- 💬 **Ask the meeting.** "Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and notes, citing the minute.
-- 🤖 **Ask your own AI about your meetings.** Connect Claude Desktop, Claude Code, Codex or Gemini CLI in Settings → Connect your AI: they can list, search and read your transcripts and notes, read-only, even with Nokoe closed. What they read goes to their provider.
-- 🗒️ **Quick notes.** To capture just one moment (a brainstorm, some feedback, someone explaining how to write a prompt) without transcribing the whole meeting: press Ctrl+⌥+K, speak, press it again. You get a note with a title and a few bullet points, in its own list. During a recording, it takes only that fragment.
-- 🔔 **Notices your meetings.** Turn on Meeting detection in Settings: when Teams (or Zoom, Slack, Webex, FaceTime or your browser, the ones you tick) starts using the microphone, a small panel offers to record, and when the call ends the recording stops on its own. It only looks at which app uses the microphone, never records without your click, and doesn't show up when you share your screen. On Mac and Windows (FaceTime only on Mac).
-- 📱 **In person too.** Record on your phone and import the audio: it is transcribed like any other meeting.
-- 🔗 **Videos and podcasts too.** Paste a URL (YouTube, Vimeo, podcasts and hundreds of sites): the app downloads the audio with yt-dlp, which it fetches and updates by itself, and transcribes it. Downloading content is your responsibility, under each site's terms.
-- 🗂️ **All your transcripts at hand.** Searchable history, note templates (the AI picks the right one, or you write your own), Markdown export, also automatic to your Obsidian folder, subtitles (.srt or .vtt) for videos, and one folder per transcript with the audio.
-- 🌍 **In English, Spanish or Catalan.** The app follows your system's language, or the one you pick in Settings, and the AI writes the notes in it.
+### 🎙️ Who says what, as it is said
+
+Your microphone is recorded as Me and your computer's audio as Others, separately, so it works with any video call app, with no bots. Each phrase shows up as people speak; when the meeting ends, it tells the other voices apart (Person 1, Person 2…) and the AI suggests their names.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/recording-dark.png">
+    <img src="docs/images/recording-light.png" width="480" alt="Recording: phrases from Me and Others appearing as people speak">
+  </picture>
+</p>
+
+### 📝 Notes from the AI you already use
+
+Summary, decisions, tasks and open questions, in a structure that fits the content or in your own template. With Claude Code, Codex or Antigravity and the account you are signed in to, an API key (Claude, Gemini, OpenRouter, Groq, OpenAI) or a local model (Ollama, LM Studio).
+
+### 🔗 Videos and podcasts from a link
+
+Paste a link from YouTube, Vimeo, a podcast or hundreds of other sites: the app downloads the audio with yt-dlp and transcribes it like any meeting, with subtitles if you want them. Downloading content is your responsibility, under each site's terms.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/import-dark.png">
+    <img src="docs/images/import-light.png" width="480" alt="Transcripts: a YouTube link in Import from URL, and a video already transcribed in the list">
+  </picture>
+</p>
+
+### 💬 Ask the meeting
+
+"Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and notes, citing the minute.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ask-dark.png">
+    <img src="docs/images/ask-light.png" width="480" alt="Ask: a question about a meeting, answered with the minute it comes from">
+  </picture>
+</p>
+
+### And also
+
+- 🔒 **Audio never leaves your Mac.** Parakeet v3 transcribes it locally, in 25 European languages; for Catalan and many more, download a Whisper model in the app.
+- 🔁 **No headphones needed.** It cancels speaker echo, like Teams or Meet do.
+- 🔔 **Notices your meetings.** If you turn on Meeting detection in Settings, it offers to record when an app you tick uses the microphone, and stops when the call ends. Never without your click. On Mac and Windows (FaceTime only on Mac).
+- 🗒️ **Quick notes.** Ctrl+⌥+K turns one moment, even in the middle of a meeting, into a note with a title and a few bullet points.
+- 📱 **In person too.** Record on your phone and import the audio.
+- 🗂️ **Everything at hand.** Searchable history, Markdown export (also automatic to your Obsidian folder) and one folder per transcript with its audio.
+- 🤖 **Your own AI, connected.** Claude Desktop, Claude Code, Codex or Gemini CLI can search and read your transcripts and notes through MCP, read-only, even with Nokoe closed (Settings → Connect your AI). What they read goes to their provider.
+- 🌍 **In English, Spanish or Catalan**, your system's language or the one you choose, and the notes in the same language.
 
 ## How it works
 

@@ -113,7 +113,7 @@ The team went over the project status and the second quarter budget.
     invalidUrl: "That is not a valid web address",
     mic: "MacBook Pro Microphone",
     speakers: "MacBook Pro Speakers",
-    answer: "According to the transcript, **the audio capture** will be ready on Thursday [00:06]. No dates were given for the rest.",
+    answer: "**The license costs**: they still have to be confirmed [00:18], and that was left for next week [00:24]. The audio capture already has a date: Thursday [00:06].",
     names: ["Laura", "James", "Carla", "Dan"],
     correction: { wrong: "audio capture", right: "AudioCapture" },
     cliInstalled: (name: string) => `${name} 2.1.334 installed. It will use the session you are signed in to.`,
@@ -198,7 +198,7 @@ Se repasó el estado del proyecto y el presupuesto del segundo trimestre.
     invalidUrl: "No es una dirección web válida",
     mic: "Micrófono del MacBook Pro",
     speakers: "Altavoces del MacBook Pro",
-    answer: "Según la transcripción, **la captura de audio** estará lista el jueves [00:06]. No se habló de fechas para lo demás.",
+    answer: "**El coste de las licencias**: falta confirmarlo [00:18], y se dejó para la semana que viene [00:24]. La captura de audio ya tiene fecha: el jueves [00:06].",
     names: ["Laura", "Iker", "Carla", "Dani"],
     correction: { wrong: "captura de audio", right: "AudioCapture" },
     cliInstalled: (name: string) => `${name} 2.1.334 instalado. Usará la sesión que tengas iniciada.`,
@@ -283,7 +283,7 @@ Es va repassar l'estat del projecte i el pressupost del segon trimestre.
     invalidUrl: "No és una adreça web vàlida",
     mic: "Micròfon del MacBook Pro",
     speakers: "Altaveus del MacBook Pro",
-    answer: "Segons la transcripció, **la captura d'àudio** estarà llesta dijous [00:06]. No es va parlar de dates per a la resta.",
+    answer: "**El cost de les llicències**: falta confirmar-lo [00:18], i es va deixar per a la setmana que ve [00:24]. La captura d'àudio ja té data: dijous [00:06].",
     names: ["Laura", "Iker", "Carla", "Dani"],
     correction: { wrong: "captura d'àudio", right: "AudioCapture" },
     cliInstalled: (name: string) => `${name} 2.1.334 instal·lat. Farà servir la sessió que tinguis iniciada.`,
@@ -305,6 +305,8 @@ const NOTES = SAMPLE.notes;
 
 /** Show the first-run setup when `?setup` is in the URL (D84). */
 const SETUP = new URLSearchParams(window.location.search).has("setup");
+/** Start with no transcripts or notes, to see the start cards (D92), when `?empty` is in the URL. */
+const EMPTY = new URLSearchParams(window.location.search).has("empty");
 
 let settings: Settings = {
   notesEnabled: true,
@@ -362,6 +364,19 @@ const TEMPLATES = [
   { id: "preguntas", name: "Preguntas frecuentes", description: "Las preguntas que surgieron, con su respuesta" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
 ];
 
+// The core's lists (`WHISPER_LANGUAGES` and `PARAKEET_LANGUAGES` in models.rs, D91).
+const WHISPER_LANGUAGES = [
+  "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it", "id", "hi", "fi", "vi",
+  "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur", "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk",
+  "te", "fa", "lv", "bn", "sr", "az", "sl", "kn", "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw",
+  "gl", "mr", "pa", "si", "km", "sn", "yo", "so", "af", "oc", "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo",
+  "ht", "ps", "tk", "nn", "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha", "ba", "jw", "su", "yue",
+];
+const PARAKEET_LANGUAGES = [
+  "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk",
+  "sl", "es", "sv", "ru", "uk",
+];
+
 const SPEECH_MODELS = [
   {
     id: "parakeet-v3",
@@ -369,7 +384,7 @@ const SPEECH_MODELS = [
     description: "El más rápido y preciso en 25 idiomas europeos. No sabe catalán",
     engine: "parakeet" as const,
     grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "—" }],
-    languages: ["es", "en", "fr", "de", "it", "pt"],
+    languages: PARAKEET_LANGUAGES,
     speed: 4,
     sizeBytes: 670_384_103,
     downloaded: true,
@@ -383,7 +398,7 @@ const SPEECH_MODELS = [
     description: "Casi 100 idiomas, también catalán, euskera y gallego, con buena precisión",
     engine: "whisper" as const,
     grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "B+" }],
-    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    languages: WHISPER_LANGUAGES,
     speed: 3,
     sizeBytes: 574_041_195,
     downloaded: false,
@@ -397,7 +412,7 @@ const SPEECH_MODELS = [
     description: "Ligero y con muchos idiomas, pero menos preciso",
     engine: "whisper" as const,
     grades: [{ language: "es", grade: "B+" }, { language: "en", grade: "B" }, { language: "ca", grade: "C" }],
-    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    languages: WHISPER_LANGUAGES.filter((code) => code !== "yue"),
     speed: 3,
     sizeBytes: 264_464_607,
     downloaded: false,
@@ -411,7 +426,7 @@ const SPEECH_MODELS = [
     description: "El más preciso en catalán y otros idiomas, pero más lento",
     engine: "whisper" as const,
     grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "A-" }],
-    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    languages: WHISPER_LANGUAGES,
     speed: 1,
     sizeBytes: 1_081_140_203,
     downloaded: false,
@@ -425,6 +440,9 @@ let modelReady = !SETUP;
 if (SETUP) {
   for (const m of SPEECH_MODELS) m.downloaded = false;
 }
+
+/** A model download is running, for `get_model_status` (the download card follows it). */
+let modelDownloading = false;
 
 const secrets: Record<string, boolean> = { "anthropic-api-key": false, "openai-api-key": false };
 let autostart = false;
@@ -537,6 +555,11 @@ SAMPLE.quickNotes.forEach((n, i) => {
   );
 });
 
+/** The sample transcript, copied for each import, also when the lists start empty. */
+const IMPORT_TEMPLATE = structuredClone(meetings.get("2026-12-02_101500")!);
+// A first run (`?setup`) or `?empty` has no transcripts or notes: the lists show their start cards (D92).
+if (SETUP || EMPTY) meetings.clear();
+
 /** Quick note (D59): a recording of its own, or a fragment of the one in progress. */
 function saveQuickNote(startedAt: string, durationMs: number, sourceMeetingId: string | null) {
   const id = `${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}_nota`;
@@ -641,14 +664,18 @@ const handlers: Record<string, Handler> = {
     totalBytes: 672_427_325,
     missingBytes: modelReady ? 0 : 672_427_325,
     dir: "/models",
+    downloading: modelDownloading,
   }),
   download_models: async () => {
+    modelDownloading = true;
     for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {
       emit("model-download", { file: "parakeet", downloadedBytes: p * 672_427_325, totalBytes: 672_427_325 });
       await new Promise((r) => setTimeout(r, 350));
     }
     SPEECH_MODELS.find((m) => m.id === "parakeet-v3")!.downloaded = true;
     modelReady = true;
+    modelDownloading = false;
+    emit("model-download-ended", { error: null });
     emit("engine-status", { state: "ready", engineName: "Parakeet TDT v3", error: null });
   },
   get_engine_status: () => ({ state: "ready", engineName: "Parakeet TDT v3", error: null }),
@@ -868,12 +895,16 @@ const handlers: Record<string, Handler> = {
   }),
   list_speech_models: () => SPEECH_MODELS,
   download_speech_model: async ({ id }) => {
+    modelDownloading = true;
+    // About 5 s: time to leave the setup ("Skip setup") while it runs.
     for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {
       emit("model-download", { file: "whisper", downloadedBytes: p * 574_041_195, totalBytes: 574_041_195 });
-      await new Promise((r) => setTimeout(r, 350));
+      await new Promise((r) => setTimeout(r, 1000));
     }
     SPEECH_MODELS.find((m) => m.id === id)!.downloaded = true;
     modelReady = true;
+    modelDownloading = false;
+    emit("model-download-ended", { error: null });
     emit("engine-status", { state: "ready", engineName: "Parakeet TDT v3", error: null });
   },
   delete_speech_model: ({ id }) => {
@@ -898,7 +929,7 @@ const handlers: Record<string, Handler> = {
       emit("import-progress", { file, stage: "transcribing", progress, meetingId: id, error: null });
       await new Promise((r) => setTimeout(r, 400));
     }
-    meetings.set(id, structuredClone(meetings.values().next().value!));
+    meetings.set(id, structuredClone(IMPORT_TEMPLATE));
     const m = meetings.get(id)!;
     m.meta = { ...m.meta, id, title: messages().importedTitle(file), speakerNames: {}, speakerSuggestions: {}, correctionSuggestions: [] };
     emit("import-progress", { file, stage: "done", progress: 1, meetingId: id, error: null });
@@ -924,7 +955,7 @@ const handlers: Record<string, Handler> = {
       emit("import-progress", { file: messages().urlTitle, stage: "transcribing", progress, meetingId: id, error: null });
       await new Promise((r) => setTimeout(r, 400));
     }
-    meetings.set(id, structuredClone(meetings.values().next().value!));
+    meetings.set(id, structuredClone(IMPORT_TEMPLATE));
     const m = meetings.get(id)!;
     m.meta = { ...m.meta, id, title: messages().urlTitle, sourceUrl: address, speakerNames: {}, speakerSuggestions: {}, correctionSuggestions: [] };
     emit("import-progress", { file: messages().urlTitle, stage: "done", progress: 1, meetingId: id, error: null });

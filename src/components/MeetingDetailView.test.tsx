@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
@@ -233,7 +233,7 @@ describe("Meeting detail", () => {
     core
       .on("list_speech_models", [
         { id: "parakeet-v3", name: "Parakeet v3", engine: "parakeet", downloaded: true, available: true, cpuOnly: false },
-        { id: "whisper-large-v3-turbo", name: "Whisper Large v3 Turbo", engine: "whisper", downloaded: true, available: true, cpuOnly: true },
+        { id: "whisper-large-v3-turbo", name: "Whisper Large v3 Turbo", engine: "whisper", languages: ["es", "en", "ca"], downloaded: true, available: true, cpuOnly: true },
       ])
       .on("get_settings", { ...settings, notesEnabled: true });
 
@@ -253,8 +253,8 @@ describe("Meeting detail", () => {
     core
       .on("list_speech_models", [
         { id: "parakeet-v3", name: "Parakeet v3", engine: "parakeet", downloaded: true, available: true },
-        { id: "whisper-large-v3-turbo", name: "Whisper Large v3 Turbo", engine: "whisper", downloaded: true, available: true },
-        { id: "whisper-small", name: "Whisper Small", engine: "whisper", downloaded: false, available: true },
+        { id: "whisper-large-v3-turbo", name: "Whisper Large v3 Turbo", engine: "whisper", languages: ["es", "en", "ca"], downloaded: true, available: true },
+        { id: "whisper-small", name: "Whisper Small", engine: "whisper", languages: ["es", "en", "ca"], downloaded: false, available: true },
       ])
       .on("get_settings", { ...settings, notesEnabled: true });
     let finish: (n: number) => void = () => undefined;
@@ -286,6 +286,32 @@ describe("Meeting detail", () => {
     expect(screen.getByText(/Transcribing again with Whisper Large v3 Turbo… 25%/)).toBeInTheDocument();
     finish(12);
     await waitFor(() => expect(screen.queryByText(/Transcribing again/)).not.toBeInTheDocument());
+  });
+
+  it.each([
+    ["yue", null],
+    ["de", "de"],
+  ])("re-transcribing lists your languages first, and sends a saved %s as %s", async (saved, sent) => {
+    const { user } = setup();
+    // Cantonese is one of your languages, but Whisper Small does not know it: it is left out.
+    core
+      .on("list_speech_models", [
+        { id: "whisper-small", name: "Whisper Small", engine: "whisper", languages: ["es", "en", "ca", "de"], downloaded: true, available: true },
+      ])
+      .on("get_settings", { ...settings, speechModel: "whisper-small", languages: ["ca", "yue", "es"], transcriptionLanguage: saved })
+      .on("retranscribe_meeting", 3);
+
+    await user.click(await screen.findByRole("button", { name: "Transcript" }));
+    await user.click(await screen.findByRole("button", { name: "Re-transcribe" }));
+    const language = await screen.findByRole("combobox", { name: "Audio language" });
+
+    await waitFor(() =>
+      expect(within(language).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "ca", "es", "de", "en"]),
+    );
+    expect(within(language).getByRole("option", { name: "Deutsch (German)" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Transcribe" }));
+
+    expect(core.callsTo("retranscribe_meeting")).toEqual([{ id: "2026-12-03_100000", model: "whisper-small", language: sent }]);
   });
 
   it("can ask about the meeting and keeps the conversation", async () => {

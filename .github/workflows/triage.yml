@@ -1,0 +1,59 @@
+# Triage of issues (D89). When someone who is not the repository's owner, a member or a
+# collaborator opens an issue, it gets the `triage` label and the maintainer gets a JSON
+# notice at the address in the TRIAGE_WEBHOOK_URL secret (without it, only the label).
+# When the maintainer labels a `triage` issue `accepted` or `wontfix`, `triage` comes
+# off, and `wontfix` also thanks the author and closes the issue as not planned. By
+# hand (Actions → Triage → Run workflow), it sends the notice for one issue, to try
+# the endpoint. No AI here: opening an issue never spends tokens.
+#
+# The issue's text reaches .github/scripts/triage.mjs only through the event file or
+# the API, never through a ${{ }} expression in a run line. See docs/releasing.md.
+name: Triage
+
+on:
+  issues:
+    types: [opened, labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: "The issue to label and send the notice for"
+        type: number
+        required: true
+
+permissions: {}
+
+jobs:
+  triage:
+    name: Triage
+    # Opened issues, the maintainer's two decisions and runs by hand; any other label
+    # starts no runner. Bots are skipped; the script decides the rest.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.sender.type != 'Bot' &&
+      (github.event.action == 'opened' ||
+      github.event.label.name == 'accepted' ||
+      github.event.label.name == 'wontfix'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One run at a time per issue; a skipped job does not wait here.
+    concurrency:
+      group: triage-${{ github.event.issue.number || inputs.issue }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Label, notify or close
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TRIAGE_WEBHOOK_URL: ${{ secrets.TRIAGE_WEBHOOK_URL }}
+          ISSUE: ${{ inputs.issue }}
+        run: node .github/scripts/triage.mjs

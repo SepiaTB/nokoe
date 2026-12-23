@@ -73,7 +73,7 @@ pub struct Settings {
     /// line, applied to the transcript itself (`transcription::corrections`).
     pub corrections: String,
     /// Offer to record when a watched app opens the microphone, and stop when the
-    /// call ends (D64). macOS only.
+    /// call ends (D64). On macOS and Windows.
     pub meeting_detection: bool,
     /// The apps that count as a meeting, ids from `detection::MEETING_APPS`.
     pub detection_apps: Vec<String>,

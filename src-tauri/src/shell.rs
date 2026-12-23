@@ -30,9 +30,25 @@ const RECENT_MEETINGS: usize = 5;
 /// Maximum length of a title in the menu.
 const MAX_TITLE_CHARS: usize = 48;
 
-/// Status line of the menu, updated every second while recording.
+/// Status line of the menu, updated every second while recording. Its lock is taken
+/// only in `status_item` and `set_status_item`, which release it at once: every menu
+/// and tray call waits for the main thread, and the main thread may be waiting for
+/// this lock, so holding it across such a call can freeze the app.
 #[derive(Default)]
 pub struct TrayStatus(Mutex<Option<MenuItem<Wry>>>);
+
+/// The status line's item: a copy (a handle to the same item), so the lock is
+/// released before the caller uses it.
+fn status_item(app: &AppHandle) -> Option<MenuItem<Wry>> {
+    app.state::<TrayStatus>().0.lock().unwrap().clone()
+}
+
+/// Keeps the status line's item of a new menu. The old item is dropped after the
+/// lock is released.
+fn set_status_item(app: &AppHandle, item: MenuItem<Wry>) {
+    let previous = app.state::<TrayStatus>().0.lock().unwrap().replace(item);
+    drop(previous);
+}
 
 pub fn show_main_window(app: &AppHandle) {
     if let Some(window) = app.get_webview_window(MAIN_WINDOW) {
@@ -328,9 +344,46 @@ fn build_menu(app: &AppHandle) -> tauri::Result<(Menu<Wry>, MenuItem<Wry>)> {
     Ok((menu, status_i))
 }
 
-/// Rebuilds the menu and the menu bar indicator with the current state. Called when
-/// the recording, the engine, the meeting list or the app language changes.
+/// Asks for the menu and the menu bar indicator to be rebuilt with the current state.
+/// Called when the recording, the engine, the meeting list or the app language
+/// changes, often from a command that runs on the main thread, so it only sends a
+/// request: the "tray-menu" thread does the work (`rebuild_tray`). Does nothing
+/// before `setup_tray`.
 pub fn refresh_tray(app: &AppHandle) {
+    if let Some(refresh) = app.try_state::<TrayRefresh>() {
+        let _ = refresh.0.send(());
+    }
+}
+
+/// Requests to rebuild the menu, read by the "tray-menu" thread (`start_tray_refresher`).
+struct TrayRefresh(crossbeam_channel::Sender<()>);
+
+/// Starts the "tray-menu" thread, which rebuilds the menu when `refresh_tray` asks.
+/// Called once the tray exists.
+fn start_tray_refresher(app: &AppHandle) {
+    let (requests, received) = crossbeam_channel::unbounded::<()>();
+    app.manage(TrayRefresh(requests));
+    let app = app.clone();
+    let _ = std::thread::Builder::new()
+        .name("tray-menu".into())
+        .spawn(move || serve_requests(&received, || rebuild_tray(&app)));
+}
+
+/// Runs `rebuild` once for each burst of requests: the requests already waiting when a
+/// rebuild starts are all covered by it, since it reads the state then, and a request
+/// that arrives during a rebuild gets one more, so the menu always ends up with the
+/// latest state. Returns once every sender is gone.
+fn serve_requests(received: &crossbeam_channel::Receiver<()>, mut rebuild: impl FnMut()) {
+    while received.recv().is_ok() {
+        while received.try_recv().is_ok() {}
+        rebuild();
+    }
+}
+
+/// Rebuilds the menu and the menu bar indicator with the current state. Only on the
+/// "tray-menu" thread: building the menu reads every meeting from disk, and each
+/// menu and tray call waits for the main thread.
+fn rebuild_tray(app: &AppHandle) {
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
@@ -344,7 +397,7 @@ pub fn refresh_tray(app: &AppHandle) {
         Ok((menu, status)) => {
             let _ = tray.set_tooltip(Some(status.text().unwrap_or_default()));
             let _ = tray.set_menu(Some(menu));
-            *app.state::<TrayStatus>().0.lock().unwrap() = Some(status);
+            set_status_item(app, status);
         }
         Err(e) => log::warn!("Could not rebuild the tray menu: {e}"),
     }
@@ -359,7 +412,8 @@ fn start_status_ticker(app: &AppHandle) {
             continue;
         }
         let text = status_line(&app);
-        if let Some(item) = app.state::<TrayStatus>().0.lock().unwrap().as_ref() {
+        // `set_text` waits for the main thread: never with the `TrayStatus` lock held.
+        if let Some(item) = status_item(&app) {
             let _ = item.set_text(&text);
         }
         if let Some(tray) = app.tray_by_id(TRAY_ID) {
@@ -396,7 +450,7 @@ fn open_meetings_folder(app: &AppHandle) {
 pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     app.manage(TrayStatus::default());
     let (menu, status) = build_menu(app)?;
-    *app.state::<TrayStatus>().0.lock().unwrap() = Some(status);
+    set_status_item(app, status);
 
     let mut tray = TrayIconBuilder::with_id(TRAY_ID)
         .tooltip(format!("Nokoe v{}", app.package_info().version))
@@ -448,6 +502,7 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     };
 
     tray.build(app)?;
+    start_tray_refresher(app);
     start_status_ticker(app);
     Ok(())
 }
@@ -513,6 +568,25 @@ mod tests {
         list.iter().map(|a| a.to_string()).collect()
     }
 
+    /// This file without its tests, for the checks of its wiring.
+    fn code() -> &'static str {
+        let source = include_str!("shell.rs");
+        &source[..source.find("#[cfg(test)]").expect("the tests module")]
+    }
+
+    /// A top-level function of this file, from its signature to its closing brace.
+    fn function_body(signature: &str) -> &'static str {
+        let code = code();
+        let start = code.find(signature).unwrap_or_else(|| panic!("{signature} not found"));
+        let end = start + code[start..].find("\n}\n").expect("end of the function");
+        &code[start..end]
+    }
+
+    /// The lines of a function, trimmed and without the empty ones, to compare it whole.
+    fn lines_of(signature: &str) -> Vec<&'static str> {
+        function_body(signature).lines().map(str::trim).filter(|l| !l.is_empty()).collect()
+    }
+
     #[test]
     fn only_a_start_from_the_command_line_is_announced() {
         assert!(announces_start(Origin::CommandLine, true));
@@ -550,5 +624,104 @@ mod tests {
         assert_eq!(cli_action(&args(&["nokoe"])), None);
         assert_eq!(cli_action(&args(&["nokoe", START_HIDDEN_ARG])), None);
         assert_eq!(cli_action(&args(&["nokoe", "--record"])), None);
+    }
+
+    #[test]
+    fn the_status_lock_is_never_held_across_a_tray_call() {
+        // The ticker used to hold this lock while `set_text` waited for the main thread,
+        // and the main thread waited for the lock in `refresh_tray`: the app froze.
+        assert_eq!(code().matches("state::<TrayStatus>()").count(), 2, "TrayStatus is used outside status_item and set_status_item");
+        // The two helpers, whole: the lock is a temporary of one statement, and the old
+        // item is dropped after it.
+        assert_eq!(
+            lines_of("fn status_item("),
+            ["fn status_item(app: &AppHandle) -> Option<MenuItem<Wry>> {", "app.state::<TrayStatus>().0.lock().unwrap().clone()"]
+        );
+        assert_eq!(
+            lines_of("fn set_status_item("),
+            [
+                "fn set_status_item(app: &AppHandle, item: MenuItem<Wry>) {",
+                "let previous = app.state::<TrayStatus>().0.lock().unwrap().replace(item);",
+                "drop(previous);",
+            ]
+        );
+        // The ticker takes no lock of any kind and calls `set_text` on the copy.
+        let ticker = function_body("fn start_status_ticker(");
+        for lock in [".lock()", "try_lock", ".read()", ".write()"] {
+            assert!(!ticker.contains(lock), "the ticker takes a lock ({lock}): {ticker}");
+        }
+        assert!(ticker.contains("if let Some(item) = status_item(&app) {") && ticker.contains("let _ = item.set_text(&text);"), "{ticker}");
+    }
+
+    #[test]
+    fn refresh_tray_only_sends_a_request() {
+        // Synchronous commands call it on the main thread: sending is all it does.
+        assert_eq!(
+            lines_of("pub fn refresh_tray("),
+            [
+                "pub fn refresh_tray(app: &AppHandle) {",
+                "if let Some(refresh) = app.try_state::<TrayRefresh>() {",
+                "let _ = refresh.0.send(());",
+                "}",
+            ]
+        );
+    }
+
+    #[test]
+    fn the_menu_is_rebuilt_only_on_its_thread_once_the_tray_exists() {
+        let code = code();
+        let refresher = function_body("fn start_tray_refresher(");
+        assert!(refresher.contains(".name(\"tray-menu\".into())"), "{refresher}");
+        assert!(refresher.contains(".spawn(move || serve_requests(&received, || rebuild_tray(&app)))"), "{refresher}");
+        assert_eq!(code.matches("rebuild_tray(&app)").count(), 1, "rebuild_tray is called outside the tray-menu thread");
+        assert_eq!(code.matches("build_menu(app)").count(), 2, "build_menu is called outside rebuild_tray and setup_tray");
+        assert!(function_body("fn rebuild_tray(").contains("build_menu(app)"));
+        // In setup_tray: the first menu, the tray, then the thread and the ticker.
+        let setup = function_body("pub fn setup_tray(");
+        let at = |line: &str| setup.find(line).unwrap_or_else(|| panic!("{line} not in setup_tray"));
+        assert!(at("build_menu(app)") < at("tray.build(app)?;"));
+        assert!(at("tray.build(app)?;") < at("start_tray_refresher(app);"));
+        assert!(at("start_tray_refresher(app);") < at("start_status_ticker(app);"));
+    }
+
+    /// How many times `serve_requests` rebuilds, calling `during` inside each rebuild,
+    /// until every sender is gone. Fails if it has not returned after 5 s.
+    fn rebuilds(received: crossbeam_channel::Receiver<()>, mut during: impl FnMut() + Send + 'static) -> usize {
+        let (done, finished) = crossbeam_channel::bounded(1);
+        std::thread::spawn(move || {
+            let mut count = 0;
+            serve_requests(&received, || {
+                count += 1;
+                during();
+            });
+            let _ = done.send(count);
+        });
+        finished.recv_timeout(Duration::from_secs(5)).expect("serve_requests returns once the senders are gone")
+    }
+
+    #[test]
+    fn requests_waiting_together_get_one_rebuild() {
+        let (requests, received) = crossbeam_channel::unbounded();
+        for _ in 0..5 {
+            requests.send(()).unwrap();
+        }
+        drop(requests);
+        assert_eq!(rebuilds(received, || {}), 1);
+    }
+
+    #[test]
+    fn a_request_during_a_rebuild_gets_one_more() {
+        let (requests, received) = crossbeam_channel::unbounded();
+        requests.send(()).unwrap();
+        // During the first rebuild three more requests arrive, then the sender goes away.
+        let mut late = Some(requests);
+        let count = rebuilds(received, move || {
+            if let Some(requests) = late.take() {
+                for _ in 0..3 {
+                    requests.send(()).unwrap();
+                }
+            }
+        });
+        assert_eq!(count, 2);
     }
 }
