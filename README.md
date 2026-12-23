@@ -74,7 +74,7 @@ Paste a link from YouTube, Vimeo, a podcast or hundreds of other sites: the app 
 
 - 🔒 **Audio never leaves your Mac.** Parakeet v3 transcribes it locally, in 25 European languages; for Catalan and many more, download a Whisper model in the app.
 - 🔁 **No headphones needed.** It cancels speaker echo, like Teams or Meet do.
-- 🔔 **Notices your meetings.** When Teams, Zoom, FaceTime or another app you tick starts using the microphone, it offers to record, and it stops when the call ends. Never without your click. On Mac and Windows (FaceTime only on Mac).
+- 🔔 **Notices your meetings.** If you turn on Meeting detection in Settings, it offers to record when an app you tick uses the microphone, and stops when the call ends. Never without your click. On Mac and Windows (FaceTime only on Mac).
 - 🗒️ **Quick notes.** Ctrl+⌥+K turns one moment, even in the middle of a meeting, into a note with a title and a few bullet points.
 - 📱 **In person too.** Record on your phone and import the audio.
 - 🗂️ **Everything at hand.** Searchable history, Markdown export (also automatic to your Obsidian folder) and one folder per transcript with its audio.

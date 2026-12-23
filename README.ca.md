@@ -74,7 +74,7 @@ Enganxa un enllaç de YouTube, de Vimeo, d'un podcast o de centenars de llocs m�
 
 - 🔒 **L'àudio no surt del teu Mac.** Parakeet v3 el transcriu en local, en 25 idiomes europeus; per al català i molts més, baixa un model Whisper a l'app.
 - 🔁 **Sense auriculars.** Cancel·la l'eco dels altaveus, com Teams o Meet.
-- 🔔 **S'adona de les teves reunions.** Quan Teams, Zoom, FaceTime o una altra app que marquis comença a fer servir el micròfon, ofereix gravar, i s'atura sola quan acaba la trucada. Mai sense el teu clic. En Mac i Windows (FaceTime només en Mac).
+- 🔔 **S'adona de les teves reunions.** Si actives Detecció de reunions a Configuració, ofereix gravar quan una app que marquis fa servir el micròfon, i s'atura en acabar la trucada. Mai sense el teu clic. En Mac i Windows (FaceTime només en Mac).
 - 🗒️ **Notes ràpides.** Ctrl+⌥+K converteix un moment, també enmig d'una reunió, en una nota amb títol i unes vinyetes.
 - 📱 **També en persona.** Grava amb el mòbil i importa l'àudio.
 - 🗂️ **Tot a mà.** Historial amb cerca, exportació a Markdown (també automàtica a la teva carpeta d'Obsidian) i una carpeta per transcripció amb el seu àudio.

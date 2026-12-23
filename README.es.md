@@ -74,7 +74,7 @@ Pega un enlace de YouTube, de Vimeo, de un podcast o de cientos de sitios más: 
 
 - 🔒 **El audio no sale de tu Mac.** Parakeet v3 lo transcribe en local, en 25 idiomas europeos; para catalán y muchos más, descarga un modelo Whisper en la app.
 - 🔁 **Sin auriculares.** Cancela el eco de los altavoces, como Teams o Meet.
-- 🔔 **Se da cuenta de tus reuniones.** Cuando Teams, Zoom, FaceTime u otra app que marques empieza a usar el micrófono, ofrece grabar, y para sola cuando acaba la llamada. Nunca sin tu clic. En Mac y Windows (FaceTime solo en Mac).
+- 🔔 **Se da cuenta de tus reuniones.** Si activas Detección de reuniones en Ajustes, ofrece grabar cuando una app que marques usa el micrófono, y se para al acabar la llamada. Nunca sin tu clic. En Mac y Windows (FaceTime solo en Mac).
 - 🗒️ **Notas rápidas.** Ctrl+⌥+K convierte un momento, también en medio de una reunión, en una nota con título y unas viñetas.
 - 📱 **También en persona.** Graba con el móvil e importa el audio.
 - 🗂️ **Todo a mano.** Historial con búsqueda, exportación a Markdown (también automática a tu carpeta de Obsidian) y una carpeta por transcripción con su audio.

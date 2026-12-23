@@ -86,16 +86,19 @@ describe("the landing pages", () => {
 // The three READMEs (D68, D92): the same sections and screenshots, each in its language.
 const READMES = {
   "README.md": {
+    language: "en",
     folder: "docs/images/",
     section: "What it does",
     headings: ["🎙️ Who says what, as it is said", "📝 Notes from the AI you already use", "🔗 Videos and podcasts from a link", "💬 Ask the meeting", "And also"],
   },
   "README.es.md": {
+    language: "es",
     folder: "docs/images/es/",
     section: "Qué hace",
     headings: ["🎙️ Quién dice qué, mientras se dice", "📝 Notas con la IA que ya usas", "🔗 Vídeos y podcasts desde un enlace", "💬 Pregúntale a la reunión", "Y además"],
   },
   "README.ca.md": {
+    language: "ca",
     folder: "docs/images/ca/",
     section: "Què fa",
     headings: ["🎙️ Qui diu què, mentre es diu", "📝 Notes amb la IA que ja fas servir", "🔗 Vídeos i podcasts des d'un enllaç", "💬 Pregunta-li a la reunió", "I a més"],
@@ -142,6 +145,13 @@ describe("the READMEs", () => {
     const also = section.slice(section.indexOf(`### ${headings[4]}`));
     expect([...also.matchAll(/^- (\S+) \*\*/gm)].map((m) => m[1])).toEqual(ALSO);
     expect(pictures(section).map(([, light]) => light.split("/").pop())).toEqual(["recording-light.png", "import-light.png", "ask-light.png"]);
+  });
+
+  it.each(Object.entries(READMES))("%s says meeting detection is turned on in Settings, with the app's names", (file, { language }) => {
+    const { settings, detection } = appNames(language);
+    const item = whatItDoes(file).split("\n").find((line) => line.startsWith("- 🔔"));
+    expect(item).toContain(detection);
+    expect(item).toContain(settings);
   });
 
   it("the Spanish and Catalan READMEs translate the screenshots' texts", () => {
