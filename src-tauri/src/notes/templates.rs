@@ -17,7 +17,7 @@ pub const DEFAULT_TEMPLATE: &str = AUTOMATIC;
 /// The one used for an unknown ID or when the AI cannot decide which to pick.
 pub const FALLBACK_TEMPLATE: &str = "reunion";
 
-const AUTOMATIC_MARK: &str = "plantilla";
+const AUTOMATIC_MARK: &str = "template";
 
 /// The built-in templates with their own structure, in display order.
 /// Meetings first, then content that is not a meeting (D66): classes, talks,
@@ -159,7 +159,7 @@ fn automatic_structure(custom: &[CustomTemplate], lang: &str) -> String {
             with_title(&t.structure)
         ));
     }
-    // The marker keeps its Spanish name: it is part of the parsed format (D36, D49).
+    // The mark is part of the parsed format (D36); the app strips it before saving the notes.
     text.push_str(&format!(
         "\nAfter the notes, add a last line with the id of the template you used, in this exact \
          format: `<!-- {AUTOMATIC_MARK}: daily -->`."
@@ -220,17 +220,17 @@ mod tests {
                 assert!(text.contains(&format!("id=\"{}\" name=\"{}\"", t.id, t.name)), "{lang}: {}", t.id);
             }
             // The marker the app reads is the same in every language.
-            assert!(text.contains("<!-- plantilla: daily -->"));
+            assert!(text.contains("<!-- template: daily -->"));
         }
         assert!(!is_concrete(AUTOMATIC, &[]));
     }
 
     #[test]
     fn the_chosen_template_is_split_from_the_notes() {
-        let (notes, used) = split_used("# Daily\n\n## Por persona\n…\n\n<!-- plantilla: daily -->\n", &[]);
+        let (notes, used) = split_used("# Daily\n\n## Por persona\n…\n\n<!-- template: daily -->\n", &[]);
         assert_eq!(notes, "# Daily\n\n## Por persona\n…");
         assert_eq!(used.as_deref(), Some("daily"));
-        let (_, unknown) = split_used("# Notas\n<!-- plantilla: inventada -->", &[]);
+        let (_, unknown) = split_used("# Notas\n<!-- template: inventada -->", &[]);
         assert_eq!(unknown, None);
         let (same, none) = split_used("# Notas", &[]);
         assert_eq!((same.as_str(), none), ("# Notas", None));
@@ -282,7 +282,7 @@ mod tests {
             let auto = structure(AUTOMATIC, &custom, lang);
             assert!(auto.contains("id=\"propia-retro\" name=\"Retro 'ágil'\" for=\"Retrospectiva del sprint\""), "{auto}");
         }
-        assert_eq!(split_used("# R\n<!-- plantilla: propia-retro -->", &custom).1.as_deref(), Some("propia-retro"));
+        assert_eq!(split_used("# R\n<!-- template: propia-retro -->", &custom).1.as_deref(), Some("propia-retro"));
         // Once deleted, it falls back to the meeting template.
         assert_eq!(structure("propia-retro", &[], "en"), structure(FALLBACK_TEMPLATE, &[], "en"));
     }

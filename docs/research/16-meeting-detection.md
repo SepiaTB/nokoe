@@ -42,4 +42,17 @@ Still to check in a real Teams call: which of the three Teams processes shows `I
 
 ## Windows
 
-WASAPI exposes the same through audio sessions (`IAudioSessionManager2` on the capture endpoint, with the PID of each active session). Not done until the Windows version has been tested (D41).
+Built with WASAPI's audio sessions (`src-tauri/src/detection/wasapi.rs`): every 1.5 s, the active sessions (`AudioSessionStateActive`) of every active capture endpoint, not only the default microphone, through `IMMDeviceEnumerator`, `IAudioSessionManager2` and `IAudioSessionControl2::GetProcessId`, without the system sounds session. Each process id is named by its executable, in lowercase, from the ToolHelp process list, and matched by prefix, as bundle ids are on macOS. It needs no permission either.
+
+A process of Microsoft Edge WebView2 (`msedgewebview2.exe`) counts as its first ancestor that is not one, at most 4 levels up: new Teams shows its web content with WebView2, and a microphone opened there belongs to Teams. Windows' own apps that use WebView2 (Widgets, new Outlook) count as themselves, so they never look like Edge.
+
+| App | Executable (prefix) | Notes |
+|---|---|---|
+| Microsoft Teams | `ms-teams`, `teams.exe` | New Teams is `ms-teams.exe`; classic Teams is `Teams.exe`. Its audio may run in `msedgewebview2.exe`: to check |
+| Zoom | `zoom.exe` | |
+| Slack (huddles) | `slack.exe` | |
+| Webex | `ciscocollabhost`, `webex`, `atmgr.exe` | The least certain names |
+| FaceTime | none | Not offered on Windows |
+| Browsers | `chrome.exe`, `brave.exe`, `msedge.exe`, `firefox.exe`, `arc.exe` | `msedge.exe` is the whole name, so `msedgewebview2.exe` does not count as Edge. Arc's name is the least certain |
+
+None of these names has been checked in a real call yet. `cargo test --lib detection::wasapi -- --ignored --nocapture`, run on Windows during a call, prints each capture session's process, its executable and the app it counts as. Still to check: which Teams process holds the microphone, and whether the pre-join screen already opens it.

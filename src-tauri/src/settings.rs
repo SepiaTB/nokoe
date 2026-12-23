@@ -45,9 +45,9 @@ pub struct Settings {
     /// Proper names and terms that come up often, so the AI can fix the transcript
     /// (separated by commas or line breaks).
     pub vocabulary: String,
-    /// Name of the person using the app, so the notes use it instead of "Yo" (Me).
+    /// Name of the person using the app, so the notes use it instead of "Me".
     pub user_name: String,
-    /// Separate the voices in "Otros" (others) when each meeting ends (D31).
+    /// Separate the voices in "Others" when each meeting ends (D31).
     pub diarization_enabled: bool,
     /// Default notes template (D32).
     pub default_template: String,

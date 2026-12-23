@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripción en local" src="https://img.shields.io/badge/transcripci%C3%B3n-en%20local-2e8540">
   <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Última versión publicada" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=versi%C3%B3n%20publicada&color=c8432b"></a>
-  <img alt="Versión 0.26.0, en main" src="https://img.shields.io/badge/versi%C3%B3n-0.26.0%20(main)-8a4fd8">
+  <img alt="Versión 0.27.0, en main" src="https://img.shields.io/badge/versi%C3%B3n-0.27.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -56,7 +56,7 @@
 - 💬 **Pregúntale a la reunión.** «¿Qué tareas me tocan?», «¿qué se decidió sobre…?»: la IA responde con la transcripción y las notas, citando el minuto.
 - 🤖 **Pregunta a tu propia IA por tus reuniones.** Conecta Claude Desktop, Claude Code, Codex o Gemini CLI en Ajustes → Conecta tu IA: pueden listar, buscar y leer tus transcripciones y notas, solo lectura, incluso con Nokoe cerrada. Lo que leen va a su proveedor.
 - 🗒️ **Notas rápidas.** Para capturar solo un momento (una lluvia de ideas, un comentario, alguien explicando cómo escribir un prompt) sin transcribir toda la reunión: pulsa Ctrl+⌥+K, habla y vuelve a pulsarlo. Obtienes una nota con título y unas viñetas, en su propia lista. Durante una grabación, toma solo ese fragmento.
-- 🔔 **Se da cuenta de tus reuniones.** Activa Detección de reuniones en Ajustes: cuando Teams (o Zoom, Slack, Webex, FaceTime o el navegador, los que marques) empieza a usar el micrófono, un panel pequeño ofrece grabar, y cuando la llamada termina la grabación se para sola. Solo mira qué app usa el micrófono, nunca graba sin tu clic y no aparece si compartes pantalla. En Mac.
+- 🔔 **Se da cuenta de tus reuniones.** Activa Detección de reuniones en Ajustes: cuando Teams (o Zoom, Slack, Webex, FaceTime o el navegador, los que marques) empieza a usar el micrófono, un panel pequeño ofrece grabar, y cuando la llamada termina la grabación se para sola. Solo mira qué app usa el micrófono, nunca graba sin tu clic y no aparece si compartes pantalla. En Mac y Windows (FaceTime solo en Mac).
 - 📱 **También en persona.** Graba con el móvil e importa el audio: se transcribe como una reunión más.
 - 🔗 **También vídeos y podcasts.** Pega una URL (YouTube, Vimeo, podcasts y cientos de sitios más): la app descarga el audio con yt-dlp, que ella misma descarga y mantiene al día, y lo transcribe. Descargar contenido es responsabilidad tuya, según las condiciones de cada sitio.
 - 🗂️ **Todas tus transcripciones a mano.** Historial con búsqueda, plantillas de notas (la IA elige la que encaja, o creas las tuyas), exportación a Markdown, también automática a tu carpeta de Obsidian, subtítulos (.srt o .vtt) para los vídeos, y una carpeta por transcripción con el audio.
@@ -147,11 +147,11 @@ La app usa el idioma del sistema (español, catalán o inglés; si es otro, ingl
 - [x] Elegir el modelo de transcripción, con Whisper para catalán (en Mac y Windows)
 - [x] Interfaz en español, catalán e inglés
 - [x] Notas rápidas, con su propia lista
-- [x] Detección de reuniones: ofrece grabar cuando Teams abre el micrófono (en Mac)
+- [x] Detección de reuniones: ofrece grabar cuando Teams abre el micrófono (en Mac y Windows)
 - [x] Repositorio público, la primera versión para Mac, Windows y Linux, y la página [nokoe.app](https://nokoe.app)
 - [ ] Actualizaciones desde la app
 - [ ] Notas con IA bajo demanda, un asistente para la primera vez e informar de un problema desde la app
-- [ ] Conectar tu propia IA (Claude, Codex, Gemini…) a tus reuniones, con MCP
+- [x] Conectar tu propia IA (Claude, Codex, Gemini…) a tus reuniones, con MCP
 - [ ] Windows probado a fondo, con detección de reuniones
 
 El estado completo está en la [hoja de ruta](docs/roadmap.md), las tareas con su plan en el [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) y lo que ha cambiado, en el [CHANGELOG](CHANGELOG.md).
