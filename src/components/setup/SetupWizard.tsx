@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../../api";
 import icono from "../../assets/icon.png";
@@ -13,6 +13,7 @@ import type {
   SpeechModelInfo,
 } from "../../types";
 import { DetectionStep } from "./DetectionStep";
+import { FeaturesStep } from "./FeaturesStep";
 import { LanguageStep } from "./LanguageStep";
 import { NotesStep } from "./NotesStep";
 import { PermissionsStep } from "./PermissionsStep";
@@ -36,7 +37,7 @@ const TITLES: Record<
   detection: "setup.detection.title",
 };
 
-/** First-run setup wizard (D84), shown the first time the window opens. */
+/** First-run setup wizard (D84), shown the first time the window opens. It ends with a page on what else Nokoe does (D92). */
 export function SetupWizard({ info, onDone }: { info: AppInfo | null; onDone: () => void }) {
   const { t } = useTranslation();
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -74,6 +75,12 @@ export function SetupWizard({ info, onDone }: { info: AppInfo | null; onDone: ()
       }
     };
   }, []);
+
+  // Each step opens at its top. In the setup the document scrolls, not the panel: there is
+  // no `.app` around it to limit its height.
+  useLayoutEffect(() => {
+    document.documentElement.scrollTop = 0;
+  }, [index]);
 
   useTauriEvent<DownloadProgress>(EVENTS.modelDownload, (progress) => {
     setDownload((d) =>
@@ -161,23 +168,25 @@ export function SetupWizard({ info, onDone }: { info: AppInfo | null; onDone: ()
   }
 
   const steps = setupSteps(info.platform, meetingApps.length);
-  const step = steps[index];
+  // After the steps, a last page says what else Nokoe does (D92). It asks nothing, so
+  // "Step N of M" does not count it.
+  const onFeatures = index === steps.length;
+  const step: StepId | null = onFeatures ? null : steps[index];
   const isFirst = index === 0;
-  const isLast = index === steps.length - 1;
 
   return (
     <section className="panel scroll setup">
       <div className="setup-card">
         <div className="setup-header">
           <img src={icono} alt="" width={40} height={40} />
-          <p className="help">{t("setup.step", { current: index + 1, total: steps.length })}</p>
+          {!onFeatures && <p className="help">{t("setup.step", { current: index + 1, total: steps.length })}</p>}
           {isFirst && (
             <>
               <h1>{t("setup.title")}</h1>
               <p className="help">{t("setup.intro")}</p>
             </>
           )}
-          <h2>{t(TITLES[step])}</h2>
+          <h2>{step ? t(TITLES[step]) : t("setup.features.title")}</h2>
         </div>
 
         {step === "language" && (
@@ -197,6 +206,13 @@ export function SetupWizard({ info, onDone }: { info: AppInfo | null; onDone: ()
           <NotesStep settings={settings} secrets={secrets} onUpdate={update} onSecretsChange={setSecrets} />
         )}
         {step === "detection" && <DetectionStep settings={settings} onUpdate={update} />}
+        {onFeatures && (
+          <FeaturesStep
+            platform={info.platform}
+            quickNoteShortcut={info.quickNoteShortcut}
+            detection={meetingApps.length > 0}
+          />
+        )}
 
         {step !== "transcription" && download?.status === "downloading" && (
           <p className="help">
@@ -207,7 +223,7 @@ export function SetupWizard({ info, onDone }: { info: AppInfo | null; onDone: ()
 
         <footer className="setup-footer">
           <div>
-            {!isLast && (
+            {!onFeatures && (
               <button className="link" onClick={finish}>
                 {t("setup.skipAll")}
               </button>
@@ -217,12 +233,19 @@ export function SetupWizard({ info, onDone }: { info: AppInfo | null; onDone: ()
             <button disabled={isFirst} onClick={() => setIndex((i) => Math.max(0, i - 1))}>
               {t("setup.back")}
             </button>
-            {isLast ? (
-              <button className="primary" onClick={finish}>
+            {/* The last page's button takes the place of "Next": the second click of a double
+                click there, or an Enter still held, would end the setup before the page is seen.
+                A key press has detail 0. */}
+            {onFeatures ? (
+              <button
+                className="primary"
+                onKeyDown={(e) => e.repeat && e.key === "Enter" && e.preventDefault()}
+                onClick={(e) => e.detail <= 1 && finish()}
+              >
                 {t("setup.finish")}
               </button>
             ) : (
-              <button className="primary" onClick={() => setIndex((i) => Math.min(steps.length - 1, i + 1))}>
+              <button className="primary" onClick={() => setIndex((i) => Math.min(steps.length, i + 1))}>
                 {t("setup.next")}
               </button>
             )}

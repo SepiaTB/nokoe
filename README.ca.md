@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripció en local" src="https://img.shields.io/badge/transcripci%C3%B3-en%20local-2e8540">
   <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Última versió publicada" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=versi%C3%B3%20publicada&color=c8432b"></a>
-  <img alt="Versió 0.27.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.27.0%20(main)-8a4fd8">
+  <img alt="Versió 0.28.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.28.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -27,40 +27,59 @@
     <img src="docs/images/ca/meeting-light.png" width="720" alt="Una transcripció desada amb les seves notes: resum, decisions i tasques">
   </picture>
 </p>
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ca/recording-dark.png">
-    <img src="docs/images/ca/recording-light.png" width="236" alt="Gravació: frases de «Jo» i «Altres» apareixent mentre es parla">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ca/notes-dark.png">
-    <img src="docs/images/ca/notes-light.png" width="236" alt="Notes: una nota ràpida amb el seu títol i les vinyetes">
-  </picture>
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ca/settings-dark.png">
-    <img src="docs/images/ca/settings-light.png" width="236" alt="Configuració: idioma, detecció de reunions i notes amb IA">
-  </picture>
-</p>
 
 > [!NOTE]
 > Projecte en els seus inicis: l'app es fa servir cada dia al Mac. A Windows compila i funciona, i a Linux és experimental. Es baixa des de [Releases](../../releases/latest) o [nokoe.app](https://nokoe.app). La resta de la documentació és en anglès.
 
 ## Què fa
 
-- 🎙️ **Separa qui parla sense configurar res.** Grava el teu micròfon («Jo») i l'àudio de l'ordinador («Altres») per separat, així que funciona amb qualsevol app de videotrucades, sense bots ni connectors.
-- ⚡ **Transcriu mentre es parla.** Veus cada frase en esborrany i es fixa tan bon punt hi ha una pausa.
-- 🔒 **L'àudio no surt del teu Mac.** La transcripció la fa Parakeet v3 en local, unes 30 vegades més ràpid que el temps real, en 25 idiomes europeus. Per al català i altres idiomes, baixa un model Whisper des de la mateixa app.
-- 📝 **Notes amb la IA que prefereixis.** Quan les demanes, o soles en acabar cada reunió si ho actives (o en directe, cada pocs minuts): resum, decisions, tasques i preguntes obertes. Amb Claude Code, Codex, Antigravity, Claude per API, un model local (Ollama, LM Studio) o Gemini, OpenRouter, Groq o OpenAI.
-- 🔁 **També sense auriculars.** Cancel·la l'eco dels altaveus, com Teams o Meet, perquè el que diuen els altres no aparegui com a teu.
-- 👥 **Qui va dir què.** En acabar, separa les veus dels altres («Persona 1», «Persona 2»…) i la IA et suggereix els seus noms pel context.
-- 💬 **Pregunta-li a la reunió.** «Quines tasques em toquen?», «què es va decidir sobre…?»: la IA respon amb la transcripció i les notes, citant el minut.
-- 🤖 **Pregunta a la teva pròpia IA per les teves reunions.** Connecta Claude Desktop, Claude Code, Codex o Gemini CLI a Configuració → Connecta la teva IA: poden llistar, cercar i llegir les teves transcripcions i notes, només lectura, fins i tot amb Nokoe tancada. El que llegeixen va al seu proveïdor.
-- 🗒️ **Notes ràpides.** Per capturar només un moment (una pluja d'idees, un comentari, algú explicant com escriure un prompt) sense transcriure tota la reunió: prem Ctrl+⌥+K, parla i torna-hi a prémer. Obtens una nota amb títol i unes vinyetes, a la seva pròpia llista. Durant una gravació, agafa només aquest fragment.
-- 🔔 **S'adona de les teves reunions.** Activa Detecció de reunions a Configuració: quan Teams (o Zoom, Slack, Webex, FaceTime o el navegador, els que marquis) comença a fer servir el micròfon, un tauler petit ofereix gravar, i quan la trucada acaba la gravació s'atura sola. Només mira quina app fa servir el micròfon, mai no grava sense el teu clic i no apareix si comparteixes pantalla. En Mac i Windows (FaceTime només en Mac).
-- 📱 **També en persona.** Grava amb el mòbil i importa l'àudio: es transcriu com una reunió més.
-- 🔗 **També vídeos i podcasts.** Enganxa una URL (YouTube, Vimeo, podcasts i centenars de llocs més): l'app baixa l'àudio amb yt-dlp, que ella mateixa baixa i manté al dia, i el transcriu. Baixar contingut és responsabilitat teva, segons les condicions de cada lloc.
-- 🗂️ **Totes les teves transcripcions a mà.** Historial amb cerca, plantilles de notes (la IA tria la que encaixa, o en crees de pròpies), exportació a Markdown, també automàtica a la teva carpeta d'Obsidian, subtítols (.srt o .vtt) per als vídeos, i una carpeta per transcripció amb l'àudio.
-- 🌍 **En català, castellà o anglès.** L'app fa servir l'idioma del sistema, o el que triïs a Configuració, i la IA hi escriu les notes.
+### 🎙️ Qui diu què, mentre es diu
+
+Grava el teu micròfon («Jo») i l'àudio de l'ordinador («Altres») per separat, així que funciona amb qualsevol app de videotrucades, sense bots. Cada frase apareix mentre es parla; en acabar la reunió, separa les veus dels altres («Persona 1», «Persona 2»…) i la IA et suggereix els seus noms.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ca/recording-dark.png">
+    <img src="docs/images/ca/recording-light.png" width="480" alt="Gravació: frases de «Jo» i «Altres» apareixent mentre es parla">
+  </picture>
+</p>
+
+### 📝 Notes amb la IA que ja fas servir
+
+Resum, decisions, tasques i preguntes obertes, amb l'estructura que encaixa amb el contingut o amb la teva pròpia plantilla. Amb Claude Code, Codex o Antigravity i el compte que ja tens iniciat, una API key (Claude, Gemini, OpenRouter, Groq, OpenAI) o un model local (Ollama, LM Studio).
+
+### 🔗 Vídeos i podcasts des d'un enllaç
+
+Enganxa un enllaç de YouTube, de Vimeo, d'un podcast o de centenars de llocs més: l'app baixa l'àudio amb yt-dlp i el transcriu com qualsevol reunió, amb subtítols si en vols. Baixar contingut és responsabilitat teva, segons les condicions de cada lloc.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ca/import-dark.png">
+    <img src="docs/images/ca/import-light.png" width="480" alt="Transcripcions: un enllaç de YouTube a «Importar des d'una URL» i un vídeo ja transcrit a la llista">
+  </picture>
+</p>
+
+### 💬 Pregunta-li a la reunió
+
+«Quines tasques em toquen?», «què es va decidir sobre…?»: la IA respon amb la transcripció i les notes, citant el minut.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/ca/ask-dark.png">
+    <img src="docs/images/ca/ask-light.png" width="480" alt="Preguntar: una pregunta sobre una reunió, resposta amb el minut d'on surt">
+  </picture>
+</p>
+
+### I a més
+
+- 🔒 **L'àudio no surt del teu Mac.** Parakeet v3 el transcriu en local, en 25 idiomes europeus; per al català i molts més, baixa un model Whisper a l'app.
+- 🔁 **Sense auriculars.** Cancel·la l'eco dels altaveus, com Teams o Meet.
+- 🔔 **S'adona de les teves reunions.** Si actives Detecció de reunions a Configuració, ofereix gravar quan una app que marquis fa servir el micròfon, i s'atura en acabar la trucada. Mai sense el teu clic. En Mac i Windows (FaceTime només en Mac).
+- 🗒️ **Notes ràpides.** Ctrl+⌥+K converteix un moment, també enmig d'una reunió, en una nota amb títol i unes vinyetes.
+- 📱 **També en persona.** Grava amb el mòbil i importa l'àudio.
+- 🗂️ **Tot a mà.** Historial amb cerca, exportació a Markdown (també automàtica a la teva carpeta d'Obsidian) i una carpeta per transcripció amb el seu àudio.
+- 🤖 **La teva pròpia IA, connectada.** Claude Desktop, Claude Code, Codex o Gemini CLI poden cercar i llegir les teves transcripcions i notes per MCP, només lectura, fins i tot amb Nokoe tancada (Configuració → Connecta la teva IA). El que llegeixen va al seu proveïdor.
+- 🌍 **En català, castellà o anglès**, el del sistema o el que triïs, i les notes en el mateix idioma.
 
 ## Com funciona
 
