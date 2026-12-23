@@ -11,6 +11,8 @@ type Props = {
   disabled?: boolean;
   /** The core's error, if the button could not do its job (null: clear it). */
   onError: (message: string | null) => void;
+  /** Called after the button started, marked or finished a note: the Transcripts list's start card then shows the Notes list (D92). */
+  onToggled?: () => void;
 };
 
 /**
@@ -19,7 +21,7 @@ type Props = {
  * - a meeting is being recorded: marks where the note starts, then saves the fragment;
  * - a note of its own is being recorded: finishes it.
  */
-export function QuickNoteControl({ shortcut, disabled, onError }: Props) {
+export function QuickNoteControl({ shortcut, disabled, onError, onToggled }: Props) {
   const { t } = useTranslation();
   const status = useRecordingStatus();
   const [busy, setBusy] = useState(false);
@@ -31,6 +33,7 @@ export function QuickNoteControl({ shortcut, disabled, onError }: Props) {
     onError(null);
     try {
       await api.toggleQuickNote();
+      onToggled?.();
     } catch (e) {
       onError(String(e));
     } finally {

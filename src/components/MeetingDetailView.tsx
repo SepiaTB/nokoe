@@ -3,11 +3,12 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
-import { formatBytes, formatDateTime, formatDuration, formatPercent, LANGUAGES } from "../format";
+import { formatBytes, formatDateTime, formatDuration, formatPercent } from "../format";
 import { useTauriEvent } from "../hooks";
 import { templateName } from "../i18n";
 import type { ImportProgressEvent, MeetingDetail, NotesStatusEvent, Settings, SpeechModelInfo, TemplateInfo } from "../types";
 import { ChipsInput } from "./ChipsInput";
+import { LanguageSelectOptions } from "./LanguagePicker";
 import { Markdown } from "./Markdown";
 import { QuestionsPanel } from "./QuestionsPanel";
 import { TranscriptList } from "./TranscriptList";
@@ -524,6 +525,7 @@ function RetranscribePanel({
   const [models, setModels] = useState<SpeechModelInfo[]>([]);
   const [model, setModel] = useState("");
   const [language, setLanguage] = useState("");
+  const [mine, setMine] = useState<string[]>([]);
 
   useEffect(() => {
     Promise.all([api.listSpeechModels(), api.getSettings()])
@@ -532,11 +534,14 @@ function RetranscribePanel({
         setModels(usable);
         setModel(usable.find((m) => m.id === settings.speechModel)?.id ?? usable[0]?.id ?? "");
         setLanguage(settings.transcriptionLanguage);
+        setMine(settings.languages);
       })
       .catch(() => undefined);
   }, []);
 
   const chosen = models.find((m) => m.id === model);
+  // A language the chosen model does not know is not offered or sent: Whisper detects it (D91).
+  const known = chosen?.engine === "whisper" && chosen.languages.includes(language) ? language : "";
   return (
     <div className="retranscribe-panel">
       <div className="retranscribe-controls">
@@ -549,16 +554,12 @@ function RetranscribePanel({
           ))}
         </select>
         {chosen?.engine === "whisper" && (
-          <select aria-label={t("retranscribe.language")} value={language} onChange={(e) => setLanguage(e.target.value)}>
+          <select aria-label={t("retranscribe.language")} value={known} onChange={(e) => setLanguage(e.target.value)}>
             <option value="">{t("retranscribe.autoLanguage")}</option>
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>
-                {l.name}
-              </option>
-            ))}
+            <LanguageSelectOptions codes={chosen.languages} mine={mine} />
           </select>
         )}
-        <button className="primary" disabled={!model} onClick={() => onStart(model, chosen?.engine === "whisper" ? language : "")}>
+        <button className="primary" disabled={!model} onClick={() => onStart(model, known)}>
           {t("retranscribe.start")}
         </button>
         <button onClick={onCancel}>{t("common.cancel")}</button>
