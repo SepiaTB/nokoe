@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   INPUT_DIR,
@@ -485,6 +487,31 @@ test("the command line runs prepare or publish, and refuses anything else", () =
   const other = run("draft", {});
   assert.notEqual(other.status, 0);
   assert.match(other.stderr, /Usage: draft-plan\.mjs prepare\|publish/);
+});
+
+// `prepare` as the workflow runs it, with a `gh` of our own first on PATH that answers
+// from files: the lists of issues are longer than 1 MiB, as the repository's are.
+test("the command line prepares an issue from lists as long as the real ones", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "nokoe-draft-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const save = (name, value) => writeFileSync(join(dir, name), JSON.stringify(value));
+  const plans = Array.from({ length: 30 }, (_, i) => ({ number: 100 + i, title: `Plan ${i}`, state: "open", labels: [{ name: "task" }], user: { login: "SepiaTB" }, author_association: "OWNER", body: "x".repeat(50_000) }));
+  save("permission", { permission: "admin" });
+  save("issue", idea());
+  save("plans", [plans]);
+  save("comments", [[]]);
+  save("event.json", { issue: idea() });
+  const answers = ['*"/collaborators/"*) cat permission', '*"/issues/42/comments"*) cat comments', '*"/issues/42 -H "*) cat issue', '*"/issues?"*) cat plans'];
+  writeFileSync(join(dir, "gh"), `#!/bin/sh\ncd "$(dirname "$0")"\ncase "$*" in\n${answers.join(" ;;\n")} ;;\n*) exit 1 ;;\nesac\n`, { mode: 0o755 });
+  const { status, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL("./draft-plan.mjs", import.meta.url)), "prepare"], {
+    cwd: dir,
+    encoding: "utf8",
+    env: { PATH: `${dir}${delimiter}${process.env.PATH}`, GH_REPO: REPO, ISSUE: "42", SENDER: "SepiaTB", GITHUB_EVENT_PATH: join(dir, "event.json"), GITHUB_OUTPUT: join(dir, "output") },
+  });
+  assert.equal(status, 0, stderr);
+  assert.equal(readFileSync(join(dir, "output"), "utf8"), "go=true\n");
+  assert.ok(readFileSync(join(dir, INPUT_DIR, "issue.md"), "utf8").includes("\n> Copy the whole transcript\n"));
+  assert.equal(readFileSync(join(dir, INPUT_DIR, "tasks", "129.md"), "utf8").length, "# #129: Plan 29\n\nState: open\nLabels: task\n\n\n".length + 50_000);
 });
 
 // The workflow (D90): who starts it, what Claude can do, and what each job may touch.
