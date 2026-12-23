@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -130,6 +130,38 @@ describe("LanguagePicker", () => {
     expect(input).toHaveAttribute("aria-activedescendant", first.id);
   });
 
+  it("a mouse at rest does not take the highlight when the list opens or scrolls under it; a move does", async () => {
+    const { user, input } = setup();
+    const rest = { clientX: 40, clientY: 90 };
+    // What the browser sends the option that ends up under the mouse, though nobody moved it.
+    const slideUnder = (name: RegExp) => {
+      const option = screen.getByRole("option", { name });
+      fireEvent.mouseOver(option, rest);
+      fireEvent.mouseMove(option, rest);
+    };
+    const highlighted = () => screen.getByRole("option", { selected: true });
+
+    // The mouse has not been in the window yet, so where it rests is not known.
+    input.focus();
+    await user.keyboard("{ArrowDown}");
+    slideUnder(/^Galego/);
+    expect(highlighted()).toHaveTextContent(/^Español/);
+
+    // The arrow keys scroll the list.
+    await user.keyboard("{ArrowDown}");
+    slideUnder(/^Italiano/);
+    expect(highlighted()).toHaveTextContent(/^English/);
+
+    // The list opens again under it, with the first match highlighted.
+    await user.keyboard("{Escape}p");
+    slideUnder(/^Español/);
+    expect(highlighted()).toHaveTextContent(/^Português/);
+
+    // A real move, within the same option.
+    await user.pointer({ target: screen.getByRole("option", { name: /^Español/ }), coords: { clientX: 40, clientY: 91 } });
+    expect(highlighted()).toHaveTextContent(/^Español/);
+  });
+
   it("Escape closes the list and a second Escape clears the text; leaving the field does both", async () => {
     const { user, input } = setup();
 
@@ -197,6 +229,53 @@ describe("LanguagePicker", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(input).toHaveAttribute("aria-expanded", "false");
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("announces that nothing matches in a live region that was already there", async () => {
+    const { user, input } = setup();
+    const region = screen.getByRole("status");
+    expect(region).toBeEmptyDOMElement();
+
+    await user.type(input, "xyz");
+    expect(region).toHaveTextContent("No language found");
+    expect(screen.getByRole("status")).toBe(region);
+
+    await user.keyboard("{Escape}");
+    expect(region).toBeEmptyDOMElement();
+  });
+
+  it("marks a language's own name with its language, but not a name in the app language", async () => {
+    const { user, input } = setup({ options: ["de", "sv"] });
+    // No data in Swedish: its name is the English one. A code no other test here asks for,
+    // since the names are remembered.
+    const supported = vi
+      .spyOn(Intl.DisplayNames, "supportedLocalesOf")
+      .mockImplementation((codes) => [codes].flat().map(String).filter((code) => code !== "sv"));
+
+    await user.click(input);
+    supported.mockRestore();
+
+    expect(screen.getByText("Deutsch")).toHaveAttribute("lang", "de");
+    expect(screen.getByText("Swedish")).not.toHaveAttribute("lang");
+  });
+
+  it("a chip without × has the same space on both sides", async () => {
+    // Vitest leaves imported stylesheets empty, `?raw` ones too, so the file is read from disk.
+    const { readFileSync } = await vi.importActual<{ readFileSync(path: string, encoding: "utf8"): string }>("node:fs");
+    const style = document.createElement("style");
+    style.textContent = readFileSync("src/App.css", "utf8");
+    document.head.append(style);
+    try {
+      setup({ value: ["es"], keepOne: true });
+      const alone = getComputedStyle(screen.getByText("Español"));
+      expect(alone.paddingLeft).toBe("10px");
+      expect(alone.paddingRight).toBe("10px");
+      cleanup();
+      setup({ value: ["es", "ca"], keepOne: true });
+      expect(getComputedStyle(screen.getByText("Español")).paddingRight).toBe("4px");
+    } finally {
+      style.remove();
+    }
   });
 
   it("adds an option on a click and keeps the focus in the field", async () => {

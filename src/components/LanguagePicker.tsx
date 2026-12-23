@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { languageLabel, languageName, languageNameIn, sortLanguages } from "../format";
 
@@ -81,6 +81,24 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
     // jsdom has no scrollIntoView.
     if (highlighted) document.getElementById(optionId(highlighted))?.scrollIntoView?.({ block: "nearest" });
   }, [highlighted]);
+
+  // Where the mouse last was in the window, for the options' `onMouseMove`.
+  const mouse = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const track = (e: MouseEvent) => {
+      mouse.current = { x: e.clientX, y: e.clientY };
+    };
+    document.addEventListener("mousemove", track);
+    return () => document.removeEventListener("mousemove", track);
+  }, []);
+
+  /** The highlight follows the mouse only when it moves: with the mouse at rest, the browser
+   * also sends its events when the list opens or scrolls under it, and the option there would
+   * take the highlight from the keyboard. */
+  function point(e: { clientX: number; clientY: number }, code: string) {
+    const last = mouse.current;
+    if (last && (last.x !== e.clientX || last.y !== e.clientY)) setActive(code);
+  }
 
   function close() {
     setOpen(false);
@@ -185,20 +203,23 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
                   role="option"
                   aria-selected={code === highlighted}
                   className={code === highlighted ? "active" : undefined}
-                  onMouseEnter={() => setActive(code)}
+                  onMouseMove={(e) => point(e, code)}
                   onClick={() => add(code)}
                 >
-                  <span lang={code}>{own}</span>
+                  {/* Without a name of its own, it shows the one in the app language, as the page. */}
+                  <span lang={own === inApp ? undefined : code}>{own}</span>
                   {plain(inApp) !== plain(own) && <small>{inApp}</small>}
                 </li>
               );
             })}
         </ul>
-        {open && query.trim() !== "" && matches.length === 0 && (
-          <p className="language-options empty" role="status">
-            {t("languagePicker.noMatch")}
-          </p>
-        )}
+        {/* Always there: a screen reader announces the text put into a live region, and may
+            miss a region that appears with its text. */}
+        <div role="status">
+          {open && query.trim() !== "" && matches.length === 0 && (
+            <p className="language-options empty">{t("languagePicker.noMatch")}</p>
+          )}
+        </div>
       </div>
       {help && <span className="help">{help}</span>}
     </div>

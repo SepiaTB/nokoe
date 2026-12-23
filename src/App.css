@@ -985,6 +985,11 @@ ul.help {
   font-size: 13px;
 }
 
+/* The last language with `keepOne` has no ×, which the padding above makes room for. */
+.chip:not(:has(button)) {
+  padding-right: 10px;
+}
+
 .chip button {
   padding: 0 6px;
   border: none;
