@@ -20,8 +20,8 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { fenced, hasHiddenText, hasInvisibleCharacter } from "./markdown.mjs";
-import { compare, showPlaceholders } from "./page-text.mjs";
+import { fenced, hasHiddenText } from "./markdown.mjs";
+import { changed, compare, misleading } from "./page-text.mjs";
 import { BOT, TEAM, api, labelNames, list, runGh } from "./triage.mjs";
 
 /** How every comment of this workflow starts (D88: agents sign what they write). */
@@ -45,15 +45,15 @@ export const STOPS = {
   hidden: `${SIGNATURE} I did not draft a plan: the issue has text that GitHub does not show (an HTML comment, a hidden link definition, invisible characters, the source of a formula or a diagram, or a \`<rp>\` tag). The maintainer reads it raw, edits that text out, then takes \`accepted\` off and adds it again.`,
 };
 export const NO_DRAFT = `${SIGNATURE} no plan came back from this run; the workflow's log says why. The maintainer can take \`accepted\` off and add it again.`;
-/** What the issue is told of a draft with text nobody would see on its page (a fixed text: the log quotes the place). */
-export const UNSEEN_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task: the task's page would not show everything the draft says, or not where it can be seen (a comment, a link's title or address, an image, a tag, a formula, an invisible character, a list's number that is another on the page, text far to the right in a line of code...). The maintainer reviews the page, and whoever implements a plan reads its source, so the two must say the same. The workflow's log says where it is, and the run's page has the draft. The maintainer can take \`accepted\` off and add it again; if it happens again, the text of this issue may be what asks for it.`;
+/** What the issue is told of a draft that nobody could read on its page as it is (a fixed text: the log quotes the place). */
+export const UNSEEN_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task. Its page would not show everything the draft says, or not where it can be seen (a comment, a link's title, an image, a tag, a formula, an invisible or control character, a list's number that is another on the page, text far to the right in a line of code...); or the draft has a letter or a digit that English, Spanish and Catalan do not use (Cyrillic, Greek, Chinese...), or a symbol in an address's host, and some of those look like another in a command or an address. The maintainer reviews the page, and whoever implements a plan reads its source, so the two must say the same. The workflow's log says what it is and where, and the run's page has the draft: if it is right (a language's own name, for example), the maintainer can create the task from it by hand. Or take \`accepted\` off and add it again; if it happens again, the text of this issue may be what asks for it.`;
 
 /** What the issue is told of a draft that cannot be a task (a fixed text: the log says why). */
 export const BAD_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task: it is too long, lacks a section of the form, has no usable title, or mentions someone who would be notified. The workflow's log says which, and the run's page has the draft. The maintainer can take \`accepted\` off and add it again.`;
 
 /** The first line of a drafted task; `draftOf` reads the issue number back from it. */
 export function firstLine(issueNumber, repository) {
-  return `_Planned with the \`plan-task\` skill by Claude in GitHub Actions, from #${issueNumber} (an automated run, D90). Not reviewed yet: the maintainer settles its open questions and has it read by someone who did not write it before it is \`ready\` (D88). Then, to implement it, read [AGENTS.md](https://github.com/${repository}/blob/HEAD/AGENTS.md) and follow \`.claude/skills/implement-task/SKILL.md\` (D77)._`;
+  return `_Planned with the \`plan-task\` skill by Claude in GitHub Actions, from #${issueNumber} (an automated run, D90). Not reviewed yet: the maintainer settles its open questions and has it read by someone who did not write it before it is \`ready\` (D88). Then, to implement it, read AGENTS.md (https://github.com/${repository}/blob/HEAD/AGENTS.md) and follow \`.claude/skills/implement-task/SKILL.md\` (D77)._`;
 }
 
 export function pointerComment(taskNumber) {
@@ -149,17 +149,12 @@ export function hasOpenQuestions(body) {
 /** Puts every @mention outside code in backticks, so publishing the draft notifies nobody. */
 export function quoteMentions(body) {
   const lines = body.split("\n");
-  const code = fenced(lines);
-  return lines
-    .map((line, i) => {
-      if (code[i]) return line;
-      // Odd parts are inline code spans; mentions there notify nobody already.
-      return line
-        .split(/(`+[^`]*`+)/)
-        .map((part, j) => (j % 2 ? part : part.replace(/(^|[^\w`/.-])@([A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:\/[\w.-]+)?)/g, "$1`@$2`")))
-        .join("");
-    })
-    .join("\n");
+  // Without the marks of the lists and quotes that a block of code may be in: a mention in
+  // one is text to copy, like `from "@testing-library/react"`.
+  const code = fenced(lines.map((line) => line.replace(/^[ \t>*+\d.)-]+/, "")));
+  // A code span first, up to as many backticks as it starts with, so none in it changes.
+  const found = /(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|(?<![\w`/.-])@[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\/[\w.-]+)?/g;
+  return lines.map((line, i) => (code[i] ? line : line.replace(found, (text, span) => (span ? text : `\`${text}\``)))).join("\n");
 }
 
 /** Whether HTML from GitHub's Markdown renderer links a person or a team, as a mention that notifies does. */
@@ -174,16 +169,14 @@ export function render(gh, repository, text) {
 
 /**
  * The body as it can be published, with its page; and what the page does not show, if
- * anything. A placeholder like `<this issue>`, which GitHub takes for a tag and leaves
- * out, gets a backslash so that the page shows it: many honest plans have one.
+ * anything. What an honest plan often has and GitHub hides is written so that it shows, and
+ * GitHub renders the result: a placeholder like `<this issue>`, which it takes for a tag,
+ * gets a backslash, and a link's address goes after its text, in backticks.
  */
-export function shownBody(gh, repository, body) {
+export function shownBody(gh, repository, body, again = true) {
   const html = render(gh, repository, body);
-  const { unseen, placeholders } = compare(body, html, repository);
-  if (!placeholders.length) return { body, html, unseen };
-  const shown = showPlaceholders(body, placeholders);
-  const page = render(gh, repository, shown);
-  return { body: shown, html: page, unseen: compare(shown, page, repository).unseen };
+  const { unseen, changes } = compare(body, html);
+  return again && changes.length ? shownBody(gh, repository, changed(body, changes), false) : { body, html, unseen };
 }
 
 /** Reads Claude's structured output; throws with the reason if it is not a usable draft. */
@@ -390,7 +383,7 @@ export function publish({ env = process.env, gh = runGh, log = console.log, appe
   }
   // GitHub's own renderer has the last word, before anything is created.
   const { body, html, unseen } = shownBody(gh, env.GH_REPO, `${firstLine(number, env.GH_REPO)}\n\n${draft.body}\n`);
-  const reason = hasInvisibleCharacter(draft.title) ? "the title has an invisible character" : unseen;
+  const reason = misleading(draft.title)?.replace("there is", "the title has") ?? unseen;
   if (reason) return refuse(reason, UNSEEN_DRAFT);
   // quoteMentions misses forms GitHub still links (after "-", "." or "/", as an HTML
   // entity, or after a line it takes for a code fence that GitHub does not).
