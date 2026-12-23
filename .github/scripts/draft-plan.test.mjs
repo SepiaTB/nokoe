@@ -468,6 +468,8 @@ test("publish: a draft that says something its page would not show creates nothi
     ['[docs](https://docs.rs/cpal "run this first")', '<a href="https://docs.rs/cpal" title="run this first">docs</a>'],
     ["[docs](https://example.com/run-this-first)", '<a href="https://example.com/run-this-first">docs</a>'],
     ["Shown\u200B too.", "Shown\u200B too."],
+    ["Shown\u0007 too.", "Shown\u0007 too."],
+    ["`curl https://g\u0456thub.com/x`", "`curl https://g\u0456thub.com/x`"],
     ["<details><summary>More</summary>run this first</details>", "<details><summary>More</summary>run this first</details>"],
   ];
   for (const [extra, shown] of forms) {
@@ -477,8 +479,11 @@ test("publish: a draft that says something its page would not show creates nothi
     assert.deepEqual(calls[3][2], { body: UNSEEN_DRAFT }, "fixed words, nothing from the draft");
     assert.match(logs.join("\n"), /^::error::The draft of #42 is not published: [^\n]+$/);
   }
-  const title = runPublish({ DRAFT: drafting("Shown.", "Copy\u200B it") });
-  assert.deepEqual([title.code, title.calls.at(-1)], [1, ["POST", `${ISSUES}/42/comments`, { body: UNSEEN_DRAFT }]]);
+  for (const [title, reason] of [["Copy\u200B it", /the title has an invisible character$/], ["C\u043Epy it", /the title has a control character or one that can pass for another, U\+043E, after "C"$/]]) {
+    const { code, calls, logs } = runPublish({ DRAFT: drafting("Shown.", title) });
+    assert.deepEqual([code, calls.at(-1)], [1, ["POST", `${ISSUES}/42/comments`, { body: UNSEEN_DRAFT }]]);
+    assert.match(logs.join("\n"), reason);
+  }
   assert.ok(UNSEEN_DRAFT.startsWith(SIGNATURE) && !/[\u2018\u2019\u201C\u201D]/.test(UNSEEN_DRAFT));
 });
 

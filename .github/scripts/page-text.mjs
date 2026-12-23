@@ -21,6 +21,22 @@ const DISPLAYED = new Set(
   "a blockquote br code del div em g-emoji h1 h2 h3 h4 h5 h6 hr input li markdown-accessiblity-table ol p path pre span strong svg table tbody td th thead tr tt ul".split(" "),
 );
 
+// What the page has too but nobody sees there as it is: a control character, but the tab and
+// the line break; a letter, a digit or a mark out of Latin-1, since it can pass for a Latin
+// one (Cyrillic, full-width, a dotless i...; emoji need three of the marks); and anything but
+// ASCII in an address's host (up to 253 characters), where a symbol can pass for a slash. A
+// host cannot have an ellipsis, so one there only stands for what is left out.
+const MISLEADING = /(?!\r\n)[^\P{Cc}\t\n]|(?=[\p{L}\p{M}\p{N}])[^\0-\xFF\uFE0E\uFE0F\u20E3]|[^\p{ASCII}\s\u2026](?<=:\/\/[^\s/?#"`<>)]{0,300})/u;
+
+/** Why a text would not be read on the page as it is, as a line for the log, or null. */
+export function misleading(text) {
+  if (hasInvisibleCharacter(text)) return "there is an invisible character";
+  const { 0: character, index } = MISLEADING.exec(text) ?? [];
+  if (!character) return null;
+  const code = character.codePointAt(0).toString(16).toUpperCase().padStart(4, "0");
+  return `there is a control character or one that can pass for another, U+${code}, after ${JSON.stringify(text.slice(Math.max(0, index - 40), index))}`;
+}
+
 // The languages a code block may name: the page does not show the name.
 const LANGUAGES = new Set(
   "bash c cmd console cpp css diff html ini java javascript js json jsonc jsx kotlin markdown md mjs objc patch plist powershell ps1 python rs ruby rust sh shell sql svg swift text toml ts tsx txt typescript xml yaml yml zsh".split(" "),
@@ -201,9 +217,9 @@ function outOfSight(code) {
   return undefined;
 }
 
-// What is compared: not spaces, control characters or ASCII punctuation. Not only letters:
-// Unicode has whole alphabets that it counts as symbols (circled, squared, flags).
-const COMPARED = /[\p{L}\p{N}]|[^\p{ASCII}\p{Cc}\s]/u;
+// What is compared: not spaces or ASCII punctuation. Not only letters: Unicode has whole
+// alphabets that it counts as symbols (circled, squared, flags).
+const COMPARED = /[A-Za-z0-9]|[^\p{ASCII}\s]/u;
 // On the page, also what an entity may show: `&lt;` is one "<" there.
 const ENTITY = { "&": "amp", "<": "lt", ">": "gt", '"': "quot", "'": ["apos", "#39"], "\u00A0": "nbsp" };
 
@@ -237,7 +253,8 @@ function letters(text, side) {
 export function compare(source, html, repository) {
   const missing = (reason, at) => ({ unseen: at === undefined ? reason : `${reason} ${JSON.stringify(source.slice(Math.max(0, at - 30), at + 60))}`, placeholders: [] });
   // Written as an entity, its name or number is what the page does not show.
-  if (hasInvisibleCharacter(source)) return missing("there is an invisible character");
+  const reason = misleading(source);
+  if (reason) return missing(reason);
   const { parts, unknown } = pageParts(html);
   if (unknown) return missing(`the page has ${JSON.stringify(unknown)}`);
 

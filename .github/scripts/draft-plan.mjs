@@ -20,8 +20,8 @@
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { fenced, hasHiddenText, hasInvisibleCharacter } from "./markdown.mjs";
-import { compare, showPlaceholders } from "./page-text.mjs";
+import { fenced, hasHiddenText } from "./markdown.mjs";
+import { compare, misleading, showPlaceholders } from "./page-text.mjs";
 import { BOT, TEAM, api, labelNames, list, runGh } from "./triage.mjs";
 
 /** How every comment of this workflow starts (D88: agents sign what they write). */
@@ -45,8 +45,8 @@ export const STOPS = {
   hidden: `${SIGNATURE} I did not draft a plan: the issue has text that GitHub does not show (an HTML comment, a hidden link definition, invisible characters, the source of a formula or a diagram, or a \`<rp>\` tag). The maintainer reads it raw, edits that text out, then takes \`accepted\` off and adds it again.`,
 };
 export const NO_DRAFT = `${SIGNATURE} no plan came back from this run; the workflow's log says why. The maintainer can take \`accepted\` off and add it again.`;
-/** What the issue is told of a draft with text nobody would see on its page (a fixed text: the log quotes the place). */
-export const UNSEEN_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task: the task's page would not show everything the draft says, or not where it can be seen (a comment, a link's title or address, an image, a tag, a formula, an invisible character, a list's number that is another on the page, text far to the right in a line of code...). The maintainer reviews the page, and whoever implements a plan reads its source, so the two must say the same. The workflow's log says where it is, and the run's page has the draft. The maintainer can take \`accepted\` off and add it again; if it happens again, the text of this issue may be what asks for it.`;
+/** What the issue is told of a draft that nobody could read on its page as it is (a fixed text: the log quotes the place). */
+export const UNSEEN_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task. Its page would not show everything the draft says, or not where it can be seen (a comment, a link's title or address, an image, a tag, a formula, an invisible or control character, a list's number that is another on the page, text far to the right in a line of code...); or the draft has a letter that Western European languages do not use (Cyrillic, Greek, Chinese...), and some of those look like a Latin one in a command or an address. The maintainer reviews the page, and whoever implements a plan reads its source, so the two must say the same. The workflow's log says what it is and where, and the run's page has the draft: if it is right (a language's own name, for example), the maintainer can create the task from it by hand. Or take \`accepted\` off and add it again; if it happens again, the text of this issue may be what asks for it.`;
 
 /** What the issue is told of a draft that cannot be a task (a fixed text: the log says why). */
 export const BAD_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task: it is too long, lacks a section of the form, has no usable title, or mentions someone who would be notified. The workflow's log says which, and the run's page has the draft. The maintainer can take \`accepted\` off and add it again.`;
@@ -390,7 +390,7 @@ export function publish({ env = process.env, gh = runGh, log = console.log, appe
   }
   // GitHub's own renderer has the last word, before anything is created.
   const { body, html, unseen } = shownBody(gh, env.GH_REPO, `${firstLine(number, env.GH_REPO)}\n\n${draft.body}\n`);
-  const reason = hasInvisibleCharacter(draft.title) ? "the title has an invisible character" : unseen;
+  const reason = misleading(draft.title)?.replace("there is", "the title has") ?? unseen;
   if (reason) return refuse(reason, UNSEEN_DRAFT);
   // quoteMentions misses forms GitHub still links (after "-", "." or "/", as an HTML
   // entity, or after a line it takes for a code fence that GitHub does not).
