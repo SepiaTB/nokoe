@@ -130,7 +130,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Offline: with yt-dlp installed, the import still starts; without it, you get a clear error.
 - [ ] `ftp://…`, `file:///…` or plain text give a clear error and download nothing. A private or removed video gives yt-dlp's reason (for example "Video unavailable").
 - [ ] Windows: the same with `yt-dlp.exe`.
-- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks, in the app language ("Yo:" in Spanish, "Me:" in English).
+- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks, in the app language ("Yo:" in Spanish, "Me:" in English). With two or more voices, name one `R&D <team>` and export the `.vtt` again: a player that loads external subtitles (VLC, for example) shows the name as typed.
 - [ ] **Never an older yt-dlp (S25).** This simulates an installed copy that is "newer" than the latest release:
   1. Quit Nokoe. Note the folder `~/Library/Application Support/app.nokoe/models/yt-dlp/` (on Windows, the app data folder in About's logs path; macOS is enough).
   2. Move the real `yt-dlp_macos` aside. Put in its place a script that prints a future version, and make the weekly check due:
