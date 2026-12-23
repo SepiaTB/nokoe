@@ -5,7 +5,7 @@ import { EVENTS } from "./api";
 import { core } from "./test/core";
 import { meeting, quickNote, settings } from "./test/fixtures";
 
-function setup({ appLanguage = "", systemLanguage = "en", setupDone = true } = {}) {
+function setup({ appLanguage = "", systemLanguage = "en", setupDone = true, platform = "macos" } = {}) {
   core
     .on("get_app_info", {
       name: "Nokoe",
@@ -16,7 +16,7 @@ function setup({ appLanguage = "", systemLanguage = "en", setupDone = true } = {
       meetingsDir: "/tmp/reuniones",
       logsDir: "/tmp/logs",
       systemLanguage,
-      platform: "macos",
+      platform,
     })
     .on("get_model_status", { ready: true, totalBytes: 1, missingBytes: 0, dir: "/m" })
     .on("get_engine_status", { state: "ready", engineName: "Parakeet", error: null })
@@ -157,5 +157,17 @@ describe("Start cards (D92)", () => {
     expect(await screen.findByText("No notes yet.")).toBeInTheDocument();
     expect(within(nav).getByRole("button", { name: "Notes" })).toHaveAttribute("aria-current", "page");
     expect(core.callsTo("toggle_quick_note")).toHaveLength(1);
+  });
+
+  it("on Linux, the empty Transcripts list does not offer to transcribe a video", async () => {
+    setup({ platform: "linux" });
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup();
+    const nav = await screen.findByRole("navigation", { name: "Sections" });
+
+    await user.click(within(nav).getByRole("button", { name: "Transcripts" }));
+    expect(await screen.findByRole("heading", { level: 3, name: "Import an audio file" })).toBeInTheDocument();
+    // The system comes from `get_app_info`, through App.tsx.
+    expect(screen.queryByRole("heading", { level: 3, name: "Transcribe a video or podcast" })).not.toBeInTheDocument();
   });
 });

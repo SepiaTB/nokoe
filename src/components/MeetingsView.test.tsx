@@ -241,6 +241,7 @@ describe("Start cards (D92)", () => {
     list = [] as unknown,
     shortcut = "Ctrl+⌥+J" as string | null,
     status = idle as unknown,
+    platform = "macos",
   } = {}) {
     core
       .on("list_meetings", list)
@@ -256,6 +257,7 @@ describe("Start cards (D92)", () => {
         onOpen={onOpen}
         onRecord={onRecord}
         onShowNotes={onShowNotes}
+        platform={platform}
       />,
     );
     return { onOpen, onRecord, onShowNotes, user: userEvent.setup() };
@@ -275,6 +277,19 @@ describe("Start cards (D92)", () => {
     // Not the app's default shortcut, so a hard-coded one fails.
     expect(screen.getByText("From any app: Ctrl+⌥+J")).toBeInTheDocument();
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
+  it("on Linux, where the core cannot import from a URL, there is no card for it", async () => {
+    renderList({ platform: "linux" });
+    await screen.findByText("No transcripts yet. Start with one of these:");
+    expect(cardTitles()).toEqual(["Record a meeting", "Import an audio file", "Take a quick note"]);
+  });
+
+  it("on Windows, the four cards show", async () => {
+    renderList({ platform: "windows" });
+    await screen.findByText("No transcripts yet. Start with one of these:");
+    expect(cardTitles()).toHaveLength(4);
+    expect(cardTitles()).toContain("Transcribe a video or podcast");
   });
 
   it("without a shortcut, the quick note card has no shortcut line", async () => {

@@ -18,6 +18,8 @@ type Props = {
   onRecord?: () => void;
   /** After the Transcripts list's quick note card started or finished a note (D92): shows the Notes list, where the note is. */
   onShowNotes?: () => void;
+  /** The system (`AppInfo.platform`): on Linux there is no start card for importing from a URL (D92). */
+  platform?: string;
 };
 
 /**
@@ -25,7 +27,14 @@ type Props = {
  * notes). Both are meetings in the code and on disk (D49); they are told apart by their
  * kind (D59). With nothing saved yet, each list shows start cards (D92).
  */
-export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcut, onRecord, onShowNotes }: Props) {
+export function MeetingsView({
+  onOpen,
+  section = "transcripts",
+  quickNoteShortcut,
+  onRecord,
+  onShowNotes,
+  platform,
+}: Props) {
   const { t } = useTranslation();
   /** The list on screen, with the search it answers: `query` is already the next one while that list loads. */
   const [loaded, setLoaded] = useState<{ query: string; meetings: MeetingSummary[] } | null>(null);
@@ -111,6 +120,8 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
   // Nothing saved yet: start cards instead of a one-line message (D92). Only when the list on screen answers an
   // empty search: a search just cleared still shows its own result, and the search field has to stay.
   const starting = empty && !loaded.query;
+  // On Linux the core cannot import from a URL (D58, `asset_name` in ytdlp.rs): the card would promise what fails.
+  const canImportUrl = platform !== "linux";
 
   return (
     <section className="panel">
@@ -208,15 +219,17 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
                     {t("start.importFile.action")}
                   </button>
                 </StartCard>
-                <StartCard
-                  icon={<LinkIcon size={18} aria-hidden />}
-                  title={t("start.importUrl.title")}
-                  body={t("start.importUrl.body")}
-                >
-                  <button onClick={pasteLink} disabled={importing !== null}>
-                    {t("start.importUrl.action")}
-                  </button>
-                </StartCard>
+                {canImportUrl && (
+                  <StartCard
+                    icon={<LinkIcon size={18} aria-hidden />}
+                    title={t("start.importUrl.title")}
+                    body={t("start.importUrl.body")}
+                  >
+                    <button onClick={pasteLink} disabled={importing !== null}>
+                      {t("start.importUrl.action")}
+                    </button>
+                  </StartCard>
+                )}
               </>
             )}
             <StartCard

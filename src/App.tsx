@@ -169,6 +169,7 @@ function App() {
                 quickNoteShortcut={info?.quickNoteShortcut}
                 onRecord={() => go("recording")}
                 onShowNotes={() => go("notes")}
+                platform={info?.platform}
               />
             ))}
           {view === "notes" &&
