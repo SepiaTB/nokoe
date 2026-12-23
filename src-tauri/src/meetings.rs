@@ -647,10 +647,10 @@ impl MeetingStore {
     /// cleaned again (`clean_suggestion`), as applied. The first time a suggested
     /// correction changes the transcript, the transcript as it was is kept in
     /// `transcript.before-corrections.jsonl`. If a save fails, `save_rule` included, what
-    /// was already saved is put back, so the transcript is never fixed without its rule
-    /// and the suggestion can be applied again. A suggestion that is no longer there is
-    /// refused; one that cannot be a rule (a `meeting.json` edited by hand) is refused
-    /// and dropped.
+    /// was already saved is put back, so the transcript is not left fixed without its rule
+    /// and the suggestion can be applied again (if putting it back fails too, the log says
+    /// so). A suggestion that is no longer there is refused; one that cannot be a rule (a
+    /// `meeting.json` edited by hand) is refused and dropped.
     pub fn apply_correction_suggestion(
         &self,
         id: &str,
