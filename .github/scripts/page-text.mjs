@@ -164,6 +164,8 @@ function pageParts(html) {
     if (name === "a") {
       if (link) parts.push(link);
       link = closing ? null : { text: "", address: decoded(attribute("href") ?? "") };
+      // The letters of an address are compared like any other, so one without any is refused.
+      if (link && !/[a-z]/i.test(link.address.replace(/%[0-9a-f]{2}/gi, ""))) return { unknown: all };
     } else if (name === "pre") {
       const hidden = closing && outOfSight(code ?? "");
       if (hidden) return { unknown: hidden };
