@@ -1566,8 +1566,9 @@ button.with-icon {
   flex: 1;
   flex-direction: column;
   gap: 2px;
-  /* Room for the longest name (it does not wrap), however many languages are graded. */
-  min-width: 170px;
+  /* Never narrower than the model's name (it does not wrap), in any font and however many
+     languages are graded. */
+  min-width: min-content;
 }
 
 .model-name {
@@ -1575,6 +1576,8 @@ button.with-icon {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
+  /* The longest name with the Mac's font, so the grades of every model start at the same place. */
+  min-width: 165px;
 }
 
 .model-name strong {
@@ -1659,7 +1662,14 @@ button.with-icon {
   min-width: 96px;
 }
 
-@media (max-width: 760px) {
+/* A text there ("Not available on this system yet") wraps when the row is short of room. */
+.model-action:has(> .help) {
+  flex-shrink: 1;
+  text-align: right;
+}
+
+/* Narrower than the window opens (820px), a row in one line has no room for its buttons. */
+@media (max-width: 819px) {
   .model-row {
     flex-wrap: wrap;
   }

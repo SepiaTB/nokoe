@@ -173,22 +173,34 @@ describe("Models", () => {
     await waitFor(() => expect(saved().languages).toEqual(["es"]));
   });
 
-  it("the grades wrap, and leave room for the model's name and size however many languages you use", async () => {
+  it("the grades and the texts wrap, and leave the model's name its room however many languages you use", async () => {
     // jsdom has no layout: this holds the rules that give it, which were measured in Chrome.
     // Vitest leaves imported stylesheets empty, `?raw` ones too, so the file is read from disk.
     const { readFileSync } = await vi.importActual<{ readFileSync(path: string, encoding: "utf8"): string }>("node:fs");
-    const style = document.createElement("style");
-    style.textContent = readFileSync("src/App.css", "utf8");
-    document.head.append(style);
+    const sheet = document.createElement("style");
+    sheet.textContent = readFileSync("src/App.css", "utf8");
+    document.head.append(sheet);
     try {
-      setup({ languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"] });
+      const languages = ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"];
+      setup({ languages }, [PARAKEET, TURBO, model({ id: "whisper-small", name: "Whisper Small", available: false })]);
+      const style = (name: string, part: string) =>
+        getComputedStyle(screen.getByText(name).closest(".model-row")!.querySelector(part)!);
       await screen.findByText("Whisper Large v3 Turbo");
-      const row = document.querySelector(".model-row")!;
-      expect(getComputedStyle(row.querySelector(".model-info")!).minWidth).toBe("170px");
-      expect(getComputedStyle(row.querySelector(".model-grades")!).flexWrap).toBe("wrap");
-      expect(getComputedStyle(row.querySelector(".model-size")!).flexShrink).toBe("0");
+      expect(style("Whisper Large v3 Turbo", ".model-info").minWidth).toBe("min-content");
+      expect(style("Whisper Large v3 Turbo", ".model-name").minWidth).toBe("165px");
+      expect(style("Whisper Large v3 Turbo", ".model-grades").flexWrap).toBe("wrap");
+      expect(style("Whisper Large v3 Turbo", ".model-size").flexShrink).toBe("0");
+      // The button keeps its width; "Not available on this system yet" does not.
+      expect(style("Whisper Large v3 Turbo", ".model-action").flexShrink).toBe("0");
+      expect(style("Whisper Small", ".model-action").flexShrink).toBe("1");
+      // One line needs the width the window opens with; narrower, the row goes on several.
+      const { width } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8")).app.windows[0];
+      const narrow = [...sheet.sheet!.cssRules].filter(
+        (r): r is CSSMediaRule => "media" in r && [...(r as CSSMediaRule).cssRules].some((i) => i.cssText.startsWith(".model-row")),
+      );
+      expect(narrow.map((r) => r.media.mediaText)).toEqual([`(max-width: ${width - 1}px)`]);
     } finally {
-      style.remove();
+      sheet.remove();
     }
   });
 
