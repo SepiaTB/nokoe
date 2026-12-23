@@ -302,6 +302,8 @@ const NOTES = SAMPLE.notes;
 
 /** Show the first-run setup when `?setup` is in the URL (D84). */
 const SETUP = new URLSearchParams(window.location.search).has("setup");
+/** Start with no transcripts or notes, to see the start cards (D92), when `?empty` is in the URL. */
+const EMPTY = new URLSearchParams(window.location.search).has("empty");
 
 let settings: Settings = {
   notesEnabled: true,
@@ -423,6 +425,9 @@ if (SETUP) {
   for (const m of SPEECH_MODELS) m.downloaded = false;
 }
 
+/** A model download is running, for `get_model_status` (the download card follows it). */
+let modelDownloading = false;
+
 const secrets: Record<string, boolean> = { "anthropic-api-key": false, "openai-api-key": false };
 let autostart = false;
 
@@ -534,6 +539,11 @@ SAMPLE.quickNotes.forEach((n, i) => {
   );
 });
 
+/** The sample transcript, copied for each import, also when the lists start empty. */
+const IMPORT_TEMPLATE = structuredClone(meetings.get("2026-12-02_101500")!);
+// A first run (`?setup`) or `?empty` has no transcripts or notes: the lists show their start cards (D92).
+if (SETUP || EMPTY) meetings.clear();
+
 /** Quick note (D59): a recording of its own, or a fragment of the one in progress. */
 function saveQuickNote(startedAt: string, durationMs: number, sourceMeetingId: string | null) {
   const id = `${new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "")}_nota`;
@@ -638,14 +648,18 @@ const handlers: Record<string, Handler> = {
     totalBytes: 672_427_325,
     missingBytes: modelReady ? 0 : 672_427_325,
     dir: "/models",
+    downloading: modelDownloading,
   }),
   download_models: async () => {
+    modelDownloading = true;
     for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {
       emit("model-download", { file: "parakeet", downloadedBytes: p * 672_427_325, totalBytes: 672_427_325 });
       await new Promise((r) => setTimeout(r, 350));
     }
     SPEECH_MODELS.find((m) => m.id === "parakeet-v3")!.downloaded = true;
     modelReady = true;
+    modelDownloading = false;
+    emit("model-download-ended", { error: null });
     emit("engine-status", { state: "ready", engineName: "Parakeet TDT v3", error: null });
   },
   get_engine_status: () => ({ state: "ready", engineName: "Parakeet TDT v3", error: null }),
@@ -841,12 +855,16 @@ const handlers: Record<string, Handler> = {
   }),
   list_speech_models: () => SPEECH_MODELS,
   download_speech_model: async ({ id }) => {
+    modelDownloading = true;
+    // About 5 s: time to leave the setup ("Skip setup") while it runs.
     for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {
       emit("model-download", { file: "whisper", downloadedBytes: p * 574_041_195, totalBytes: 574_041_195 });
-      await new Promise((r) => setTimeout(r, 350));
+      await new Promise((r) => setTimeout(r, 1000));
     }
     SPEECH_MODELS.find((m) => m.id === id)!.downloaded = true;
     modelReady = true;
+    modelDownloading = false;
+    emit("model-download-ended", { error: null });
     emit("engine-status", { state: "ready", engineName: "Parakeet TDT v3", error: null });
   },
   delete_speech_model: ({ id }) => {
@@ -871,7 +889,7 @@ const handlers: Record<string, Handler> = {
       emit("import-progress", { file, stage: "transcribing", progress, meetingId: id, error: null });
       await new Promise((r) => setTimeout(r, 400));
     }
-    meetings.set(id, structuredClone(meetings.values().next().value!));
+    meetings.set(id, structuredClone(IMPORT_TEMPLATE));
     const m = meetings.get(id)!;
     m.meta = { ...m.meta, id, title: messages().importedTitle(file), speakerNames: {}, speakerSuggestions: {} };
     emit("import-progress", { file, stage: "done", progress: 1, meetingId: id, error: null });
@@ -897,7 +915,7 @@ const handlers: Record<string, Handler> = {
       emit("import-progress", { file: messages().urlTitle, stage: "transcribing", progress, meetingId: id, error: null });
       await new Promise((r) => setTimeout(r, 400));
     }
-    meetings.set(id, structuredClone(meetings.values().next().value!));
+    meetings.set(id, structuredClone(IMPORT_TEMPLATE));
     const m = meetings.get(id)!;
     m.meta = { ...m.meta, id, title: messages().urlTitle, sourceUrl: address, speakerNames: {}, speakerSuggestions: {} };
     emit("import-progress", { file: messages().urlTitle, stage: "done", progress: 1, meetingId: id, error: null });

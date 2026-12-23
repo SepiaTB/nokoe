@@ -1,15 +1,16 @@
 import { Check, Download, Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
-import { formatBytes, formatPercent, LANGUAGES, languageName } from "../format";
+import { formatBytes, formatPercent, LANGUAGES } from "../format";
 import { useTauriEvent } from "../hooks";
 import { catalogText } from "../i18n";
 import type { DownloadProgress, Settings, SpeechModelInfo } from "../types";
-import { ChipsInput } from "./ChipsInput";
+import { LanguagePicker } from "./LanguagePicker";
 import { SettingRow, SettingsSection } from "./settings/SettingRow";
+import { GradeChip, ModelScaleLegend, SpeedBars } from "./ModelScale";
 
-/** Languages graded in the catalog; for the rest it shows whether the model knows them or not. */
+/** Languages graded in the catalog, named in `modelScale.gradesAbout`; for the rest it shows whether the model knows them or not. */
 const GRADED = ["es", "en", "ca"];
 
 /**
@@ -24,6 +25,9 @@ export function ModelsView() {
   const [downloading, setDownloading] = useState<{ id: string; progress: number } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // The latest settings the core gave back, as loaded or from a save that worked, and that
+  // save's number (0: as loaded). A failed save puts them back.
+  const stored = useRef<{ id: number; settings: Settings | null }>({ id: 0, settings: null });
 
   function refresh() {
     api.listSpeechModels().then(setModels).catch((e) => setError(String(e)));
@@ -31,19 +35,35 @@ export function ModelsView() {
 
   useEffect(() => {
     refresh();
-    api.getSettings().then(setSettings).catch((e) => setError(String(e)));
+    api
+      .getSettings()
+      .then((s) => {
+        stored.current = { id: 0, settings: s };
+        setSettings(s);
+      })
+      .catch((e) => setError(String(e)));
   }, []);
 
   useTauriEvent<DownloadProgress>(EVENTS.modelDownload, (p) =>
     setDownloading((d) => (d ? { ...d, progress: p.downloadedBytes / Math.max(p.totalBytes, 1) } : d)),
   );
 
+  // Each change shows at once, so a second one made before the first save returns builds on
+  // it; only the latest save's answer is kept. If the latest save fails, `stored` comes back,
+  // not the settings it started from: they may hold an earlier change whose save failed too.
+  const saving = useRef(0);
   async function save(patch: Partial<Settings>) {
     if (!settings) return;
     setError(null);
+    const next = { ...settings, ...patch };
+    const id = ++saving.current;
+    setSettings(next);
     try {
-      setSettings(await api.saveSettings({ ...settings, ...patch }));
+      const saved = await api.saveSettings(next);
+      if (id > stored.current.id) stored.current = { id, settings: saved };
+      if (id === saving.current) setSettings(saved);
     } catch (e) {
+      if (id === saving.current) setSettings(stored.current.settings);
       setError(String(e));
     }
   }
@@ -96,28 +116,23 @@ export function ModelsView() {
   return (
     <section className="panel scroll models">
       <div className="models-header">
-        <h2>{t("models.title")}</h2>
+        <div className="models-title">
+          <h2>{t("models.title")}</h2>
+          <ModelScaleLegend />
+        </div>
         <p className="help">{t("models.intro")}</p>
       </div>
 
       <SettingsSection title={t("models.yourLanguages")}>
         <div className="setting-block">
-          <ChipsInput
+          <LanguagePicker
             id="idiomas"
             label={t("models.languages")}
-            values={mine.map(languageName)}
-            onChange={(names) =>
-              save({
-                languages: names
-                  .map((n) => LANGUAGES.find((l) => l.name.toLowerCase() === n.toLowerCase() || l.code === n.toLowerCase())?.code)
-                  .filter((c): c is string => !!c),
-              })
-            }
-            placeholder={LANGUAGES.filter((l) => !mine.includes(l.code))
-              .map((l) => l.name)
-              .slice(0, 3)
-              .join(", ")}
-            help={t("models.languagesHelp", { list: LANGUAGES.map((l) => l.name).join(", ") })}
+            value={mine}
+            options={LANGUAGES.map((l) => l.code)}
+            onChange={(languages) => save({ languages })}
+            keepOne
+            help={t("models.languagesHelp")}
           />
         </div>
         {active.engine === "whisper" && (
@@ -167,26 +182,10 @@ export function ModelsView() {
                       : m.languages.includes(l)
                         ? "✓"
                         : "—";
-                    return (
-                      <span
-                        key={l}
-                        className={grade === "—" ? "grade none" : "grade"}
-                        title={t("models.grade", {
-                          language: languageName(l),
-                          grade: grade === "—" ? t("models.unknownLanguage") : grade,
-                        })}
-                      >
-                        <small>{l.toUpperCase()}</small>
-                        {grade}
-                      </span>
-                    );
+                    return <GradeChip key={l} language={l} grade={grade} />;
                   })}
                 </div>
-                <span className="speed" title={t("models.speed", { speed: m.speed })} aria-label={t("models.speed", { speed: m.speed })}>
-                  {[1, 2, 3, 4].map((n) => (
-                    <i key={n} className={n <= m.speed ? "on" : ""} />
-                  ))}
-                </span>
+                <SpeedBars speed={m.speed} cpuOnly={m.cpuOnly} />
                 <span className="model-size">{formatBytes(m.sizeBytes)}</span>
                 <div className="model-action">
                   {!m.available ? (

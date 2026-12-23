@@ -118,6 +118,7 @@ export const EVENTS = {
   liveNotes: "live-notes",
   notesStatus: "notes-status",
   modelDownload: "model-download",
+  modelDownloadEnded: "model-download-ended",
   engineStatus: "engine-status",
   appWarning: "app-warning",
   meetingsChanged: "meetings-changed",

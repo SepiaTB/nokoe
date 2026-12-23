@@ -2,6 +2,11 @@
   "language": {
     "name": "Català"
   },
+  "languagePicker": {
+    "placeholder": "Cerca un idioma…",
+    "noMatch": "No s'ha trobat cap idioma",
+    "list": "Idiomes per afegir"
+  },
   "common": {
     "loading": "Carregant…",
     "cancel": "Cancel·lar",
@@ -68,6 +73,7 @@
   "modelSetup": {
     "title": "Model de transcripció",
     "body": "La transcripció es fa al teu Mac amb <strong>Parakeet v3</strong> (25 idiomes europeus, inclòs el castellà; per al català, Whisper). Cal baixar-lo una vegada: uns {{size}}.",
+    "bodyChosen": "La transcripció es fa en aquest ordinador amb <strong>{{name}}</strong>, el model triat per als teus idiomes. Cal baixar-lo una vegada: uns {{size}}.",
     "progress": "Progrés de la baixada",
     "progressText": "{{done}} de {{total}} ({{percent}})",
     "starting": "Començant…",
@@ -90,8 +96,30 @@
     "decoding": "llegint l'àudio",
     "transcribing": "transcrivint {{percent}}",
     "noMatch": "Cap transcripció coincideix amb la cerca.",
-    "empty": "Encara no hi ha transcripcions. Grava la primera des de Gravació o importa un àudio.",
+    "empty": "Encara no hi ha transcripcions. Comença amb una d'aquestes opcions:",
     "notesBadge": "Notes"
+  },
+  "start": {
+    "record": {
+      "title": "Grava una reunió",
+      "body": "Teams, Meet, Zoom o qualsevol altra trucada: Nokoe grava el teu micròfon i el que sona a l'ordinador, i ho transcriu mentre parleu.",
+      "action": "Anar a Gravació"
+    },
+    "importFile": {
+      "title": "Importa un fitxer d'àudio",
+      "body": "Una nota de veu del mòbil o una gravació d'una altra app (m4a, mp3, wav…) es converteix en una transcripció.",
+      "action": "Triar un fitxer"
+    },
+    "importUrl": {
+      "title": "Transcriu un vídeo o un podcast",
+      "body": "Enganxa un enllaç de YouTube, Vimeo o un web de podcasts: Nokoe en baixa l'àudio i el transcriu.",
+      "action": "Enganxar un enllaç"
+    },
+    "quickNote": {
+      "title": "Pren una nota ràpida",
+      "body": "Guarda només un moment (una idea, un comentari, una explicació) en lloc de tota una reunió, com una nota a part.",
+      "shortcut": "Des de qualsevol app: {{shortcut}}"
+    }
   },
   "detail": {
     "back": "← Transcripcions",
@@ -196,7 +224,7 @@
     "intro": "Transcriuen al teu Mac, sense enviar l'àudio. Parakeet és el més ràpid; Whisper sap català i altres idiomes.",
     "yourLanguages": "Els teus idiomes",
     "languages": "Idiomes que fas servir",
-    "languagesHelp": "Per recomanar-te models. Disponibles: {{list}}.",
+    "languagesHelp": "Per recomanar-te models que els coneguin.",
     "transcriptionLanguage": "Idioma de la transcripció",
     "transcriptionLanguageInfo": "Whisper detecta l'idioma sol, però en frases curtes pot confondre el català amb el castellà. Si l'àudio és en un idioma, tria'l.",
     "automatic": "Automàtic",
@@ -205,7 +233,6 @@
     "missingLanguages": "Els falta algun idioma",
     "grade": "{{language}}: {{grade}}",
     "unknownLanguage": "no el sap",
-    "speed": "Velocitat: {{speed}} de 4",
     "unavailable": "Encara no disponible en aquest sistema",
     "cpuOnly": "Aquí funciona amb la CPU: lent, sobretot gravant en directe",
     "inUse": "En ús",
@@ -231,6 +258,44 @@
     "whisper-large-v3": {
       "description": "El més precís en català i altres idiomes, però més lent",
       "tag": "Més precís"
+    }
+  },
+  "modelScale": {
+    "open": "Com es qualifiquen els models",
+    "gradesTitle": "Qualificacions",
+    "gradesAbout": "Per al castellà, l'anglès i el català: estimacions aproximades a partir dels resultats publicats de cada model, no mesurades per Nokoe. Un signe més o menys situa la qualificació a la part alta o baixa de la seva lletra.",
+    "estimate": "Una estimació aproximada a partir de resultats publicats.",
+    "known": "el sap, sense qualificar",
+    "grades": {
+      "A": "Molt pocs errors: les paraules solen sortir tal com es diuen.",
+      "B": "Alguns errors: compta que hauràs de corregir alguna paraula aquí i allà.",
+      "C": "Errors freqüents: es poden perdre alguns detalls.",
+      "D": "Molts errors: revisa la transcripció i corregeix-la.",
+      "known": "Aquest model sap aquest idioma, però no hi està qualificat.",
+      "none": "Aquest model no sap aquest idioma: el que s'hi digui surt malament."
+    },
+    "speedTitle": "Velocitat",
+    "speedAbout": "En un Mac amb Apple Silicon: com de pressa apareix el text en directe i quant triga una importació. Altres ordinadors poden anar més lents; si un model funciona aquí amb la CPU, la seva fila ho diu.",
+    "speedLabel": "Velocitat: {{name}}",
+    "speedMac": "Velocitat en un Mac amb Apple Silicon. Altres ordinadors poden anar més lents.",
+    "speedCpu": "Velocitat en un Mac amb Apple Silicon. Aquí funciona amb la CPU, així que és molt més lent, sobretot en directe.",
+    "speeds": {
+      "veryFast": {
+        "name": "Molt alta",
+        "meaning": "En directe, cada frase apareix gairebé tan bon punt es diu. Una importació triga una petita part del que dura l'àudio."
+      },
+      "fast": {
+        "name": "Alta",
+        "meaning": "En directe, cada frase apareix un moment després de dir-se. Una importació triga molt menys del que dura l'àudio."
+      },
+      "moderate": {
+        "name": "Mitjana",
+        "meaning": "En directe, les frases apareixen després d'una breu espera, sense quedar-se enrere. Una importació triga una estona."
+      },
+      "slow": {
+        "name": "Baixa",
+        "meaning": "En directe, les frases apareixen després d'una espera, i la transcripció es pot quedar enrere si es parla sense pauses; no es perd res, es posa al dia després. Una importació triga força."
+      }
     }
   },
   "templates": {
@@ -721,7 +786,7 @@
     "new": "Nota ràpida",
     "newTitle": "Grava el micròfon i l'àudio del sistema i ho converteix en una nota ({{shortcut}})",
     "noMatch": "Cap nota coincideix amb la cerca.",
-    "empty": "Encara no hi ha notes. Fes servir «Nota ràpida» per capturar un moment concret: una pluja d'idees, un comentari, una explicació.",
+    "empty": "Encara no hi ha notes.",
     "recording": "Gravant una nota ràpida · {{elapsed}}",
     "finish": "Acabar la nota"
   },
