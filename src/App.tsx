@@ -158,7 +158,10 @@ function App() {
           </div>
           {view === "meetings" &&
             (openMeeting ? (
+              // The key gives each transcript a view of its own: the tray's menu can go from
+              // one to another, and what the first was waiting for must not land in the second.
               <MeetingDetailView
+                key={openMeeting}
                 id={openMeeting}
                 onBack={() => setOpenMeeting(null)}
                 onOpenSettings={() => setView("settings")}
@@ -175,6 +178,7 @@ function App() {
           {view === "notes" &&
             (openNote ? (
               <MeetingDetailView
+                key={openNote}
                 id={openNote}
                 onBack={() => setOpenNote(null)}
                 onOpenSettings={() => setView("settings")}

@@ -1,9 +1,9 @@
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import App from "./App";
 import { EVENTS } from "./api";
 import { core } from "./test/core";
-import { meeting, quickNote, settings } from "./test/fixtures";
+import { meeting, quickNote, settings, templates } from "./test/fixtures";
 
 function setup({ appLanguage = "", systemLanguage = "en", setupDone = true, platform = "macos" } = {}) {
   core
@@ -94,6 +94,55 @@ describe("Menu bar icon menu", () => {
 
     await user.click(within(nav).getByRole("button", { name: "Transcripts" }));
     expect(await screen.findByText(/No transcripts yet/)).toBeInTheDocument();
+  });
+});
+
+describe("From one transcript to another in the menu bar icon menu", () => {
+  /** Two transcripts or notes, and an AI that answers when the test says so. */
+  function setupTwo(section: "meeting" | "note") {
+    setup();
+    // With notes from before: a quick note without them opens on another tab.
+    const base = section === "note" ? quickNote({ notes: "Old notes" }) : meeting({ notes: "Old notes" });
+    const detail = (id: string, title: string) => ({ ...base, meta: { ...base.meta, id, title } });
+    const details = [detail("2026-12-03_100000", "Alpha"), detail("2026-12-03_120000", "Beta")];
+    let finishNotes = () => {};
+    core
+      .on("get_settings", { ...settings, setupDone: true, notesEnabled: true })
+      .on("list_templates", templates)
+      .on("get_meeting", ({ id }) => details.find((d) => d.meta.id === id))
+      .on("delete_meeting", null)
+      .on("generate_notes", () => new Promise((resolve) => (finishNotes = () => resolve("# Alpha notes"))));
+    return {
+      open: (id: string) => core.emit(EVENTS.navigate, { view: section, meetingId: id }),
+      finishNotes: () => act(async () => finishNotes()),
+    };
+  }
+
+  it.each(["meeting", "note"] as const)("the notes of the first %s do not take over the second", async (section) => {
+    const { open, finishNotes } = setupTwo(section);
+    const { default: userEvent } = await import("@testing-library/user-event");
+    const user = userEvent.setup();
+    await screen.findByRole("button", { name: "Start recording" });
+
+    open("2026-12-03_100000");
+    await screen.findByRole("heading", { name: "Alpha" });
+    const generate = await screen.findByRole("button", { name: /^(Regenerate notes|Clean up again)$/ });
+    await waitFor(() => expect(generate).toBeEnabled());
+    await user.click(generate);
+    open("2026-12-03_120000");
+    await screen.findByRole("heading", { name: "Beta" });
+    // Beta's notes are not being generated.
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: /^(Regenerate notes|Clean up again)$/ })).toBeEnabled(),
+    );
+    await finishNotes();
+
+    // What is on screen is what the buttons act on.
+    expect(screen.getByRole("heading", { name: "Beta" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Alpha" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: "Yes, delete" }));
+    expect(core.callsTo("delete_meeting")).toEqual([{ id: "2026-12-03_120000" }]);
   });
 });
 
