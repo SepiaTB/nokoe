@@ -132,8 +132,9 @@ export function showDownloads(doc, release, os) {
 
 /** The menu's keyboard and mouse, as in the WAI-ARIA menu button pattern: Enter, Space or
  * the down arrow opens it on its first item, the up arrow on its last; the arrows, Home
- * and End move; Enter or Space opens the focused item's link; Escape closes it and goes
- * back to the button; Tab, a click on an item or a click outside closes it. */
+ * and End move; Enter, Space or a click opens an item's link and closes the menu, going
+ * back to the button; so does Escape, without opening anything; Tab or a click outside
+ * closes it. */
 export function wireMenu(doc) {
   const button = doc.getElementById("download-more");
   const menu = doc.getElementById("download-menu");
@@ -162,6 +163,9 @@ export function wireMenu(doc) {
       open(e.key === "ArrowUp" ? "last" : "first");
     } else if (e.key === "Escape") {
       close(true);
+    } else if (e.repeat && (e.key === "Enter" || e.key === " ")) {
+      // Still held from opening an item, which put the focus here: it must not reopen the menu.
+      e.preventDefault();
     }
   });
   menu.addEventListener("keydown", (e) => {
@@ -188,7 +192,8 @@ export function wireMenu(doc) {
     }
   });
   menu.addEventListener("click", (e) => {
-    if (e.target.closest('[role="menuitem"]')) close(false);
+    // A download does not leave the page: without this, the focus would fall to the body.
+    if (e.target.closest('[role="menuitem"]')) close(true);
   });
   doc.addEventListener("click", (e) => {
     if (!button.contains(e.target) && !menu.contains(e.target)) close(false);

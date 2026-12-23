@@ -255,6 +255,24 @@ describe("the menu", () => {
     expect($("download-menu").hidden).toBe(true);
   });
 
+  it.each([
+    ["a click", (user) => user.click(menuLinks()[1])],
+    ["Enter", (user) => user.keyboard("{ArrowDown}{Enter}")],
+    ["Space", (user) => user.keyboard("{ArrowDown} ")],
+    // The repeats of a held key reach the arrow, which has the focus by then.
+    ["Enter, held", (user) => user.keyboard("{ArrowDown}{Enter>5/}")],
+    ["Space, held", (user) => user.keyboard("{ArrowDown}{ >5/}")],
+  ])("after opening an item with %s, the focus goes back to the arrow", async (_, openItem) => {
+    const user = userEvent.setup();
+    const clicked = recordClicks();
+    await user.click($("download-more"));
+    await openItem(user);
+    expect(clicked).toEqual(["Windows · installer (.exe)"]);
+    expect($("download-menu").hidden).toBe(true);
+    expect($("download-more").getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe($("download-more"));
+  });
+
   it("closes with Tab, with a click outside and with a second click on the arrow", async () => {
     const user = userEvent.setup();
     const button = $("download-more");
