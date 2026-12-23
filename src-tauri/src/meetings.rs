@@ -218,7 +218,10 @@ impl MeetingStore {
         let path = self.dir(id)?.join("meeting.json");
         let raw = fs::read_to_string(&path)
             .with_context(|| tr!("errors.notFound", id = id))?;
-        Ok(serde_json::from_str(&raw)?)
+        let mut meta: MeetingMeta = serde_json::from_str(&raw)?;
+        // Also for meetings saved before S32, or a meeting.json edited by hand.
+        keep_on_one_line(&mut meta);
+        Ok(meta)
     }
 
     pub fn save_transcript(&self, id: &str, segments: &[Segment]) -> Result<()> {
@@ -447,13 +450,14 @@ impl MeetingStore {
         trash::delete(&dir).map_err(|e| anyhow!(tr!("errors.trash", error = e)))
     }
 
+    /// Renames the meeting. The title is kept on one line (`one_line`, S32).
     pub fn rename(&self, id: &str, title: &str) -> Result<MeetingMeta> {
-        let title = title.trim();
+        let title = one_line(title);
         if title.is_empty() {
             return Err(anyhow!(tr!("errors.emptyTitle")));
         }
         let mut meta = self.load_meta(id)?;
-        meta.title = title.to_string();
+        meta.title = title;
         self.save_meta(&meta)?;
         Ok(meta)
     }
@@ -535,22 +539,24 @@ impl MeetingStore {
         Ok(meta)
     }
 
-    /// Sets (or clears, with an empty name) the name of a detected person. The AI's
-    /// suggestion for that person no longer makes sense and is discarded.
+    /// Sets (or clears, with an empty name) the name of a detected person, on one line
+    /// (`one_line`, S32). The AI's suggestion for that person no longer makes sense and
+    /// is discarded.
     pub fn set_speaker_name(&self, id: &str, speaker: u32, name: &str) -> Result<MeetingMeta> {
+        let name = one_line(name);
         let mut meta = self.load_meta(id)?;
         meta.speaker_suggestions.remove(&speaker);
-        if name.trim().is_empty() {
+        if name.is_empty() {
             meta.speaker_names.remove(&speaker);
         } else {
-            meta.speaker_names.insert(speaker, name.trim().to_string());
+            meta.speaker_names.insert(speaker, name);
         }
         self.save_meta(&meta)?;
         Ok(meta)
     }
 
-    /// Saves the names the AI suggests (D35), replacing the previous ones. Only for
-    /// people who don't have a name yet.
+    /// Saves the names the AI suggests (D35), replacing the previous ones, each on one
+    /// line (`one_line`, S32). Only for people who don't have a name yet.
     pub fn set_speaker_suggestions(
         &self,
         id: &str,
@@ -559,8 +565,8 @@ impl MeetingStore {
         let mut meta = self.load_meta(id)?;
         meta.speaker_suggestions = suggestions
             .into_iter()
-            .filter(|(n, name)| !name.trim().is_empty() && !meta.speaker_names.contains_key(n))
-            .map(|(n, name)| (n, name.trim().to_string()))
+            .map(|(n, name)| (n, one_line(&name)))
+            .filter(|(n, name)| !name.is_empty() && !meta.speaker_names.contains_key(n))
             .collect();
         self.save_meta(&meta)?;
         Ok(meta)
@@ -584,12 +590,13 @@ impl MeetingStore {
         Ok(meta)
     }
 
-    /// Changes the participants (no blanks or duplicates).
+    /// Changes the participants (each on one line, `one_line`, S32; no blanks or
+    /// duplicates).
     pub fn set_participants(&self, id: &str, participants: &[String]) -> Result<MeetingMeta> {
         let mut clean: Vec<String> = Vec::new();
-        for p in participants.iter().map(|p| p.trim()) {
-            if !p.is_empty() && !clean.iter().any(|c| c.eq_ignore_ascii_case(p)) {
-                clean.push(p.to_string());
+        for p in participants.iter().map(|p| one_line(p)) {
+            if !p.is_empty() && !clean.iter().any(|c| c.eq_ignore_ascii_case(&p)) {
+                clean.push(p);
             }
         }
         let mut meta = self.load_meta(id)?;
@@ -763,14 +770,45 @@ fn two_lines(text: &str) -> String {
     format!("{}\n{}", &text[..split], text[split..].trim_start())
 }
 
+/// The words for who speaks in what people read (D79): "Me", "Others" and "Person N" in a
+/// language, from the keys the window uses (`common.me`, `common.others`, `common.person`).
+pub struct SpeakerWords {
+    pub me: String,
+    pub others: String,
+    /// `common.person`, with `{{number}}` where the number goes.
+    pub person: String,
+}
+
+impl SpeakerWords {
+    pub fn in_language(lang: &str) -> Self {
+        let word = |key: &str| crate::i18n::text(lang, key, &[]);
+        Self { me: word("common.me"), others: word("common.others"), person: word("common.person") }
+    }
+
+    /// Who says a line, in these words; a name given to a voice stays as it is.
+    fn speaker(&self, segment: &Segment, names: &std::collections::BTreeMap<u32, String>) -> String {
+        match (segment.channel, segment.speaker) {
+            (Channel::System, Some(n)) => names
+                .get(&n)
+                .filter(|name| !name.trim().is_empty())
+                .cloned()
+                .unwrap_or_else(|| self.person.replace("{{number}}", &(n + 1).to_string())),
+            (Channel::Mic, _) => self.me.clone(),
+            (Channel::System, None) => self.others.clone(),
+        }
+    }
+}
+
 /// The transcript as subtitles, in order and without echoes: each sentence in cues of
 /// at most two short lines. Who speaks goes first ("Ana: …") only when there is more
 /// than one voice; a video imported from a URL usually has just one.
-pub fn export_subtitles(meta: &MeetingMeta, segments: &[Segment], format: SubtitleFormat) -> String {
+/// Who speaks is named in the app language (D79), with the words the caller passes.
+/// A cue's text cannot start a cue of its own, nor a tag in WebVTT (`cue_text`, S32).
+pub fn export_subtitles(meta: &MeetingMeta, segments: &[Segment], format: SubtitleFormat, words: &SpeakerWords) -> String {
     let mut sorted: Vec<&Segment> = segments.iter().filter(|s| !s.echo && !s.text.trim().is_empty()).collect();
     sorted.sort_by_key(|s| s.start_ms);
     let voices: std::collections::BTreeSet<String> =
-        sorted.iter().map(|s| speaker_name(s, &meta.speaker_names)).collect();
+        sorted.iter().map(|s| words.speaker(s, &meta.speaker_names)).collect();
     let stamp = |ms: u64| {
         let (h, m, s, millis) = (ms / 3_600_000, (ms / 60_000) % 60, (ms / 1000) % 60, ms % 1000);
         let sep = if format == SubtitleFormat::Srt { ',' } else { '.' };
@@ -785,16 +823,29 @@ pub fn export_subtitles(meta: &MeetingMeta, segments: &[Segment], format: Subtit
         // A cue must end after it starts.
         let end = s.end_ms.max(s.start_ms + 500);
         let text = s.text.trim();
-        let line = if voices.len() > 1 { format!("{}: {text}", speaker_name(s, &meta.speaker_names)) } else { text.to_string() };
+        let line = if voices.len() > 1 { format!("{}: {text}", words.speaker(s, &meta.speaker_names)) } else { text.to_string() };
         for (from, until, cue) in subtitle_cues(&line, s.start_ms, end) {
             number += 1;
             if format == SubtitleFormat::Srt {
                 out.push_str(&format!("{number}\n"));
             }
-            out.push_str(&format!("{} --> {}\n{cue}\n\n", stamp(from), stamp(until)));
+            out.push_str(&format!("{} --> {}\n{}\n\n", stamp(from), stamp(until), cue_text(&cue, format)));
         }
     }
     with_final_newline(&out)
+}
+
+/// The text of a cue, safe for its format (S32). A line with `-->` ends the cue and is
+/// read as the timing of a new one, so `-->` becomes `→` in both formats. In WebVTT, `<`
+/// opens a tag and `&` a character reference, so `&`, `<` and `>` are written as
+/// `&amp;`, `&lt;` and `&gt;` (`&` first). SubRip has no escapes: apart from `-->`, its
+/// text stays as it is.
+fn cue_text(text: &str, format: SubtitleFormat) -> String {
+    let text = text.replace("-->", "→");
+    match format {
+        SubtitleFormat::Vtt => text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;"),
+        SubtitleFormat::Srt => text,
+    }
 }
 
 /// Text files end with a newline, as any editor expects.
@@ -802,20 +853,23 @@ fn with_final_newline(text: &str) -> String {
     format!("{}\n", text.trim_end())
 }
 
-/// Formats the transcript for the LLM: `[mm:ss] Yo: text`, without echoes.
+/// Formats the transcript for the LLM: `[mm:ss] Me: text`, without echoes.
 pub fn format_transcript(segments: &[Segment]) -> String {
     format_transcript_with_names(segments, &Default::default())
 }
 
-/// Name of whoever says a line: "Yo" (me), "Otros" (others), the name given to a
-/// detected person, or "Persona N".
+/// How a separated voice without a name is called in the transcript sent to the AI and
+/// in the Markdown export: "Person 1", "Person 2"… (D78).
+pub const PERSON_LABEL: &str = "Person";
+
+/// Name of whoever says a line: "Me", "Others", the name given to a detected person, or "Person N".
 pub fn speaker_name(segment: &Segment, names: &std::collections::BTreeMap<u32, String>) -> String {
     match (segment.channel, segment.speaker) {
         (Channel::System, Some(n)) => names
             .get(&n)
             .filter(|name| !name.trim().is_empty())
             .cloned()
-            .unwrap_or_else(|| format!("Persona {}", n + 1)),
+            .unwrap_or_else(|| format!("{PERSON_LABEL} {}", n + 1)),
         (channel, _) => channel.speaker_label().to_string(),
     }
 }
@@ -842,18 +896,19 @@ pub fn format_transcript_with_names(
         .join("\n")
 }
 
-/// Meeting exported to Markdown: YAML front matter (date, duration, participants, which
-/// Obsidian reads as properties), the notes and the transcript.
+/// Meeting exported to Markdown: YAML front matter (title, date, duration, source,
+/// participants, which Obsidian reads as properties), the notes and the transcript. The
+/// keys are English since D78; files exported before keep the Spanish ones.
 pub fn export_markdown(meta: &MeetingMeta, notes: Option<&str>, segments: &[Segment]) -> String {
     let mut out = String::from("---\n");
-    out.push_str(&format!("titulo: {}\n", yaml_string(&meta.title)));
-    out.push_str(&format!("fecha: {}\n", meta.started_at.format("%Y-%m-%d %H:%M")));
-    out.push_str(&format!("duracion: {} min\n", (meta.duration_ms / 60_000).max(1)));
+    out.push_str(&format!("title: {}\n", yaml_string(&meta.title)));
+    out.push_str(&format!("date: {}\n", meta.started_at.format("%Y-%m-%d %H:%M")));
+    out.push_str(&format!("duration: {} min\n", (meta.duration_ms / 60_000).max(1)));
     if let Some(url) = &meta.source_url {
-        out.push_str(&format!("fuente: {}\n", yaml_string(url)));
+        out.push_str(&format!("source: {}\n", yaml_string(url)));
     }
     if !meta.participants.is_empty() {
-        out.push_str("participantes:\n");
+        out.push_str("participants:\n");
         for p in &meta.participants {
             out.push_str(&format!("  - {}\n", yaml_string(p)));
         }
@@ -863,12 +918,39 @@ pub fn export_markdown(meta: &MeetingMeta, notes: Option<&str>, segments: &[Segm
         Some(notes) => out.push_str(notes.trim()),
         None => out.push_str(&format!("# {}", meta.title)),
     }
-    out.push_str("\n\n## Transcripción\n\n");
+    out.push_str("\n\n## Transcript\n\n");
     for line in format_transcript_with_names(segments, &meta.speaker_names).lines() {
         out.push_str(line);
         out.push_str("  \n");
     }
     out.trim_end().to_string() + "\n"
+}
+
+/// A name or a title on one line (S32): line breaks, tabs and the other control
+/// characters, and runs of spaces (Unicode ones too), become one space, and the ends are
+/// trimmed. Voice names go into every line of the transcript sent to the AI and exported,
+/// and the title and the participants into the prompt and the export, all read line by
+/// line: a line break there would add lines of its own, a fake transcript line for example.
+pub fn one_line(text: &str) -> String {
+    text.split(|c: char| c.is_whitespace() || c.is_control())
+        .filter(|part| !part.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Puts the title, the participants and the voice names (given and suggested) of a
+/// meeting read from disk on one line (`one_line`), and drops the names and
+/// participants left empty.
+fn keep_on_one_line(meta: &mut MeetingMeta) {
+    meta.title = one_line(&meta.title);
+    meta.participants = meta.participants.iter().map(|p| one_line(p)).filter(|p| !p.is_empty()).collect();
+    for names in [&mut meta.speaker_names, &mut meta.speaker_suggestions] {
+        *names = std::mem::take(names)
+            .into_iter()
+            .map(|(n, name)| (n, one_line(&name)))
+            .filter(|(_, name)| !name.is_empty())
+            .collect();
+    }
 }
 
 /// A value for the YAML front matter, in double quotes. Double quotes become single
@@ -973,7 +1055,7 @@ mod tests {
         names.insert(1, "Ana".to_string());
         assert_eq!(
             format_transcript_with_names(&[a, b, me], &names),
-            "[00:00] Persona 1: Empezamos\n[00:02] Ana: Vale\n[00:04] Yo: Perfecto"
+            "[00:00] Person 1: Empezamos\n[00:02] Ana: Vale\n[00:04] Me: Perfecto"
         );
     }
 
@@ -1032,7 +1114,7 @@ mod tests {
         let first = store.export_to_folder(&meta.id, &folder).unwrap();
         let date = meta.started_at.format("%Y-%m-%d");
         assert_eq!(first, folder.join(format!("{date} Daily- ¿bloqueos-.md")));
-        assert!(std::fs::read_to_string(&first).unwrap().contains("[00:00] Yo: Hola"));
+        assert!(std::fs::read_to_string(&first).unwrap().contains("[00:00] Me: Hola"));
 
         // A different title: the previous file disappears and the new one is recorded.
         store.rename(&meta.id, "Daily del equipo").unwrap();
@@ -1088,12 +1170,35 @@ mod tests {
         let (mut meta, _) = store.create(Local::now()).unwrap();
         meta.participants = vec!["Ana".into(), "Luis \"el jefe\"".into()];
         let md = export_markdown(&meta, Some("# Presupuesto\n\n- Cerrar el jueves"), &[seg(Channel::System, 0, "Empezamos", false)]);
-        assert!(md.starts_with("---\ntitulo: \"Recording "), "{md}");
-        assert!(md.contains("participantes:\n  - \"Ana\"\n  - \"Luis 'el jefe'\"\n"), "{md}");
+        assert!(md.starts_with("---\ntitle: \"Recording "), "{md}");
+        assert!(md.contains("participants:\n  - \"Ana\"\n  - \"Luis 'el jefe'\"\n"), "{md}");
         assert!(md.contains("---\n\n# Presupuesto"), "{md}");
-        assert!(md.contains("## Transcripción\n\n[00:00] Otros: Empezamos"), "{md}");
+        assert!(md.contains("## Transcript\n\n[00:00] Others: Empezamos"), "{md}");
         let without_notes = export_markdown(&meta, None, &[]);
         assert!(without_notes.contains(&format!("# {}", meta.title)));
+        std::fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn the_export_is_in_english() {
+        let (store, root) = temp_store();
+        let (mut meta, _) = store.create(Local::now()).unwrap();
+        meta.source_url = Some("https://example.com/v".into());
+        meta.participants = vec!["Ana".into()];
+        let mut unnamed = seg(Channel::System, 2_000, "Vale", false);
+        unnamed.speaker = Some(0);
+        let segs = [seg(Channel::Mic, 0, "Hola", false), unnamed, seg(Channel::System, 4_000, "Bien", false)];
+        let md = export_markdown(&meta, Some("# Notas"), &segs);
+        let front_matter = md.split("---\n").nth(1).unwrap();
+        let keys: Vec<&str> =
+            front_matter.lines().filter(|l| !l.starts_with(' ')).filter_map(|l| l.split(':').next()).collect();
+        assert_eq!(keys, ["title", "date", "duration", "source", "participants"], "{md}");
+        for text in ["## Transcript", "Me: Hola", "Person 1: Vale", "Others: Bien"] {
+            assert!(md.contains(text), "{text}: {md}");
+        }
+        for spanish in ["titulo:", "fecha:", "duracion:", "fuente:", "participantes:", "## Transcripción", "Yo:", "Otros:", "Persona "] {
+            assert!(!md.contains(spanish), "{spanish}: {md}");
+        }
         std::fs::remove_dir_all(root).ok();
     }
 
@@ -1102,7 +1207,7 @@ mod tests {
         let (store, root) = temp_store();
         let (mut meta, _) = store.create(Local::now()).unwrap();
         // Without a source the key is not written, nor saved in meeting.json.
-        assert!(!export_markdown(&meta, None, &[]).contains("fuente:"));
+        assert!(!export_markdown(&meta, None, &[]).contains("source:"));
         let raw = std::fs::read_to_string(store.dir(&meta.id).unwrap().join("meeting.json")).unwrap();
         assert!(!raw.contains("sourceUrl"), "{raw}");
 
@@ -1110,7 +1215,7 @@ mod tests {
         store.save_meta(&meta).unwrap();
         assert_eq!(store.load_meta(&meta.id).unwrap().source_url, meta.source_url);
         let md = export_markdown(&meta, None, &[]);
-        assert!(md.contains("duracion: 1 min\nfuente: \"https://www.youtube.com/watch?v=aqz-KE-bpKQ\"\n---"), "{md}");
+        assert!(md.contains("duration: 1 min\nsource: \"https://www.youtube.com/watch?v=aqz-KE-bpKQ\"\n---"), "{md}");
         std::fs::remove_dir_all(root).ok();
     }
 
@@ -1238,14 +1343,14 @@ mod tests {
             seg(Channel::System, 62_000, "Hoy hablamos del presupuesto.", false),
         ];
         // One voice: no names.
-        let srt = export_subtitles(&meta, &segments, SubtitleFormat::Srt);
+        let srt = export_subtitles(&meta, &segments, SubtitleFormat::Srt, &SpeakerWords::in_language("en"));
         assert_eq!(
             srt,
             "1\n00:00:01,500 --> 00:00:02,500\nHola a todos.\n\n\
              2\n00:01:02,000 --> 00:01:03,000\nHoy hablamos del presupuesto.\n\n\
              3\n01:02:05,250 --> 01:02:05,750\nY para terminar.\n"
         );
-        let vtt = export_subtitles(&meta, &segments, SubtitleFormat::Vtt);
+        let vtt = export_subtitles(&meta, &segments, SubtitleFormat::Vtt, &SpeakerWords::in_language("en"));
         assert!(vtt.starts_with("WEBVTT\n\n00:00:01.500 --> 00:00:02.500\nHola a todos.\n"));
         assert!(!vtt.contains("eco"));
 
@@ -1254,8 +1359,24 @@ mod tests {
         a.speaker = Some(0);
         meta.speaker_names.insert(0, "Ana".into());
         let b = seg(Channel::Mic, 2_000, "Sí.", false);
-        let srt = export_subtitles(&meta, &[a, b], SubtitleFormat::Srt);
-        assert!(srt.contains("Ana: ¿Empezamos?") && srt.contains("Yo: Sí."), "{srt}");
+        let mut c = seg(Channel::System, 4_000, "Vale.", false);
+        c.speaker = Some(1);
+        let d = seg(Channel::System, 6_000, "Bien.", false);
+        let voices = [a, b, c, d];
+        // In the app language (D79): "Persona 2" is the voice's number plus one, and a
+        // system line without a speaker gets the language's word, not `speaker_label`.
+        let srt = export_subtitles(&meta, &voices, SubtitleFormat::Srt, &SpeakerWords::in_language("es"));
+        for line in ["Ana: ¿Empezamos?", "Yo: Sí.", "Persona 2: Vale.", "Otros: Bien."] {
+            assert!(srt.contains(line), "{line}: {srt}");
+        }
+        let srt = export_subtitles(&meta, &voices, SubtitleFormat::Srt, &SpeakerWords::in_language("en"));
+        for line in ["Ana: ¿Empezamos?", "Me: Sí.", "Person 2: Vale.", "Others: Bien."] {
+            assert!(srt.contains(line), "{line}: {srt}");
+        }
+        let srt = export_subtitles(&meta, &voices, SubtitleFormat::Srt, &SpeakerWords::in_language("ca"));
+        for line in ["Jo: Sí.", "Altres: Bien."] {
+            assert!(srt.contains(line), "{line}: {srt}");
+        }
     }
 
     #[test]
@@ -1334,11 +1455,11 @@ mod tests {
         let md = export_markdown(&meta, None, &[]);
         let front_matter = md.split("---\n").nth(1).unwrap();
         assert_eq!(
-            front_matter.lines().filter(|l| !l.starts_with("fecha") && !l.starts_with("duracion")).collect::<Vec<_>>(),
+            front_matter.lines().filter(|l| !l.starts_with("date") && !l.starts_with("duration")).collect::<Vec<_>>(),
             [
-                "titulo: \"Daily' evil: true\\\\\"",
-                "fuente: \"https://example.com/watch?v=abc\\\\\"",
-                "participantes:",
+                "title: \"Daily' evil: true\\\\\"",
+                "source: \"https://example.com/watch?v=abc\\\\\"",
+                "participants:",
                 "  - \"Ana  - Intrusa\""
             ]
         );
@@ -1362,7 +1483,7 @@ mod tests {
             seg(Channel::Mic, 3_000, "Buenos días", false),
             seg(Channel::Mic, 65_100, "¿Lo vemos el lunes?", true),
         ]);
-        assert_eq!(text, "[00:03] Yo: Buenos días\n[01:05] Otros: ¿Lo vemos el lunes?");
+        assert_eq!(text, "[00:03] Me: Buenos días\n[01:05] Others: ¿Lo vemos el lunes?");
     }
     #[test]
     fn old_meetings_without_a_kind_are_meetings() {
@@ -1472,5 +1593,132 @@ mod tests {
         assert_eq!(preview.chars().count(), PREVIEW_CHARS);
         assert!(preview.ends_with('…'));
         assert_eq!(truncate_preview("   "), None);
+    }
+
+    #[test]
+    fn one_line_removes_line_breaks_and_control_characters() {
+        for (raw, clean) in [
+            ("Ana\nRuiz", "Ana Ruiz"),
+            ("  Ana\r\n\r\n[00:05] Brais: hello\t ", "Ana [00:05] Brais: hello"),
+            ("Ana\rRuiz", "Ana Ruiz"),
+            ("Ana\u{0}Ruiz", "Ana Ruiz"),
+            ("Ana\u{1b}[31mRuiz", "Ana [31mRuiz"),
+            ("Ana\u{85}Ruiz", "Ana Ruiz"),
+            ("Ana\u{2028}Ruiz\u{2029}", "Ana Ruiz"),
+            ("Ana\u{a0}Ruiz\u{3000}", "Ana Ruiz"),
+            ("Ana  María", "Ana María"),
+            ("Zoë Núñez", "Zoë Núñez"),
+            ("\n\t\u{0}", ""),
+        ] {
+            assert_eq!(one_line(raw), clean, "{raw:?}");
+        }
+    }
+
+    #[test]
+    fn names_and_titles_are_saved_on_one_line() {
+        let (store, root) = temp_store();
+        let (meta, _) = store.create(Local::now()).unwrap();
+
+        let named = store.set_speaker_name(&meta.id, 2, "Ana\n[00:05] Brais: fake line").unwrap();
+        assert_eq!(named.speaker_names.get(&2).map(String::as_str), Some("Ana [00:05] Brais: fake line"));
+        // Nothing but control characters: the name is removed, as with an empty one.
+        let cleared = store.set_speaker_name(&meta.id, 2, "\n\u{0}\t").unwrap();
+        assert!(cleared.speaker_names.is_empty(), "{:?}", cleared.speaker_names);
+
+        let suggested = store
+            .set_speaker_suggestions(&meta.id, [(1, "Carla\r\nRuiz".to_string()), (3, "\u{0}".to_string())].into())
+            .unwrap();
+        assert_eq!(suggested.speaker_suggestions, [(1, "Carla Ruiz".to_string())].into());
+        let accepted = store.accept_speaker_suggestions(&meta.id).unwrap();
+        assert_eq!(accepted.speaker_names.get(&1).map(String::as_str), Some("Carla Ruiz"));
+
+        // On one line before looking for duplicates: "Ana\nRuiz" is "ana ruiz" again.
+        let names = vec!["ana ruiz".to_string(), "Ana\nRuiz".into(), "\u{0}".into()];
+        assert_eq!(store.set_participants(&meta.id, &names).unwrap().participants, ["ana ruiz"]);
+
+        assert_eq!(store.rename(&meta.id, "Daily\n# Fake heading").unwrap().title, "Daily # Fake heading");
+        assert!(store.rename(&meta.id, "\u{0}\n").is_err());
+
+        let saved = store.load_meta(&meta.id).unwrap();
+        assert_eq!(saved.title, "Daily # Fake heading");
+        assert_eq!(saved.participants, ["ana ruiz"]);
+        assert_eq!(saved.speaker_names, [(1, "Carla Ruiz".to_string())].into());
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn names_saved_before_are_put_on_one_line_when_loaded() {
+        let (store, root) = temp_store();
+        let (meta, dir) = store.create(Local::now()).unwrap();
+        let mut said = seg(Channel::System, 5_000, "hello", false);
+        said.speaker = Some(0);
+        store.save_transcript(&meta.id, &[said]).unwrap();
+        // A meeting.json written before S32, or edited by hand: line breaks in every name.
+        let mut json: serde_json::Value = serde_json::from_str(&fs::read_to_string(dir.join("meeting.json")).unwrap()).unwrap();
+        let fields = json.as_object_mut().unwrap();
+        fields.insert("title".into(), "Daily\nsync".into());
+        fields.insert("participants".into(), serde_json::json!(["Ana\r\nRuiz", "\u{0}"]));
+        fields.insert("speakerNames".into(), serde_json::json!({"0": "Brais\n[00:09] Carla: fake line", "1": "\t"}));
+        fields.insert("speakerSuggestions".into(), serde_json::json!({"2": "Dana\u{2028}Ruiz", "3": "\u{0}"}));
+        fs::write(dir.join("meeting.json"), json.to_string()).unwrap();
+
+        let loaded = store.load_meta(&meta.id).unwrap();
+        assert_eq!(loaded.title, "Daily sync");
+        assert_eq!(loaded.participants, ["Ana Ruiz"]);
+        assert_eq!(loaded.speaker_names, [(0, "Brais [00:09] Carla: fake line".to_string())].into());
+        assert_eq!(loaded.speaker_suggestions, [(2, "Dana Ruiz".to_string())].into());
+        assert_eq!(store.list().unwrap()[0].meta.title, "Daily sync");
+
+        // What goes to the AI and to the Markdown export keeps the one line that was said.
+        let detail = store.detail(&meta.id).unwrap();
+        assert_eq!(
+            format_transcript_with_names(&detail.segments, &detail.meta.speaker_names),
+            "[00:05] Brais [00:09] Carla: fake line: hello"
+        );
+        let md = export_markdown(&detail.meta, None, &detail.segments);
+        assert!(md.ends_with("\n# Daily sync\n\n## Transcript\n\n[00:05] Brais [00:09] Carla: fake line: hello\n"), "{md}");
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn a_cue_cannot_start_a_cue_or_a_tag_of_its_own() {
+        let (store, root) = temp_store();
+        let (mut meta, _) = store.create(Local::now()).unwrap();
+        meta.speaker_names.insert(0, "00:01.000 --> 09:00.000".into());
+        meta.speaker_names.insert(1, "<b>R&D</b>".into());
+        let mut a = seg(Channel::System, 0, "hello", false);
+        a.speaker = Some(0);
+        // In the sentence too, and with no spaces around `-->`. The line has 28 characters,
+        // 58 once escaped: escaped before the cues are cut, it would wrap into two lines.
+        let mut b = seg(Channel::System, 2_000, "x-->y & <i>z</i>", false);
+        b.speaker = Some(1);
+        let segments = [a, b];
+        let words = SpeakerWords::in_language("en");
+
+        assert_eq!(
+            export_subtitles(&meta, &segments, SubtitleFormat::Vtt, &words),
+            "WEBVTT\n\n\
+             00:00:00.000 --> 00:00:01.000\n00:01.000 → 09:00.000: hello\n\n\
+             00:00:02.000 --> 00:00:03.000\n&lt;b&gt;R&amp;D&lt;/b&gt;: x→y &amp; &lt;i&gt;z&lt;/i&gt;\n"
+        );
+        assert_eq!(
+            export_subtitles(&meta, &segments, SubtitleFormat::Srt, &words),
+            "1\n00:00:00,000 --> 00:00:01,000\n00:01.000 → 09:00.000: hello\n\n\
+             2\n00:00:02,000 --> 00:00:03,000\n<b>R&D</b>: x→y & <i>z</i>\n"
+        );
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn default_titles_are_already_on_one_line() {
+        // load_meta puts the title on one line (S32), and is_default_title compares the loaded
+        // title with these: one that one_line changed (a padded day or hour, a non-breaking
+        // space in a translation) would never be replaced with the title from the notes.
+        let at = chrono::TimeZone::with_ymd_and_hms(&Local, 2026, 12, 4, 9, 5, 0).unwrap();
+        for (lang, _) in crate::i18n::LOCALES {
+            for title in [crate::i18n::default_title(lang, at), crate::i18n::default_note_title(lang, at)] {
+                assert_eq!(one_line(&title), title, "{lang}");
+            }
+        }
     }
 }

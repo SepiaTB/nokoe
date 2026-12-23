@@ -37,8 +37,8 @@ export function formatPercent(fraction: number): string {
 }
 
 /** Name of whoever says a line: "Me", "Others", the name given to a detected person,
- * or "Person N". The core writes "Yo", "Otros" and "Persona N" in what it sends to the
- * AI and in the exports (`speaker_name`). */
+ * or "Person N", in the app language. The core writes the English labels in what it
+ * sends to the AI and in the Markdown export (`speaker_name`, D78). */
 export function speakerName(
   segment: { channel: "mic" | "system"; speaker?: number | null },
   names: Record<string, string> = {},
@@ -68,4 +68,36 @@ export const LANGUAGES: { code: string; name: string }[] = [
 
 export function languageName(code: string): string {
   return LANGUAGES.find((l) => l.code === code)?.name ?? code;
+}
+
+const namesIn = new Map<string, Intl.DisplayNames | null>();
+
+/** A language's name in `uiLanguage` ("Catalan", "Alemán"), from the system's language data,
+ * with a capital first letter; the code itself when there is none. */
+export function languageNameIn(code: string, uiLanguage: string): string {
+  let names = namesIn.get(uiLanguage);
+  if (names === undefined) {
+    try {
+      names = new Intl.DisplayNames([uiLanguage], { type: "language", fallback: "none" });
+    } catch {
+      // No `Intl.DisplayNames` here: the code is all there is.
+      names = null;
+    }
+    namesIn.set(uiLanguage, names);
+  }
+  let name: string | undefined;
+  try {
+    name = names?.of(code);
+  } catch {
+    // `of` throws a RangeError for what is not a language code ("e s").
+  }
+  return name ? capitalized(name) : code;
+}
+
+/** The first letter in upper case, in the scripts that have one ("català" → "Català"; "中文"
+ * stays as it is). */
+function capitalized(name: string): string {
+  return /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}]/u.test(name)
+    ? name.charAt(0).toUpperCase() + name.slice(1)
+    : name;
 }

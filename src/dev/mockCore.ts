@@ -423,6 +423,9 @@ if (SETUP) {
   for (const m of SPEECH_MODELS) m.downloaded = false;
 }
 
+/** A model download is running, for `get_model_status` (the download card follows it). */
+let modelDownloading = false;
+
 const secrets: Record<string, boolean> = { "anthropic-api-key": false, "openai-api-key": false };
 let autostart = false;
 
@@ -638,14 +641,18 @@ const handlers: Record<string, Handler> = {
     totalBytes: 672_427_325,
     missingBytes: modelReady ? 0 : 672_427_325,
     dir: "/models",
+    downloading: modelDownloading,
   }),
   download_models: async () => {
+    modelDownloading = true;
     for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {
       emit("model-download", { file: "parakeet", downloadedBytes: p * 672_427_325, totalBytes: 672_427_325 });
       await new Promise((r) => setTimeout(r, 350));
     }
     SPEECH_MODELS.find((m) => m.id === "parakeet-v3")!.downloaded = true;
     modelReady = true;
+    modelDownloading = false;
+    emit("model-download-ended", { error: null });
     emit("engine-status", { state: "ready", engineName: "Parakeet TDT v3", error: null });
   },
   get_engine_status: () => ({ state: "ready", engineName: "Parakeet TDT v3", error: null }),
@@ -841,12 +848,16 @@ const handlers: Record<string, Handler> = {
   }),
   list_speech_models: () => SPEECH_MODELS,
   download_speech_model: async ({ id }) => {
+    modelDownloading = true;
+    // About 5 s: time to leave the setup ("Skip setup") while it runs.
     for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {
       emit("model-download", { file: "whisper", downloadedBytes: p * 574_041_195, totalBytes: 574_041_195 });
-      await new Promise((r) => setTimeout(r, 350));
+      await new Promise((r) => setTimeout(r, 1000));
     }
     SPEECH_MODELS.find((m) => m.id === id)!.downloaded = true;
     modelReady = true;
+    modelDownloading = false;
+    emit("model-download-ended", { error: null });
     emit("engine-status", { state: "ready", engineName: "Parakeet TDT v3", error: null });
   },
   delete_speech_model: ({ id }) => {
@@ -949,6 +960,19 @@ const handlers: Record<string, Handler> = {
   check_notes_provider: async ({ settings: s }) => {
     await new Promise((r) => setTimeout(r, 400));
     return mockCheck(s as Settings);
+  },
+  get_mcp_setup: () => {
+    const command = "/Applications/Nokoe.app/Contents/MacOS/nokoe";
+    return {
+      command,
+      args: ["--mcp"],
+      claudeDesktop: JSON.stringify({ mcpServers: { nokoe: { command, args: ["--mcp"] } } }, null, 2),
+      claudeCode: `claude mcp add --scope user nokoe -- ${command} --mcp`,
+      codex: `codex mcp add nokoe -- ${command} --mcp`,
+      gemini: `gemini mcp add --scope user nokoe ${command} -- --mcp`,
+      windows: false,
+      temporary: false,
+    };
   },
   "plugin:event|listen": ({ event, handler }) => {
     const set = listeners.get(event as string) ?? new Set();

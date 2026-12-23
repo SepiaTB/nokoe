@@ -51,12 +51,19 @@ export type ModelStatus = {
   totalBytes: number;
   missingBytes: number;
   dir: string;
+  /** A model download is running: the setup's, one from Models or the download card's. */
+  downloading: boolean;
 };
 
 export type DownloadProgress = {
   file: string;
   downloadedBytes: number;
   totalBytes: number;
+};
+
+/** `model-download-ended`: a model download finished (`error` is `null`) or failed. */
+export type ModelDownloadEndedEvent = {
+  error: string | null;
 };
 
 export type EngineStatus = {
@@ -355,4 +362,18 @@ export type Microphone = {
   name: string;
   /** The system's default input right now. */
   isDefault: boolean;
+};
+
+/** Settings → "Connect your AI" (D85): the program to start with `--mcp`, and each client's setup. */
+export type McpSetup = {
+  command: string;
+  args: string[];
+  claudeDesktop: string;
+  claudeCode: string;
+  codex: string;
+  gemini: string;
+  /** The commands are for Command Prompt. */
+  windows: boolean;
+  /** Running from a disk image or App Translocation: the path will not last. */
+  temporary: boolean;
 };

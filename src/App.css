@@ -994,6 +994,52 @@ ul.help {
   line-height: 1;
 }
 
+/* The language picker (LanguagePicker.tsx): the chips and the search, with the list below. */
+.language-picker {
+  position: relative;
+}
+
+.language-options {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 240px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  list-style: none;
+}
+
+.language-options li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: default;
+}
+
+.language-options li.active {
+  background: var(--accent-soft);
+}
+
+.language-options small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.language-options.empty {
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .suggestions {
   display: flex;
   flex-wrap: wrap;
@@ -1233,6 +1279,27 @@ textarea.mono {
 
 .row-note {
   padding: 10px 16px;
+}
+
+/* Settings → Connect your AI (D85): a command or a config entry to copy, on its own lines. */
+.snippet {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  white-space: pre;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+/* The instruction above a snippet takes the whole width of its row. */
+.snippet-note {
+  flex-basis: 100%;
 }
 
 .block-title {
