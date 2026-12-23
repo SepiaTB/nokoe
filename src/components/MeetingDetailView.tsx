@@ -36,7 +36,10 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
   // The voices are being separated after the recording or import; the notes follow.
   const [separating, setSeparating] = useState(false);
   const [editingTitle, setEditingTitle] = useState(false);
+  // The title being typed. It is set when the editing starts and not when the transcript is
+  // loaded, which happens at any moment (the notes finish) and would replace what is typed.
   const [title, setTitle] = useState("");
+  const titleBefore = useRef("");
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -54,7 +57,6 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
       .getMeeting(id)
       .then((d) => {
         setDetail(d);
-        setTitle(d.meta.title);
         // Steps that started before the view opened (after an import, for example).
         setSeparating(d.processing === "voices");
         if (d.processing === "notes") setGenerating(true);
@@ -96,7 +98,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
     if (e.meetingId === id && e.stage === "transcribing") setRetranscribing({ progress: e.progress, model: e.file });
   });
   useTauriEvent(EVENTS.meetingsChanged, () => {
-    if (!editingTitle) load();
+    load();
   });
 
   async function generate() {
@@ -113,9 +115,17 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
     }
   }
 
+  function editTitle(current: string) {
+    titleBefore.current = current;
+    setTitle(current);
+    setEditingTitle(true);
+  }
+
   async function saveTitle() {
     setEditingTitle(false);
-    if (!detail || title.trim() === detail.meta.title) return;
+    // Against the title it had when the editing started: the AI can have given it another
+    // one since, and leaving the field untouched must not bring the old one back.
+    if (!detail || title.trim() === titleBefore.current) return;
     try {
       await api.renameMeeting(id, title);
       load();
@@ -313,7 +323,7 @@ export function MeetingDetailView({ id, onBack, onOpenSettings }: Props) {
             }}
           />
         ) : (
-          <h2 className="editable" title={t("detail.titleHint")} onClick={() => setEditingTitle(true)}>
+          <h2 className="editable" title={t("detail.titleHint")} onClick={() => editTitle(detail.meta.title)}>
             {detail.meta.title}
           </h2>
         )}

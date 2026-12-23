@@ -462,6 +462,17 @@ impl MeetingStore {
         Ok(meta)
     }
 
+    /// Gives the meeting the title the AI wrote for it, if it still has the default one
+    /// (D16). It reads the title from disk because the AI takes a while to answer, and the
+    /// user can have typed one meanwhile.
+    pub fn rename_if_default(&self, id: &str, title: &str) -> Result<()> {
+        let meta = self.load_meta(id)?;
+        if crate::i18n::is_default_title(&meta.title, meta.started_at) {
+            self.rename(id, title)?;
+        }
+        Ok(())
+    }
+
     /// Saves the speaker of each line after separating the voices.
     pub fn save_speakers(&self, id: &str, speakers: &[(String, Option<u32>)]) -> Result<()> {
         let mut segments = self.load_transcript(id)?;
@@ -1498,6 +1509,23 @@ mod tests {
         let (note, note_dir) = store.create_kind(Local::now(), MeetingKind::Note).unwrap();
         assert!(fs::read_to_string(note_dir.join("meeting.json")).unwrap().contains("\"kind\": \"note\""));
         assert_eq!(store.load_meta(&note.id).unwrap().kind, MeetingKind::Note);
+        fs::remove_dir_all(root).ok();
+    }
+
+    #[test]
+    fn the_ai_title_only_replaces_the_default_one() {
+        let (store, root) = temp_store();
+        for kind in [MeetingKind::Meeting, MeetingKind::Note] {
+            let (untouched, _) = store.create_kind(Local::now(), kind).unwrap();
+            store.rename_if_default(&untouched.id, "Second quarter budget").unwrap();
+            assert_eq!(store.load_meta(&untouched.id).unwrap().title, "Second quarter budget");
+
+            // Renamed by the user while the AI was writing.
+            let (typed, _) = store.create_kind(Local::now(), kind).unwrap();
+            store.rename(&typed.id, "Budget with Ana").unwrap();
+            store.rename_if_default(&typed.id, "Second quarter budget").unwrap();
+            assert_eq!(store.load_meta(&typed.id).unwrap().title, "Budget with Ana");
+        }
         fs::remove_dir_all(root).ok();
     }
 
