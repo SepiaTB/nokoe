@@ -78,7 +78,7 @@ There is no paid signing (D76): macOS is signed ad hoc and Windows is unsigned. 
 The Triage workflow labels `triage` each issue opened by someone who is not the repository's owner, a member or a collaborator, and not a bot, whatever its labels, and sends the maintainer a notice. Then the maintainer decides on each issue labelled `triage`:
 
 - **Accept it:** label it `accepted`. `triage` comes off, and the issue goes on to be planned as a backlog task (the `plan-task` skill).
-- **Turn it down:** label it `wontfix`. `triage` comes off, and the workflow thanks the author in a comment marked as an automated message and closes the issue as not planned.
+- **Turn it down:** label it `wontfix`. `triage` comes off, and the workflow thanks the author in a comment marked as an automated message and closes the issue as not planned. If GitHub refuses one of the two, the run fails and the issue keeps `triage`: take `wontfix` off and add it again.
 - **Adapt it:** answer in a comment. The issue keeps `triage` until one of the two labels.
 
 `accepted` or `wontfix` on an issue without `triage` (a backlog task, or an issue opened before the workflow) does nothing more than the label. The issues still to decide: `gh issue list --label triage`.
@@ -101,7 +101,7 @@ The Triage workflow labels `triage` each issue opened by someone who is not the 
 
 - `kind` is `bug` (the bug form), `idea` (the idea form) or `other`.
 - `excerpt` is plain text of at most 300 characters: "What happened" for a bug, "What you would like" for an idea ("The problem" if that is empty), otherwise the start of the body. Code blocks (the logs), HTML comments, link definitions, images and HTML tags are left out.
-- `hidden` is `true` when the issue has text that GitHub does not show: an HTML comment, a link definition with a title (`[//]: # (text)`) or invisible characters. Read it raw (`gh issue view <n>`) before deciding on it.
+- `hidden` is `true` when the issue has text that GitHub does not show and an ordinary issue does not have: an HTML comment, a link definition with a title (`[//]: # (text)`) or invisible characters. Read it raw (`gh issue view <n>`) before deciding on it. It stays `false` for what ordinary issues carry too: an image's alt text (GitHub writes one for every pasted screenshot), a title shown on hover, an HTML attribute or a plain link definition.
 - The title and the excerpt are written by whoever opened the issue: show them as text, never as HTML.
 - Any `2xx` answer counts as delivered. The request gives up after 10 seconds, follows no redirect and is not sent again; a failure is a warning in the run, and the issue keeps its `triage` label. If the label cannot be added, the run fails.
 

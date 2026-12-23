@@ -23,6 +23,13 @@ test("hasHiddenText: what the issue page does not show", () => {
   assert.equal(hasHiddenText(""), false);
 });
 
+test("hasHiddenText: what ordinary issues carry too is not flagged, though the page does not show it", () => {
+  // GitHub writes the first two itself, for a pasted screenshot and an uploaded file.
+  assert.equal(hasHiddenText('<img width="1200" height="800" alt="image" src="https://github.com/user-attachments/assets/0a1b2c3d" />'), false);
+  assert.equal(hasHiddenText("![Screenshot 2026-12-01 at 10 15 00](https://github.com/user-attachments/assets/0a1b2c3d)"), false);
+  assert.equal(hasHiddenText('[docs](https://nokoe.app "Nokoe\'s site") and <a href="https://nokoe.app" title="Nokoe\'s site">more</a>'), false);
+});
+
 test("plainText: code blocks, comments, definitions and tags out; comparisons and text in", () => {
   assert.equal(plainText("Crash\n```text\nsecret log line\n```\nafter"), "Crash after");
   assert.equal(plainText("Before\n~~~\nlog\nnever closed"), "Before");
@@ -33,4 +40,25 @@ test("plainText: code blocks, comments, definitions and tags out; comparisons an
   assert.equal(plainText("Start <!-- unclosed comment until the end"), "Start");
   assert.equal(plainText("## Hello\n\nSome **text**\n![shot](https://x.test/a.png)\n_No response_"), "Hello Some **text**");
   assert.equal(plainText("zero\u200Bwidth"), "zerowidth");
+});
+
+test("plainText: images go whole, with brackets in either part; headings lose their marks", () => {
+  assert.equal(plainText('a ![shot [1]](https://x.test/a_(1).png "Shot (1)") b ![](x) c'), "a b c");
+  assert.equal(plainText("a ![shot b [c](d)"), "a ![shot b [c](d)");
+  assert.equal(plainText("\n\n  ## Hello\n#\n###### World\n####### seven\n#tag"), "Hello World ####### seven #tag");
+});
+
+// As in triage.test.mjs: twice the longest body, and a bound only a quadratic pattern misses.
+test("plainText and hasHiddenText: linear time on text made to be slow", () => {
+  const LENGTH = 2 * 65_536;
+  const slow = ["\n", "\n ", "\r", "![", "![[", "![](", "![a](()", "<a ", "<!-- -", "[a]: x \"", "# "].map((unit) => unit.repeat(Math.ceil(LENGTH / unit.length)));
+  slow.push(`![${" ![x]".repeat(LENGTH / 5)}`, `![a](${"()".repeat(LENGTH / 2)}`, `[a]: x${" ".repeat(LENGTH)}y`, `<a${" ".repeat(LENGTH)}`);
+  for (const text of slow) {
+    for (const work of [plainText, hasHiddenText]) {
+      const start = performance.now();
+      work(text);
+      const ms = performance.now() - start;
+      assert.ok(ms < 1000, `${work.name}: ${Math.round(ms)} ms on ${JSON.stringify(text.slice(0, 8))}`);
+    }
+  }
 });

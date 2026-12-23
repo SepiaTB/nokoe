@@ -8,7 +8,8 @@
 // - Run by hand (workflow_dispatch) with an issue number: the same for that issue,
 //   whoever opened it, to try the endpoint or to send a notice again.
 // - `accepted` or `wontfix` added to an issue labelled `triage`: take `triage` off;
-//   `wontfix` also thanks the author and closes the issue as not planned.
+//   `wontfix` first thanks the author and closes the issue as not planned, so if either
+//   fails the issue keeps `triage`, and adding the label again tries again.
 //
 // The issue's text comes from the event file or the API, never from a `${{ }}`
 // expression, and reaches GitHub's REST API as JSON on stdin (`gh api --input -`, no
@@ -25,6 +26,8 @@ export const TEAM = ["OWNER", "MEMBER", "COLLABORATOR"];
 /** The excerpt in the notice: at most this many characters, "…" included. */
 export const EXCERPT_LENGTH = 300;
 export const WEBHOOK_TIMEOUT_MS = 10_000;
+/** Who writes the comments of the repository's workflows (the job's own token). */
+export const BOT = "github-actions[bot]";
 /** The fields of the notice, in order (docs/releasing.md documents them). */
 export const NOTICE_FIELDS = ["event", "repository", "number", "title", "kind", "author", "url", "excerpt", "hidden"];
 
@@ -57,9 +60,9 @@ export function formSections(body = "") {
   const sections = new Map();
   let heading = null;
   for (const line of body.split(/\r?\n/)) {
-    const match = line.match(/^###\s+(.+?)\s*$/);
+    const match = line.match(/^###[ \t]+(\S.*)$/);
     if (match) {
-      heading = match[1];
+      heading = match[1].trimEnd();
       sections.set(heading, []);
     } else if (heading) {
       sections.get(heading).push(line);
@@ -168,7 +171,7 @@ function firstLine(error) {
   return String(error?.stderr || error?.message || error).trim().split("\n")[0];
 }
 
-/** Returns the exit code: 1 only if the label could not be added. */
+/** Returns the exit code: 1 if the label could not be added, or an issue turned down could not be thanked and closed. */
 export async function main({
   env = process.env,
   readEvent = (path) => JSON.parse(readFileSync(path, "utf8")),
@@ -188,14 +191,23 @@ export async function main({
       log(`#${issue.number} is not labelled ${TRIAGE}, or the label is not a decision: nothing to do`);
       return 0;
     }
+    if (close) {
+      // `triage` stays until both are done: `decide` only acts on an issue that has it.
+      try {
+        const body = declineComment(event.repository.html_url);
+        const comments = api(gh, "GET", `${issues}/${issue.number}/comments?per_page=100`) ?? [];
+        const thanked = comments.some((comment) => comment.user?.login === BOT && comment.body === body);
+        if (!thanked) api(gh, "POST", `${issues}/${issue.number}/comments`, { body });
+        api(gh, "PATCH", `${issues}/${issue.number}`, { state: "closed", state_reason: "not_planned" });
+      } catch (error) {
+        log(`::error::Could not thank and close #${issue.number}: ${firstLine(error)}. To try again, take the label off and add it again`);
+        return 1;
+      }
+    }
     try {
       api(gh, "DELETE", `${issues}/${issue.number}/labels/${TRIAGE}`);
     } catch (error) {
       log(`::warning::Could not take ${TRIAGE} off #${issue.number}: ${firstLine(error)}`);
-    }
-    if (close) {
-      api(gh, "POST", `${issues}/${issue.number}/comments`, { body: declineComment(event.repository.html_url) });
-      api(gh, "PATCH", `${issues}/${issue.number}`, { state: "closed", state_reason: "not_planned" });
     }
     log(`#${issue.number}: ${TRIAGE} taken off${close ? ", thanked and closed as not planned" : ""}`);
     return 0;
