@@ -1566,7 +1566,8 @@ button.with-icon {
   flex: 1;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
+  /* Room for the longest name (it does not wrap), however many languages are graded. */
+  min-width: 170px;
 }
 
 .model-name {
@@ -1590,6 +1591,7 @@ button.with-icon {
 
 .model-grades {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
@@ -1641,6 +1643,7 @@ button.with-icon {
 }
 
 .model-size {
+  flex: none;
   width: 54px;
   color: var(--muted);
   font-size: 12px;

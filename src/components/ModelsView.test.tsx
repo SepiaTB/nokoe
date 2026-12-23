@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
 import { core } from "../test/core";
 import { settings as defaults } from "../test/fixtures";
@@ -171,6 +171,25 @@ describe("Models", () => {
     await user.click(await screen.findByRole("button", { name: /English/ }));
 
     await waitFor(() => expect(saved().languages).toEqual(["es"]));
+  });
+
+  it("the grades wrap, and leave room for the model's name and size however many languages you use", async () => {
+    // jsdom has no layout: this holds the rules that give it, which were measured in Chrome.
+    // Vitest leaves imported stylesheets empty, `?raw` ones too, so the file is read from disk.
+    const { readFileSync } = await vi.importActual<{ readFileSync(path: string, encoding: "utf8"): string }>("node:fs");
+    const style = document.createElement("style");
+    style.textContent = readFileSync("src/App.css", "utf8");
+    document.head.append(style);
+    try {
+      setup({ languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"] });
+      await screen.findByText("Whisper Large v3 Turbo");
+      const row = document.querySelector(".model-row")!;
+      expect(getComputedStyle(row.querySelector(".model-info")!).minWidth).toBe("170px");
+      expect(getComputedStyle(row.querySelector(".model-grades")!).flexWrap).toBe("wrap");
+      expect(getComputedStyle(row.querySelector(".model-size")!).flexShrink).toBe("0");
+    } finally {
+      style.remove();
+    }
   });
 
   it("keeps both languages added before the first save comes back", async () => {
