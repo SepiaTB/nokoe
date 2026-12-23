@@ -88,6 +88,9 @@ pub struct EchoStage {
     reference_closed: bool,
     mic: VecDeque<f32>,
     system: VecDeque<f32>,
+    /// Silence that stood in for a reference that had not arrived. If that stretch
+    /// arrives later, this much of it is dropped: it was already paired.
+    padded: usize,
 }
 
 impl EchoStage {
@@ -98,6 +101,7 @@ impl EchoStage {
             reference_closed: false,
             mic: VecDeque::new(),
             system: VecDeque::new(),
+            padded: 0,
         }
     }
 
@@ -116,6 +120,7 @@ impl EchoStage {
                 missing - MAX_WAIT_SAMPLES
             };
             self.system.extend(std::iter::repeat_n(0.0, fill));
+            self.padded += fill;
         }
         self.process_ready()
     }
@@ -135,10 +140,18 @@ impl EchoStage {
         out
     }
 
+    /// Queues the reference that has arrived. The system thread always sends the whole
+    /// recording, silence included: when its device starts late or stops for a while, it
+    /// fills the gap when the audio comes back. What `push` padded meanwhile is that same
+    /// stretch, and keeping both would leave the reference behind the mic for good.
     fn receive(&mut self) {
         loop {
             match self.reference.try_recv() {
-                Ok(block) => self.system.extend(block),
+                Ok(block) => {
+                    let late = self.padded.min(block.len());
+                    self.padded -= late;
+                    self.system.extend(&block[late..]);
+                }
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => {
                     self.reference_closed = true;
@@ -252,6 +265,53 @@ mod tests {
         let out = stage.push(&two_seconds);
         // Waits for at most 1.5 s of reference; anything earlier comes out right away.
         assert!(out.len() >= TARGET_SAMPLE_RATE as usize / 2 - FRAME, "{}", out.len());
+    }
+
+    /// Feeds the stage like `process_channel` does, 10 ms at a time: while the system
+    /// device is silent nothing arrives, and when it comes back the gap arrives first, all
+    /// at once. The result must be the same as with both signals complete from the start:
+    /// how much the echo drops would not tell, because AEC3 also turns down what it cannot
+    /// match.
+    fn check_alignment(seconds: usize, silent: std::ops::Range<usize>) {
+        let rate = TARGET_SAMPLE_RATE as usize;
+        let n = seconds * rate;
+        let silent = silent.start * rate..silent.end * rate;
+        let mut system = noise(n, 1);
+        system[silent.clone()].fill(0.0);
+        let delay = rate * 40 / 1000;
+        let mic: Vec<f32> = (0..n).map(|i| if i >= delay { 0.1 * system[i - delay] } else { 0.0 }).collect();
+
+        let (tx, rx) = unbounded();
+        let mut stage = EchoStage::new(rx);
+        let mut out = Vec::new();
+        let mut sent = 0;
+        for start in (0..n).step_by(FRAME) {
+            if !silent.contains(&start) {
+                tx.send(system[sent..start + FRAME].to_vec()).unwrap();
+                sent = start + FRAME;
+            }
+            out.extend(stage.push(&mic[start..start + FRAME]));
+        }
+        drop(tx);
+        out.extend(stage.flush());
+
+        let direct = EchoCanceller::new().process(&mic, &system);
+        assert_eq!(out.len(), direct.len());
+        let different = out.iter().zip(&direct).filter(|(a, b)| a != b).count();
+        assert_eq!(different, 0, "{different} of {n} samples were paired with another moment");
+    }
+
+    /// Recording starts before anything plays: on macOS the system audio only begins to
+    /// arrive with the first sound.
+    #[test]
+    fn a_reference_that_starts_late_stays_aligned() {
+        check_alignment(8, 0..4);
+    }
+
+    /// The device stops sending audio halfway through and comes back.
+    #[test]
+    fn a_reference_that_comes_back_stays_aligned() {
+        check_alignment(8, 2..5);
     }
 
     #[test]
