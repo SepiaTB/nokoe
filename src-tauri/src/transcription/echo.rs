@@ -6,7 +6,9 @@
 //! The mic usually catches only part of what plays (the quietest bits get lost) and
 //! transcribes it with more errors. So phrases are not compared one to one: the words
 //! of the mic segment are searched for, in order, inside the text of all the system
-//! segments that overlap it in time. See D20 in `docs/decisions.md`.
+//! segments that overlap it in time. Phrases of a few words are the exception: a "no" is
+//! in almost any long text, so they are only compared with a phrase as short as they are,
+//! playing at that very moment. See D20 in `docs/decisions.md`.
 
 use crate::audio::Channel;
 use crate::meetings::{fold, Segment};
@@ -16,7 +18,8 @@ const TIME_TOLERANCE_MS: u64 = 1_500;
 /// Minimum similarity for normal phrases.
 const MIN_SCORE: f64 = 0.6;
 /// With fewer words than this ("sí", "vale, perfecto"...) nearly the same text is
-/// needed, so that your own reply isn't mistaken for echo.
+/// needed, in a system segment that is also this short, so that your own reply isn't
+/// mistaken for echo.
 const SHORT_WORDS: usize = 4;
 const MIN_SCORE_SHORT: f64 = 0.85;
 /// Two words with this letter similarity ("fresa" and "presa") count as half a
@@ -77,8 +80,13 @@ fn overlaps(a: &Segment, b: &Segment) -> bool {
 /// Is `mic` the echo of what was playing through the system?
 ///
 /// It is compared with the text of the system segments that overlap it, joined in
-/// order: the mic may catch only part of a long phrase, or merge two.
+/// order: the mic may catch only part of a long phrase, or merge two. A phrase of a few
+/// words has its own rule, `is_short_echo`.
 pub fn is_echo<'a>(mic: &Segment, system: impl IntoIterator<Item = &'a Segment>) -> bool {
+    let mic_words = words(&mic.text);
+    if mic_words.len() < SHORT_WORDS {
+        return system.into_iter().any(|s| is_short_echo(mic, &mic_words, s));
+    }
     let mut around: Vec<&Segment> = system
         .into_iter()
         .filter(|s| s.channel == Channel::System && overlaps(mic, s))
@@ -88,13 +96,22 @@ pub fn is_echo<'a>(mic: &Segment, system: impl IntoIterator<Item = &'a Segment>)
     }
     around.sort_by_key(|s| s.start_ms);
     let reference: Vec<String> = around.iter().flat_map(|s| words(&s.text)).collect();
-    let mic_words = words(&mic.text);
-    let min = if mic_words.len() < SHORT_WORDS {
-        MIN_SCORE_SHORT
-    } else {
-        MIN_SCORE
-    };
-    contained_similarity(&mic_words, &reference) >= min
+    contained_similarity(&mic_words, &reference) >= MIN_SCORE
+}
+
+/// Is `mic`, a phrase of fewer than `SHORT_WORDS` words, the echo of `system`?
+///
+/// Its words alone say little: they turn up by chance in any long text, and a reply often
+/// repeats a word of the question ("¿El jueves, no?" - "No."). So the system segment must
+/// be as short, and must be playing halfway through the phrase: an echo sounds at the same
+/// time as the original, and a reply comes after it.
+fn is_short_echo(mic: &Segment, mic_words: &[String], system: &Segment) -> bool {
+    let middle = mic.start_ms + mic.end_ms.saturating_sub(mic.start_ms) / 2;
+    if system.channel != Channel::System || !(system.start_ms..=system.end_ms).contains(&middle) {
+        return false;
+    }
+    let said = words(&system.text);
+    said.len() < SHORT_WORDS && contained_similarity(mic_words, &said) >= MIN_SCORE_SHORT
 }
 
 #[cfg(test)]
@@ -208,6 +225,47 @@ mod tests {
         let sys = seg(Channel::System, 0, 1_000, "Sí, claro");
         let mic = seg(Channel::Mic, 500, 1_500, "Sí, vale");
         assert!(!is_echo(&mic, [&sys]));
+    }
+
+    /// The reply comes after the question, and repeats a word of it.
+    #[test]
+    fn short_reply_with_a_word_of_the_question_is_not_echo() {
+        for (question, reply) in [
+            ("¿Lo cerramos el jueves, no?", "No."),
+            ("¿Te va bien, sí o no?", "Sí."),
+            ("Si te va bien, lo dejamos así.", "Sí."),
+            ("¿Lo cerramos el jueves, no?", "El jueves."),
+            // As short as the reply: only the time tells them apart.
+            ("¿El jueves, no?", "No."),
+            ("Vale.", "Vale."),
+        ] {
+            let sys = seg(Channel::System, 0, 3_000, question);
+            // The segments nearly touch: each one has some silence around the voice.
+            let mic = seg(Channel::Mic, 2_800, 3_600, reply);
+            assert!(!is_echo(&mic, [&sys]), "{question} {reply}");
+        }
+    }
+
+    /// "Vale", "sí" while the other person keeps talking, and says that word at some point.
+    #[test]
+    fn short_word_over_a_long_system_segment_is_not_echo() {
+        let sys = seg(
+            Channel::System,
+            0,
+            12_000,
+            "No, el informe está casi listo, vale, falta el apartado de costes y si hace falta lo vemos.",
+        );
+        for text in ["Vale.", "Sí.", "No."] {
+            assert!(!is_echo(&seg(Channel::Mic, 5_000, 5_800, text), [&sys]), "{text}");
+        }
+    }
+
+    #[test]
+    fn short_phrase_playing_at_the_same_time_is_echo() {
+        let sys = seg(Channel::System, 1_000, 1_900, "Vale, perfecto.");
+        assert!(is_echo(&seg(Channel::Mic, 1_100, 2_000, "vale perfecto"), [&sys]));
+        // The mic only catches part of it.
+        assert!(is_echo(&seg(Channel::Mic, 1_300, 2_000, "Perfecto."), [&sys]));
     }
 
     /// Talking over someone: your phrase shares loose words with theirs ("sí", "el",
