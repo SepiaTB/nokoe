@@ -5,8 +5,8 @@
 #
 # - Before Claude, a step without Claude checks that whoever added the label has write
 #   access, that the issue has no open draft, and that its text has not changed since the
-#   label nor hides anything; it writes the issue (with only the maintainer's comments)
-#   and the backlog's tasks into draft-plan-input/.
+#   label nor hides anything; it writes the issue as its page shows it (with only the
+#   maintainer's comments) and the backlog's tasks into draft-plan-input/.
 # - Claude can only read the checkout, with a token that cannot write and a strict list
 #   of tools.
 # - A second job, without Claude, checks the draft, creates the task (labelled
