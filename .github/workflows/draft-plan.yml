@@ -1,0 +1,129 @@
+# Claude drafts the plan of an accepted issue (D90). When the maintainer labels an open
+# issue `accepted` (D89), Claude runs the repository's plan-task skill on it, in its
+# "Automated run" mode, with the maintainer's Claude subscription (the
+# CLAUDE_CODE_OAUTH_TOKEN secret).
+#
+# - Before Claude, a step without Claude checks that whoever added the label has write
+#   access, that the issue has no open draft, and that its text has not changed since the
+#   label nor hides anything; it writes the issue as its page shows it (with only the
+#   maintainer's comments) and the backlog's tasks into draft-plan-input/.
+# - Claude can only read the checkout, with a token that cannot write and a strict list
+#   of tools.
+# - A second job, without Claude, checks the draft, creates the task (labelled
+#   `needs decision` or `needs plan`, never `ready`) and points the issue to it; or says
+#   on the issue why there is no draft. If an earlier run failed halfway, it adds what
+#   that draft lacks.
+#
+# The issue's text is untrusted: the prompt carries only the issue's number, the skill
+# reads the text as data, and the maintainer reviews the plan before anyone implements
+# it (D88). See docs/releasing.md.
+name: Draft plan
+
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+# One draft at a time per issue; runs for other labels have groups of their own.
+concurrency:
+  group: draft-plan-${{ github.event.issue.number }}-${{ github.event.label.name }}
+  cancel-in-progress: false
+
+jobs:
+  draft:
+    name: Claude drafts the plan
+    # Only `accepted`, added by a person to an open issue that is not a task and not
+    # `wontfix`. The first step also checks that this person has write access.
+    if: >-
+      github.event.label.name == 'accepted' &&
+      github.event.sender.type != 'Bot' &&
+      github.event.issue.state == 'open' &&
+      !contains(github.event.issue.labels.*.name, 'task') &&
+      !contains(github.event.issue.labels.*.name, 'wontfix')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: read
+    env:
+      # Takes the Anthropic and other secrets out of any program Claude Code starts
+      # (GH_TOKEN stays, and it cannot write). A second layer: Claude's shell is denied
+      # (claude_args below) and the repository has no hooks or MCP servers. So there is no
+      # command to isolate, and bubblewrap is not installed; it would be needed again
+      # before giving Claude a shell, a hook or a server (D90).
+      CLAUDE_CODE_SUBPROCESS_ENV_SCRUB: "1"
+    outputs:
+      go: ${{ steps.prepare.outputs.go }}
+      stop: ${{ steps.prepare.outputs.stop }}
+      finish: ${{ steps.prepare.outputs.finish }}
+      draft: ${{ steps.claude.outputs.structured_output }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Check and prepare the issue
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          SENDER: ${{ github.event.sender.login }}
+        run: node .github/scripts/draft-plan.mjs prepare
+      - name: Claude runs the plan-task skill
+        id: claude
+        if: steps.prepare.outputs.go == 'true'
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The job's own token, read-only, instead of the Claude GitHub app's.
+          github_token: ${{ github.token }}
+          prompt: "/plan-task Automated run (D90) for issue #${{ github.event.issue.number }}, planned against commit ${{ github.sha }}: the issue and the backlog are in draft-plan-input/; follow the skill's Automated run section."
+          # The file tools stay in the checkout.
+          settings: '{"permissions":{"blockReadsOutsideWorkingDirectories":true,"blockWritesOutsideWorkingDirectories":true}}'
+          # A strict list (not auto mode): reading the checkout, the skill, and the draft as
+          # structured output; anything else is denied. No shell at all, not even the
+          # commands Claude Code counts as read-only: one it misjudges would run code on a
+          # runner where sudo needs no password (the job's secrets, the Actions cache).
+          claude_args: |
+            --model opus
+            --max-turns 80
+            --permission-mode default
+            --allowedTools "Read,Glob,Grep,Skill(plan-task),StructuredOutput"
+            --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
+            --json-schema '{"type":"object","properties":{"title":{"type":"string"},"body":{"type":"string"}},"required":["title","body"],"additionalProperties":false}'
+
+  publish:
+    name: Create the task
+    needs: draft
+    # Also after a failed draft, to say so on the issue. GitHub drops a job output that
+    # contains a secret, so a draft that carries one never gets here.
+    if: >-
+      !cancelled() &&
+      (needs.draft.outputs.go == 'true' || needs.draft.outputs.stop != '' || needs.draft.outputs.finish == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Create the task and point the issue to it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ISSUE: ${{ github.event.issue.number }}
+          GO: ${{ needs.draft.outputs.go }}
+          STOP: ${{ needs.draft.outputs.stop }}
+          FINISH: ${{ needs.draft.outputs.finish }}
+          DRAFT: ${{ needs.draft.outputs.draft }}
+        run: node .github/scripts/draft-plan.mjs publish

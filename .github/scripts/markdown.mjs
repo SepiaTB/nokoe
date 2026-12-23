@@ -29,6 +29,11 @@ const TITLED_DEFINITION = /^ {0,3}\[[^\]\n]+\]:[ \t]*\S+[ \t]+(?:"[^"\n]*"|'[^'\
 // stays on its line (`[ \t]`, not `\s`) for the same reason.
 const IMAGE = /!\[(?:[^[\]]|\[[^[\]]*\])*\]\((?:[^()]|\([^()]*\))*\)/g;
 
+/** Whether a text has a character nobody sees on a page. */
+export function hasInvisibleCharacter(text) {
+  return INVISIBLE.test(text);
+}
+
 /** For each line, whether it is a code fence or inside a fenced code block. */
 export function fenced(lines) {
   let open = null;
@@ -54,7 +59,7 @@ export function fenced(lines) {
  * plain link definition. So `false` does not mean that the page shows everything.
  */
 export function hasHiddenText(text = "") {
-  if (text.includes("<!--") || INVISIBLE.test(text)) return true;
+  if (text.includes("<!--") || hasInvisibleCharacter(text)) return true;
   return text.split(/\r?\n/).some((line) => TITLED_DEFINITION.test(line));
 }
 
