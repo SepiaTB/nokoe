@@ -356,3 +356,17 @@ export type Microphone = {
   /** The system's default input right now. */
   isDefault: boolean;
 };
+
+/** Settings → "Connect your AI" (D85): the program to start with `--mcp`, and each client's setup. */
+export type McpSetup = {
+  command: string;
+  args: string[];
+  claudeDesktop: string;
+  claudeCode: string;
+  codex: string;
+  gemini: string;
+  /** The commands are for Command Prompt. */
+  windows: boolean;
+  /** Running from a disk image or App Translocation: the path will not last. */
+  temporary: boolean;
+};

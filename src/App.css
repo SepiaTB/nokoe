@@ -1235,6 +1235,27 @@ textarea.mono {
   padding: 10px 16px;
 }
 
+/* Settings → Connect your AI (D85): a command or a config entry to copy, on its own lines. */
+.snippet {
+  flex: 1 1 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-radius: 12px;
+  background: var(--surface-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  white-space: pre;
+  user-select: all;
+  -webkit-user-select: all;
+}
+
+/* The instruction above a snippet takes the whole width of its row. */
+.snippet-note {
+  flex-basis: 100%;
+}
+
 .block-title {
   color: var(--muted);
   font-size: 11px;

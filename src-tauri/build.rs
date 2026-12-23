@@ -56,6 +56,7 @@ const COMMANDS: &[&str] = &[
     "list_microphones",
     "test_audio",
     "open_privacy_settings",
+    "get_mcp_setup",
 ];
 
 fn main() {
