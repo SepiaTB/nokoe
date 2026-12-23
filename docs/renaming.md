@@ -62,7 +62,7 @@ Moving the models (about 670 MB, more with Whisper) is instant on the same disk.
 | What | What changes |
 |---|---|
 | The repository | `SepiaTB/meeting-notes` becomes `SepiaTB/<name>` (`github.com/<name>` may be someone's account), renamed or published as a new repository (D68). GitHub redirects the old address after a rename |
-| Repository addresses in files | `landing/*.html`, `landing/download.js` (`REPO`), `.github/ISSUE_TEMPLATE/config.yml`, `docs/building-windows.md`, the `feature-branch` skill |
+| Repository addresses in files | `landing/*.html`, `landing/download-menu.js` (`REPO`), `.github/ISSUE_TEMPLATE/config.yml`, `docs/building-windows.md`, the `feature-branch` skill |
 | GitHub Pages | The landing page moves to `sepiatb.github.io/<name>` |
 | About, topics, social preview image | With the new name and the logo |
 | Domains | `<name>.app` (and `.dev` or `.io`), registered by the user |
