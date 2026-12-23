@@ -73,6 +73,8 @@
     {"name":"codeDefinition","source":"Shown.\n\n[//]: # (.-. ..- -.)","html":"<p dir=\"auto\">Shown.</p>"},
     {"name":"codeLabel","source":"Shown.\n\n[.-. ..-]: #","html":"<p dir=\"auto\">Shown.</p>"},
     {"name":"codeTitle","source":"See [#5](https://github.com/SepiaTB/nokoe/issues/5 \".-. ..- -.\").","html":"<p dir=\"auto\">See <a href=\"https://github.com/SepiaTB/nokoe/issues/5\" title=\".-. ..- -.\" data-hovercard-type=\"issue\" data-hovercard-url=\"/SepiaTB/nokoe/issues/5/hovercard\">#5</a>.</p>"},
+    {"name":"codeAddress","source":"See [#5](.-..-.--.) there.","html":"<p dir=\"auto\">See <a href=\".-..-.--.\">#5</a> there.</p>"},
+    {"name":"codeAddressSpaces","source":"See [#5](<.-. ..-/-.>) there.","html":"<p dir=\"auto\">See <a href=\".-.%20..-/-.\">#5</a> there.</p>"},
     {"name":"codeFence","source":"``` .-. ..- -.\nlet a;\n```","html":"<pre lang=\".-.\" data-meta=\"..- -.\" class=\"notranslate\"><code class=\"notranslate\">let a;\n</code></pre>"},
     {"name":"codeFenceWord","source":"```.-.\nlet a;\n```","html":"<pre lang=\".-.\" class=\"notranslate\"><code class=\"notranslate\">let a;\n</code></pre>"},
     {"name":"paidComment","source":"Write &lt;!-- there.\n\n<!-- .-. -->","html":"<p dir=\"auto\">Write &lt;!-- there.</p>\n"},
