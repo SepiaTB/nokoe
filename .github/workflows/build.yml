@@ -3,8 +3,8 @@
 # pull request and every push to main that touches more than the docs or the landing
 # page, and by hand (Actions → Build → Run workflow). It is not required to merge: a
 # slow macOS runner does not block a pull request. It publishes nothing: each system's
-# files stay as an artifact of the run for 14 days. The release workflow reuses it,
-# without the Rust cache. See docs/releasing.md.
+# files stay as an artifact of the run for 14 days. The release workflow reuses it, with
+# no npm or Rust cache in the jobs that build the files. See docs/releasing.md.
 name: Build
 
 on:
@@ -83,8 +83,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         # A release never restores the cache, so a stale native library cannot end up
-        # in a published file (as Handy does). On a push or a pull request there are
-        # no inputs, so the cache is used.
+        # in a published file (as Handy does). On a push or a pull request the step is
+        # skipped too: there are no inputs, and no value counts as equal to false (see
+        # the npm cache above). With `format` here as well they would use it, and each
+        # system's cache would then count towards the repository's 10 GB.
         if: inputs.use-cache != false
         with:
           workspaces: src-tauri
