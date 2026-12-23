@@ -152,6 +152,17 @@ impl AppState {
         }
     }
 
+    /// What `get_model_status` returns: the models on disk for the chosen model
+    /// (`models::status_for`) and whether a model download is running, so a view that
+    /// did not start it can follow it, such as the Recording view when the setup ends
+    /// before its download does (D84).
+    pub fn model_status(&self) -> models::ModelStatus {
+        let model = self.settings.lock().unwrap().speech_model.clone();
+        let mut status = models::status_for(&self.models_dir, &model);
+        status.downloading = self.downloading.load(Ordering::SeqCst);
+        status
+    }
+
     pub fn recording_status(&self) -> RecordingStatus {
         if let Some(session) = self.recording.lock().unwrap().as_ref() {
             return RecordingStatus {
@@ -378,7 +389,7 @@ pub async fn download_speech_model(app: &AppHandle, id: &str) -> Result<()> {
         let _ = app_for_progress.emit(events::MODEL_DOWNLOAD, p);
     })
     .await;
-    state.downloading.store(false, Ordering::SeqCst);
+    end_download(app, &result);
     result?;
     ensure_engine(app);
     Ok(())
@@ -395,10 +406,18 @@ pub async fn download_models(app: &AppHandle) -> Result<()> {
         let _ = app_for_progress.emit(events::MODEL_DOWNLOAD, p);
     })
     .await;
-    state.downloading.store(false, Ordering::SeqCst);
+    end_download(app, &result);
     result?;
     ensure_engine(app);
     Ok(())
+}
+
+/// Ends a model download: clears the flag, then tells the window how it went
+/// (`model-download-ended`), so a view that did not start it stops showing its progress
+/// and says why it failed (the Recording view after the setup, D84).
+fn end_download(app: &AppHandle, result: &Result<()>) {
+    app.state::<AppState>().downloading.store(false, Ordering::SeqCst);
+    let _ = app.emit(events::MODEL_DOWNLOAD_ENDED, events::ModelDownloadEndedEvent::of(result));
 }
 
 pub fn start_recording(app: &AppHandle) -> Result<SessionInfo> {
@@ -1425,5 +1444,69 @@ mod tests {
         assert!(notes_after_saving(&with(true, false), true));
         assert!(!notes_after_saving(&with(false, true), false));
         assert!(!notes_after_saving(&with(false, true), true));
+    }
+
+    #[test]
+    fn the_model_status_says_whether_a_download_is_running() {
+        let root = std::env::temp_dir().join(format!("nokoe-model-status-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let config_dir = root.join("config");
+        // In English, the language the other tests read the core's texts in.
+        let english = Settings { app_language: "en".into(), ..Settings::default() };
+        english.save(&crate::settings::settings_path(&config_dir)).unwrap();
+        let state = AppState::new(root.join("data"), config_dir);
+
+        // Nothing on disk and nothing downloading: the card offers the download.
+        let idle = state.model_status();
+        assert!(!idle.ready);
+        assert!(!idle.downloading);
+
+        // A download still running, as the setup's when the setup ends first (D84). The
+        // window reads the field in camel case.
+        state.downloading.store(true, Ordering::SeqCst);
+        let running = serde_json::to_value(state.model_status()).unwrap();
+        assert_eq!(running["downloading"], serde_json::json!(true), "{running}");
+        assert_eq!(running["ready"], serde_json::json!(false), "{running}");
+
+        state.downloading.store(false, Ordering::SeqCst);
+        assert!(!state.model_status().downloading);
+
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_end_of_a_model_download_is_announced() {
+        // The name the window listens to (`EVENTS.modelDownloadEnded` in `src/api.ts`; the
+        // Vitest test emits it written out).
+        assert_eq!(events::MODEL_DOWNLOAD_ENDED, "model-download-ended");
+
+        // What the window gets: no error when it finished, and the text of the command's
+        // error (`commands::err`, with its causes) when it failed.
+        let finished = serde_json::to_value(events::ModelDownloadEndedEvent::of(&Ok(()))).unwrap();
+        assert_eq!(finished, serde_json::json!({ "error": null }));
+        let cut: Result<()> = Err(anyhow!("connection reset").context("The download of whisper-small was cut off"));
+        let failed = serde_json::to_value(events::ModelDownloadEndedEvent::of(&cut)).unwrap();
+        assert_eq!(
+            failed,
+            serde_json::json!({ "error": "The download of whisper-small was cut off: connection reset" })
+        );
+
+        // The wiring needs a running app, so it is checked in the source: both downloads
+        // announce their end, finished or failed, after clearing the flag, and
+        // `get_model_status` reads the flag.
+        let body = |file: &str, signature: &str| {
+            let source = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join(file)).unwrap();
+            let start = source.find(signature).expect(signature);
+            let end = start + source[start..].find("\n}\n").expect("end of the function");
+            source[start..end].to_string()
+        };
+        for download in ["pub async fn download_speech_model(", "pub async fn download_models("] {
+            let code = body("state.rs", download);
+            let ended = code.find("end_download(app, &result);").expect(download);
+            assert!(ended < code.find("result?;").expect(download), "{code}");
+        }
+        let end = body("state.rs", "fn end_download(");
+        assert!(end.find("store(false").expect(&end) < end.find("MODEL_DOWNLOAD_ENDED").expect(&end), "{end}");
+        assert!(body("commands.rs", "pub fn get_model_status(").contains("state.model_status()"));
     }
 }
