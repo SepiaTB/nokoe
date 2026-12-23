@@ -160,6 +160,12 @@ describe("LanguagePicker", () => {
     // A real move, within the same option.
     await user.pointer({ target: screen.getByRole("option", { name: /^Español/ }), coords: { clientX: 40, clientY: 91 } });
     expect(highlighted()).toHaveTextContent(/^Español/);
+
+    // And one straight sideways.
+    await user.keyboard("{ArrowDown}");
+    expect(highlighted()).toHaveTextContent(/^Português/);
+    await user.pointer({ target: screen.getByRole("option", { name: /^Español/ }), coords: { clientX: 41, clientY: 91 } });
+    expect(highlighted()).toHaveTextContent(/^Español/);
   });
 
   it("Escape closes the list and a second Escape clears the text; leaving the field does both", async () => {
@@ -242,6 +248,14 @@ describe("LanguagePicker", () => {
 
     await user.keyboard("{Escape}");
     expect(region).toBeEmptyDOMElement();
+  });
+
+  it("says nothing when the list is empty because every language is chosen", async () => {
+    const { user, input } = setup({ value: ["es", "en"], options: ["es", "en"] });
+
+    await user.click(input);
+
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
   });
 
   it("marks a language's own name with its language, but not a name in the app language", async () => {
