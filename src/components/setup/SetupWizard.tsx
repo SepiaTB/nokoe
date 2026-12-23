@@ -201,7 +201,11 @@ export function SetupWizard({ info, onDone }: { info: AppInfo | null; onDone: ()
         )}
         {step === "detection" && <DetectionStep settings={settings} onUpdate={update} />}
         {onFeatures && (
-          <FeaturesStep quickNoteShortcut={info.quickNoteShortcut} detection={meetingApps.length > 0} />
+          <FeaturesStep
+            platform={info.platform}
+            quickNoteShortcut={info.quickNoteShortcut}
+            detection={meetingApps.length > 0}
+          />
         )}
 
         {step !== "transcription" && download?.status === "downloading" && (

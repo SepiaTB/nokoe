@@ -10,19 +10,32 @@ function path(...labels: string[]) {
 /**
  * The setup's last page (D92): what else Nokoe does, one line each and where to find it.
  * The places are built from the labels the window shows, so they follow the app language
- * and any renamed button. Meeting detection only where the core lists meeting apps.
+ * and any renamed button. Meeting detection only where the core lists meeting apps, and
+ * videos and podcasts not on Linux, where the core cannot import from a URL (`asset_name`
+ * in ytdlp.rs).
  */
-export function FeaturesStep({ quickNoteShortcut, detection }: { quickNoteShortcut: string; detection: boolean }) {
+export function FeaturesStep({
+  platform,
+  quickNoteShortcut,
+  detection,
+}: {
+  platform: string;
+  quickNoteShortcut: string;
+  detection: boolean;
+}) {
   const { t } = useTranslation();
   const transcript = t("setup.features.aTranscript");
   const settings = t("nav.settings");
-  const items: { icon: ReactNode; title: string; body: string; where: string }[] = [
-    {
+  const items: { icon: ReactNode; title: string; body: string; where: string }[] = [];
+  if (platform !== "linux") {
+    items.push({
       icon: <LinkIcon size={18} aria-hidden />,
       title: t("setup.features.link.title"),
       body: t("setup.features.link.body"),
       where: path(t("nav.transcripts"), t("transcripts.importUrl")),
-    },
+    });
+  }
+  items.push(
     {
       icon: <NotebookPen size={18} aria-hidden />,
       title: t("setup.features.quickNotes.title"),
@@ -47,7 +60,7 @@ export function FeaturesStep({ quickNoteShortcut, detection }: { quickNoteShortc
       body: t("setup.features.notes.body"),
       where: `${path(transcript, t("detail.generate"))} · ${path(settings, t("settings.notes.title"))}`,
     },
-  ];
+  );
   if (detection) {
     items.push({
       icon: <BellRing size={18} aria-hidden />,

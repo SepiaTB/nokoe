@@ -799,7 +799,7 @@
       },
       "detection": {
         "title": "Detección de reuniones",
-        "body": "Cuando una app de llamadas empieza a usar el micrófono, Nokoe te ofrece grabar."
+        "body": "Cuando una app de llamadas empieza a usar el micrófono, Nokoe puede ofrecerte grabar."
       }
     },
     "detection": {

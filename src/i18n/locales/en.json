@@ -799,7 +799,7 @@
       },
       "detection": {
         "title": "Meeting detection",
-        "body": "When a call app starts using the microphone, Nokoe offers to record."
+        "body": "When a call app starts using the microphone, Nokoe can offer to record."
       }
     },
     "detection": {

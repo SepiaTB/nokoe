@@ -799,7 +799,7 @@
       },
       "detection": {
         "title": "Detecció de reunions",
-        "body": "Quan una app de trucades comença a fer servir el micròfon, Nokoe t'ofereix gravar."
+        "body": "Quan una app de trucades comença a fer servir el micròfon, Nokoe et pot oferir gravar."
       }
     },
     "detection": {

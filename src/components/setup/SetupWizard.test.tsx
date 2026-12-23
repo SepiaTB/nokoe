@@ -149,6 +149,28 @@ describe("SetupWizard", () => {
     expect(screen.getByRole("button", { name: "Start using Nokoe" })).toBeInTheDocument();
   });
 
+  it("Windows with meeting apps has 4 steps, and its last page lists meeting detection", async () => {
+    const { user } = setup({ platform: "windows" });
+    await screen.findByText("Step 1 of 4");
+    for (let i = 0; i < 3; i++) await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Step 4 of 4")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Meeting detection" })).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Offer to record meetings" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getAllByRole("listitem")).toHaveLength(6);
+    expect(screen.getByText("Settings → Meeting detection")).toBeInTheDocument();
+  });
+
+  it("Linux's last page has no videos and podcasts", async () => {
+    const { user } = setup({ platform: "linux", meetingApps: [] });
+    await screen.findByText("Step 1 of 3");
+    for (let i = 0; i < 3; i++) await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("heading", { level: 2, name: "What else Nokoe does" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+    expect(screen.queryByText("Videos and podcasts")).not.toBeInTheDocument();
+  });
+
   it.each([
     ["a click", (user: UserEvent) => user.click(screen.getByRole("button", { name: "Start using Nokoe" }))],
     ["the keyboard", (user: UserEvent) => user.keyboard("{Enter}")],
