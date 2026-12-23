@@ -50,6 +50,8 @@ They live in `.github/workflows/`. When each one runs is D75, and D89 for Triage
 
 They run on every push to `main` and on every pull request, including the ones from forks (D23, D74). On a first-time contributor's pull request they wait until a maintainer approves the run (Actions → the run → Approve and run). Branch protection requires both jobs, "UI (types, Vitest and build)" and "Core (cargo test)", to pass before merging. The UI job also runs `node --test ".github/scripts/*.test.mjs"`: the issue workflows' scripts and the rules every workflow follows (D89).
 
+When a new push to a pull request starts Tests or Build again, it cancels that workflow's run of the previous commit, which shows as cancelled, not failed. Do not re-run one of those: it would cancel the newest commit's run. Runs on `main`, by hand and from a release are never cancelled this way.
+
 ### Building on GitHub
 
 In the Actions tab → Build (`build.yml`) → Run workflow. Or from the terminal:

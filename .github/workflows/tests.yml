@@ -13,6 +13,16 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request cancels the run of its previous commit, so old commits do
+# not hold up the queue for a macOS runner. Any other run has a group of its own (its
+# id) and is never cancelled. When Build or Release calls this workflow,
+# `github.workflow` is their name: without it, the Tests run and the one inside Build
+# would share a group and cancel each other. The `tests-` and `build-` prefixes keep a
+# caller and the workflow it calls apart: in one group, the call would cancel its caller.
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   ui:
     name: UI (types, Vitest and build)

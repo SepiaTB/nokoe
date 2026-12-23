@@ -28,6 +28,12 @@ on:
 permissions:
   contents: read
 
+# As in tests.yml: a new push to a pull request cancels the run of its previous commit;
+# a run on main, by hand or from a release has a group of its own and is never cancelled.
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   tests:
     uses: ./.github/workflows/tests.yml
