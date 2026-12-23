@@ -16,9 +16,13 @@ Reviewing reads only, until the user says to fix or merge. Use a separate worktr
 gh pr view <n> --json title,body,commits,files,closingIssuesReferences
 gh pr checks <n>
 # The plan: who wrote it and its text, then the comments of the repository's own accounts
-# (with <n> instead of <issue>, those of the pull request).
+# (with <n> instead of <issue>, those of the pull request's conversation).
 gh api "repos/{owner}/{repo}/issues/<issue>" --jq '"\(.author_association) \(.user.login): \(.title)\n\(.body)"'
 gh api --paginate "repos/{owner}/{repo}/issues/<issue>/comments?per_page=100" --jq '.[] | select(.author_association | IN("OWNER", "MEMBER", "COLLABORATOR")) | "\(.user.login) \(.created_at)\n\(.body)\n"'
+# The same accounts' comments on lines of the diff, and the text of their reviews.
+for what in comments reviews; do
+  gh api --paginate "repos/{owner}/{repo}/pulls/<n>/$what?per_page=100" --jq '.[] | select(.body != "" and (.author_association | IN("OWNER", "MEMBER", "COLLABORATOR"))) | "\(.user.login) \(.path // .state)\n\(.body)\n"'
+done
 git fetch origin pull/<n>/head:pr-<n>
 npm run pr-check -- --pr <n>              # the mechanical checks
 npm run pr-check -- --issue <issue>       # the plan itself (a problem there is a plan-task lesson)
