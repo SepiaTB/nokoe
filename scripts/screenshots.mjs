@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// UI screenshots for the READMEs, in light and dark mode and in each README's
+// UI screenshots for the READMEs and the landing page, in light and dark mode and in each README's
 // language, with the mock core (src/dev/mockCore.ts). Drives headless Chrome through
 // the DevTools protocol, with no dependencies.
 //
@@ -43,6 +43,33 @@ const click = (text) =>
     el.click();
   })()`;
 
+/** JavaScript that types `text` into the field `selector` finds, the way React sees typing. */
+const type = (selector, text) =>
+  `(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (!el) throw new Error('No field "' + ${JSON.stringify(selector)} + '"');
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, ${JSON.stringify(text)});
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`;
+
+/** JavaScript that waits until `condition` (a JavaScript expression) is true, or stops the
+ * script after `ms` with "Timed out waiting for <what>", so a slow step never gives a
+ * wrong picture. */
+const until = (condition, what, ms = 10_000) =>
+  `new Promise((resolve, reject) => {
+    const started = Date.now();
+    const check = () => {
+      if (${condition}) resolve();
+      else if (Date.now() - started > ${ms}) reject(new Error(${JSON.stringify(`Timed out waiting for ${what}`)}));
+      else setTimeout(check, 100);
+    };
+    check();
+  })`;
+
+/** The video the import shot imports: Big Buck Bunny, the Blender Foundation's open
+ * film, whose title the mock core gives to anything imported from a URL. */
+const VIDEO_URL = "https://www.youtube.com/watch?v=aqz-KE-bpKQ";
+
 const QUERIES = { setup: "?setup" };
 
 /** Each screenshot: steps (JavaScript or a wait in ms) from a freshly loaded app. The
@@ -55,6 +82,42 @@ function shots(lang) {
     notes: [click(t.nav.notes), 400, `document.querySelector(".meeting-item").click()`, 600],
     settings: [click(t.nav.settings), 1_800],
     setup: [800],
+    ai: [
+      click(t.nav.settings),
+      until(`document.querySelector(".connectors .status-chip.ok")`, "the AI list and its check"),
+      `document.querySelector(".connectors").scrollIntoView({ block: "start" })`,
+      until(
+        `document.querySelector(".connector-group-head .block-title")?.textContent === ${JSON.stringify(t.connectors.groupCli)}`,
+        "the command-line group at the top of the AI list",
+      ),
+      300,
+    ],
+    import: [
+      click(t.nav.transcripts),
+      until(`document.querySelectorAll(".meeting-item").length === 1`, "the sample transcript alone in the list"),
+      click(t.transcripts.importUrl),
+      type(".url-import input", VIDEO_URL),
+      until(`!document.querySelector(".url-import button[type=submit]").disabled`, "the link in the field"),
+      `document.querySelector(".url-import").requestSubmit()`,
+      // The import ends by opening the new transcript, where there is no list.
+      until(`!document.querySelector(".import-progress") && !document.querySelector(".meeting-list")`, "the import to finish", 20_000),
+      click(t.nav.transcripts),
+      until(`document.querySelectorAll(".meeting-item").length === 2`, "the imported video in the list"),
+      click(t.transcripts.importUrl),
+      type(".url-import input", VIDEO_URL),
+      300,
+    ],
+    ask: [
+      click(t.nav.transcripts),
+      until(`document.querySelectorAll(".meeting-item").length === 1`, "the sample transcript alone in the list"),
+      `document.querySelector(".meeting-item").click()`,
+      until(`document.querySelector(".subtabs")`, "the transcript's tabs"),
+      click(t.detail.tabAsk),
+      until(`document.querySelector(".suggestions")`, "the suggested questions"),
+      click(t.questions.suggestionPending),
+      until(`document.querySelector(".qa") && !document.querySelector(".qa .placeholder")`, "the answer"),
+      300,
+    ],
   };
 }
 

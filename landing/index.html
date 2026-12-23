@@ -79,68 +79,55 @@
 
       <section id="features" class="features">
         <h2>What it does</h2>
-        <div class="grid">
-          <article>
-            <span class="emoji">🎙️</span>
-            <h3>Knows who is speaking</h3>
-            <p>Records your microphone and your computer’s audio separately, tells the other voices apart when the call ends, and suggests their names from what is said.</p>
-          </article>
-          <article>
-            <span class="emoji">⚡</span>
-            <h3>Transcribes as people speak</h3>
-            <p>Each phrase shows up as you hear it, in 25 European languages with Parakeet. For Catalan and almost 100 more, download a Whisper model from the app.</p>
-          </article>
-          <article>
-            <span class="emoji">📝</span>
-            <h3>Notes that fit the content</h3>
-            <p>A meeting, a daily, a 1:1, a class, a talk or a podcast: the AI picks the structure, or you write your own. With Claude, ChatGPT, Gemini or a model on your computer.</p>
-          </article>
-          <article>
-            <span class="emoji">🔔</span>
-            <h3>Notices your meetings</h3>
-            <p>When Teams or another app you choose starts using the microphone, it offers to record, and stops on its own when the call ends. Never without your click.</p>
-          </article>
-          <article>
-            <span class="emoji">🗒️</span>
-            <h3>Quick notes</h3>
-            <p>Press Ctrl+⌥+K to capture just one moment, a brainstorm or some feedback, and get a note with a title and a few bullet points.</p>
-          </article>
-          <article>
-            <span class="emoji">🔗</span>
-            <h3>Videos, podcasts and voice memos</h3>
-            <p>Paste a YouTube or podcast link, or import a recording from your phone. Transcribed and summed up like any meeting, with subtitles if you want them.</p>
-          </article>
-          <article>
-            <span class="emoji">💬</span>
+        <article class="feature">
+          <div class="feature-text">
+            <h3>Who says what, as it is said</h3>
+            <p>It records your microphone as Me and your computer's audio as Others, so it works with any call app, with no bots. Each phrase shows up as you hear it, and when the call ends it tells the other voices apart and suggests their names.</p>
+          </div>
+          <picture class="feature-shot">
+            <source media="(prefers-color-scheme: dark)" srcset="./recording-dark.png" />
+            <img src="./recording-light.png" width="1640" height="1280" loading="lazy" alt="Recording: phrases from you and from the others appear as people speak" />
+          </picture>
+        </article>
+        <article class="feature">
+          <div class="feature-text">
+            <h3>Notes written by the AI you already use</h3>
+            <p>A summary, the decisions and the tasks, in a structure that fits the content: a meeting, a 1:1, a class or a podcast. With your Claude, ChatGPT or Gemini subscription through Claude Code, Codex or Antigravity, an API key, or a free model on your computer. The AI only gets the text.</p>
+          </div>
+          <picture class="feature-shot">
+            <source media="(prefers-color-scheme: dark)" srcset="./ai-dark.png" />
+            <img src="./ai-light.png" width="1640" height="1280" loading="lazy" alt="Settings: Claude Code, Codex and Antigravity write the notes with the account you are signed in to" />
+          </picture>
+        </article>
+        <article class="feature">
+          <div class="feature-text">
+            <h3>Videos and podcasts from a link</h3>
+            <p>Paste a YouTube, Vimeo or podcast link and get the transcript and the notes, as for any meeting, with subtitles if you want them. Voice memos from your phone too: import the audio file.</p>
+          </div>
+          <picture class="feature-shot">
+            <source media="(prefers-color-scheme: dark)" srcset="./import-dark.png" />
+            <img src="./import-light.png" width="1640" height="1280" loading="lazy" alt="Transcripts: a YouTube link in Import from URL, and a video already transcribed in the list" />
+          </picture>
+        </article>
+        <article class="feature">
+          <div class="feature-text">
             <h3>Ask the transcript</h3>
-            <p>“Which tasks are mine?”, “what did we decide about…?”: it answers from the transcript and the notes, citing the minute.</p>
-          </article>
-          <article>
-            <span class="emoji">🔁</span>
-            <h3>Works without headphones too</h3>
-            <p>It cancels speaker echo, like Teams or Meet do, so what others say never shows up as yours.</p>
-          </article>
-          <article>
-            <span class="emoji">🗂️</span>
-            <h3>Everything at hand</h3>
-            <p>Searchable history, Markdown export (also automatic to your Obsidian vault), shortcuts, Shortcuts or Raycast, and your own AI (Claude, Codex…) through MCP. In English, Spanish and Catalan.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="shots" aria-label="Screenshots">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="./recording-dark.png" />
-          <img src="./recording-light.png" alt="Recording: phrases from you and from the others appear as people speak" />
-        </picture>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="./notes-dark.png" />
-          <img src="./notes-light.png" alt="A quick note with its title and bullet points" />
-        </picture>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="./settings-dark.png" />
-          <img src="./settings-light.png" alt="Settings: language, meeting detection and AI notes" />
-        </picture>
+            <p>"Which tasks are mine?", "what did we decide about…?": the AI answers from the transcript and the notes, and gives the minute so you can check it.</p>
+          </div>
+          <picture class="feature-shot">
+            <source media="(prefers-color-scheme: dark)" srcset="./ask-dark.png" />
+            <img src="./ask-light.png" width="1640" height="1280" loading="lazy" alt="Ask: a question about a meeting, answered with the minute it comes from" />
+          </picture>
+        </article>
+        <h3 class="more-title">And also</h3>
+        <ul class="more">
+          <li><strong>Notices your meetings.</strong> If you turn on Meeting detection in Settings, it offers to record when Teams or another app you choose starts using the microphone, and the recording stops on its own when the call ends. Never without your click. On Mac and Windows.</li>
+          <li><strong>Quick notes.</strong> Press Ctrl+⌥+K to capture just one moment and get a note with a title and a few bullet points.</li>
+          <li><strong>Works without headphones too.</strong> It cancels speaker echo, so what others say never shows up as yours.</li>
+          <li><strong>Transcribed on your computer.</strong> In 25 European languages with Parakeet, and in Catalan and many more with a Whisper model.</li>
+          <li><strong>Everything at hand.</strong> Searchable history, Markdown export (also automatic to your Obsidian vault), shortcuts, Shortcuts or Raycast, and your own AI (Claude, Codex…) through MCP.</li>
+          <li><strong>In English, Spanish and Catalan.</strong> The app, and the notes the AI writes.</li>
+        </ul>
       </section>
 
       <section id="privacy" class="privacy">
