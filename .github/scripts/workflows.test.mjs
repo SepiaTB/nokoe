@@ -17,16 +17,21 @@ const workflows = readdirSync(dir)
   .map((name) => ({ name, content: readFileSync(new URL(name, dir), "utf8") }));
 
 // A whole `${{ }}` expression: a `}` inside it, as in `format('{0}', …)`, or a `}}` in
-// a quoted string does not end it.
+// a quoted string does not end it. One that ends on a later line goes to the end of this.
 const EXPRESSION = /\$\{\{(?:'[^']*'|[^}]|\}(?!\}))*(?:\}\}|$)/g;
-const UNTRUSTED = /\b(?:github\.(?:event|ref|head_ref|ref_name|actor|triggering_actor)\b|inputs\.|steps\.[\w-]+\.outputs|needs\.[\w-]+\.outputs|secrets\.|env\.)/;
+// The contexts that hold what someone else chooses, or a secret, however they are read
+// (`toJSON(github)`, `needs.*.outputs`). GitHub takes their names in any case.
+const UNTRUSTED = /(?<![\w.-])(?:github|inputs|steps|needs|secrets|env)\b/i;
+// The parts of them that nobody else chooses.
+const TRUSTED = /(?<![\w.-])(?:github\.(?:event_name|ref_type|repository|repository_owner|sha|run_id|run_number|run_attempt|server_url|workflow|job)|steps\.[\w-]+\.(?:outcome|conclusion)|needs\.[\w-]+\.result)(?![\w.-])/gi;
 // `${{ inputs.flag && '…' || '…' }}` can only be one of its two constants: allowed.
 const CONSTANT_CHOICE = /\$\{\{\s*inputs\.[\w-]+\s*&&\s*'[^'$]*'\s*\|\|\s*'[^'$]*'\s*\}\}/g;
-// `github['event']` is `github.event`.
-const dotted = (expression) => expression.replace(/\[\s*'([\w-]+)'\s*\]/g, ".$1");
-const expressions = (line) => (line.replace(CONSTANT_CHOICE, "").match(EXPRESSION) ?? []).map(dotted);
-const untrusted = (line) => expressions(line).some((expression) => UNTRUSTED.test(expression));
-const usesMatrix = (line) => expressions(line).some((expression) => /\bmatrix\b/.test(expression));
+// `github['event']` is `github.event`; any other quoted string is a constant.
+const names = (expression) => expression.replace(/\[\s*'([\w-]+)'\s*\]/g, ".$1").replace(/'[^']*'/g, "''");
+const expressions = (line) => (line.replace(CONSTANT_CHOICE, "").match(EXPRESSION) ?? []).map(names);
+// The rest of an expression that goes on in the next line is not read, so it is not allowed.
+const untrusted = (line) => expressions(line).some((expression) => !expression.endsWith("}}") || UNTRUSTED.test(expression.replace(TRUSTED, "")));
+const usesMatrix = (line) => expressions(line).some((expression) => /\bmatrix\b/i.test(expression));
 
 // The lines of every script: the value on the `run:` or `script:` line and, for a block
 // (`run: |`), the lines after it indented deeper than the key.
@@ -47,7 +52,13 @@ function scripts(content) {
 }
 
 function jobNames(content) {
-  return entry(file(content), "jobs").lines.filter((line) => /^ {2}[\w-]+:\s*$/.test(line)).map((line) => line.trim().slice(0, -1));
+  const keys = entry(file(content), "jobs").lines.filter((line) => /^ {2}[^\s#]/.test(line));
+  return keys.map((line) => {
+    const name = line.match(/^ {2}([\w-]+):\s*(?:#.*)?$/)?.[1];
+    // A job that is not read would not be checked.
+    assert.ok(name, `cannot read the job "${line.trim()}"`);
+    return name;
+  });
 }
 
 /** The script lines that take a value someone else chooses, or a secret, through `${{ }}`. */
@@ -132,6 +143,46 @@ test("the checks find what they look for", () => {
   assert.deepEqual(topPermissions("permissions: {}\n"), []);
   assert.deepEqual(topPermissions("on: push\n"), ["no permissions at the top"]);
   assert.deepEqual(checkoutsWithCredentials(sample), ["a"]);
+});
+
+test("the checks read any way of writing an expression", () => {
+  const found = [
+    "GitHub.Event.issue.title",
+    "toJSON(github)",
+    "toJSON( inputs )",
+    "toJSON(secrets)",
+    "toJSON(env)",
+    "join(needs.*.outputs.title)",
+    "github[format('{0}', 'event')].issue.title",
+    "github.token",
+    "github.workflow_ref",
+    "github.event_name && github.actor",
+    "steps.read.outputs.title",
+  ];
+  for (const expression of found) assert.equal(untrusted(`echo "\${{ ${expression} }}"`), true, expression);
+  // The part of an expression after a line break is on a line of its own.
+  assert.equal(untrusted("echo ${{"), true);
+  assert.equal(untrusted("echo ${{ format('}}',"), true);
+
+  const allowed = [
+    "github['event_name']",
+    "github.repository",
+    "github.sha",
+    "steps.read.outcome == 'success'",
+    "needs.list.result",
+    "matrix.env",
+    "runner.os",
+    "format('{0} env github', matrix.os)",
+  ];
+  for (const expression of allowed) assert.equal(untrusted(`echo "\${{ ${expression} }}"`), false, expression);
+  assert.equal(usesMatrix("echo ${{ toJSON(Matrix) }}"), true);
+});
+
+test("the checks read a job with a comment after its name, and refuse one they cannot read", () => {
+  const jobs = (name) => ["jobs:", "  # The first job.", `  ${name}`, "    strategy:", "      matrix: ${{ fromJSON(inputs.items) }}", "    steps:", "      - uses: actions/checkout@v7", "      - run: echo ${{ matrix.item }}"].join("\n");
+  assert.deepEqual(checkoutsWithCredentials(jobs("a: # from the inputs")), ["a"]);
+  assert.deepEqual(injections(jobs("a: # from the inputs")), ["job a: echo ${{ matrix.item }}"]);
+  assert.throws(() => checkoutsWithCredentials(jobs("a: &anchor")), /cannot read the job/);
 });
 
 test("the checks find a github-script input, and a matrix built from what someone else chooses", () => {

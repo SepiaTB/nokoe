@@ -1,12 +1,13 @@
 // What the issue workflows need to know about Markdown written by anyone (D89): text
 // GitHub does not show, code fences, and plain text for a notice.
 
-// Characters GitHub does not show: zero-width ones (not the joiner, which emoji use),
-// direction controls, fillers that render as blanks, the soft hyphen, the byte order
-// mark, and the tag and variation blocks that can carry hidden text.
-const INVISIBLE_CLASS = "\\u00AD\\u034F\\u115F\\u1160\\u17B4\\u17B5\\u180E\\u200B\\u200C\\u200E\\u200F\\u202A-\\u202E\\u2060-\\u2064\\u2066-\\u2069\\u3164\\uFEFF\\uFFA0\\u{E0000}-\\u{E007F}\\u{E0100}-\\u{E01EF}";
-const INVISIBLE = new RegExp(`[${INVISIBLE_CLASS}]`, "u");
-const INVISIBLE_ALL = new RegExp(`[${INVISIBLE_CLASS}]`, "gu");
+// Characters nobody sees on a page: those Unicode says are not displayed (zero-width
+// ones, direction controls, blank fillers, the soft hyphen, the byte order mark, and the
+// tag and variation blocks that can carry hidden text). Not the three that ordinary emoji
+// use: the joiner, and the selectors for text or emoji style.
+const INVISIBLE_CHARACTER = "(?![\\u200D\\uFE0E\\uFE0F])\\p{Default_Ignorable_Code_Point}";
+const INVISIBLE = new RegExp(INVISIBLE_CHARACTER, "u");
+const INVISIBLE_ALL = new RegExp(INVISIBLE_CHARACTER, "gu");
 
 // A link reference definition (`[label]: destination "title"`) is never shown; with a
 // title, as in `[//]: # (text)`, it can hold text.

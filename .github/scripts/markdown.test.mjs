@@ -23,6 +23,21 @@ test("hasHiddenText: what the issue page does not show", () => {
   assert.equal(hasHiddenText(""), false);
 });
 
+test("hasHiddenText and plainText: every kind of character that is not displayed, but not what emoji use", () => {
+  // Soft hyphen, joiners, Arabic and Mongolian marks, direction controls and their retired
+  // forms, a variation selector no emoji uses, fillers, the byte order mark, tags.
+  const invisible = [0xad, 0x34f, 0x61c, 0x1160, 0x17b4, 0x180b, 0x180e, 0x200b, 0x200c, 0x200e, 0x202e, 0x2060, 0x2064, 0x2066, 0x206a, 0x206f, 0x3164, 0xfe00, 0xfe0d, 0xfeff, 0xffa0, 0x1d173, 0xe0001, 0xe0041, 0xe0100, 0xe01ef];
+  for (const code of invisible) {
+    const text = `a${String.fromCodePoint(code)}b`;
+    assert.equal(hasHiddenText(text), true, code.toString(16));
+    assert.equal(plainText(text), "ab", code.toString(16));
+  }
+  for (const emoji of ["\u2764\uFE0F", "\u2764\uFE0E", "1\uFE0F\u20E3", "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}", "\u{1F44D}\u{1F3FD}", "\u{1F1EA}\u{1F1F8}"]) {
+    assert.equal(hasHiddenText(emoji), false, emoji);
+    assert.equal(plainText(emoji), emoji);
+  }
+});
+
 test("hasHiddenText: what ordinary issues carry too is not flagged, though the page does not show it", () => {
   // GitHub writes the first two itself, for a pasted screenshot and an uploaded file.
   assert.equal(hasHiddenText('<img width="1200" height="800" alt="image" src="https://github.com/user-attachments/assets/0a1b2c3d" />'), false);
