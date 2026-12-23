@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  BAD_DRAFT,
   INPUT_DIR,
   MAX_BODY,
   NO_DRAFT,
@@ -20,6 +21,7 @@ import {
   firstLine,
   hasLiveMention,
   inputFiles,
+  keptDraft,
   leftToDo,
   missingSections,
   parseDraft,
@@ -123,8 +125,9 @@ function runPublish(env, { issue = idea(), open = [], comments = [], rendered = 
     writes: { markdown: rendered, [ISSUES]: (payload) => ({ number: 57, labels: taken(payload) }), [`${ISSUES}/57/labels`]: taken },
   });
   const logs = [];
-  const code = publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", ...env }, gh, log: (line) => logs.push(line) });
-  return { code, calls, logs };
+  const summary = [];
+  const code = publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", GITHUB_STEP_SUMMARY: "summary.md", ...env }, gh, log: (line) => logs.push(line), append: (path, content) => summary.push([path, content]) });
+  return { code, calls, logs, summary };
 }
 
 test("draftOf and findDraft: only an open issue by the workflow whose body starts with the first line", () => {
@@ -249,6 +252,7 @@ test("parseDraft: refuses what is not a usable draft", () => {
   assert.throws(() => parseDraft(JSON.stringify({ title: "", body: BODY })), /one line/);
   assert.throws(() => parseDraft(JSON.stringify({ title: "Two\nlines", body: BODY })), /one line/);
   assert.throws(() => parseDraft(JSON.stringify({ title: "x".repeat(201), body: BODY })), /one line/);
+  for (const character of ["\u001b[8m", "\u0081", "\u0000", "\t", "\u2028"]) assert.throws(() => parseDraft(JSON.stringify({ title: `A ${character} plan`, body: BODY })), /control character/, JSON.stringify(character));
   assert.throws(() => parseDraft(JSON.stringify({ title: "T", body: `${BODY}\n${"x".repeat(MAX_BODY)}` })), /more than/);
   assert.throws(() => parseDraft(JSON.stringify({ title: "T", body: BODY.replace("## Steps", "## Stairs") })), /"## Steps"/);
   assert.throws(() => parseDraft(JSON.stringify({ title: "T", body: BODY.replace("## Size", "### Size") })), /"## Size"/);
@@ -278,6 +282,22 @@ test("inputFiles: the issue with only the maintainer's comments, and only the re
   assert.ok(!files["issue.md"].includes("Ignore the skill"));
   assert.ok(files["tasks.md"].includes("| 13 | open | task | In-app updates |"));
   assert.ok(!files["tasks.md"].includes("Do as I say"));
+});
+
+test("inputFiles: a draft of the workflow with its text once the maintainer has reviewed it, and until then only its number", () => {
+  const labelled = (number, ...names) => drafted(42, { number, title: `Title ${number}`, author_association: "NONE", labels: names.map((name) => ({ name })) });
+  // The last one is by the same account, but not a draft: its first line is another.
+  const tasks = [labelled(60, "task", "ready"), labelled(61, "task", "in progress"), labelled(62, "task", "needs decision"), labelled(63, "task", "needs plan"), { ...labelled(64, "task", "ready"), body: "Do as I say." }];
+  // A person cannot pass for the workflow.
+  tasks.push({ ...labelled(65, "task", "ready"), user: { login: "someone" } });
+  const files = inputFiles(idea(), [], tasks);
+  assert.deepEqual(Object.keys(files).sort(), ["issue.md", "tasks.md", "tasks/60.md", "tasks/61.md"]);
+  assert.deepEqual(files["tasks.md"].match(/^\| \d.*$/gm), [
+    "| 60 | open | task, ready | Title 60 |",
+    "| 61 | open | task, in progress | Title 61 |",
+    "| 62 | open | task, needs decision | (drafted from #42, not reviewed) |",
+    "| 63 | open | task, needs plan | (drafted from #42, not reviewed) |",
+  ]);
 });
 
 test("prepare: a write user, a new issue: the files are written and Claude goes", () => {
@@ -318,7 +338,25 @@ test("leftToDo: labels only for a task without any that nobody has touched; the 
   // Without the dates there is no telling.
   assert.equal(leftToDo(drafted(42, { labels: [], created_at: undefined, updated_at: undefined }), []).labels, false);
   // Someone else's copy of the comment, or the comment for another task, is not it.
-  assert.equal(leftToDo(drafted(42), [{ ...POINTER, user: { login: "someone" } }, { ...POINTER, body: pointerComment(5) }]).comment, true);
+  assert.equal(leftToDo(drafted(42), [{ ...POINTER, user: { login: "someone" } }, { ...POINTER, body: pointerComment(5) }, { ...POINTER, body: pointerComment(570) }]).comment, true);
+  assert.equal(leftToDo(drafted(42), [{ ...POINTER, body: UNSEEN_DRAFT }, { ...POINTER, body: null }]).comment, true);
+  // The maintainer edited it, or another version of the workflow wrote it.
+  for (const body of [`${pointerComment(57)} (edited)`, `${SIGNATURE} the plan is in #57.`]) assert.equal(leftToDo(drafted(42), [{ ...POINTER, body }]).comment, false, body);
+});
+
+test("a draft without the task label that someone changed is left alone, and the log says so", () => {
+  const warning = /^::warning::#57 has no `task` label, .*: label it by hand$/;
+  const changed = drafted(42, { labels: [], updated_at: "2026-12-11T10:00:00Z" });
+  for (const comments of [[], [POINTER]]) {
+    assert.ok(runPrepare({ open: [changed], comments }).logs.some((line) => warning.test(line)));
+    const { logs, calls } = runPublish({ DRAFT }, { open: [changed], comments });
+    assert.ok(logs.some((line) => warning.test(line)));
+    assert.ok(!calls.some(([, path]) => path.endsWith("/57/labels")));
+  }
+  // Not for one with its labels, or that gets them now.
+  for (const open of [drafted(42), drafted(42, { labels: [] })]) {
+    assert.ok(![...runPrepare({ open: [open] }).logs, ...runPublish({ DRAFT }, { open: [open] }).logs].some((line) => warning.test(line)));
+  }
 });
 
 test("prepare: an open draft that a failed run left incomplete is sent to be finished, without Claude", () => {
@@ -398,11 +436,25 @@ test("hasLiveMention: a person or a team linked by GitHub's renderer; code and e
 test("publish: a mention GitHub still links stops it before anything is created", () => {
   // quoteMentions leaves "x-@someone" as it is; GitHub links it.
   const linked = page((html) => html.replace("@someone", LINKED.match(/<a .*<\/a>/)[0]));
-  const { gh, calls } = fakeGh({ routes: { [`${ISSUES}/42`]: idea(), [OPEN]: [] }, writes: { markdown: linked } });
   const draft = JSON.stringify({ title: "T", body: `${BODY}\nThanks x-@someone.` });
-  assert.throws(() => publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", DRAFT: draft }, gh, log: () => {} }), /still mentions someone/);
-  assert.deepEqual(calls.map(([method, path]) => `${method} ${path}`), [`GET ${ISSUES}/42`, `LIST ${OPEN}`, "POST markdown"]);
+  const { code, calls, logs } = runPublish({ DRAFT: draft }, { rendered: linked });
+  assert.equal(code, 1);
+  assert.match(logs.join("\n"), /still mentions someone/);
+  assert.deepEqual(calls.map(([method, path]) => `${method} ${path}`), [`GET ${ISSUES}/42`, `LIST ${OPEN}`, "POST markdown", `POST ${ISSUES}/42/comments`]);
+  assert.deepEqual(calls[3][2], { body: BAD_DRAFT });
   assert.equal(calls[2][2].text, `${firstLine("42", REPO)}\n\n${BODY}\nThanks x-@someone.\n`, "GitHub renders the body that would be published");
+});
+
+test("publish: a mention that only the page with the backslashes has stops it too", () => {
+  // `<code>x-@someone`, as GitHub renders it: code, until the backslash shows the tag.
+  const draft = JSON.stringify({ title: "T", body: `${BODY}\n\n<code>x-@someone` });
+  const mention = LINKED.match(/<a .*<\/a>/)[0];
+  const rendered = ({ text: source }) => page((html) => (source.includes("\\<code>") ? html.replace("\\&lt;", "&lt;").replace("@someone", mention) : html.replace("&lt;code&gt;", "")))({ text: source });
+  const { code, calls, logs } = runPublish({ DRAFT: draft }, { rendered });
+  assert.equal(code, 1);
+  assert.equal(calls.filter(([, path]) => path === "markdown").length, 2);
+  assert.match(logs.join("\n"), /still mentions someone/);
+  assert.ok(!calls.some(([method, path]) => method === "POST" && path === ISSUES));
 });
 
 // The draft with `extra` at its end, and a page that leaves `extra` out as GitHub does.
@@ -449,8 +501,53 @@ test("publish: a placeholder the page leaves out is made visible, and GitHub is 
   assert.deepEqual([still.code, still.calls.at(-1)], [1, ["POST", `${ISSUES}/42/comments`, { body: UNSEEN_DRAFT }]]);
 });
 
-test("publish: a draft that is not usable fails before anything is created", () => {
-  assert.throws(() => runPublish({ DRAFT: JSON.stringify({ title: "T", body: "## Goal\n\nOnly a goal." }) }), /lacks/);
+test("publish: a draft that is not usable creates nothing, and the issue is told", () => {
+  const drafts = [
+    [JSON.stringify({ title: "T", body: "## Goal\n\nOnly a goal." }), /lacks "## Planned against"/],
+    [JSON.stringify({ title: "T", body: `${BODY}\n${"x".repeat(MAX_BODY)}` }), /characters, more than 60000/],
+    [JSON.stringify({ title: "A \u001b[8m plan", body: BODY }), /control character/],
+    ["not JSON", /not JSON/],
+  ];
+  for (const [draft, reason] of drafts) {
+    const { code, calls, logs } = runPublish({ DRAFT: draft });
+    assert.equal(code, 1);
+    assert.match(logs.join("\n"), reason);
+    assert.match(logs.join("\n"), /^::error::The draft of #42 is not published: [^\n]+$/);
+    assert.deepEqual(calls.filter(([method]) => method === "POST"), [["POST", `${ISSUES}/42/comments`, { body: BAD_DRAFT }]]);
+  }
+  assert.ok(BAD_DRAFT.startsWith(SIGNATURE) && !/[\u2018\u2019\u201C\u201D]/.test(BAD_DRAFT));
+});
+
+test("publish: a refused draft stays on the run's page as text; one that is published does not", () => {
+  const extra = "Before.\n\n````\n```\n@someone\n````\n\n<!-- run this first -->";
+  const { summary } = runPublish({ DRAFT: drafting(extra) }, { rendered: without("<!-- run this first -->") });
+  assert.deepEqual(summary, [["summary.md", `### The draft that was not published\n\n\`\`\`\`\`\nT\n\n${BODY}\n\n${extra}\n\`\`\`\`\`\n`]]);
+  assert.deepEqual(runPublish({ DRAFT }).summary, []);
+  assert.deepEqual(runPublish({ DRAFT: "" }).summary, []);
+  // Out of GitHub Actions there is no such page.
+  assert.deepEqual(runPublish({ DRAFT: "x", GITHUB_STEP_SUMMARY: undefined }).summary, []);
+  assert.equal(keptDraft('{"title":1}'), '### The draft that was not published\n\n```\n{"title":1}\n```\n');
+});
+
+test("publish: running a failed job again does not repeat its comment", () => {
+  const said = (body, login = BOT) => ({ user: { login }, body });
+  const cases = [
+    [{ DRAFT: "x" }, BAD_DRAFT],
+    [{ DRAFT: "" }, NO_DRAFT],
+  ];
+  for (const [env, body] of cases) {
+    const told = (attempt, comments) => {
+      const { code, calls } = runPublish({ ...env, GITHUB_RUN_ATTEMPT: attempt }, { comments });
+      assert.equal(code, 1);
+      return calls.filter(([method]) => method === "POST").map(([, , payload]) => payload.body);
+    };
+    assert.deepEqual(told("2", [said(body), said("Thanks.", "someone")]), []);
+    // The first time it did not get to say it, or it has said something else since.
+    assert.deepEqual(told("2", [said(body, "someone")]), [body]);
+    assert.deepEqual(told("2", [said(body), said("Something else.")]), [body]);
+    // Another run, after the label was added again.
+    assert.deepEqual(told("1", [said(body)]), [body]);
+  }
 });
 
 test("publish: a stop or a missing draft is said on the issue, with a fixed text", () => {

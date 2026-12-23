@@ -26,15 +26,34 @@ test("hasHiddenText: what the issue page does not show", () => {
 test("hasHiddenText and plainText: every kind of character that is not displayed, but not what emoji use", () => {
   // Soft hyphen, joiners, Arabic and Mongolian marks, direction controls and their retired
   // forms, a variation selector no emoji uses, fillers, the byte order mark, tags.
-  const invisible = [0xad, 0x34f, 0x61c, 0x1160, 0x17b4, 0x180b, 0x180e, 0x200b, 0x200c, 0x200e, 0x202e, 0x2060, 0x2064, 0x2066, 0x206a, 0x206f, 0x3164, 0xfe00, 0xfe0d, 0xfeff, 0xffa0, 0x1d173, 0xe0001, 0xe0041, 0xe0100, 0xe01ef];
+  // And the blank ones Unicode counts as displayed: Braille, annotation marks, a note head.
+  const invisible = [0x2800, 0xfff9, 0xfffa, 0xfffb, 0x1d159, 0xad, 0x34f, 0x61c, 0x1160, 0x17b4, 0x180b, 0x180e, 0x200b, 0x200c, 0x200e, 0x202e, 0x2060, 0x2064, 0x2066, 0x206a, 0x206f, 0x3164, 0xfe00, 0xfe0d, 0xfeff, 0xffa0, 0x1d173, 0xe0001, 0xe0041, 0xe0100, 0xe01ef];
   for (const code of invisible) {
     const text = `a${String.fromCodePoint(code)}b`;
     assert.equal(hasHiddenText(text), true, code.toString(16));
     assert.equal(plainText(text), "ab", code.toString(16));
   }
-  for (const emoji of ["\u2764\uFE0F", "\u2764\uFE0E", "1\uFE0F\u20E3", "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}", "\u{1F44D}\u{1F3FD}", "\u{1F1EA}\u{1F1F8}"]) {
+  const joined = ["\u2764\uFE0F\u200D\u{1F525}", "\u{1F469}\u{1F3FD}\u200D\u{1F4BB}", "\u{1F3F3}\uFE0F\u200D\u{1F308}", "\u26A0\uFE0F", "\u00A9\uFE0F"];
+  for (const emoji of [...joined, "\u2764\uFE0F", "\u2764\uFE0E", "1\uFE0F\u20E3", "\u{1F468}\u200D\u{1F469}\u200D\u{1F467}", "\u{1F44D}\u{1F3FD}", "\u{1F1EA}\u{1F1F8}"]) {
     assert.equal(hasHiddenText(emoji), false, emoji);
     assert.equal(plainText(emoji), emoji);
+  }
+});
+
+test("hasHiddenText and plainText: what emoji use, where no emoji has it", () => {
+  const cases = [
+    ["\u2764\uFE0F\uFE0E", "\u2764\uFE0F"],
+    ["\u2764\uFE0F\uFE0E\u200D\uFE0F", "\u2764\uFE0F"],
+    ["a\uFE0Fb", "ab"],
+    ["1\uFE0F2\uFE0E3", "123"],
+    ["a\u200Db", "ab"],
+    ["\u{1F468}\u200D", "\u{1F468}"],
+    ["\u{1F468}\u200D\u200D\u{1F469}", "\u{1F468}\u{1F469}"],
+    ["\u200D\u{1F468}", "\u{1F468}"],
+  ];
+  for (const [text, shown] of cases) {
+    assert.equal(hasHiddenText(text), true, JSON.stringify(text));
+    assert.equal(plainText(text), shown, JSON.stringify(text));
   }
 });
 
@@ -63,10 +82,11 @@ test("plainText: images go whole, with brackets in either part; headings lose th
   assert.equal(plainText("\n\n  ## Hello\n#\n###### World\n####### seven\n#tag"), "Hello World ####### seven #tag");
 });
 
-// As in triage.test.mjs: twice the longest body, and a bound only a quadratic pattern misses.
+// As in triage.test.mjs: longer than any body, and a bound only a quadratic pattern misses.
 test("plainText and hasHiddenText: linear time on text made to be slow", () => {
   const LENGTH = 2 * 65_536;
   const slow = ["\n", "\n ", "\r", "![", "![[", "![](", "![a](()", "<a ", "<!-- -", "[a]: x \"", "# "].map((unit) => unit.repeat(Math.ceil(LENGTH / unit.length)));
+  slow.push("\u200D".repeat(LENGTH), "\u2764\uFE0F".repeat(LENGTH / 2), "1\uFE0F".repeat(LENGTH / 2));
   slow.push(`![${" ![x]".repeat(LENGTH / 5)}`, `![a](${"()".repeat(LENGTH / 2)}`, `[a]: x${" ".repeat(LENGTH)}y`, `<a${" ".repeat(LENGTH)}`);
   for (const text of slow) {
     for (const work of [plainText, hasHiddenText]) {

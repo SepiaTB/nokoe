@@ -1,6 +1,9 @@
-// Rules every workflow in .github/workflows/ follows (S15, D89): only the triggers named
-// in TRIGGERS below; each action pinned by a commit; `permissions:` at the top, read-only or empty; every checkout without the
-// token in .git/config (`persist-credentials: false`); and no expression in a script
+// Rules every workflow in .github/workflows/ follows (S15, D89): written so that these
+// checks can read it (`unreadable` in workflow-text.mjs); only the triggers named in
+// TRIGGERS below; each action pinned by a commit, and none from a folder of the
+// repository, which these checks do not read; `permissions:` at the top, read-only or
+// empty; every checkout without the token in .git/config
+// (`persist-credentials: false`); and no expression in a script
 // (`run:`, or the `script:` input of actions/github-script) whose value someone else can
 // choose (the event, a branch or actor name, inputs, outputs of steps or jobs, a matrix
 // built from any of them) and no secret there: they go through `env:`, and the script
@@ -9,11 +12,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { entry, file, job, mapping, steps, text } from "./workflow-text.mjs";
+import { entry, file, job, mapping, steps, text, unreadable } from "./workflow-text.mjs";
 
 const dir = new URL("../workflows/", import.meta.url);
 const workflows = readdirSync(dir)
-  .filter((name) => /\.ya?ml$/.test(name))
+  .filter((name) => /\.ya?ml$/i.test(name))
   .map((name) => ({ name, content: readFileSync(new URL(name, dir), "utf8") }));
 
 // A whole `${{ }}` expression: a `}` inside it, as in `format('{0}', …)`, or a `}}` in
@@ -53,6 +56,7 @@ function scripts(content) {
 
 function jobNames(content) {
   const keys = entry(file(content), "jobs").lines.filter((line) => /^ {2}[^\s#]/.test(line));
+  assert.ok(keys.length, "no jobs, or indented by more than two spaces");
   return keys.map((line) => {
     const name = line.match(/^ {2}([\w-]+):\s*(?:#.*)?$/)?.[1];
     // A job that is not read would not be checked.
@@ -77,6 +81,12 @@ function injections(content) {
 function uses(content) {
   return [...content.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)].map((m) => m[1]);
 }
+
+/**
+ * The actions not pinned by a commit. A reusable workflow of the repository is checked
+ * like any other; an action in one of its folders is not, so it is refused.
+ */
+const unpinned = (content) => uses(content).filter((action) => !/^(?:\.\/\.github\/workflows\/[\w-]+\.yml|[\w.-]+\/[\w./-]+@[0-9a-f]{40})$/.test(action));
 
 // What may start a workflow. Not here, so refused: `pull_request_target` and
 // `workflow_run`, which give a stranger's pull request a run with the repository's
@@ -177,12 +187,82 @@ test("the checks find what they look for", () => {
   assert.equal(untrusted("echo ${{ github.event_name }} ${{ github.ref_type }} ${{ format('{0}', matrix.os) }}"), false);
   assert.equal(untrusted("echo ${{ github['event'].issue['title'] }}"), true);
   assert.deepEqual(uses(sample), ["actions/checkout@v7", "./.github/workflows/tests.yml", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"]);
+  assert.deepEqual(unpinned(sample), ["actions/checkout@v7"]);
+  for (const action of ["./.github/actions/notify", "./", "./.github/workflows/../actions/notify", "docker://alpine:3", "'actions/checkout@v7'"]) assert.deepEqual(unpinned(`      - uses: ${action}`), [action]);
   assert.deepEqual(topPermissions(sample), ["permissions: write-all"]);
   assert.deepEqual(topPermissions("permissions:\n  contents: read\n  issues: write\njobs: {}\n"), ["issues: write"]);
   assert.deepEqual(topPermissions("permissions:\n  contents: read\n  pull-requests: read\n"), []);
   assert.deepEqual(topPermissions("permissions: {}\n"), []);
   assert.deepEqual(topPermissions("on: push\n"), ["no permissions at the top"]);
   assert.deepEqual(checkoutsWithCredentials(sample), ["a"]);
+});
+
+// Each of these forms means something to GitHub that the other checks do not see: that is
+// why a workflow with one is refused, whatever it says.
+test("the checks refuse a line written in a way they do not read", () => {
+  const title = "${{ github.event.issue.title }}";
+  const steps = (...lines) => ["on: push", "permissions: {}", "jobs:", "  a:", "    steps:", ...lines.map((line) => `      ${line}`)].join("\n");
+  const refused = [
+    [`- { run: 'echo ${title}' }`],
+    ["- { uses: some/action@main }"],
+    [`- run : echo ${title}`],
+    [`- "run": echo ${title}`],
+    [`- "r\\x75n": echo ${title}`],
+    ['- "uses": actions/checkout@v7'],
+    ["- 'uses': some/action@main"],
+    ['- run: "echo \\x24{{ github.event.issue.title }}"'],
+    ["- &step"],
+    ["- *step"],
+    ["- run: *script"],
+    ["- run: !!str ls"],
+    ["- <<: *step"],
+    ["- ? run"],
+    [`- with: { script: 'return "${title}"' }`],
+    ["- run: |2"],
+    ["- - run: ls"],
+  ];
+  for (const [line] of refused) assert.deepEqual(unreadable(steps(line)), [`line 6: ${line}`], line);
+  // An anchor on an ordinary value, then its use as the script.
+  assert.deepEqual(unreadable(steps("- env:", `    A: &x echo ${title}`, "  run: *x")), [`line 7: A: &x echo ${title}`, "line 8: run: *x"]);
+  // A value that goes on in the next line, and one that starts there.
+  assert.deepEqual(unreadable(steps("- run: echo", `    ${title}`)), [`line 7: ${title}`]);
+  assert.deepEqual(unreadable(steps("- run: echo", "    - a")), ["line 7: - a"]);
+  assert.deepEqual(unreadable(steps("- uses:", "    some/action@main")), ["line 7: some/action@main"]);
+  // A block ends at the first line that is not deeper than its key.
+  assert.deepEqual(unreadable(steps("- run: |", "    ls", '  "env": x', '- "run": ls')), ['line 8: "env": x', 'line 9: - "run": ls']);
+  // `steps` takes the lines indented deeper than its key, so it would find no step here.
+  assert.deepEqual(unreadable("steps:\n- uses: actions/checkout@v7\n- run: ls"), ["line 2: - uses: actions/checkout@v7", "line 3: - run: ls"]);
+  assert.deepEqual(unreadable('permissions:\n  contents: read\n  "issues": write'), ['line 3: "issues": write']);
+  assert.deepEqual(unreadable("on: push\n---\non: push"), ["line 2: ---"]);
+  assert.deepEqual(unreadable("{ on: push }"), ["line 1: { on: push }"]);
+
+  const read = steps(
+    "# A comment: { of: any } &kind.",
+    '- name: "Quoted: yes" # and a comment',
+    "  if: runner.os == 'Linux'",
+    "  env: # the values",
+    "    FLAGS: -D warnings",
+    "    EMPTY:",
+    "    LIST: [\"docs/**\", 'it''s', main] # a list",
+    "  run: |",
+    `    "run" : *x { a: &b }`,
+    "",
+    "      deeper: 'text",
+    "- run: >-",
+    "    folded: | text",
+    "- run: npm ci && npm run build -- --flag \"$A\"",
+  );
+  assert.deepEqual(unreadable(read), []);
+});
+
+test("the checks refuse a character that would make GitHub read other lines", () => {
+  // Each one hides `pull_request_target` from a reader that only knows "\n".
+  const jobs = "\npermissions: {}\njobs: {}\n";
+  for (const character of ["\r", "\u0085", "\u2028", "\u2029"]) {
+    assert.throws(() => triggers(`on:\n  push: # main${character}  pull_request_target:${jobs}`), /has the character U\+/, JSON.stringify(character));
+  }
+  assert.throws(() => triggers(`\uFEFFon: pull_request_target\nenv:\n  A: "\non: push # "${jobs}`), /has the character U\+FEFF/);
+  assert.throws(() => triggers(`on: push\t${jobs}`), /has the character U\+0009/);
 });
 
 test("the checks read any way of writing on:, and refuse what they cannot read", () => {
@@ -265,6 +345,7 @@ test("the checks read a job with a comment after its name, and refuse one they c
   assert.deepEqual(checkoutsWithCredentials(jobs("a: # from the inputs")), ["a"]);
   assert.deepEqual(injections(jobs("a: # from the inputs")), ["job a: echo ${{ matrix.item }}"]);
   assert.throws(() => checkoutsWithCredentials(jobs("a: &anchor")), /cannot read the job/);
+  assert.throws(() => checkoutsWithCredentials(jobs("a:").replace(/^ +/gm, "$&$&")), /no jobs/);
 });
 
 test("the checks find a github-script input, and a matrix built from what someone else chooses", () => {
@@ -304,14 +385,16 @@ test("there are workflows to check", () => {
 });
 
 for (const { name, content } of workflows) {
+  test(`${name}: every line is written in a way these checks read`, () => {
+    assert.deepEqual(unreadable(content), []);
+  });
+
   test(`${name}: only the triggers allowed start it`, () => {
     assert.deepEqual(refusedTriggers(content), []);
   });
 
   test(`${name}: every action is pinned by a commit`, () => {
-    for (const action of uses(content)) {
-      assert.match(action, /^(?:\.\/|[\w.-]+\/[\w./-]+@[0-9a-f]{40}$)/, `${action} is not pinned by a commit`);
-    }
+    assert.deepEqual(unpinned(content), []);
   });
 
   test(`${name}: permissions at the top are read-only or empty`, () => {

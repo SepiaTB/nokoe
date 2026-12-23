@@ -3,9 +3,18 @@
 
 // Characters nobody sees on a page: those Unicode says are not displayed (zero-width
 // ones, direction controls, blank fillers, the soft hyphen, the byte order mark, and the
-// tag and variation blocks that can carry hidden text). Not the three that ordinary emoji
-// use: the joiner, and the selectors for text or emoji style.
-const INVISIBLE_CHARACTER = "(?![\\u200D\\uFE0E\\uFE0F])\\p{Default_Ignorable_Code_Point}";
+// tag and variation blocks that can carry hidden text), and a few that it does not say it
+// of: the blank Braille pattern, the annotation marks and the empty note head. Emoji use
+// three of them, which count only where no emoji has them: the selectors for text or
+// emoji style, one after an emoji (or in a keycap, `1` + selector + U+20E3), and the
+// joiner, between two.
+const INVISIBLE_CHARACTER = [
+  "(?![\\u200D\\uFE0E\\uFE0F])\\p{Default_Ignorable_Code_Point}",
+  "[\\u2800\\uFFF9-\\uFFFB\\u{1D159}]",
+  "(?<!\\p{Extended_Pictographic}|[#*0-9](?=.\\u20E3))[\\uFE0E\\uFE0F]",
+  "(?<![\\p{Extended_Pictographic}\\p{Emoji_Modifier}\\uFE0F])\\u200D",
+  "\\u200D(?!\\p{Extended_Pictographic})",
+].join("|");
 const INVISIBLE = new RegExp(INVISIBLE_CHARACTER, "u");
 const INVISIBLE_ALL = new RegExp(INVISIBLE_CHARACTER, "gu");
 
@@ -16,7 +25,7 @@ const TITLED_DEFINITION = /^ {0,3}\[[^\]\n]+\]:[ \t]*\S+[ \t]+(?:"[^"\n]*"|'[^'\
 
 // An image, `![alt](address "title")`; a bracket opened inside either part closes before
 // the next one opens. So a match that fails stops at the next image, and any text takes
-// linear time (an issue has up to 65,536 characters). The heading pattern in plainText
+// linear time (an issue can have over 80,000 characters). The heading pattern in plainText
 // stays on its line (`[ \t]`, not `\s`) for the same reason.
 const IMAGE = /!\[(?:[^[\]]|\[[^[\]]*\])*\]\((?:[^()]|\([^()]*\))*\)/g;
 

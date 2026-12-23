@@ -9,8 +9,9 @@
 //       finish=true if a run that failed left the open draft incomplete, to $GITHUB_OUTPUT.
 //   node .github/scripts/draft-plan.mjs publish   in a job of its own, after Claude: creates
 //       the task from the draft in $DRAFT and comments on the issue; or, if the draft
-//       did not come or says something its page would not show, or the run stopped, says
-//       so on the issue. If the issue already has a draft, it only adds what that one lacks.
+//       did not come, is not usable or says something its page would not show, or the run
+//       stopped, says so on the issue (a refused draft stays on the run's page). If the
+//       issue already has a draft, it only adds what that one lacks.
 //
 // The draft (claude-code-action's structured output, {"title", "body"}) is untrusted:
 // its text comes from an issue anyone could write. It is checked here, reaches GitHub's
@@ -30,8 +31,13 @@ export const INPUT_DIR = "draft-plan-input";
 /** The required sections of the "Task with a plan" form (.github/ISSUE_TEMPLATE/task.yml). */
 export const REQUIRED_SECTIONS = ["Goal", "Planned against", "Where it goes", "Files it changes", "Steps", "Tests and checks", "Done when", "Size"];
 export const MAX_TITLE = 200;
-/** GitHub takes 65,536 characters in a body; this leaves room for the first line. */
+/**
+ * Most of the backlog's plans are shorter, and a longer one is hard to review. The draft
+ * also travels in one environment variable, where Linux takes 128 KiB.
+ */
 export const MAX_BODY = 60_000;
+/** The labels of a task whose plan the maintainer has reviewed (D88). */
+const REVIEWED = ["ready", "in progress"];
 
 /** Why a run stops before Claude, with what the issue is told (fixed texts, nothing from the issue). */
 export const STOPS = {
@@ -40,7 +46,10 @@ export const STOPS = {
 };
 export const NO_DRAFT = `${SIGNATURE} no plan came back from this run; the workflow's log says why. The maintainer can take \`accepted\` off and add it again.`;
 /** What the issue is told of a draft with text nobody would see on its page (a fixed text: the log quotes the place). */
-export const UNSEEN_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task: the task's page would not show everything the draft says (a comment, a link's title or address, an image, a tag, a formula, an invisible character...). The maintainer reviews the page, and whoever implements a plan reads its source, so the two must say the same. The workflow's log says where it is. The maintainer can take \`accepted\` off and add it again; if it happens again, the text of this issue may be what asks for it.`;
+export const UNSEEN_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task: the task's page would not show everything the draft says, or not where it can be seen (a comment, a link's title or address, an image, a tag, a formula, an invisible character, a list's number that is another on the page, text far to the right in a line of code...). The maintainer reviews the page, and whoever implements a plan reads its source, so the two must say the same. The workflow's log says where it is, and the run's page has the draft. The maintainer can take \`accepted\` off and add it again; if it happens again, the text of this issue may be what asks for it.`;
+
+/** What the issue is told of a draft that cannot be a task (a fixed text: the log says why). */
+export const BAD_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task: it is too long, lacks a section of the form, has no usable title, or mentions someone who would be notified. The workflow's log says which, and the run's page has the draft. The maintainer can take \`accepted\` off and add it again.`;
 
 /** The first line of a drafted task; `draftOf` reads the issue number back from it. */
 export function firstLine(issueNumber, repository) {
@@ -51,11 +60,16 @@ export function pointerComment(taskNumber) {
   return `${SIGNATURE} the maintainer accepted this, so I drafted a plan for it in #${taskNumber}. The maintainer reviews the plan, and settles any open questions in it, before anyone implements it. Thanks for raising it.`;
 }
 
-/** The issue a drafted task comes from, or null: only an open issue by the workflow whose body starts with the first line. */
-export function draftOf(issue) {
-  if (issue.user?.login !== BOT || issue.state !== "open" || issue.pull_request) return null;
+/** The issue a drafted task comes from, or null: only an issue by the workflow whose body starts with the first line. */
+export function draftedFrom(issue) {
+  if (issue.user?.login !== BOT || issue.pull_request) return null;
   const match = (issue.body ?? "").match(/^_Planned with the `plan-task` skill by Claude in GitHub Actions, from #(\d+) \(an automated run, D90\)\./);
   return match ? Number(match[1]) : null;
+}
+
+/** The same, only for a task that is open. */
+export function draftOf(issue) {
+  return issue.state === "open" ? draftedFrom(issue) : null;
 }
 
 /** The open draft for this issue among `issues`, or null. */
@@ -67,13 +81,19 @@ export function findDraft(issues, issueNumber) {
  * What a run that failed halfway left to do for a draft: its labels, only if the task has
  * none and nothing has happened to it since it was created (GitHub moves `updated_at` with
  * an edit, a label or a comment), so a task someone changed is never touched; and the
- * comment on the issue it comes from.
+ * comment on the issue it comes from, unless there is one that names the task (edited
+ * since, or in the words of another version).
  */
 export function leftToDo(task, issueComments) {
   return {
     labels: !labelNames(task.labels).length && Boolean(task.created_at) && task.updated_at === task.created_at,
-    comment: !issueComments.some((comment) => comment.user?.login === BOT && comment.body === pointerComment(task.number)),
+    comment: !issueComments.some(({ user, body }) => user?.login === BOT && body?.startsWith(SIGNATURE) && body.includes(`in #${task.number}.`)),
   };
+}
+
+/** Says in the log that a draft has no `task` label and will not get it, so the backlog does not list it. */
+function warnUnlabelled(task, left, log) {
+  if (!left.labels && !labelNames(task.labels).includes("task")) log(`::warning::#${task.number} has no \`task\` label, and someone has changed it since it was created: label it by hand`);
 }
 
 /** Whether the issue can get a draft: open, not a task, not `wontfix`, not a pull request. */
@@ -177,7 +197,7 @@ export function parseDraft(text) {
   if (typeof draft?.title !== "string" || typeof draft?.body !== "string") throw new Error("The draft has no title or body");
   const title = straightQuotes(draft.title).trim();
   const body = straightQuotes(draft.body).trim();
-  if (!title || title.length > MAX_TITLE || /[\r\n]/.test(title)) throw new Error(`The title must be one line of 1 to ${MAX_TITLE} characters`);
+  if (!title || title.length > MAX_TITLE || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(title)) throw new Error(`The title must be one line of 1 to ${MAX_TITLE} characters, none of them a control character`);
   if (body.length > MAX_BODY) throw new Error(`The body has ${body.length} characters, more than ${MAX_BODY}`);
   const missing = missingSections(body);
   if (missing.length) throw new Error(`The body lacks ${missing.map((name) => `"## ${name}"`).join(", ")}`);
@@ -223,15 +243,19 @@ export function inputFiles(issue, comments, tasks) {
     "",
     ...(own.length ? own.flatMap((comment) => [`### ${comment.created_at}`, "", comment.body ?? "", ""]) : ["None.", ""]),
   ].join("\n");
-  const trusted = tasks.filter((task) => !task.pull_request && TEAM.includes(task.author_association));
+  const reviewed = (task) => labelNames(task.labels).some((name) => REVIEWED.includes(name));
+  const trusted = tasks.filter((task) => !task.pull_request && (TEAM.includes(task.author_association) || (draftedFrom(task) !== null && reviewed(task))));
+  // Text by a model that nobody has read yet, from an issue anyone could write: not here.
+  const unread = tasks.filter((task) => draftedFrom(task) !== null && !trusted.includes(task));
   files["tasks.md"] = [
     "# The backlog's tasks",
     "",
-    "Every issue labelled `task` written from the repository's own accounts, open or closed. Each one's text is in `tasks/<number>.md`.",
+    "Every issue labelled `task` written from the repository's own accounts, open or closed, and the drafts of this workflow that the maintainer has reviewed. Each one's text is in `tasks/<number>.md`. A draft that is not reviewed yet is only its number and its issue's.",
     "",
     "| # | State | Labels | Title |",
     "|---|---|---|---|",
     ...trusted.map((task) => `| ${task.number} | ${task.state} | ${labelNames(task.labels).join(", ")} | ${task.title.replace(/\|/g, "/")} |`),
+    ...unread.map((task) => `| ${task.number} | ${task.state} | ${labelNames(task.labels).join(", ")} | (drafted from #${draftedFrom(task)}, not reviewed) |`),
     "",
   ].join("\n");
   for (const task of trusted) {
@@ -275,6 +299,7 @@ export function prepare({
     log(`::notice::#${number} already has an open draft, #${draft.number}. To draft it again, close that one, then take the label off and add it again.`);
     output("go=false");
     const left = leftToDo(draft, list(gh, `${repo}/issues/${number}/comments?per_page=100`));
+    warnUnlabelled(draft, left, log);
     if (left.labels || left.comment) output("finish=true");
     return 0;
   }
@@ -292,10 +317,37 @@ export function prepare({
   return 0;
 }
 
-export function publish({ env = process.env, gh = runGh, log = console.log } = {}) {
+/** A refused draft for the run's page: in a block of code, so GitHub renders nothing in it. */
+export function keptDraft(text) {
+  let draft = text;
+  try {
+    const { title, body } = JSON.parse(text);
+    if (typeof title === "string" && typeof body === "string") draft = `${title}\n\n${body}`;
+  } catch {
+    // Not JSON: as it came.
+  }
+  const longest = [...draft.matchAll(/`+/g)].reduce((most, { 0: run }) => Math.max(most, run.length), 2);
+  const fence = "`".repeat(longest + 1);
+  return `### The draft that was not published\n\n${fence}\n${draft}\n${fence}\n`;
+}
+
+export function publish({ env = process.env, gh = runGh, log = console.log, append = appendFileSync } = {}) {
   const number = issueNumber(env);
   const repo = `repos/${env.GH_REPO}`;
   const comment = (body) => api(gh, "POST", `${repo}/issues/${number}/comments`, { body });
+  const comments = () => list(gh, `${repo}/issues/${number}/comments?per_page=100`);
+  // Running a failed job again does not say the same thing again.
+  const tell = (body) => {
+    const again = Number(env.GITHUB_RUN_ATTEMPT) > 1 && comments().findLast(({ user }) => user?.login === BOT)?.body === body;
+    if (!again) comment(body);
+  };
+  // The log says why, the run's page keeps the draft, and the issue gets fixed words.
+  const refuse = (reason, body) => {
+    log(`::error::The draft of #${number} is not published: ${reason}`);
+    if (env.GITHUB_STEP_SUMMARY) append(env.GITHUB_STEP_SUMMARY, keptDraft(env.DRAFT));
+    tell(body);
+    return 1;
+  };
 
   if (env.STOP) {
     if (!Object.hasOwn(STOPS, env.STOP)) throw new Error(`Unknown stop: "${env.STOP}"`);
@@ -305,7 +357,7 @@ export function publish({ env = process.env, gh = runGh, log = console.log } = {
   const finishing = env.FINISH === "true";
   if (env.GO !== "true" && !finishing) return 0;
   if (!env.DRAFT && !finishing) {
-    comment(NO_DRAFT);
+    tell(NO_DRAFT);
     return 1;
   }
   const issue = api(gh, "GET", `${repo}/issues/${number}`);
@@ -315,7 +367,8 @@ export function publish({ env = process.env, gh = runGh, log = console.log } = {
   }
   const existing = findDraft(list(gh, `${repo}/issues?state=open&per_page=100`), number);
   if (existing) {
-    const left = leftToDo(existing, list(gh, `${repo}/issues/${number}/comments?per_page=100`));
+    const left = leftToDo(existing, comments());
+    warnUnlabelled(existing, left, log);
     if (left.labels) {
       const labels = taskLabels(issue, existing.body);
       checkLabels(existing.number, labels, api(gh, "POST", `${repo}/issues/${existing.number}/labels`, { labels }));
@@ -329,18 +382,19 @@ export function publish({ env = process.env, gh = runGh, log = console.log } = {
     log(`The draft of #${number} was closed meanwhile: nothing to finish`);
     return 0;
   }
-  const draft = parseDraft(env.DRAFT);
+  let draft;
+  try {
+    draft = parseDraft(env.DRAFT);
+  } catch (error) {
+    return refuse(error.message, BAD_DRAFT);
+  }
   // GitHub's own renderer has the last word, before anything is created.
   const { body, html, unseen } = shownBody(gh, env.GH_REPO, `${firstLine(number, env.GH_REPO)}\n\n${draft.body}\n`);
   const reason = hasInvisibleCharacter(draft.title) ? "the title has an invisible character" : unseen;
-  if (reason) {
-    log(`::error::The draft of #${number} is not published: ${reason}`);
-    comment(UNSEEN_DRAFT);
-    return 1;
-  }
+  if (reason) return refuse(reason, UNSEEN_DRAFT);
   // quoteMentions misses forms GitHub still links (after "-", "." or "/", as an HTML
   // entity, or after a line it takes for a code fence that GitHub does not).
-  if (hasLiveMention(html)) throw new Error("The draft still mentions someone as GitHub renders it: nothing is published");
+  if (hasLiveMention(html)) return refuse("it still mentions someone as GitHub renders it", BAD_DRAFT);
   // The labels go in the same call: no failure in between can leave the task without them.
   const labels = taskLabels(issue, draft.body);
   const task = api(gh, "POST", `${repo}/issues`, { title: draft.title, body, labels });
