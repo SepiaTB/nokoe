@@ -309,6 +309,7 @@ Decisions D12–D18 were made during the autonomous development session on the a
   - the rest of the meeting is clearly Spanish: at least 10 Spanish function words, and more than three times as many as English ones.
   - It is checked as each sentence arrives and again at the end, with the whole meeting. That way a phantom at the very start, when the language was not yet known, is also caught.
   - "Okay" does not count as English: it is widely used when speaking Spanish.
+  - **Changed on December 23, 2026:** neither do "me", "oh", "i" and "so". One of them was enough to discard "Me parece bien." ("sounds good"), "Me gusta." ("I like it"), "Oh, vale." ("oh, OK") and, in Catalan, "I tant." ("of course"), which are real answers. A phantom whose only English word is one of them now stays ("Oh.", "I know."): a stray word does less harm than a lost answer. The phrases of the result below are still discarded.
 - **Result with the four recordings:** it discards "Pop in the aid.", "Hey.", "I then", three "Yeah.", "This gap." and "But you said that.", and keeps every short Spanish sentence ("Tonto.", "Siempre", "Eh.", "Si no."). In an English meeting it discards nothing.
 
 ## D31 · Voice separation in pure Rust with the pyannote models

@@ -19,9 +19,12 @@ const SPANISH: &[&str] = &[
     "que", "de", "la", "el", "en", "y", "los", "las", "se", "no", "es", "lo", "un", "una", "por",
     "con", "para", "del", "al", "pero", "como", "mas", "ya", "muy", "esto", "eso",
 ];
+/// Without "me", "oh", "i" and "so": they are words in Spanish or in the languages that
+/// pass for it here ("Me parece bien.", "Oh, vale.", "I tant." in Catalan, "Non so." in
+/// Italian), and one of these words is enough to discard a phrase.
 const ENGLISH: &[&str] = &[
-    "the", "and", "you", "i", "it", "is", "to", "of", "in", "that", "then", "so", "we", "this",
-    "what", "yeah", "hey", "yes", "oh", "my", "me",
+    "the", "and", "you", "it", "is", "to", "of", "in", "that", "then", "we", "this", "what",
+    "yeah", "hey", "yes", "my",
 ];
 
 fn count(words: &[String], list: &[&str]) -> usize {
@@ -94,7 +97,7 @@ mod tests {
     #[test]
     fn short_english_fillers_in_a_spanish_meeting_are_phantoms() {
         let ctx = spanish_meeting();
-        for text in ["Yeah.", "Hey.", "I then", "Pop in the aid."] {
+        for text in ["Yeah.", "Hey.", "I then", "Pop in the aid.", "This gap.", "But you said that."] {
             assert!(is_phantom(&seg("x", 900, text), &ctx), "{text}");
         }
     }
@@ -104,6 +107,18 @@ mod tests {
         let ctx = spanish_meeting();
         for text in ["Si no.", "Eh.", "Siempre", "Tonto.", "Hoy en día.", "¿Sí?", "Okay."] {
             assert!(!is_phantom(&seg("x", 900, text), &ctx), "{text}");
+        }
+    }
+
+    /// Replies whose only "English" word is also one of their own language.
+    #[test]
+    fn short_replies_with_words_shared_with_english_are_kept() {
+        let ctx = spanish_meeting();
+        for text in ["Me parece bien.", "Me gusta.", "Me voy.", "Me da igual.", "Oh, vale.", "I tant.", "I ara?", "Non so."] {
+            let mut all = spanish_meeting();
+            all.push(seg("x", 1_200, text));
+            assert!(!is_phantom(&seg("x", 1_200, text), &ctx), "{text}");
+            assert!(phantom_ids(&all).is_empty(), "{text}");
         }
     }
 
