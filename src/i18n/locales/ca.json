@@ -211,7 +211,6 @@
     "missingLanguages": "Els falta algun idioma",
     "grade": "{{language}}: {{grade}}",
     "unknownLanguage": "no el sap",
-    "speed": "Velocitat: {{speed}} de 4",
     "unavailable": "Encara no disponible en aquest sistema",
     "cpuOnly": "Aquí funciona amb la CPU: lent, sobretot gravant en directe",
     "inUse": "En ús",
@@ -237,6 +236,44 @@
     "whisper-large-v3": {
       "description": "El més precís en català i altres idiomes, però més lent",
       "tag": "Més precís"
+    }
+  },
+  "modelScale": {
+    "open": "Com es qualifiquen els models",
+    "gradesTitle": "Qualificacions",
+    "gradesAbout": "Per al castellà, l'anglès i el català: estimacions aproximades a partir dels resultats publicats de cada model, no mesurades per Nokoe. Un signe més o menys situa la qualificació a la part alta o baixa de la seva lletra.",
+    "estimate": "Una estimació aproximada a partir de resultats publicats.",
+    "known": "el sap, sense qualificar",
+    "grades": {
+      "A": "Molt pocs errors: les paraules solen sortir tal com es diuen.",
+      "B": "Alguns errors: compta que hauràs de corregir alguna paraula aquí i allà.",
+      "C": "Errors freqüents: es poden perdre alguns detalls.",
+      "D": "Molts errors: revisa la transcripció i corregeix-la.",
+      "known": "Aquest model sap aquest idioma, però no hi està qualificat.",
+      "none": "Aquest model no sap aquest idioma: el que s'hi digui surt malament."
+    },
+    "speedTitle": "Velocitat",
+    "speedAbout": "En un Mac amb Apple Silicon: com de pressa apareix el text en directe i quant triga una importació. Altres ordinadors poden anar més lents; si un model funciona aquí amb la CPU, la seva fila ho diu.",
+    "speedLabel": "Velocitat: {{name}}",
+    "speedMac": "Velocitat en un Mac amb Apple Silicon. Altres ordinadors poden anar més lents.",
+    "speedCpu": "Velocitat en un Mac amb Apple Silicon. Aquí funciona amb la CPU, així que és molt més lent, sobretot en directe.",
+    "speeds": {
+      "veryFast": {
+        "name": "Molt alta",
+        "meaning": "En directe, cada frase apareix gairebé tan bon punt es diu. Una importació triga una petita part del que dura l'àudio."
+      },
+      "fast": {
+        "name": "Alta",
+        "meaning": "En directe, cada frase apareix un moment després de dir-se. Una importació triga molt menys del que dura l'àudio."
+      },
+      "moderate": {
+        "name": "Mitjana",
+        "meaning": "En directe, les frases apareixen després d'una breu espera, sense quedar-se enrere. Una importació triga una estona."
+      },
+      "slow": {
+        "name": "Baixa",
+        "meaning": "En directe, les frases apareixen després d'una espera, i la transcripció es pot quedar enrere si es parla sense pauses; no es perd res, es posa al dia després. Una importació triga força."
+      }
     }
   },
   "templates": {

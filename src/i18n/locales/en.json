@@ -211,7 +211,6 @@
     "missingLanguages": "Missing some language",
     "grade": "{{language}}: {{grade}}",
     "unknownLanguage": "doesn't know it",
-    "speed": "Speed: {{speed}} of 4",
     "unavailable": "Not available on this system yet",
     "cpuOnly": "Runs on the CPU here: slow, especially for live recording",
     "inUse": "In use",
@@ -237,6 +236,44 @@
     "whisper-large-v3": {
       "description": "The most accurate in Catalan and other languages, but slower",
       "tag": "Most accurate"
+    }
+  },
+  "modelScale": {
+    "open": "How models are graded",
+    "gradesTitle": "Grades",
+    "gradesAbout": "For Spanish, English and Catalan: rough estimates from the results published for each model, not measured by Nokoe. A plus or minus sign puts a grade at the top or bottom of its letter.",
+    "estimate": "A rough estimate from published results.",
+    "known": "knows it, not graded",
+    "grades": {
+      "A": "Very few mistakes: your words usually come out as they were said.",
+      "B": "Some mistakes: expect to fix a word here and there.",
+      "C": "Frequent mistakes: some details may get lost.",
+      "D": "Many mistakes: check the transcript and correct it.",
+      "known": "This model knows this language, but it is not graded in it.",
+      "none": "This model doesn't know this language: what is said in it comes out wrong."
+    },
+    "speedTitle": "Speed",
+    "speedAbout": "On a Mac with Apple Silicon: how soon the text appears live, and how long an import takes. Other computers may be slower; if a model uses the CPU here, its row says so.",
+    "speedLabel": "Speed: {{name}}",
+    "speedMac": "Speed on a Mac with Apple Silicon. Other computers may be slower.",
+    "speedCpu": "Speed on a Mac with Apple Silicon. Here it uses the CPU, so it is much slower, especially live.",
+    "speeds": {
+      "veryFast": {
+        "name": "Very fast",
+        "meaning": "Live, each sentence appears almost as soon as it is said. Imports take a small fraction of the audio's length."
+      },
+      "fast": {
+        "name": "Fast",
+        "meaning": "Live, each sentence appears a moment after it is said. Imports take much less time than the audio lasts."
+      },
+      "moderate": {
+        "name": "Moderate",
+        "meaning": "Live, sentences appear after a short wait, without falling behind. Imports take a while."
+      },
+      "slow": {
+        "name": "Slow",
+        "meaning": "Live, sentences appear after a wait, and the transcript can fall behind when people talk without pauses; nothing is lost, it catches up later. Imports take a long time."
+      }
     }
   },
   "templates": {

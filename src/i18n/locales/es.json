@@ -211,7 +211,6 @@
     "missingLanguages": "Les falta algún idioma",
     "grade": "{{language}}: {{grade}}",
     "unknownLanguage": "no lo sabe",
-    "speed": "Velocidad: {{speed}} de 4",
     "unavailable": "Aún no disponible en este sistema",
     "cpuOnly": "Aquí funciona con la CPU: lento, sobre todo grabando en directo",
     "inUse": "En uso",
@@ -237,6 +236,44 @@
     "whisper-large-v3": {
       "description": "El más preciso en catalán y otros idiomas, pero más lento",
       "tag": "Más preciso"
+    }
+  },
+  "modelScale": {
+    "open": "Cómo se califican los modelos",
+    "gradesTitle": "Calificaciones",
+    "gradesAbout": "Para español, inglés y catalán: estimaciones aproximadas a partir de los resultados publicados de cada modelo, no medidas por Nokoe. Un signo más o menos sitúa la calificación en lo alto o lo bajo de su letra.",
+    "estimate": "Una estimación aproximada a partir de resultados publicados.",
+    "known": "lo sabe, sin calificar",
+    "grades": {
+      "A": "Muy pocos errores: las palabras suelen salir tal como se dicen.",
+      "B": "Algunos errores: cuenta con corregir alguna palabra aquí y allá.",
+      "C": "Errores frecuentes: se pueden perder algunos detalles.",
+      "D": "Muchos errores: revisa la transcripción y corrígela.",
+      "known": "Este modelo sabe este idioma, pero no está calificado en él.",
+      "none": "Este modelo no sabe este idioma: lo que se diga en él sale mal."
+    },
+    "speedTitle": "Velocidad",
+    "speedAbout": "En un Mac con Apple Silicon: lo pronto que aparece el texto en directo y lo que tarda una importación. Otros ordenadores pueden ir más lentos; si un modelo funciona aquí con la CPU, su fila lo dice.",
+    "speedLabel": "Velocidad: {{name}}",
+    "speedMac": "Velocidad en un Mac con Apple Silicon. Otros ordenadores pueden ir más lentos.",
+    "speedCpu": "Velocidad en un Mac con Apple Silicon. Aquí funciona con la CPU, así que es mucho más lento, sobre todo en directo.",
+    "speeds": {
+      "veryFast": {
+        "name": "Muy alta",
+        "meaning": "En directo, cada frase aparece casi en cuanto se dice. Una importación tarda una pequeña parte de lo que dura el audio."
+      },
+      "fast": {
+        "name": "Alta",
+        "meaning": "En directo, cada frase aparece un momento después de decirse. Una importación tarda mucho menos de lo que dura el audio."
+      },
+      "moderate": {
+        "name": "Media",
+        "meaning": "En directo, las frases aparecen tras una breve espera, sin quedarse atrás. Una importación tarda un rato."
+      },
+      "slow": {
+        "name": "Baja",
+        "meaning": "En directo, las frases aparecen tras una espera, y la transcripción puede quedarse atrás si se habla sin pausas; no se pierde nada, se pone al día después. Una importación tarda bastante."
+      }
     }
   },
   "templates": {
