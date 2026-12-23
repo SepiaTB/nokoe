@@ -380,6 +380,15 @@ describe("what the pages run", () => {
     expect(document.body.innerHTML).toBe(before);
   });
 
+  it("start does not fail on a release it cannot read, and the button keeps its link", async () => {
+    loadPage("en");
+    // A file without a name: GitHub never sends one.
+    const started = start(document, { platform: "Win32" }, answer([{ assets: [{}] }]));
+    await expect(started).resolves.toBeUndefined();
+    expect($("download-main").getAttribute("href")).toBe(LATEST);
+    expect($("download-more").hidden).toBe(true);
+  });
+
   it("start does not name a system before it knows the release has a file for it", async () => {
     loadPage("en");
     const labels = [];
