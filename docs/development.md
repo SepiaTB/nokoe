@@ -16,7 +16,7 @@ Everything you need to work on the code. To build the app, see [building.md](bui
 | `npm run tauri dev` | The full app in development mode. macOS asks for permissions for the terminal it is launched from, not for the app. Quit the installed or built app first (tray menu → Quit): the app is single instance, so a second launch exits silently and only shows the window of the one that is already running |
 | `npm run dev` and open http://localhost:1420 | The UI only, with a **mock core** that simulates a recording: no mic, no permissions and no Rust build (D17) |
 | `npm test` | UI component tests (Vitest) |
-| `node --test ".github/scripts/*.test.mjs"` | Tests of the scripts the issue workflows run (triage, D89; draft plans, D90), with Node's own test runner, and of the rules every workflow follows: actions pinned by commit, read-only permissions at the top, checkouts without the token, no untrusted value in a script (`run:`, or `script:` of github-script). The Tests workflow runs them too |
+| `node --test ".github/scripts/*.test.mjs"` | Tests of the scripts the issue workflows run (triage, D89; draft plans, D90), with Node's own test runner, and of the rules every workflow follows: only the triggers allowed (never `pull_request_target`), actions pinned by commit, read-only permissions at the top, checkouts without the token, no untrusted value in a script (`run:`, or `script:` of github-script). The Tests workflow runs them too |
 | `npx tsc --noEmit` | Type checking |
 | `cd src-tauri && cargo test` | Core tests, including the recording pipeline integration test. It must pass with no warnings |
 | `cd src-tauri && cargo test --test real_model -- --ignored` | Voice generated with `say` → Silero → Parakeet, with the real models |
@@ -79,7 +79,7 @@ The strategy is in D22 in [decisions.md](decisions.md). In short:
 - **UI:** component tests with Vitest and Testing Library. `src/test/core.ts` replaces Tauri's `invoke` and `listen`: each test declares the commands it needs with `core.on(...)` and fires events with `core.emit(...)`. They run in English (`src/test/setup.ts`), so they query the English labels.
 - **Real model:** `tests/real_model.rs`, ignored by default because it needs the models.
 - **Manual:** permissions and real audio, with [manual-testing.md](manual-testing.md).
-- **Issue workflows:** `.github/scripts/*.test.mjs`, with Node's own test runner (`node --test`), not Vitest: the triage script (D89), the draft-plan script and workflow (D90), their Markdown helpers, and the rules every workflow in `.github/workflows/` follows (S15), read with `.github/scripts/workflow-text.mjs`.
+- **Issue workflows:** `.github/scripts/*.test.mjs`, with Node's own test runner (`node --test`), not Vitest: the triage script (D89), the draft-plan script and workflow (D90), the comparison of a plan with its page (against what GitHub's renderer answered, in `page-text.fixtures.json`), their Markdown helpers, and the rules every workflow in `.github/workflows/` follows (S15), read with `.github/scripts/workflow-text.mjs`.
 
 ## UI languages
 

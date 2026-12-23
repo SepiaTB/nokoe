@@ -1,5 +1,5 @@
-// Rules every workflow in .github/workflows/ follows (S15, D89): each action pinned by a
-// commit; `permissions:` at the top, read-only or empty; every checkout without the
+// Rules every workflow in .github/workflows/ follows (S15, D89): only the triggers named
+// in TRIGGERS below; each action pinned by a commit; `permissions:` at the top, read-only or empty; every checkout without the
 // token in .git/config (`persist-credentials: false`); and no expression in a script
 // (`run:`, or the `script:` input of actions/github-script) whose value someone else can
 // choose (the event, a branch or actor name, inputs, outputs of steps or jobs, a matrix
@@ -78,6 +78,46 @@ function uses(content) {
   return [...content.matchAll(/^\s*(?:-\s+)?uses:\s*(\S+)/gm)].map((m) => m[1]);
 }
 
+// What may start a workflow. Not here, so refused: `pull_request_target` and
+// `workflow_run`, which give a stranger's pull request a run with the repository's
+// secrets and a token that can write; and any other event nobody has thought about yet.
+const TRIGGERS = ["issues", "pull_request", "push", "workflow_call", "workflow_dispatch"];
+
+/**
+ * The events that start a workflow, from its `on:`: a name, a list (in brackets or one
+ * per line) or a map. Throws on anything it cannot read, so nothing goes unchecked.
+ */
+function triggers(content) {
+  const unquoted = (text) => text.trim().match(/^(["']?)([a-z_]+)\1$/)?.[2];
+  const read = (text, shown = text) => unquoted(text) ?? assert.fail(`cannot read the trigger "${shown.trim()}"`);
+  const lines = file(content).map((line) => line.replace(/(^|\s)#.*$/, "").trimEnd()).filter(Boolean);
+  const found = [];
+  lines.forEach((line, i) => {
+    // A list may start at the same indent as its key.
+    if (/^(?:\s|-(?:\s|$))/.test(line)) return;
+    const key = line.match(/^(["']?)([\w-]+)\1\s*:(?:\s+(.*))?$/);
+    assert.ok(key, `cannot read the line "${line}"`);
+    if (key[2] !== "on") return;
+    const end = lines.findIndex((next, j) => j > i && /^[^\s-]/.test(next));
+    found.push({ value: key[3] ?? "", under: lines.slice(i + 1, end < 0 ? undefined : end) });
+  });
+  assert.equal(found.length, 1, `${found.length} "on:" in the workflow`);
+  const [{ value, under }] = found;
+  if (value) {
+    assert.equal(under.length, 0, `cannot read "on: ${value}" and the lines under it`);
+    const list = value.match(/^\[(.*)\]$/);
+    return list ? list[1].split(",").map((name) => read(name)) : [read(value)];
+  }
+  assert.ok(under.length, "nothing under on:");
+  const top = Math.min(...under.map((line) => line.search(/\S/)));
+  const own = under.filter((line) => line.search(/\S/) === top);
+  const isList = own[0].trimStart().startsWith("-");
+  return own.map((line) => read(line.trimStart().match(isList ? /^-\s+(.*)$/ : /^([^:]+?)\s*:(?:\s.*)?$/)?.[1] ?? "", line));
+}
+
+/** The triggers of a workflow that are not allowed. */
+const refusedTriggers = (content) => triggers(content).filter((name) => !TRIGGERS.includes(name));
+
 /** Problems with the top-level permissions: missing, or anything but `{}` or read-only entries. */
 function topPermissions(content) {
   const found = entry(file(content), "permissions");
@@ -143,6 +183,48 @@ test("the checks find what they look for", () => {
   assert.deepEqual(topPermissions("permissions: {}\n"), []);
   assert.deepEqual(topPermissions("on: push\n"), ["no permissions at the top"]);
   assert.deepEqual(checkoutsWithCredentials(sample), ["a"]);
+});
+
+test("the checks read any way of writing on:, and refuse what they cannot read", () => {
+  const jobs = "\npermissions: {}\njobs: {}\n";
+  const refused = [
+    "on: pull_request_target",
+    "on: 'pull_request_target' # as a name",
+    '"on": "pull_request_target"',
+    "on : pull_request_target",
+    "on: [push, pull_request_target]",
+    'on: [ "push", "pull_request_target" ]',
+    "on:\n  - push\n  - pull_request_target",
+    "on:\n- push\n- pull_request_target",
+    "on:\n  push:\n    branches: [main]\n  # A comment.\n  pull_request_target:\n    types: [opened]",
+    "on:\n  'pull_request_target' :\n    types: [opened]",
+    "on: # what starts it\n  pull_request_target: {}",
+  ];
+  for (const on of refused) assert.deepEqual(refusedTriggers(`name: A\n${on}${jobs}`), ["pull_request_target"], on);
+  for (const name of ["workflow_run", "issue_comment", "schedule", "repository_dispatch"]) assert.deepEqual(refusedTriggers(`on: ${name}${jobs}`), [name]);
+
+  const allowed = [
+    "on: push",
+    "on: [push, pull_request]",
+    "on:\n  - issues\n  - workflow_dispatch",
+    "on:\n  workflow_call:\n  push:\n    branches: [pull_request_target]\n    tags:\n      - v*",
+  ];
+  for (const on of allowed) assert.deepEqual(refusedTriggers(`# pull_request_target would be refused.\n${on}${jobs}`), [], on);
+
+  const unreadable = [
+    "on: { pull_request_target: { types: [opened] } }",
+    "on: [push,\n  pull_request_target]",
+    'on: "pull_request\\x5ftarget"',
+    "on: &events pull_request_target",
+    "on:\n  <<: *events",
+    "on:\n  ? pull_request_target\n  : {}",
+    "? on\n: pull_request_target",
+    "on:",
+    "on: push\non: pull_request_target",
+    "name: No trigger",
+  ];
+  for (const on of unreadable) assert.throws(() => triggers(`${on}${jobs}`), assert.AssertionError, on);
+  assert.throws(() => triggers("{ on: pull_request_target, jobs: {} }"), /cannot read/);
 });
 
 test("the checks read any way of writing an expression", () => {
@@ -222,6 +304,10 @@ test("there are workflows to check", () => {
 });
 
 for (const { name, content } of workflows) {
+  test(`${name}: only the triggers allowed start it`, () => {
+    assert.deepEqual(refusedTriggers(content), []);
+  });
+
   test(`${name}: every action is pinned by a commit`, () => {
     for (const action of uses(content)) {
       assert.match(action, /^(?:\.\/|[\w.-]+\/[\w./-]+@[0-9a-f]{40}$)/, `${action} is not pinned by a commit`);

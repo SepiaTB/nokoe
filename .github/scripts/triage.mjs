@@ -26,6 +26,8 @@ export const TEAM = ["OWNER", "MEMBER", "COLLABORATOR"];
 /** The excerpt in the notice: at most this many characters, "…" included. */
 export const EXCERPT_LENGTH = 300;
 export const WEBHOOK_TIMEOUT_MS = 10_000;
+/** The most `gh` may answer. Node's own limit is 1 MiB, less than a list of the backlog's plans. */
+const MAX_ANSWER = 64 * 1024 * 1024;
 /** Who writes the comments of the repository's workflows (the job's own token). */
 export const BOT = "github-actions[bot]";
 /** The fields of the notice, in order (docs/releasing.md documents them). */
@@ -156,7 +158,7 @@ export async function postNotice(url, notice, fetchImpl = fetch) {
 
 /** Runs `gh` without a shell; `input` goes to its stdin. */
 export function runGh(args, input) {
-  return execFileSync("gh", args, { encoding: "utf8", input, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"] });
+  return execFileSync("gh", args, { encoding: "utf8", input, maxBuffer: MAX_ANSWER, stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"] });
 }
 
 /** A REST call through `gh api`: the payload goes as JSON on stdin, the answer comes back parsed. */
@@ -165,6 +167,11 @@ export function api(gh, method, path, payload) {
   if (payload !== undefined) args.push("--input", "-");
   const answer = gh(args, payload === undefined ? undefined : JSON.stringify(payload));
   return answer?.trim() ? JSON.parse(answer) : null;
+}
+
+/** Every item of a paged list: `gh api --paginate --slurp` answers with a list of pages. */
+export function list(gh, path) {
+  return JSON.parse(gh(["api", "--paginate", "--slurp", path])).flat();
 }
 
 function firstLine(error) {
@@ -195,7 +202,7 @@ export async function main({
       // `triage` stays until both are done: `decide` only acts on an issue that has it.
       try {
         const body = declineComment(event.repository.html_url);
-        const comments = api(gh, "GET", `${issues}/${issue.number}/comments?per_page=100`) ?? [];
+        const comments = list(gh, `${issues}/${issue.number}/comments?per_page=100`);
         const thanked = comments.some((comment) => comment.user?.login === BOT && comment.body === body);
         if (!thanked) api(gh, "POST", `${issues}/${issue.number}/comments`, { body });
         api(gh, "PATCH", `${issues}/${issue.number}`, { state: "closed", state_reason: "not_planned" });

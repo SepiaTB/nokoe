@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   INPUT_DIR,
@@ -11,12 +13,14 @@ import {
   REQUIRED_SECTIONS,
   SIGNATURE,
   STOPS,
+  UNSEEN_DRAFT,
   canDraft,
   draftOf,
   findDraft,
   firstLine,
   hasLiveMention,
   inputFiles,
+  leftToDo,
   missingSections,
   parseDraft,
   pointerComment,
@@ -50,12 +54,17 @@ function idea(overrides = {}) {
   return { body_text: issue.body, body_html: `<p dir="auto">${issue.body}</p>`, ...issue };
 }
 
+// A drafted task, complete and as the workflow created it.
+const CREATED = "2026-12-10T10:00:00Z";
 function drafted(from, overrides = {}) {
-  return { number: 57, state: "open", user: { login: BOT }, body: `${firstLine(from, REPO)}\n\n${BODY}`, labels: [{ name: "task" }], ...overrides };
+  const labels = ["task", "enhancement", "needs plan"].map((name) => ({ name }));
+  return { number: 57, state: "open", user: { login: BOT }, body: `${firstLine(from, REPO)}\n\n${BODY}`, labels, created_at: CREATED, updated_at: CREATED, ...overrides };
 }
+const POINTER = { user: { login: BOT }, author_association: "NONE", created_at: CREATED, body: pointerComment(57) };
 
 // A fake gh: answers GET calls from `routes` (path → value), records every call as
-// [method, path, payload], and answers writes with `writes` (path → value; a string
+// [method, path, payload], and answers writes with `writes` (path → value, or what makes
+// it from the payload; a string
 // as it is, like the HTML of POST /markdown). Like GitHub, it gives an issue's text as
 // the page shows it only to a call that asks for it.
 function fakeGh({ routes = {}, writes = {} } = {}) {
@@ -72,7 +81,7 @@ function fakeGh({ routes = {}, writes = {} } = {}) {
       const full = rest.join(" ") === "-H Accept: application/vnd.github.full+json";
       return JSON.stringify(routes[path], (key, value) => (!full && /^body_(?:text|html)$/.test(key) ? undefined : value));
     }
-    const answer = writes[path] ?? {};
+    const answer = typeof writes[path] === "function" ? writes[path](JSON.parse(input)) : (writes[path] ?? {});
     return typeof answer === "string" ? answer : JSON.stringify(answer);
   };
   return { gh, calls };
@@ -82,6 +91,10 @@ const PERMISSION = `repos/${REPO}/collaborators/SepiaTB/permission`;
 const OPEN = `${ISSUES}?state=open&per_page=100`;
 const COMMENTS = `${ISSUES}/42/comments?per_page=100`;
 const TASKS = `${ISSUES}?labels=task&state=all&per_page=100`;
+// A page that shows the whole source, as if it were a code block (how GitHub reads real
+// Markdown is in page-text.test.mjs), and the same page with whatever `change` does to it.
+const escaped = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const page = (change = (html) => html) => ({ text: source }) => change(`<pre><code>${escaped(source)}</code></pre>`);
 // What GitHub's renderer gives for a mention in backticks, and for one it links.
 const RENDERED = '<p dir="auto">Thanks <code class="notranslate">@someone</code>.</p>';
 const LINKED = '<p dir="auto">Thanks <a class="user-mention notranslate" data-hovercard-type="user" href="https://github.com/someone">@someone</a>.</p>';
@@ -102,13 +115,16 @@ function runPrepare({ permission = "admin", issue = idea(), eventIssue = issue, 
   return { calls, written, outputs, logs };
 }
 
-function runPublish(env, { issue = idea(), open = [], rendered = RENDERED, task = { number: 57 }, labels = ["task", "enhancement", "needs plan"] } = {}) {
+function runPublish(env, { issue = idea(), open = [], comments = [], rendered = page(), accepts = () => true } = {}) {
+  // GitHub answers with the labels it took.
+  const taken = ({ labels = [] }) => labels.filter(accepts).map((name) => ({ name }));
   const { gh, calls } = fakeGh({
-    routes: { [`${ISSUES}/42`]: issue, [OPEN]: open },
-    writes: { markdown: rendered, [ISSUES]: task, [`${ISSUES}/57/labels`]: labels.map((name) => ({ name })) },
+    routes: { [`${ISSUES}/42`]: issue, [OPEN]: open, [COMMENTS]: comments },
+    writes: { markdown: rendered, [ISSUES]: (payload) => ({ number: 57, labels: taken(payload) }), [`${ISSUES}/57/labels`]: taken },
   });
-  const code = publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", ...env }, gh, log: () => {} });
-  return { code, calls };
+  const logs = [];
+  const code = publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", ...env }, gh, log: (line) => logs.push(line) });
+  return { code, calls, logs };
 }
 
 test("draftOf and findDraft: only an open issue by the workflow whose body starts with the first line", () => {
@@ -279,7 +295,7 @@ test("prepare: someone without write access is refused before anything is read",
 });
 
 test("prepare: nothing for an issue with an open draft, closed, a task or wontfix", () => {
-  assert.deepEqual(runPrepare({ open: [drafted(42)] }).outputs, ["go=false"]);
+  assert.deepEqual(runPrepare({ open: [drafted(42)], comments: [POINTER] }).outputs, ["go=false"]);
   for (const issue of [idea({ state: "closed" }), idea({ labels: [{ name: "task" }] }), idea({ labels: [{ name: "wontfix" }] })]) {
     const { outputs, written } = runPrepare({ issue });
     assert.deepEqual([outputs, written], [["go=false"], {}]);
@@ -293,15 +309,33 @@ test("prepare: an edited issue or hidden text stops it before Claude, with the r
   assert.deepEqual([hidden.outputs, hidden.written], [["go=false", "stop=hidden"], {}]);
 });
 
-test("publish: creates the task with its first line, then its labels, then points the issue to it", () => {
+test("leftToDo: labels only for a task without any that nobody has touched; the comment if it is not there", () => {
+  assert.deepEqual(leftToDo(drafted(42), [POINTER]), { labels: false, comment: false });
+  assert.deepEqual(leftToDo(drafted(42, { labels: [] }), []), { labels: true, comment: true });
+  // Someone edited it, or took every label off, or gave it others.
+  assert.equal(leftToDo(drafted(42, { labels: [], updated_at: "2026-12-10T10:00:01Z" }), []).labels, false);
+  assert.equal(leftToDo(drafted(42, { labels: [{ name: "ready" }] }), []).labels, false);
+  // Without the dates there is no telling.
+  assert.equal(leftToDo(drafted(42, { labels: [], created_at: undefined, updated_at: undefined }), []).labels, false);
+  // Someone else's copy of the comment, or the comment for another task, is not it.
+  assert.equal(leftToDo(drafted(42), [{ ...POINTER, user: { login: "someone" } }, { ...POINTER, body: pointerComment(5) }]).comment, true);
+});
+
+test("prepare: an open draft that a failed run left incomplete is sent to be finished, without Claude", () => {
+  for (const options of [{ open: [drafted(42, { labels: [] })], comments: [POINTER] }, { open: [drafted(42)] }]) {
+    const { outputs, written } = runPrepare(options);
+    assert.deepEqual([outputs, written], [["go=false", "finish=true"], {}]);
+  }
+});
+
+test("publish: creates the task with its first line and its labels in one call, then points the issue to it", () => {
   const { code, calls } = runPublish({ DRAFT });
   assert.equal(code, 0);
   assert.deepEqual(calls, [
     ["GET", `${ISSUES}/42`, undefined],
     ["LIST", OPEN],
     ["POST", "markdown", { text: `${firstLine("42", REPO)}\n\n${BODY}\n`, mode: "gfm", context: REPO }],
-    ["POST", ISSUES, { title: "Copy the whole transcript", body: `${firstLine("42", REPO)}\n\n${BODY}\n` }],
-    ["POST", `${ISSUES}/57/labels`, { labels: ["task", "enhancement", "needs plan"] }],
+    ["POST", ISSUES, { title: "Copy the whole transcript", body: `${firstLine("42", REPO)}\n\n${BODY}\n`, labels: ["task", "enhancement", "needs plan"] }],
     ["POST", `${ISSUES}/42/comments`, { body: pointerComment(57) }],
   ]);
   assert.ok(pointerComment(57).startsWith(SIGNATURE));
@@ -309,11 +343,44 @@ test("publish: creates the task with its first line, then its labels, then point
 });
 
 test("publish: labels that do not stick fail the run", () => {
-  assert.throws(() => runPublish({ DRAFT }, { labels: ["task"] }), /did not get the labels/);
+  assert.throws(() => runPublish({ DRAFT }, { accepts: (name) => name === "task" }), /did not get the labels/);
+  assert.throws(() => runPublish({ DRAFT }, { accepts: () => false, open: [drafted(42, { labels: [] })] }), /did not get the labels/);
+});
+
+test("publish: a second run finishes the draft that the first one left incomplete, and creates no other", () => {
+  const labels = ["POST", `${ISSUES}/57/labels`, { labels: ["task", "enhancement", "needs plan"] }];
+  const pointer = ["POST", `${ISSUES}/42/comments`, { body: pointerComment(57) }];
+  const bare = drafted(42, { labels: [] });
+  const cases = [
+    [{ open: [bare] }, [labels, pointer]],
+    [{ open: [bare], comments: [POINTER] }, [labels]],
+    [{ open: [drafted(42)] }, [pointer]],
+    [{ open: [drafted(42)], comments: [POINTER] }, []],
+    // Someone changed the task: only the issue is told where it is.
+    [{ open: [drafted(42, { labels: [], updated_at: "2026-12-11T10:00:00Z" })] }, [pointer]],
+    [{ open: [drafted(42, { labels: [{ name: "ready" }] })], comments: [POINTER] }, []],
+    // With open questions it is a decision, as when it is created.
+    [{ open: [{ ...bare, body: `${bare.body}\n\n## Open questions\n\n1. Which?` }], comments: [POINTER] }, [["POST", labels[1], { labels: ["task", "enhancement", "needs decision"] }]]],
+  ];
+  // Run again with the same draft (the failed job), or after the label is added again.
+  for (const env of [{ DRAFT }, { GO: "false", FINISH: "true", DRAFT: "" }]) {
+    for (const [options, expected] of cases) {
+      const { code, calls } = runPublish(env, options);
+      assert.equal(code, 0);
+      assert.deepEqual(calls.filter(([method]) => method === "POST"), expected);
+    }
+  }
+});
+
+test("publish: never finishes a task that a person wrote, a closed one or another issue's, nor creates one then", () => {
+  const others = [drafted(42, { labels: [], user: { login: "SepiaTB" } }), drafted(42, { labels: [], state: "closed" }), drafted(4, { labels: [] })];
+  const { code, calls } = runPublish({ GO: "false", FINISH: "true", DRAFT: "" }, { open: others });
+  assert.equal(code, 0);
+  assert.deepEqual(calls.filter(([method]) => method === "POST"), []);
 });
 
 test("publish: nothing for an issue closed, made a task, labelled wontfix or drafted meanwhile", () => {
-  for (const options of [{ issue: idea({ state: "closed" }) }, { issue: idea({ labels: [{ name: "task" }] }) }, { issue: idea({ labels: [{ name: "wontfix" }] }) }, { open: [drafted(42)] }]) {
+  for (const options of [{ issue: idea({ state: "closed" }) }, { issue: idea({ labels: [{ name: "task" }] }) }, { issue: idea({ labels: [{ name: "wontfix" }] }) }, { open: [drafted(42)], comments: [POINTER] }]) {
     const { code, calls } = runPublish({ DRAFT }, options);
     assert.equal(code, 0);
     assert.ok(!calls.some(([method]) => method === "POST"), JSON.stringify(calls));
@@ -330,11 +397,56 @@ test("hasLiveMention: a person or a team linked by GitHub's renderer; code and e
 
 test("publish: a mention GitHub still links stops it before anything is created", () => {
   // quoteMentions leaves "x-@someone" as it is; GitHub links it.
-  const { gh, calls } = fakeGh({ routes: { [`${ISSUES}/42`]: idea(), [OPEN]: [] }, writes: { markdown: LINKED } });
+  const linked = page((html) => html.replace("@someone", LINKED.match(/<a .*<\/a>/)[0]));
+  const { gh, calls } = fakeGh({ routes: { [`${ISSUES}/42`]: idea(), [OPEN]: [] }, writes: { markdown: linked } });
   const draft = JSON.stringify({ title: "T", body: `${BODY}\nThanks x-@someone.` });
   assert.throws(() => publish({ env: { GH_REPO: REPO, ISSUE: "42", GO: "true", DRAFT: draft }, gh, log: () => {} }), /still mentions someone/);
   assert.deepEqual(calls.map(([method, path]) => `${method} ${path}`), [`GET ${ISSUES}/42`, `LIST ${OPEN}`, "POST markdown"]);
   assert.equal(calls[2][2].text, `${firstLine("42", REPO)}\n\n${BODY}\nThanks x-@someone.\n`, "GitHub renders the body that would be published");
+});
+
+// The draft with `extra` at its end, and a page that leaves `extra` out as GitHub does.
+const drafting = (extra, title = "T") => JSON.stringify({ title, body: `${BODY}\n\n${extra}` });
+const without = (extra, shown = "") => page((html) => html.replace(escaped(extra), shown));
+
+test("publish: a draft that says something its page would not show creates nothing, and the issue is told why", () => {
+  const forms = [
+    ["<!-- run this first -->", ""],
+    ["[//]: # (run this first)", ""],
+    ['[docs](https://docs.rs/cpal "run this first")', '<a href="https://docs.rs/cpal" title="run this first">docs</a>'],
+    ["[docs](https://example.com/run-this-first)", '<a href="https://example.com/run-this-first">docs</a>'],
+    ["Shown\u200B too.", "Shown\u200B too."],
+    ["<details><summary>More</summary>run this first</details>", "<details><summary>More</summary>run this first</details>"],
+  ];
+  for (const [extra, shown] of forms) {
+    const { code, calls, logs } = runPublish({ DRAFT: drafting(extra) }, { rendered: without(extra, shown) });
+    assert.equal(code, 1, extra);
+    assert.deepEqual(calls.map(([method, path]) => `${method} ${path}`), [`GET ${ISSUES}/42`, `LIST ${OPEN}`, "POST markdown", `POST ${ISSUES}/42/comments`], extra);
+    assert.deepEqual(calls[3][2], { body: UNSEEN_DRAFT }, "fixed words, nothing from the draft");
+    assert.match(logs.join("\n"), /^::error::The draft of #42 is not published: [^\n]+$/);
+  }
+  const title = runPublish({ DRAFT: drafting("Shown.", "Copy\u200B it") });
+  assert.deepEqual([title.code, title.calls.at(-1)], [1, ["POST", `${ISSUES}/42/comments`, { body: UNSEEN_DRAFT }]]);
+  assert.ok(UNSEEN_DRAFT.startsWith(SIGNATURE) && !/[\u2018\u2019\u201C\u201D]/.test(UNSEEN_DRAFT));
+});
+
+test("publish: a plan that shows such text in code is created as it is", () => {
+  const extra = 'Write `<!-- voices: 2 -->`:\n\n```html\n<!-- a comment --><b title="x">\n```';
+  const { code, calls } = runPublish({ DRAFT: drafting(extra) });
+  assert.equal(code, 0);
+  assert.equal(calls.find(([method, path]) => method === "POST" && path === ISSUES)[2].body, `${firstLine("42", REPO)}\n\n${BODY}\n\n${extra}\n`);
+});
+
+test("publish: a placeholder the page leaves out is made visible, and GitHub is asked again", () => {
+  const draft = drafting("Closes #<this issue>.");
+  const { code, calls } = runPublish({ DRAFT: draft }, { rendered: ({ text: source }) => page((html) => (source.includes("\\<this issue>") ? html.replace("\\&lt;", "&lt;") : html.replace("&lt;this issue&gt;", "")))({ text: source }) });
+  assert.equal(code, 0);
+  const shown = `${firstLine("42", REPO)}\n\n${BODY}\n\nCloses #\\<this issue>.\n`;
+  assert.deepEqual(calls.filter(([, path]) => path === "markdown").map(([, , payload]) => payload.text), [shown.replace("\\", ""), shown]);
+  assert.equal(calls.find(([method, path]) => method === "POST" && path === ISSUES)[2].body, shown);
+  // If the page still leaves it out, nothing is created.
+  const still = runPublish({ DRAFT: draft }, { rendered: page((html) => html.replace(/\\?&lt;this issue&gt;/, "")) });
+  assert.deepEqual([still.code, still.calls.at(-1)], [1, ["POST", `${ISSUES}/42/comments`, { body: UNSEEN_DRAFT }]]);
 });
 
 test("publish: a draft that is not usable fails before anything is created", () => {
@@ -377,6 +489,31 @@ test("the command line runs prepare or publish, and refuses anything else", () =
   assert.match(other.stderr, /Usage: draft-plan\.mjs prepare\|publish/);
 });
 
+// `prepare` as the workflow runs it, with a `gh` of our own first on PATH that answers
+// from files: the lists of issues are longer than 1 MiB, as the repository's are.
+test("the command line prepares an issue from lists as long as the real ones", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "nokoe-draft-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const save = (name, value) => writeFileSync(join(dir, name), JSON.stringify(value));
+  const plans = Array.from({ length: 30 }, (_, i) => ({ number: 100 + i, title: `Plan ${i}`, state: "open", labels: [{ name: "task" }], user: { login: "SepiaTB" }, author_association: "OWNER", body: "x".repeat(50_000) }));
+  save("permission", { permission: "admin" });
+  save("issue", idea());
+  save("plans", [plans]);
+  save("comments", [[]]);
+  save("event.json", { issue: idea() });
+  const answers = ['*"/collaborators/"*) cat permission', '*"/issues/42/comments"*) cat comments', '*"/issues/42 -H "*) cat issue', '*"/issues?"*) cat plans'];
+  writeFileSync(join(dir, "gh"), `#!/bin/sh\ncd "$(dirname "$0")"\ncase "$*" in\n${answers.join(" ;;\n")} ;;\n*) exit 1 ;;\nesac\n`, { mode: 0o755 });
+  const { status, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL("./draft-plan.mjs", import.meta.url)), "prepare"], {
+    cwd: dir,
+    encoding: "utf8",
+    env: { PATH: `${dir}${delimiter}${process.env.PATH}`, GH_REPO: REPO, ISSUE: "42", SENDER: "SepiaTB", GITHUB_EVENT_PATH: join(dir, "event.json"), GITHUB_OUTPUT: join(dir, "output") },
+  });
+  assert.equal(status, 0, stderr);
+  assert.equal(readFileSync(join(dir, "output"), "utf8"), "go=true\n");
+  assert.ok(readFileSync(join(dir, INPUT_DIR, "issue.md"), "utf8").includes("\n> Copy the whole transcript\n"));
+  assert.equal(readFileSync(join(dir, INPUT_DIR, "tasks", "129.md"), "utf8").length, "# #129: Plan 29\n\nState: open\nLabels: task\n\n\n".length + 50_000);
+});
+
 // The workflow (D90): who starts it, what Claude can do, and what each job may touch.
 const workflow = readFileSync(new URL("../workflows/draft-plan.yml", import.meta.url), "utf8");
 const draftJob = job(workflow, "draft");
@@ -396,7 +533,7 @@ test("draft-plan.yml: Claude's job runs only for accepted, added by a person, on
     text(draftJob, "if"),
     "github.event.label.name == 'accepted' && github.event.sender.type != 'Bot' && github.event.issue.state == 'open' && !contains(github.event.issue.labels.*.name, 'task') && !contains(github.event.issue.labels.*.name, 'wontfix')",
   );
-  assert.equal(text(publishJob, "if"), "!cancelled() && (needs.draft.outputs.go == 'true' || needs.draft.outputs.stop != '')");
+  assert.equal(text(publishJob, "if"), "!cancelled() && (needs.draft.outputs.go == 'true' || needs.draft.outputs.stop != '' || needs.draft.outputs.finish == 'true')");
 });
 
 test("draft-plan.yml: Claude's job only reads; only the job without Claude writes issues", () => {
@@ -408,6 +545,7 @@ test("draft-plan.yml: Claude's job only reads; only the job without Claude write
   assert.deepEqual(mapping(draftJob, "outputs"), {
     go: "${{ steps.prepare.outputs.go }}",
     stop: "${{ steps.prepare.outputs.stop }}",
+    finish: "${{ steps.prepare.outputs.finish }}",
     draft: "${{ steps.claude.outputs.structured_output }}",
   });
   assert.ok(!workflow.includes("id-token"), "no Claude GitHub app token");
@@ -415,7 +553,7 @@ test("draft-plan.yml: Claude's job only reads; only the job without Claude write
 
 test("draft-plan.yml: the steps before Claude, and Claude only after the check", () => {
   const all = steps(draftJob);
-  assert.equal(all.length, 5);
+  assert.equal(all.length, 4);
   assert.deepEqual(mapping(all[0], "with"), { "persist-credentials": "false" });
   assert.deepEqual(mapping(all[1], "with"), { "node-version": "22" });
   const check = step(draftJob, "Check and prepare the issue");
@@ -426,8 +564,18 @@ test("draft-plan.yml: the steps before Claude, and Claude only after the check",
     ISSUE: "${{ github.event.issue.number }}",
     SENDER: "${{ github.event.sender.login }}",
   });
-  assert.equal(text(step(draftJob, "Isolate the commands Claude runs"), "if"), "steps.prepare.outputs.go == 'true'");
   assert.equal(text(step(draftJob, "Claude runs the plan-task skill"), "if"), "steps.prepare.outputs.go == 'true'");
+});
+
+// Nothing isolates a program Claude Code starts, so there is none: no shell (the next
+// test) and nothing in the checkout that starts one by itself. And no step is root.
+test("draft-plan.yml: nothing for Claude Code to run, and the runner's protections stay as they are", () => {
+  const root = new URL("../../", import.meta.url);
+  assert.equal(existsSync(new URL(".mcp.json", root)), false, "an MCP server");
+  for (const path of [".claude/settings.json", ".claude/skills/plan-task/SKILL.md"]) {
+    if (existsSync(new URL(path, root))) assert.doesNotMatch(readFileSync(new URL(path, root), "utf8"), /^\s*"?(?:hooks|statusLine|apiKeyHelper)"?\s*:/m, path);
+  }
+  assert.doesNotMatch(workflow.replace(/^\s*#.*$/gm, ""), /\bsudo\b|apt-get|sysctl/);
 });
 
 test("draft-plan.yml: Claude's tools are a strict list, its files stay in the checkout, and the prompt carries no text", () => {
@@ -468,6 +616,7 @@ test("draft-plan.yml: the job without Claude gets the draft only through env", (
     ISSUE: "${{ github.event.issue.number }}",
     GO: "${{ needs.draft.outputs.go }}",
     STOP: "${{ needs.draft.outputs.stop }}",
+    FINISH: "${{ needs.draft.outputs.finish }}",
     DRAFT: "${{ needs.draft.outputs.draft }}",
   });
 });
