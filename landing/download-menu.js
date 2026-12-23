@@ -141,6 +141,10 @@ export function wireMenu(doc) {
   if (!button || !menu) return;
   const items = () => [...menu.querySelectorAll('[role="menuitem"]')];
   const isOpen = () => !menu.hidden;
+  /** A repeat of an Enter or Space still held from opening the menu or an item. The focus has
+   * moved since, so it would act on what has it now: open the first item, in WebKit, or the
+   * menu again. */
+  const isHeld = (e) => e.repeat && (e.key === "Enter" || e.key === " ");
 
   function open(focus) {
     menu.hidden = false;
@@ -163,8 +167,7 @@ export function wireMenu(doc) {
       open(e.key === "ArrowUp" ? "last" : "first");
     } else if (e.key === "Escape") {
       close(true);
-    } else if (e.repeat && (e.key === "Enter" || e.key === " ")) {
-      // Still held from opening an item, which put the focus here: it must not reopen the menu.
+    } else if (isHeld(e)) {
       e.preventDefault();
     }
   });
@@ -180,6 +183,8 @@ export function wireMenu(doc) {
     if (e.key in moves) {
       e.preventDefault();
       list[moves[e.key]].focus();
+    } else if (isHeld(e)) {
+      e.preventDefault();
     } else if (e.key === " ") {
       // A link opens with Enter on its own, but not with Space.
       e.preventDefault();

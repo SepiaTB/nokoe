@@ -241,6 +241,16 @@ describe("the menu", () => {
     expect(focused()).toBe("Mac · Apple Silicon (.dmg)");
   });
 
+  it.each(["{Enter>5/}", "{ >5/}"])("%s held on the arrow opens the menu and none of its items", async (held) => {
+    const user = userEvent.setup();
+    const clicked = recordClicks();
+    $("download-more").focus();
+    await user.keyboard(held);
+    expect(clicked).toEqual([]);
+    expect($("download-menu").hidden).toBe(false);
+    expect(focused()).toBe("Mac · Apple Silicon (.dmg)");
+  });
+
   it("Space or a click on an item opens its link and closes the menu", async () => {
     const user = userEvent.setup();
     const clicked = recordClicks();
@@ -282,6 +292,8 @@ describe("the menu", () => {
     await user.click(button);
     await user.click(document.body);
     expect($("download-menu").hidden).toBe(true);
+    // The focus stays where the person clicked.
+    expect(document.activeElement).not.toBe(button);
     // The main button is outside the menu too: a click on it starts its download.
     $("download-main").addEventListener("click", (e) => e.preventDefault());
     await user.click(button);
