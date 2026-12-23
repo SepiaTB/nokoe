@@ -13,6 +13,12 @@ const INVISIBLE_ALL = new RegExp(`[${INVISIBLE_CLASS}]`, "gu");
 const DEFINITION = /^ {0,3}\[[^\]\n]+\]:[ \t]*\S+(?:[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\)))?[ \t]*$/;
 const TITLED_DEFINITION = /^ {0,3}\[[^\]\n]+\]:[ \t]*\S+[ \t]+(?:"[^"\n]*"|'[^'\n]*'|\([^)\n]*\))[ \t]*$/;
 
+// An image, `![alt](address "title")`; a bracket opened inside either part closes before
+// the next one opens. So a match that fails stops at the next image, and any text takes
+// linear time (an issue has up to 65,536 characters). The heading pattern in plainText
+// stays on its line (`[ \t]`, not `\s`) for the same reason.
+const IMAGE = /!\[(?:[^[\]]|\[[^[\]]*\])*\]\((?:[^()]|\([^()]*\))*\)/g;
+
 /** For each line, whether it is a code fence or inside a fenced code block. */
 export function fenced(lines) {
   let open = null;
@@ -30,7 +36,13 @@ export function fenced(lines) {
   });
 }
 
-/** Text the issue page does not show: an HTML comment, a link definition with a title, or an invisible character. */
+/**
+ * Text the issue page does not show, of the kinds an ordinary issue does not have: an
+ * HTML comment, a link definition with a title, or an invisible character. Not what
+ * ordinary issues carry too: an image's alt text (GitHub writes one for every pasted
+ * screenshot, often the file's name), a title shown on hover, an HTML attribute, or a
+ * plain link definition. So `false` does not mean that the page shows everything.
+ */
 export function hasHiddenText(text = "") {
   if (text.includes("<!--") || INVISIBLE.test(text)) return true;
   return text.split(/\r?\n/).some((line) => TITLED_DEFINITION.test(line));
@@ -44,9 +56,9 @@ export function plainText(text = "") {
     .filter((line, i) => !code[i] && !DEFINITION.test(line))
     .join("\n")
     .replace(INVISIBLE_ALL, "")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(IMAGE, " ")
     .replace(/<\/?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\/?>/g, " ")
-    .replace(/^\s*#{1,6}\s+/gm, "")
+    .replace(/^[ \t]*#{1,6}(?:[ \t]+|$)/gm, "")
     .replace(/_No response_/g, " ")
     .replace(/\s+/g, " ")
     .trim();

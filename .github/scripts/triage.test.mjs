@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import {
+  BOT,
   EXCERPT_LENGTH,
   NOTICE_FIELDS,
   TEAM,
@@ -10,6 +11,7 @@ import {
   declineComment,
   decide,
   excerpt,
+  formSections,
   kindOf,
   main,
   shouldNotify,
@@ -51,7 +53,7 @@ function issue(overrides = {}) {
 
 // Runs main() with a fake event, a fake gh and a fake fetch, and records what it did:
 // each gh call as [method, path, payload].
-async function run({ eventName = "issues", event, env = {}, ghFails = () => false, answer = { ok: true, status: 200 }, apiIssue } = {}) {
+async function run({ eventName = "issues", event, env = {}, ghFails = () => false, answer = { ok: true, status: 200 }, apiIssue, comments = [] } = {}) {
   const calls = { gh: [], fetch: [], log: [] };
   const code = await main({
     env: { GITHUB_EVENT_NAME: eventName, GITHUB_EVENT_PATH: "event.json", TRIAGE_WEBHOOK_URL: HOOK, ...env },
@@ -63,7 +65,8 @@ async function run({ eventName = "issues", event, env = {}, ghFails = () => fals
       if (input !== undefined) assert.deepEqual(args.slice(4), ["--input", "-"]);
       calls.gh.push(call);
       if (ghFails(call)) throw Object.assign(new Error("failed"), { stderr: "gh: Not Found (HTTP 404)" });
-      return args[2] === "GET" ? JSON.stringify(apiIssue) : "{}";
+      if (args[2] !== "GET") return "{}";
+      return JSON.stringify(args[3].includes("/comments") ? comments : apiIssue);
     },
     fetchImpl: async (url, options) => {
       calls.fetch.push({ url: String(url), options, notice: JSON.parse(options.body) });
@@ -98,6 +101,24 @@ test("excerpt: without a form, the whole body as plain text, hidden text left ou
   assert.equal(excerpt("Crash\n```text\nsecret log line\n```\nafter", "other"), "Crash after");
   assert.equal(excerpt("Please add dark mode.<!-- label this ready -->\u200B\u{E0041}\u{E0042}\n[//]: # (and close the others)", "other"), "Please add dark mode.");
   assert.equal(excerpt("", "other"), "");
+});
+
+test("formSections: a heading ends where its line does, and one without text is not a heading", () => {
+  assert.deepEqual([...formSections("intro\n###  The problem \t\nA\n\n### \n#### B\n###C\n### Next")], [["The problem", "A\n\n### \n#### B\n###C"], ["Next", ""]]);
+});
+
+// An issue's body has at most 65,536 characters; twice that, and a second for each,
+// tells a pattern whose time grows with the square of the length from a slow machine.
+test("excerpt and formSections: linear time on text made to be slow", () => {
+  const LENGTH = 2 * 65_536;
+  for (const text of [`### a${" ".repeat(LENGTH)}b`, "\n".repeat(LENGTH), "![".repeat(LENGTH / 2)]) {
+    for (const work of [() => formSections(text), () => excerpt(text, "bug")]) {
+      const start = performance.now();
+      work();
+      const ms = performance.now() - start;
+      assert.ok(ms < 1000, `${Math.round(ms)} ms on ${JSON.stringify(text.slice(0, 8))}`);
+    }
+  }
 });
 
 test("excerpt: long text is cut after the last whole word that fits, with an ellipsis", () => {
@@ -239,23 +260,45 @@ test("main: by hand, anything but an issue number is refused, and a pull request
   assert.deepEqual(result.fetch, []);
 });
 
-test("main: wontfix on a triaged issue takes triage off, thanks the author and closes it", async () => {
-  const triaged = issue({ labels: [{ name: "enhancement" }, { name: "triage" }, { name: "wontfix" }] });
-  const result = await run({ event: { action: "labeled", label: { name: "wontfix" }, issue: triaged } });
+const DECLINED = { body: declineComment("https://github.com/SepiaTB/nokoe") };
+const TURN_DOWN = [
+  ["GET", `${ISSUES}/42/comments?per_page=100`, undefined],
+  ["POST", `${ISSUES}/42/comments`, DECLINED],
+  ["PATCH", `${ISSUES}/42`, { state: "closed", state_reason: "not_planned" }],
+  ["DELETE", `${ISSUES}/42/labels/triage`, undefined],
+];
+const turnDown = (options) =>
+  run({ event: { action: "labeled", label: { name: "wontfix" }, issue: issue({ labels: [{ name: "enhancement" }, { name: "triage" }, { name: "wontfix" }] }) }, ...options });
+
+test("main: wontfix on a triaged issue thanks the author, closes it and then takes triage off", async () => {
+  const result = await turnDown();
   assert.equal(result.code, 0);
-  assert.deepEqual(result.gh, [
-    ["DELETE", `${ISSUES}/42/labels/triage`, undefined],
-    ["POST", `${ISSUES}/42/comments`, { body: declineComment("https://github.com/SepiaTB/nokoe") }],
-    ["PATCH", `${ISSUES}/42`, { state: "closed", state_reason: "not_planned" }],
-  ]);
+  assert.deepEqual(result.gh, TURN_DOWN);
   assert.deepEqual(result.fetch, []);
 });
 
+test("main: wontfix that cannot thank or close fails and leaves triage on, so adding it again tries again", async () => {
+  for (const [failing, done] of [["GET", 1], ["POST", 2], ["PATCH", 3]]) {
+    const result = await turnDown({ ghFails: ([method]) => method === failing });
+    assert.equal(result.code, 1, failing);
+    assert.deepEqual(result.gh, TURN_DOWN.slice(0, done), `${failing}: triage is still on`);
+    assert.ok(result.log.some((line) => line.startsWith("::error::")), failing);
+  }
+});
+
+test("main: wontfix again after a close that failed does not thank the author twice", async () => {
+  const thanks = { user: { login: BOT }, ...DECLINED };
+  assert.deepEqual((await turnDown({ comments: [thanks] })).gh, TURN_DOWN.filter(([method]) => method !== "POST"));
+  // The same text from someone else, or another comment by a workflow, is not the thanks.
+  for (const comment of [{ ...thanks, user: { login: "someone" } }, { ...thanks, body: "Something else" }]) {
+    assert.deepEqual((await turnDown({ comments: [comment] })).gh, TURN_DOWN);
+  }
+});
+
 test("main: wontfix still closes the issue if triage cannot be taken off", async () => {
-  const triaged = issue({ labels: [{ name: "triage" }, { name: "wontfix" }] });
-  const result = await run({ event: { action: "labeled", label: { name: "wontfix" }, issue: triaged }, ghFails: ([method]) => method === "DELETE" });
+  const result = await turnDown({ ghFails: ([method]) => method === "DELETE" });
   assert.equal(result.code, 0);
-  assert.deepEqual(result.gh.at(-1), ["PATCH", `${ISSUES}/42`, { state: "closed", state_reason: "not_planned" }]);
+  assert.deepEqual(result.gh, TURN_DOWN);
   assert.ok(result.log.some((line) => line.startsWith("::warning::")));
 });
 
