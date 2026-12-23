@@ -1134,10 +1134,8 @@ async fn generate_quick_note(
         started.elapsed().as_secs_f64()
     );
     state.store.save_notes(&meta.id, &markdown)?;
-    if crate::i18n::is_default_title(&meta.title, meta.started_at) {
-        if let Some(title) = prompts::extract_title(&markdown) {
-            state.store.rename(&meta.id, &title)?;
-        }
+    if let Some(title) = prompts::extract_title(&markdown) {
+        state.store.rename_if_default(&meta.id, &title)?;
     }
     Ok(markdown.trim().to_string())
 }
@@ -1210,10 +1208,8 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
                 log::info!("The AI suggests {} names for the voices", meta.speaker_suggestions.len());
             }
         }
-        if crate::i18n::is_default_title(&meta.title, meta.started_at) {
-            if let Some(title) = prompts::extract_title(&markdown) {
-                state.store.rename(meeting_id, &title)?;
-            }
+        if let Some(title) = prompts::extract_title(&markdown) {
+            state.store.rename_if_default(meeting_id, &title)?;
         }
         Ok(markdown)
     }
@@ -1254,6 +1250,17 @@ mod tests {
         // The same function, and no more, in a checkout with CRLF line endings.
         let crlf = source.replace("\r\n", "\n").replace('\n', "\r\n");
         assert_eq!(load_speech_engine_body(&crlf), body);
+    }
+
+    /// Only the user renames without looking (the `rename_meeting` command). What runs after
+    /// an AI answer goes through `rename_if_default`, which reads the title again. Calling
+    /// those functions needs an AI, so this reads their source.
+    #[test]
+    fn the_ai_never_renames_over_the_users_title() {
+        let source = include_str!("state.rs");
+        let (code, _) = source.split_once("mod tests {").unwrap();
+        assert_eq!(code.matches("store.rename_if_default(").count(), 2);
+        assert!(!code.contains("store.rename("));
     }
 
     #[test]

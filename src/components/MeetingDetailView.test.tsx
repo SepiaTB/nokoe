@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
@@ -100,6 +100,48 @@ describe("Meeting detail", () => {
       { id: "2026-12-03_100000", title: "Presupuesto del Q2" },
     ]);
     expect(await screen.findByRole("heading", { name: "Presupuesto del Q2" })).toBeInTheDocument();
+  });
+
+  describe("the title typed while the notes are generated", () => {
+    /** Presses Generate notes and starts editing the title; the AI answers on `finish`. */
+    async function typing(text: string) {
+      const { user } = setup();
+      let finish = () => {};
+      core.on("generate_notes", () => new Promise((resolve) => (finish = () => resolve("# AI title"))));
+      await user.click(await screen.findByRole("button", { name: "Generate notes" }));
+      await user.click(screen.getByRole("heading", { name: "Reunión del 03/12/2026 10:00" }));
+      const input = screen.getByRole("textbox", { name: "Title" });
+      if (text) {
+        await user.clear(input);
+        await user.type(input, text);
+      }
+      const aiTitle = meeting({ notes: "## Summary" });
+      core.on("get_meeting", { ...aiTitle, meta: { ...aiTitle.meta, title: "AI title" } });
+      return { user, input, finish: () => act(async () => finish()) };
+    }
+
+    it("is kept when they finish", async () => {
+      const { user, input, finish } = await typing("Budget wi");
+      core.emit(EVENTS.notesStatus, { meetingId: meeting().meta.id, status: "ready", error: null });
+      core.emit(EVENTS.meetingsChanged, null);
+      await finish();
+      // The notes are on screen, so the transcript was loaded again.
+      expect(await screen.findByRole("button", { name: "Regenerate notes" })).toBeInTheDocument();
+
+      expect(input).toHaveValue("Budget wi");
+      await user.type(input, "th Ana{Enter}");
+      expect(core.callsTo("rename_meeting")).toEqual([{ id: "2026-12-03_100000", title: "Budget with Ana" }]);
+    });
+
+    it("left as it was, does not bring the old title back", async () => {
+      const { user, finish } = await typing("");
+      await finish();
+      expect(await screen.findByRole("button", { name: "Regenerate notes" })).toBeInTheDocument();
+
+      await user.keyboard("{Enter}");
+      expect(await screen.findByRole("heading", { name: "AI title" })).toBeInTheDocument();
+      expect(core.callsTo("rename_meeting")).toHaveLength(0);
+    });
   });
 
   it("saves the participants to the meeting", async () => {
