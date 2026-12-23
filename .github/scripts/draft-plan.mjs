@@ -21,7 +21,7 @@ import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { fenced, hasHiddenText } from "./markdown.mjs";
-import { compare, misleading, showPlaceholders } from "./page-text.mjs";
+import { changed, compare, misleading } from "./page-text.mjs";
 import { BOT, TEAM, api, labelNames, list, runGh } from "./triage.mjs";
 
 /** How every comment of this workflow starts (D88: agents sign what they write). */
@@ -46,14 +46,14 @@ export const STOPS = {
 };
 export const NO_DRAFT = `${SIGNATURE} no plan came back from this run; the workflow's log says why. The maintainer can take \`accepted\` off and add it again.`;
 /** What the issue is told of a draft that nobody could read on its page as it is (a fixed text: the log quotes the place). */
-export const UNSEEN_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task. Its page would not show everything the draft says, or not where it can be seen (a comment, a link's title or address, an image, a tag, a formula, an invisible or control character, a list's number that is another on the page, text far to the right in a line of code...); or the draft has a letter that Western European languages do not use (Cyrillic, Greek, Chinese...), and some of those look like a Latin one in a command or an address. The maintainer reviews the page, and whoever implements a plan reads its source, so the two must say the same. The workflow's log says what it is and where, and the run's page has the draft: if it is right (a language's own name, for example), the maintainer can create the task from it by hand. Or take \`accepted\` off and add it again; if it happens again, the text of this issue may be what asks for it.`;
+export const UNSEEN_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task. Its page would not show everything the draft says, or not where it can be seen (a comment, a link's title, an image, a tag, a formula, an invisible or control character, a list's number that is another on the page, text far to the right in a line of code...); or the draft has a letter that Western European languages do not use (Cyrillic, Greek, Chinese...), and some of those look like a Latin one in a command or an address. The maintainer reviews the page, and whoever implements a plan reads its source, so the two must say the same. The workflow's log says what it is and where, and the run's page has the draft: if it is right (a language's own name, for example), the maintainer can create the task from it by hand. Or take \`accepted\` off and add it again; if it happens again, the text of this issue may be what asks for it.`;
 
 /** What the issue is told of a draft that cannot be a task (a fixed text: the log says why). */
 export const BAD_DRAFT = `${SIGNATURE} I drafted a plan but did not create its task: it is too long, lacks a section of the form, has no usable title, or mentions someone who would be notified. The workflow's log says which, and the run's page has the draft. The maintainer can take \`accepted\` off and add it again.`;
 
 /** The first line of a drafted task; `draftOf` reads the issue number back from it. */
 export function firstLine(issueNumber, repository) {
-  return `_Planned with the \`plan-task\` skill by Claude in GitHub Actions, from #${issueNumber} (an automated run, D90). Not reviewed yet: the maintainer settles its open questions and has it read by someone who did not write it before it is \`ready\` (D88). Then, to implement it, read [AGENTS.md](https://github.com/${repository}/blob/HEAD/AGENTS.md) and follow \`.claude/skills/implement-task/SKILL.md\` (D77)._`;
+  return `_Planned with the \`plan-task\` skill by Claude in GitHub Actions, from #${issueNumber} (an automated run, D90). Not reviewed yet: the maintainer settles its open questions and has it read by someone who did not write it before it is \`ready\` (D88). Then, to implement it, read AGENTS.md (https://github.com/${repository}/blob/HEAD/AGENTS.md) and follow \`.claude/skills/implement-task/SKILL.md\` (D77)._`;
 }
 
 export function pointerComment(taskNumber) {
@@ -174,16 +174,14 @@ export function render(gh, repository, text) {
 
 /**
  * The body as it can be published, with its page; and what the page does not show, if
- * anything. A placeholder like `<this issue>`, which GitHub takes for a tag and leaves
- * out, gets a backslash so that the page shows it: many honest plans have one.
+ * anything. What an honest plan often has and GitHub hides is written so that it shows, and
+ * GitHub renders the result: a placeholder like `<this issue>`, which it takes for a tag,
+ * gets a backslash, and a link's address goes after its text, in backticks.
  */
-export function shownBody(gh, repository, body) {
+export function shownBody(gh, repository, body, again = true) {
   const html = render(gh, repository, body);
-  const { unseen, placeholders } = compare(body, html, repository);
-  if (!placeholders.length) return { body, html, unseen };
-  const shown = showPlaceholders(body, placeholders);
-  const page = render(gh, repository, shown);
-  return { body: shown, html: page, unseen: compare(shown, page, repository).unseen };
+  const { unseen, changes } = compare(body, html);
+  return again && changes.length ? shownBody(gh, repository, changed(body, changes), false) : { body, html, unseen };
 }
 
 /** Reads Claude's structured output; throws with the reason if it is not a usable draft. */

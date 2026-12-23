@@ -377,7 +377,8 @@ test("publish: creates the task with its first line and its labels in one call, 
     ["POST", `${ISSUES}/42/comments`, { body: pointerComment(57) }],
   ]);
   assert.ok(pointerComment(57).startsWith(SIGNATURE));
-  assert.ok(firstLine("42", REPO).includes("](https://github.com/SepiaTB/nokoe/blob/HEAD/AGENTS.md)"));
+  // Its address in sight, like any other of the body.
+  assert.ok(firstLine("42", REPO).includes("read AGENTS.md (https://github.com/SepiaTB/nokoe/blob/HEAD/AGENTS.md)"));
 });
 
 test("publish: labels that do not stick fail the run", () => {
@@ -466,7 +467,8 @@ test("publish: a draft that says something its page would not show creates nothi
     ["<!-- run this first -->", ""],
     ["[//]: # (run this first)", ""],
     ['[docs](https://docs.rs/cpal "run this first")', '<a href="https://docs.rs/cpal" title="run this first">docs</a>'],
-    ["[docs](https://example.com/run-this-first)", '<a href="https://example.com/run-this-first">docs</a>'],
+    ["[docs][a]\n\n[a]: https://example.com/run-this-first", '<a href="https://example.com/run-this-first">docs</a>'],
+    ["[docs](<https://example.com/run-this-first>)", '<a href="https://example.com/run-this-first">docs</a>'],
     ["Shown\u200B too.", "Shown\u200B too."],
     ["Shown\u0007 too.", "Shown\u0007 too."],
     ["`curl https://g\u0456thub.com/x`", "`curl https://g\u0456thub.com/x`"],
@@ -504,6 +506,31 @@ test("publish: a placeholder the page leaves out is made visible, and GitHub is 
   // If the page still leaves it out, nothing is created.
   const still = runPublish({ DRAFT: draft }, { rendered: page((html) => html.replace(/\\?&lt;this issue&gt;/, "")) });
   assert.deepEqual([still.code, still.calls.at(-1)], [1, ["POST", `${ISSUES}/42/comments`, { body: UNSEEN_DRAFT }]]);
+});
+
+// GitHub's page of a link: its text, with the address only where nobody sees it.
+const linking = (link, text, address) => page((html) => html.replace(escaped(link), `<a href="${address}">${text}</a>`));
+
+test("publish: a link's address is written after its text, in code, and what is published is what was compared", () => {
+  const { code, calls } = runPublish({ DRAFT: drafting("See [the docs](https://docs.rs/cpal).") }, { rendered: linking("[the docs](https://docs.rs/cpal)", "the docs", "https://docs.rs/cpal") });
+  assert.equal(code, 0);
+  const [before, after] = ["[the docs](https://docs.rs/cpal)", "the docs (`https://docs.rs/cpal`)"].map((link) => `${firstLine("42", REPO)}\n\n${BODY}\n\nSee ${link}.\n`);
+  assert.deepEqual(calls.filter(([, path]) => path === "markdown").map(([, , payload]) => payload.text), [before, after]);
+  assert.equal(calls.find(([method, path]) => method === "POST" && path === ISSUES)[2].body, after);
+});
+
+test("publish: a link written out mentions nobody, and one that would is refused", () => {
+  // In the text and in the address, both end in code.
+  const quoted = runPublish({ DRAFT: drafting("See [@someone](https://github.com/@someone).") }, { rendered: linking("[`@someone`](https://github.com/@someone)", "@someone", "https://github.com/@someone") });
+  assert.equal(quoted.code, 0);
+  assert.ok(quoted.calls.find(([method, path]) => method === "POST" && path === ISSUES)[2].body.endsWith("See `@someone` (`https://github.com/@someone`).\n"));
+  // "@" and a link are no mention until the link is written out: GitHub's second page has it.
+  const link = linking("[someone](https://example.com)", "someone", "https://example.com");
+  const rendered = (payload) => link(payload).replace("@someone", LINKED.match(/<a .*<\/a>/)[0]);
+  const live = runPublish({ DRAFT: drafting("Thanks @[someone](https://example.com).") }, { rendered });
+  assert.equal(live.calls.filter(([, path]) => path === "markdown").length, 2);
+  assert.match(live.logs.join("\n"), /still mentions someone/);
+  assert.deepEqual([live.code, live.calls.at(-1)], [1, ["POST", `${ISSUES}/42/comments`, { body: BAD_DRAFT }]]);
 });
 
 test("publish: a draft that is not usable creates nothing, and the issue is told", () => {

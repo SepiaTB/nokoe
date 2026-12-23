@@ -2,10 +2,10 @@
 // reviews a drafted plan on its page; the agent that implements it reads the source, in a
 // session with a shell. So every letter and digit of the source, and every character that
 // is not ASCII, has to be on the page, in the same order, except the few things named
-// here. Anything else is not shown, however it is written: a comment, a link's title or
-// address, a definition, an image, a tag, a table's extra cell... The page is GitHub's own
-// HTML (`POST /markdown`), which also says what is a code block: `fenced` in markdown.mjs
-// does not always agree with it.
+// here. Anything else is not shown, however it is written: a comment, a link's title, a
+// definition, an image, a tag, a table's extra cell... The page is GitHub's own HTML
+// (`POST /markdown`), which also says what is code and what is a link: `fenced` in
+// markdown.mjs does not always agree with it.
 //
 // What may go unseen (a list's number, a code block's language...) may do so only where
 // the page has what it makes (an item of a numbered list, a code block...): anywhere else
@@ -71,10 +71,19 @@ function numbers(source) {
   return [...lines].flatMap(({ 0: start, index }) => [...start.matchAll(/\d+/g)].map(({ 0: text, index: at }) => ({ text, start: index + at, end: index + at + text.length })));
 }
 
-// A placeholder or a type written as text, like `<this issue>` or `Option<String>`: GitHub
-// takes it for a tag it does not know and leaves it out. Without quotes or `=`, so never
-// a tag with attributes.
-const PLACEHOLDER = pattern("<((?!br[ \\t]*>)[A-Za-z][\\p{L}\\p{N} _.,'#\\u2026-]*)>", "dgiu");
+// What honest plans have and the page leaves out, though it can be written so that it shows.
+// A placeholder or a type as text, like `<this issue>` or `Option<String>`, which GitHub
+// takes for a tag it does not know: with a backslash. Without quotes or `=`, so never a tag
+// with attributes. And a link's address, if its text is another: in code, after the text.
+// Only of a plain link: no bracket inside, and no escape or odd parenthesis in its address.
+const PLACEHOLDER = /<(?!br[ \t]*>)[A-Za-z][\p{L}\p{N} _.,'#\u2026-]*>/giu;
+const LINK = /\[(?!([^[\]]*)\]\(\1\))((?:[^[\]<`]|`[^`]+`)+)\]\(((?:[^[\]()<>`\\]|\([^[\]()<>`\\]*\))+)\)/g;
+
+/** Each of them: what the page leaves out, from `start` to `end`, and what to write (`now`) instead of the whole (`was`, at `place`). */
+const leftOut = (source) => [
+  ...[...source.matchAll(LINK)].map(({ 0: was, 2: text, 3: address, index: place }) => ({ place, was, now: `${text} (\`${address}\`)`, start: place + was.length - address.length - 1, end: place + was.length })),
+  ...[...source.matchAll(PLACEHOLDER)].map(({ 0: was, index: place }) => ({ place, was, now: `\\${was}`, start: place, end: place + was.length })),
+];
 
 // What opens or closes something that the page does not show: a comment, an instruction
 // or a declaration, and a link's definition. Each is compared like a letter, so one in the
@@ -88,48 +97,20 @@ const MARKS = {
   source: new RegExp(`(?<a>${LESS.source}\\\\*[!?])|(?<b>-\\\\*-\\\\*${MORE.source}|\\?\\\\*${MORE.source})|(?<c>\\]\\\\*:)`, "g"),
 };
 
-// The words of an address in the repository that only say what kind of page it is.
-const KINDS = new Set(["blob", "tree", "commit", "compare", "issues", "pull", "main", "HEAD"]);
+// The addresses GitHub shortens: an issue's (or a comment's), a commit's and a comparison's.
+const SHORTENED = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:(?:issues|pull)\/(\d+)(?:#(?:issuecomment-|discussion_r|pullrequestreview-)\d+)?|commit\/([0-9a-f]{40})|compare\/(\S+))$/;
 
 // A source with more ways than this to match its page was made to have them: the
 // backlog's plans have at most four. The limit keeps the time short.
 const MAX_WAYS = 50;
 
-const words = (text) => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-/** What GitHub shows as `text` when it shortens it: an issue, a comment or a commit, or its address. */
-function shortened(text, address, repository) {
-  const issue = text.match(/^([\w.-]+\/[\w.-]+)?#(\d+)( \((?:comment|review)\))?$/);
-  if (issue) {
-    const [, name = repository, number, part] = issue;
-    const comment = (part && address.match(/#(?:issuecomment-|discussion_r|pullrequestreview-)\d+$/)?.[0]) ?? "";
-    return [`${name}#${number}`, ...["issues", "pull"].map((kind) => `https://github.com/${name}/${kind}/${number}${comment}`)];
-  }
-  const commit = text.match(/^(?:([\w.-]+\/[\w.-]+)@)?([0-9a-f]{7,40})$/);
-  const hash = address.match(/\/commit\/([0-9a-f]{40})$/)?.[1];
-  if (commit && hash?.startsWith(commit[2])) {
-    const name = commit[1] ?? repository;
-    return [hash, `${name}@${hash}`, `https://github.com/${name}/commit/${hash}`];
-  }
-  return [];
-}
-
-/** Whether a link's text says its address: the same, or a page of the repository whose words the text has, together and in order. */
-function tells(text, address, repository) {
-  if (address === text || shortened(text, address, repository).includes(address)) return true;
-  const home = `https://github.com/${repository}/`;
-  // As a browser reads it: with `..`, a page that starts like one of the repository is another.
-  if (!address.startsWith(home) || !URL.canParse(address) || new URL(address).href !== address) return false;
-  const [said, path] = [text, address.slice(home.length)].map((part) => words(part).filter((word) => !KINDS.has(word)));
-  return !path.length || ` ${said.join(" ")} `.includes(` ${path.join(" ")} `);
-}
-
-/** What the source may have where the page has a link: its text, what GitHub shortens to it, and an address it tells. */
-function linkSources({ text, address }, repository) {
+/** What the source may have where the page has a link: its text, or the address that is its text or that GitHub shortened to it, once or as `[address](address)`. */
+function linkSources({ text, address }) {
   const own = text.replaceAll("\0", "").trim();
-  const sources = [text, ...shortened(own, address, repository)];
-  if (tells(own, address, repository)) sources.push(`${text} ${address}`, address);
-  return sources;
+  const [, name, issue, commit, branches] = address.match(SHORTENED) ?? [];
+  if (own !== address && !(name && own.includes(issue ? `#${issue}` : (commit?.slice(0, 7) ?? branches)))) return [text];
+  const addresses = issue ? ["issues", "pull"].map((kind) => address.replace(/\/(?:issues|pull)\/(?=\d)/, `/${kind}/`)) : [address];
+  return [text, ...addresses, ...addresses.map((one) => `${one} ${one}`), ...(issue ? [`${name}#${issue}`] : []), ...(commit ? [commit, `${name}@${commit}`] : [])];
 }
 
 const NAMED = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: "\u00A0" };
@@ -247,11 +228,10 @@ function letters(text, side) {
 
 /**
  * Compares a source with its page. `unseen` is what the page does not show, as a line for
- * the log, or null. `placeholders` is where each placeholder that the page leaves out
- * starts, when nothing else is missing.
+ * the log, or null. `changes`, if nothing else is missing, are the ones that show it.
  */
-export function compare(source, html, repository) {
-  const missing = (reason, at) => ({ unseen: at === undefined ? reason : `${reason} ${JSON.stringify(source.slice(Math.max(0, at - 30), at + 60))}`, placeholders: [] });
+export function compare(source, html) {
+  const missing = (reason, at) => ({ unseen: at === undefined ? reason : `${reason} ${JSON.stringify(source.slice(Math.max(0, at - 30), at + 60))}`, changes: [] });
   // Written as an entity, its name or number is what the page does not show.
   const reason = misleading(source);
   if (reason) return missing(reason);
@@ -269,29 +249,29 @@ export function compare(source, html, repository) {
     }
     return low;
   };
-  const from = (find) => new Map(find(source).map(({ text, start, end }) => [count(start), { text, place: start, end: count(end) }]));
+  const from = (find) => new Map(find(source).map((part) => [count(part.start), { ...part, end: count(part.end) }]));
   const tokens = Object.fromEntries(Object.entries(TOKENS).map(([kind, find]) => [kind, from(find)]));
-  const skips = from(PLACEHOLDER);
+  const skips = from(leftOut);
 
   // The ways to match the page so far: how many letters of the source each one has gone
-  // through → the placeholders it skipped, the last one first.
+  // through → the changes it needs, the last one first.
   let furthest = 0;
-  const reach = (ways, start, skipped) => {
-    let [at, list] = [start, skipped];
+  const reach = (ways, start, changes) => {
+    let [at, list] = [start, changes];
     while (!ways.has(at)) {
       ways.set(at, list);
       furthest = Math.max(furthest, at);
       const next = skips.get(at);
       if (!next) return;
-      list = { placeholder: next.place - 1, before: list };
+      list = { ...next, before: list };
       at = next.end;
     }
   };
   /** The ways past a token of that kind, of those that are at one. */
   const take = (into, ways, kind, texts) => {
-    for (const [at, skipped] of ways) {
+    for (const [at, changes] of ways) {
       const token = tokens[kind].get(at);
-      if (token && (!texts || texts.includes(token.text))) reach(into, token.end, skipped);
+      if (token && (!texts || texts.includes(token.text))) reach(into, token.end, changes);
     }
     return into;
   };
@@ -305,7 +285,7 @@ export function compare(source, html, repository) {
         continue;
       }
       const next = new Map();
-      for (const [at, skipped] of ways) if (found[at] === letter) reach(next, at + 1, skipped);
+      for (const [at, changes] of ways) if (found[at] === letter) reach(next, at + 1, changes);
       ways = next;
     }
     return ways;
@@ -317,19 +297,18 @@ export function compare(source, html, repository) {
     else if (may) ways = take(new Map(ways), ways, may);
     else if (address === undefined) ways = follow(ways, text);
     // The first source, a link's text alone, wins where two lead to the same place.
-    else ways = new Map(linkSources({ text, address }, repository).flatMap((form) => [...follow(ways, form)]).reverse());
+    else ways = new Map(linkSources({ text, address }).flatMap((form) => [...follow(ways, form)]).reverse());
     if (ways.size > MAX_WAYS) ways = new Map();
     if (!ways.size) break;
   }
   if (!ways.has(found.length)) return missing("the page does not show", places[furthest] ?? source.length);
 
-  const placeholders = [];
-  for (let list = ways.get(found.length); list; list = list.before) placeholders.unshift(list.placeholder);
-  return placeholders.length ? { ...missing("the page does not show", placeholders[0]), placeholders } : { unseen: null, placeholders };
+  const changes = [];
+  for (let list = ways.get(found.length); list; list = list.before) changes.unshift(list);
+  return changes.length ? { ...missing("the page does not show", changes[0].place), changes } : { unseen: null, changes };
 }
 
-/** The source with a backslash before each of those placeholders, so that the page shows them. */
-export function showPlaceholders(source, placeholders) {
-  const parts = placeholders.map((place, i) => source.slice(placeholders[i - 1] ?? 0, place));
-  return [...parts, source.slice(placeholders.at(-1) ?? 0)].join("\\");
+/** The source with those changes made. */
+export function changed(source, changes) {
+  return changes.reduceRight((text, { place, was, now }) => text.slice(0, place) + now + text.slice(place + was.length), source);
 }
