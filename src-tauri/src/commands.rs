@@ -259,7 +259,8 @@ pub async fn export_subtitles(app: AppHandle, id: String) -> CmdResult<Option<St
     crate::meetings::check_subtitles_path(&path).map_err(err)?;
     let format = crate::meetings::SubtitleFormat::of(&path).ok_or_else(|| tr!("errors.exportNotSubtitles"))?;
     let segments = state.store.load_transcript(&id).map_err(err)?;
-    let text = crate::meetings::export_subtitles(&meta, &segments, format);
+    let words = crate::meetings::SpeakerWords::in_language(crate::i18n::current());
+    let text = crate::meetings::export_subtitles(&meta, &segments, format, &words);
     std::fs::write(&path, text).map_err(|e| tr!("errors.exportWriteFailed", path = path.display(), error = e))?;
     Ok(Some(path.to_string_lossy().to_string()))
 }
@@ -577,4 +578,17 @@ pub fn open_privacy_settings(app: AppHandle, pane: String) -> CmdResult<()> {
         app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())?;
     }
     Ok(())
+}
+
+// ── Connect your AI (D85) ────────────────────────────────────────────────────
+
+/// What Settings → "Connect your AI" shows: the program's path and each client's setup.
+#[tauri::command]
+pub async fn get_mcp_setup() -> CmdResult<crate::mcp::setup::McpSetup> {
+    // Off the main thread: finding the program's path reads the file system.
+    let command = tauri::async_runtime::spawn_blocking(crate::mcp::setup::server_command)
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(err)?;
+    Ok(crate::mcp::setup::McpSetup::for_command(&command, cfg!(windows)))
 }
