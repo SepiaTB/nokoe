@@ -27,6 +27,7 @@ const ALIASES: Record<string, string[]> = {
   lo: ["Laosiano"],
   my: ["Myanmar"],
   nl: ["Holandés"],
+  sl: ["Slovene"],
   th: ["Tailandés"],
   tl: ["Tagalog"],
   zh: ["Mandarin"],
