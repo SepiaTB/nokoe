@@ -1,8 +1,9 @@
 // Rules every workflow in .github/workflows/ follows (S15, D89): each action pinned by a
 // commit; `permissions:` at the top, read-only or empty; every checkout without the
-// token in .git/config (`persist-credentials: false`); and no expression in a `run:`
-// script whose value someone else can choose (the event, a branch or actor name, inputs,
-// outputs of steps or jobs) and no secret there: they go through `env:`, and the script
+// token in .git/config (`persist-credentials: false`); and no expression in a script
+// (`run:`, or the `script:` input of actions/github-script) whose value someone else can
+// choose (the event, a branch or actor name, inputs, outputs of steps or jobs, a matrix
+// built from any of them) and no secret there: they go through `env:`, and the script
 // reads them as "$NAME", never as `${{ env.NAME }}`, which puts the value back into it.
 // node --test ".github/scripts/*.test.mjs"
 import { test } from "node:test";
@@ -21,24 +22,45 @@ const EXPRESSION = /\$\{\{(?:'[^']*'|[^}]|\}(?!\}))*(?:\}\}|$)/g;
 const UNTRUSTED = /\b(?:github\.(?:event|ref|head_ref|ref_name|actor|triggering_actor)\b|inputs\.|steps\.[\w-]+\.outputs|needs\.[\w-]+\.outputs|secrets\.|env\.)/;
 // `${{ inputs.flag && '…' || '…' }}` can only be one of its two constants: allowed.
 const CONSTANT_CHOICE = /\$\{\{\s*inputs\.[\w-]+\s*&&\s*'[^'$]*'\s*\|\|\s*'[^'$]*'\s*\}\}/g;
-const untrusted = (line) => (line.replace(CONSTANT_CHOICE, "").match(EXPRESSION) ?? []).some((expression) => UNTRUSTED.test(expression));
+// `github['event']` is `github.event`.
+const dotted = (expression) => expression.replace(/\[\s*'([\w-]+)'\s*\]/g, ".$1");
+const expressions = (line) => (line.replace(CONSTANT_CHOICE, "").match(EXPRESSION) ?? []).map(dotted);
+const untrusted = (line) => expressions(line).some((expression) => UNTRUSTED.test(expression));
+const usesMatrix = (line) => expressions(line).some((expression) => /\bmatrix\b/.test(expression));
 
-// The lines of every `run:` script: the value on the `run:` line and, for a block
-// (`run: |`), the lines after it indented deeper than the `run` key.
-function runScripts(content) {
+// The lines of every script: the value on the `run:` or `script:` line and, for a block
+// (`run: |`), the lines after it indented deeper than the key.
+function scripts(content) {
   const lines = content.split("\n");
   const found = [];
   lines.forEach((line, i) => {
-    const match = line.match(/^(\s*(?:-\s+)?)run:(.*)$/);
+    const match = line.match(/^(\s*(?:-\s+)?)(["']?)(?:run|script)\2:(.*)$/);
     if (!match) return;
     const key = match[1].length;
-    found.push({ line: i + 1, text: match[2] });
+    found.push({ line: i + 1, text: match[3] });
     for (let j = i + 1; j < lines.length; j++) {
       if (lines[j].trim() && lines[j].search(/\S/) <= key) break;
       found.push({ line: j + 1, text: lines[j] });
     }
   });
   return found;
+}
+
+function jobNames(content) {
+  return entry(file(content), "jobs").lines.filter((line) => /^ {2}[\w-]+:\s*$/.test(line)).map((line) => line.trim().slice(0, -1));
+}
+
+/** The script lines that take a value someone else chooses, or a secret, through `${{ }}`. */
+function injections(content) {
+  const bad = scripts(content).filter((s) => untrusted(s.text)).map((s) => `line ${s.line}: ${s.text.trim()}`);
+  // A matrix built from such a value carries it into every `${{ matrix.… }}` of its job.
+  for (const name of jobNames(content)) {
+    const lines = job(content, name);
+    const strategy = entry(lines, "strategy");
+    if (!strategy || ![strategy.value, ...strategy.lines].some(untrusted)) continue;
+    bad.push(...scripts(lines.join("\n")).filter((s) => usesMatrix(s.text)).map((s) => `job ${name}: ${s.text.trim()}`));
+  }
+  return bad;
 }
 
 function uses(content) {
@@ -58,10 +80,8 @@ function topPermissions(content) {
 
 /** The checkouts that keep the token in .git/config. */
 function checkoutsWithCredentials(content) {
-  const jobs = entry(file(content), "jobs").lines;
-  const names = jobs.filter((line) => /^ {2}[\w-]+:\s*$/.test(line)).map((line) => line.trim().slice(0, -1));
   const bad = [];
-  for (const name of names) {
+  for (const name of jobNames(content)) {
     const jobLines = job(content, name);
     if (!entry(jobLines, "steps")) continue;
     for (const lines of steps(jobLines)) {
@@ -100,11 +120,11 @@ test("the checks find what they look for", () => {
     "        with:",
     "          persist-credentials: false",
   ].join("\n");
-  const flagged = runScripts(sample).filter((s) => untrusted(s.text)).map((s) => s.line);
-  assert.deepEqual(flagged, [5, 12, 13, 14, 15, 16, 17, 18]);
+  assert.deepEqual(injections(sample).map((problem) => Number(problem.match(/^line (\d+):/)[1])), [5, 12, 13, 14, 15, 16, 17, 18]);
   assert.equal(untrusted("echo ${{ inputs.updater && '--config x' || '' }} ${{ inputs.issue }}"), true);
   assert.equal(untrusted("echo ${{ format('}}', github.event.issue.title) }}"), true);
   assert.equal(untrusted("echo ${{ github.event_name }} ${{ github.ref_type }} ${{ format('{0}', matrix.os) }}"), false);
+  assert.equal(untrusted("echo ${{ github['event'].issue['title'] }}"), true);
   assert.deepEqual(uses(sample), ["actions/checkout@v7", "./.github/workflows/tests.yml", "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"]);
   assert.deepEqual(topPermissions(sample), ["permissions: write-all"]);
   assert.deepEqual(topPermissions("permissions:\n  contents: read\n  issues: write\njobs: {}\n"), ["issues: write"]);
@@ -112,6 +132,37 @@ test("the checks find what they look for", () => {
   assert.deepEqual(topPermissions("permissions: {}\n"), []);
   assert.deepEqual(topPermissions("on: push\n"), ["no permissions at the top"]);
   assert.deepEqual(checkoutsWithCredentials(sample), ["a"]);
+});
+
+test("the checks find a github-script input, and a matrix built from what someone else chooses", () => {
+  const script = [
+    "jobs:",
+    "  a:",
+    "    steps:",
+    "      - uses: actions/github-script@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "        env:",
+    "          TITLE: ${{ github.event.issue.title }}",
+    "        with:",
+    "          script: |",
+    "            console.log(process.env.TITLE, context.repo.owner);",
+    "            console.log(`${{ github.event.issue.title }}`);",
+    "          result-encoding: string",
+    "      - uses: actions/github-script@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "        with:",
+    "          \"script\": return \"${{ steps.read.outputs.title }}\"",
+  ].join("\n");
+  assert.deepEqual(injections(script), [
+    "line 10: console.log(`${{ github.event.issue.title }}`);",
+    'line 14: return "${{ steps.read.outputs.title }}"',
+  ]);
+
+  const matrix = (strategy) =>
+    ["jobs:", "  list:", "    steps:", "      - run: echo \"${{ matrix.other }}\"", "  each:", "    needs: list", ...strategy.map((line) => `    ${line}`), "    steps:", "      - run: echo \"${{ matrix.item }}\"", "      - run: echo \"$ITEM\"", "        env:", "          ITEM: ${{ matrix.item }}"].join("\n");
+  const found = ['job each: echo "${{ matrix.item }}"'];
+  assert.deepEqual(injections(matrix(["strategy:", "  matrix:", "    item: ${{ fromJSON(needs.list.outputs.items) }}"])), found);
+  assert.deepEqual(injections(matrix(["strategy:", "  matrix: ${{ fromJSON(needs.list.outputs.matrix) }}"])), found);
+  assert.deepEqual(injections(matrix(["strategy:", "  matrix:", "    include:", "      - item: ${{ github.event.issue.title }}"])), found);
+  assert.deepEqual(injections(matrix(["strategy:", "  matrix:", "    item: [macos-15, windows-2025]"])), []);
 });
 
 test("there are workflows to check", () => {
@@ -134,8 +185,7 @@ for (const { name, content } of workflows) {
     assert.deepEqual(checkoutsWithCredentials(content), []);
   });
 
-  test(`${name}: no run script takes a value someone else chooses, or a secret, through \${{ }}`, () => {
-    const bad = runScripts(content).filter((s) => untrusted(s.text));
-    assert.deepEqual(bad, [], bad.map((s) => `line ${s.line}: ${s.text.trim()}`).join("\n"));
+  test(`${name}: no script takes a value someone else chooses, or a secret, through \${{ }}`, () => {
+    assert.deepEqual(injections(content), []);
   });
 }
