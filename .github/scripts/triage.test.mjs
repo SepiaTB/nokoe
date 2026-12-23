@@ -55,7 +55,7 @@ function issue(overrides = {}) {
 }
 
 // Runs main() with a fake event, a fake gh and a fake fetch, and records what it did:
-// each gh call as [method, path, payload].
+// each gh call as [method, path, payload], a paged list as ["LIST", path].
 async function run({ eventName = "issues", event, env = {}, ghFails = () => false, answer = { ok: true, status: 200 }, apiIssue, comments = [] } = {}) {
   const calls = { gh: [], fetch: [], log: [] };
   const code = await main({
@@ -63,13 +63,17 @@ async function run({ eventName = "issues", event, env = {}, ghFails = () => fals
     readEvent: () => ({ repository: REPO, ...event }),
     gh: (args, input) => {
       assert.equal(args[0], "api");
-      assert.equal(args[1], "--method");
-      const call = [args[2], args[3], input === undefined ? undefined : JSON.parse(input)];
+      const paged = args[1] === "--paginate";
+      if (paged) assert.deepEqual(args.slice(1, -1), ["--paginate", "--slurp"]);
+      else assert.equal(args[1], "--method");
+      const call = paged ? ["LIST", args[3]] : [args[2], args[3], input === undefined ? undefined : JSON.parse(input)];
       if (input !== undefined) assert.deepEqual(args.slice(4), ["--input", "-"]);
       calls.gh.push(call);
       if (ghFails(call)) throw Object.assign(new Error("failed"), { stderr: "gh: Not Found (HTTP 404)" });
+      // As GitHub does: at most 100 items in each page, and only the first without --paginate.
+      if (paged) return JSON.stringify([comments.slice(0, 100), comments.slice(100)]);
       if (args[2] !== "GET") return "{}";
-      return JSON.stringify(args[3].includes("/comments") ? comments : apiIssue);
+      return JSON.stringify(args[3].includes("/comments") ? comments.slice(0, 100) : apiIssue);
     },
     fetchImpl: async (url, options) => {
       calls.fetch.push({ url: String(url), options, notice: JSON.parse(options.body) });
@@ -283,7 +287,7 @@ test("main: by hand, anything but an issue number is refused, and a pull request
 
 const DECLINED = { body: declineComment("https://github.com/SepiaTB/nokoe") };
 const TURN_DOWN = [
-  ["GET", `${ISSUES}/42/comments?per_page=100`, undefined],
+  ["LIST", `${ISSUES}/42/comments?per_page=100`],
   ["POST", `${ISSUES}/42/comments`, DECLINED],
   ["PATCH", `${ISSUES}/42`, { state: "closed", state_reason: "not_planned" }],
   ["DELETE", `${ISSUES}/42/labels/triage`, undefined],
@@ -299,7 +303,7 @@ test("main: wontfix on a triaged issue thanks the author, closes it and then tak
 });
 
 test("main: wontfix that cannot thank or close fails and leaves triage on, so adding it again tries again", async () => {
-  for (const [failing, done] of [["GET", 1], ["POST", 2], ["PATCH", 3]]) {
+  for (const [failing, done] of [["LIST", 1], ["POST", 2], ["PATCH", 3]]) {
     const result = await turnDown({ ghFails: ([method]) => method === failing });
     assert.equal(result.code, 1, failing);
     assert.deepEqual(result.gh, TURN_DOWN.slice(0, done), `${failing}: triage is still on`);
@@ -310,6 +314,9 @@ test("main: wontfix that cannot thank or close fails and leaves triage on, so ad
 test("main: wontfix again after a close that failed does not thank the author twice", async () => {
   const thanks = { user: { login: BOT }, ...DECLINED };
   assert.deepEqual((await turnDown({ comments: [thanks] })).gh, TURN_DOWN.filter(([method]) => method !== "POST"));
+  // Nor when more than a page of comments came before the thanks.
+  const others = Array.from({ length: 100 }, (_, i) => ({ user: { login: "someone" }, body: `Comment ${i}` }));
+  assert.deepEqual((await turnDown({ comments: [...others, thanks] })).gh, TURN_DOWN.filter(([method]) => method !== "POST"));
   // The same text from someone else, or another comment by a workflow, is not the thanks.
   for (const comment of [{ ...thanks, user: { login: "someone" } }, { ...thanks, body: "Something else" }]) {
     assert.deepEqual((await turnDown({ comments: [comment] })).gh, TURN_DOWN);

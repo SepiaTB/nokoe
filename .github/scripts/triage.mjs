@@ -169,6 +169,11 @@ export function api(gh, method, path, payload) {
   return answer?.trim() ? JSON.parse(answer) : null;
 }
 
+/** Every item of a paged list: `gh api --paginate --slurp` answers with a list of pages. */
+export function list(gh, path) {
+  return JSON.parse(gh(["api", "--paginate", "--slurp", path])).flat();
+}
+
 function firstLine(error) {
   return String(error?.stderr || error?.message || error).trim().split("\n")[0];
 }
@@ -197,7 +202,7 @@ export async function main({
       // `triage` stays until both are done: `decide` only acts on an issue that has it.
       try {
         const body = declineComment(event.repository.html_url);
-        const comments = api(gh, "GET", `${issues}/${issue.number}/comments?per_page=100`) ?? [];
+        const comments = list(gh, `${issues}/${issue.number}/comments?per_page=100`);
         const thanked = comments.some((comment) => comment.user?.login === BOT && comment.body === body);
         if (!thanked) api(gh, "POST", `${issues}/${issue.number}/comments`, { body });
         api(gh, "PATCH", `${issues}/${issue.number}`, { state: "closed", state_reason: "not_planned" });
