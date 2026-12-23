@@ -224,9 +224,14 @@ export function SetupWizard({ info, onDone }: { info: AppInfo | null; onDone: ()
               {t("setup.back")}
             </button>
             {/* The last page's button takes the place of "Next": the second click of a double
-                click there would end the setup before the page is seen. A key press has detail 0. */}
+                click there, or an Enter still held, would end the setup before the page is seen.
+                A key press has detail 0. */}
             {onFeatures ? (
-              <button className="primary" onClick={(e) => e.detail <= 1 && finish()}>
+              <button
+                className="primary"
+                onKeyDown={(e) => e.repeat && e.key === "Enter" && e.preventDefault()}
+                onClick={(e) => e.detail <= 1 && finish()}
+              >
                 {t("setup.finish")}
               </button>
             ) : (
