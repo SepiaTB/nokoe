@@ -1,23 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, EVENTS } from "../api";
-import { formatDuration, speakerLabel } from "../format";
-import { useNow, useTauriEvent } from "../hooks";
+import { formatDuration } from "../format";
+import { useNow, usePageVisible, useTauriEvent } from "../hooks";
 import type {
   AppInfo,
-  AudioLevelEvent,
   EngineStatus,
   LiveNotesEvent,
   MeetingMeta,
   ModelStatus,
   QuickNoteSavedEvent,
   RecordingStatus,
+  Segment,
   SegmentRemovedEvent,
   TranscriptSegmentEvent,
 } from "../types";
 import { ChipsInput } from "./ChipsInput";
 import { FollowScroll } from "./FollowScroll";
-import { LevelMeter } from "./LevelMeter";
+import { LiveLevels } from "./LiveLevels";
 import { Markdown } from "./Markdown";
 import { ModelSetup } from "./ModelSetup";
 import { QuickNoteControl } from "./QuickNoteControl";
@@ -36,12 +36,29 @@ function upsert(list: ViewSegment[], segment: ViewSegment): ViewSegment[] {
   return next.sort((a, b) => a.startMs - b.startMs);
 }
 
+/**
+ * The view's transcript after catching up with the core's copy (`get_live_transcript`).
+ * The copy is right for every sentence it has, except for an echo marked after it was
+ * taken: the core never takes that mark back, so the view's stays. From the view, only
+ * what is newer than the copy's latest sentence on the same channel is kept: drafts, and
+ * sentences that arrived after the copy was taken. An older draft the copy lacks was
+ * removed by the core (its sentence came out empty or was discarded), so it goes.
+ */
+function withLive(live: Segment[], view: ViewSegment[]): ViewSegment[] {
+  const latest = { mic: -1, system: -1 };
+  for (const s of live) latest[s.channel] = Math.max(latest[s.channel], s.startMs);
+  const ids = new Set(live.map((s) => s.id));
+  const newer = view.filter((s) => !ids.has(s.id) && s.startMs > latest[s.channel]);
+  const echoes = new Set(view.filter((s) => s.echo).map((s) => s.id));
+  const copy = live.map((s) => (echoes.has(s.id) ? { ...s, echo: true } : s));
+  return [...copy, ...newer].sort((a, b) => a.startMs - b.startMs);
+}
+
 export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
   const { t } = useTranslation();
   const [model, setModel] = useState<ModelStatus | null>(null);
   const [engine, setEngine] = useState<EngineStatus | null>(null);
   const [recording, setRecording] = useState<RecordingStatus>({ state: "idle", session: null });
-  const [levels, setLevels] = useState<AudioLevelEvent>({ mic: 0, system: 0 });
   const [segments, setSegments] = useState<ViewSegment[]>([]);
   const [liveNotes, setLiveNotes] = useState<string | null>(null);
   const [lastMeeting, setLastMeeting] = useState<MeetingMeta | null>(null);
@@ -52,7 +69,9 @@ export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
 
   const session = recording.session;
   const isRecording = recording.state === "recording";
-  const now = useNow(isRecording);
+  // A hidden window keeps no clock re-rendering the view every second.
+  const visible = usePageVisible();
+  const now = useNow(isRecording && visible);
   const elapsed = session ? now - Date.parse(session.startedAt) : 0;
   const ownNote = session?.kind === "note";
   const quickNote = recording.quickNote ?? null;
@@ -66,8 +85,11 @@ export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
     setModel(m);
     setEngine(e);
     setRecording(r);
-    // If the window opens while a recording is running, follow its segments from now on.
-    if (r.session && shownMeeting.current === null) shownMeeting.current = r.session.meetingId;
+    // If the window opens while a recording is running, follow it, with what was already said.
+    if (r.session && shownMeeting.current === null) {
+      shownMeeting.current = r.session.meetingId;
+      catchUp().catch(() => undefined);
+    }
   }
 
   useEffect(() => {
@@ -85,6 +107,18 @@ export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
     setSavedNote(null);
     setParticipants([]);
   }
+
+  /** Takes the sentences the core has for the recording shown, keeping what is newer in the view. */
+  async function catchUp() {
+    const live = await api.getLiveTranscript();
+    if (!live || live.meetingId !== shownMeeting.current) return;
+    setSegments((list) => withLive(live.segments, list));
+  }
+
+  // Shown again after being hidden: catch up, in case the page missed sentences.
+  useEffect(() => {
+    if (visible && shownMeeting.current !== null) catchUp().catch(() => undefined);
+  }, [visible]);
 
   async function saveParticipants(list: string[]) {
     setParticipants(list);
@@ -108,7 +142,6 @@ export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
     if (status.state === "idle") setSegments((list) => list.filter((s) => !s.draft));
     setRecording(status);
   });
-  useTauriEvent<AudioLevelEvent>(EVENTS.audioLevel, setLevels);
   // A quick note was saved, from the button or from the shortcut (D59).
   useTauriEvent<QuickNoteSavedEvent>(EVENTS.quickNoteSaved, setSavedNote);
   useTauriEvent<TranscriptSegmentEvent>(EVENTS.transcriptSegment, (e) => {
@@ -145,7 +178,6 @@ export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
       const meta = await api.stopRecording();
       // A quick note of its own is announced by the `quick-note-saved` event.
       if (meta.kind !== "note") setLastMeeting(meta);
-      setLevels({ mic: 0, system: 0 });
     } catch (e) {
       setError(String(e));
     } finally {
@@ -228,20 +260,12 @@ export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
         <p key={w} className="warning">{w}</p>
       ))}
 
-      <div className="meters">
-        <LevelMeter
-          label={speakerLabel("mic")}
-          level={levels.mic}
-          active={isRecording && hasMic}
-          hint={session?.sources.find((s) => s.channel === "mic")?.deviceName}
-        />
-        <LevelMeter
-          label={speakerLabel("system")}
-          level={levels.system}
-          active={isRecording && hasSystem}
-          hint={session?.sources.find((s) => s.channel === "system")?.deviceName}
-        />
-      </div>
+      <LiveLevels
+        micActive={isRecording && hasMic}
+        systemActive={isRecording && hasSystem}
+        micHint={session?.sources.find((s) => s.channel === "mic")?.deviceName}
+        systemHint={session?.sources.find((s) => s.channel === "system")?.deviceName}
+      />
 
       {isRecording && !ownNote && (
         <ChipsInput

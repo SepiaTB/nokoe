@@ -105,6 +105,27 @@ pub fn cancel_quick_note(app: AppHandle) {
     state::cancel_quick_note(&app);
 }
 
+/// The final sentences of the recording in progress so far, for the Recording view to
+/// catch up when the window is shown again or opened during a recording.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LiveTranscript {
+    meeting_id: String,
+    segments: Vec<crate::meetings::Segment>,
+}
+
+/// `None` when nothing is recording. Async, so the main thread never waits for the
+/// recording's lock, which a recording that is starting holds while it opens the devices.
+#[tauri::command]
+pub async fn get_live_transcript(app: AppHandle) -> Option<LiveTranscript> {
+    let state = app.state::<AppState>();
+    let recording = state.recording.lock().unwrap();
+    recording.as_ref().map(|session| LiveTranscript {
+        meeting_id: session.info.meeting_id.clone(),
+        segments: session.segments(),
+    })
+}
+
 // ── Meetings ────────────────────────────────────────────────────────────────
 
 /// Lists the meetings; with `query`, only those that contain it in the title, notes
@@ -590,4 +611,38 @@ pub async fn get_mcp_setup() -> CmdResult<crate::mcp::setup::McpSetup> {
         .map_err(|e| e.to_string())?
         .map_err(err)?;
     Ok(crate::mcp::setup::McpSetup::for_command(&command, cfg!(windows)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::audio::Channel;
+    use crate::meetings::Segment;
+
+    #[test]
+    fn the_live_transcript_has_the_names_the_window_reads() {
+        // `LiveTranscript` in `src/types.ts`.
+        let live = LiveTranscript {
+            meeting_id: "2026-12-03_100000".into(),
+            segments: vec![Segment {
+                id: "mic-0".into(),
+                channel: Channel::Mic,
+                start_ms: 0,
+                end_ms: 2_500,
+                text: "Buenos días a todos.".into(),
+                echo: false,
+                speaker: None,
+            }],
+        };
+        assert_eq!(
+            serde_json::to_value(&live).unwrap(),
+            serde_json::json!({
+                "meetingId": "2026-12-03_100000",
+                "segments": [{
+                    "id": "mic-0", "channel": "mic", "startMs": 0, "endMs": 2_500,
+                    "text": "Buenos días a todos.", "echo": false
+                }]
+            })
+        );
+    }
 }

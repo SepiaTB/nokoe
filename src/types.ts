@@ -105,6 +105,12 @@ export type QuickNoteMark = {
   startedAt: string;
 };
 
+/** The final sentences of the recording in progress so far (`get_live_transcript`). */
+export type LiveTranscript = {
+  meetingId: string;
+  segments: Segment[];
+};
+
 /** What the quick note button did (`toggle_quick_note`, D59). */
 export type QuickNoteOutcome = {
   /** `started` (its own recording), `marked` (start of a fragment) or `saved`. */

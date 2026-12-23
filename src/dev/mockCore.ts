@@ -496,6 +496,8 @@ const meetings = new Map<string, MeetingDetail>();
 const questions = new Map<string, { question: string; answer: string; askedAt: string }[]>();
 let recording: RecordingStatus = { state: "idle", session: null, quickNote: null };
 let timers: number[] = [];
+/** The final sentences of the recording in progress, for `get_live_transcript`. */
+let live: Segment[] = [];
 
 function addMeeting(
   id: string,
@@ -614,11 +616,9 @@ function startScript(session: SessionInfo) {
     }
     timers.push(
       window.setTimeout(() => {
-        emit("transcript-segment", {
-          meetingId: session.meetingId,
-          isFinal: true,
-          segment: { id, channel: line.channel, startMs: start, endMs: start + words.length * 300, text: line.text, echo: false },
-        });
+        const segment: Segment = { id, channel: line.channel, startMs: start, endMs: start + words.length * 300, text: line.text, echo: false };
+        live.push(segment);
+        emit("transcript-segment", { meetingId: session.meetingId, isFinal: true, segment });
       }, start + words.length * 300 + 600),
     );
   });
@@ -639,6 +639,7 @@ function startSession(kind: MeetingKind): SessionInfo {
     warnings: [],
   };
   setRecording({ state: "recording", session, quickNote: null });
+  live = [];
   startScript(session);
   return session;
 }
@@ -700,6 +701,8 @@ const handlers: Record<string, Handler> = {
   cancel_quick_note: () => {
     if (recording.quickNote) setRecording({ ...recording, quickNote: null });
   },
+  get_live_transcript: () =>
+    recording.state === "recording" && recording.session ? { meetingId: recording.session.meetingId, segments: live } : null,
   stop_recording: async () => {
     timers.forEach((t) => window.clearTimeout(t));
     timers = [];
