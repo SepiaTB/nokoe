@@ -452,8 +452,9 @@ pub fn setup_tray(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// The menu bar icon's position and size in physical pixels (x, y, width, height),
-/// if the system says where it is. The meeting detection panel opens under it (D64).
+/// The tray icon's position and size in physical pixels (x, y, width, height), in the
+/// macOS menu bar or the Windows taskbar, if the system says where it is. The meeting
+/// detection panel opens next to it (D64).
 pub fn tray_rect(app: &AppHandle) -> Option<(f64, f64, f64, f64)> {
     let rect = app.tray_by_id(TRAY_ID)?.rect().ok().flatten()?;
     let scale = app.primary_monitor().ok().flatten().map(|m| m.scale_factor()).unwrap_or(1.0);
