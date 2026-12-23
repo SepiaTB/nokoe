@@ -985,6 +985,11 @@ ul.help {
   font-size: 13px;
 }
 
+/* The last language with `keepOne` has no ×, which the padding above makes room for. */
+.chip:not(:has(button)) {
+  padding-right: 10px;
+}
+
 .chip button {
   padding: 0 6px;
   border: none;
@@ -1722,7 +1727,9 @@ button.with-icon {
   flex: 1;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
+  /* Never narrower than the model's name (it does not wrap), in any font and however many
+     languages are graded. */
+  min-width: min-content;
 }
 
 .model-name {
@@ -1730,6 +1737,8 @@ button.with-icon {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
+  /* The longest name with the Mac's font, so the grades of every model start at the same place. */
+  min-width: 165px;
 }
 
 .model-name strong {
@@ -1746,6 +1755,7 @@ button.with-icon {
 
 .model-grades {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
@@ -1797,6 +1807,7 @@ button.with-icon {
 }
 
 .model-size {
+  flex: none;
   width: 54px;
   color: var(--muted);
   font-size: 12px;
@@ -1812,7 +1823,14 @@ button.with-icon {
   min-width: 96px;
 }
 
-@media (max-width: 760px) {
+/* A text there ("Not available on this system yet") wraps when the row is short of room. */
+.model-action:has(> .help) {
+  flex-shrink: 1;
+  text-align: right;
+}
+
+/* Narrower than the window opens (820px), a row in one line has no room for its buttons. */
+@media (max-width: 819px) {
   .model-row {
     flex-wrap: wrap;
   }
@@ -2073,20 +2091,6 @@ button.with-icon.active {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.setup-fieldset {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin: 0;
-  background: var(--surface);
-}
-
-.setup-fieldset legend {
-  font-size: 13px;
-  font-weight: 600;
-  padding: 0 4px;
 }
 
 .setup-model {

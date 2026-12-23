@@ -5,6 +5,8 @@
   "languagePicker": {
     "placeholder": "Busca un idioma…",
     "noMatch": "No se ha encontrado ningún idioma",
+    "yours": "Tus idiomas",
+    "others": "Otros idiomas",
     "list": "Idiomas para añadir"
   },
   "common": {

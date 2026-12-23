@@ -53,21 +53,34 @@ export function speakerLabel(channel: "mic" | "system"): string {
   return i18n.t(channel === "mic" ? "common.me" : "common.others");
 }
 
-/** Languages offered as preferred, by their own names (the same as `models::LANGUAGES`). */
-export const LANGUAGES: { code: string; name: string }[] = [
-  { code: "es", name: "Español" },
-  { code: "en", name: "English" },
-  { code: "ca", name: "Català" },
-  { code: "eu", name: "Euskara" },
-  { code: "gl", name: "Galego" },
-  { code: "fr", name: "Français" },
-  { code: "de", name: "Deutsch" },
-  { code: "it", name: "Italiano" },
-  { code: "pt", name: "Português" },
-];
+const ownNames = new Map<string, string | null>();
 
+/** Own names for when the system has none: Chromium (WebView2, on Windows) has no data in
+ * Basque or Galician. Only these two, which the app already showed by their own names before
+ * it took them from the system (D91). */
+const OWN_NAMES = new Map([
+  ["eu", "Euskara"],
+  ["gl", "Galego"],
+]);
+
+/** A language's own name ("Català", "Deutsch", "中文") from the system's language data
+ * (`Intl.DisplayNames`, D91), or from `OWN_NAMES`; its name in the app language when neither
+ * has one ("Latin"); or the code. */
 export function languageName(code: string): string {
-  return LANGUAGES.find((l) => l.code === code)?.name ?? code;
+  let own = ownNames.get(code);
+  if (own === undefined) {
+    try {
+      own = Intl.DisplayNames.supportedLocalesOf([code]).length
+        ? (new Intl.DisplayNames([code], { type: "language", fallback: "none" }).of(code) ?? null)
+        : null;
+    } catch {
+      // No `Intl.DisplayNames` here, or not a language code.
+      own = null;
+    }
+    own ??= OWN_NAMES.get(code) ?? null;
+    ownNames.set(code, own);
+  }
+  return own ? capitalized(own) : languageNameIn(code, i18n.language);
 }
 
 const namesIn = new Map<string, Intl.DisplayNames | null>();
@@ -100,4 +113,23 @@ function capitalized(name: string): string {
   return /^[\p{Script=Latin}\p{Script=Cyrillic}\p{Script=Greek}\p{Script=Armenian}]/u.test(name)
     ? name.charAt(0).toUpperCase() + name.slice(1)
     : name;
+}
+
+/** A language as a list shows it: its own name and, when it differs, its name in the app
+ * language ("Deutsch (German)"). They are the same string for the app language itself (both
+ * read from its data) and when the system has no own name (`languageName` falls back). */
+export function languageLabel(code: string): string {
+  const own = languageName(code);
+  const inApp = languageNameIn(code, i18n.language);
+  return own === inApp ? own : `${own} (${inApp})`;
+}
+
+/** Languages in the alphabetical order of their own names, as the app language sorts them. */
+export function sortLanguages(codes: string[]): string[] {
+  return [...codes].sort((a, b) => languageName(a).localeCompare(languageName(b), i18n.language));
+}
+
+/** Every language the transcription models know, once each, in alphabetical order (D91). */
+export function modelLanguages(models: { languages: string[] }[]): string[] {
+  return sortLanguages([...new Set(models.flatMap((m) => m.languages))]);
 }

@@ -1,24 +1,57 @@
-import { type KeyboardEvent, useEffect, useState } from "react";
+import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { languageName, languageNameIn } from "../format";
+import { languageLabel, languageName, languageNameIn, sortLanguages } from "../format";
 
 /** Lower case and without accents ("Català" → "catala"), to compare what people type. */
 function plain(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
+/** What people type that the system's names miss (D91): whisper.cpp's English names where they
+ * differ ("Bengali" for "Bangla") or where Chromium has none (Tibetan, Bashkir), and the usual
+ * name in Spanish, Catalan or English where the system has another ("Holandés" for
+ * "Neerlandés"). The start of a name finds it, so "Castellano" is also "castellà", and
+ * "Valenciano" is "valencià" and "Valencian". Not here, to keep it short: varieties of a
+ * language (Flemish) and other spellings of a name. */
+const ALIASES: Record<string, string[]> = {
+  az: ["Azeri"],
+  ba: ["Bashkir"],
+  be: ["Bielorús"],
+  bn: ["Bengali"],
+  bo: ["Tibetano"],
+  ca: ["Valenciano"],
+  es: ["Castellano"],
+  eu: ["Euskera", "Vasco"],
+  fa: ["Farsi"],
+  fi: ["Finlandés"],
+  lo: ["Laosiano"],
+  my: ["Myanmar"],
+  nl: ["Holandés"],
+  sl: ["Slovene"],
+  th: ["Tailandés"],
+  tl: ["Tagalog"],
+  zh: ["Mandarin"],
+};
+
 /**
  * The languages among `codes` that match `query`, ignoring case and accents: by their own
- * name, their name in `uiLanguage` or in English, or their code. An exact match comes first,
- * then the names that start with the query, then the ones that contain it; within each, the
- * order of `codes`. A start before a middle, as Handy's `searchLanguages` does (MIT).
+ * name, their name in `uiLanguage` or in English, their code, or an alias. An exact match
+ * comes first, then the names that start with the query, then the ones that contain it;
+ * within each, the order of `codes`. A start before a middle, as Handy's `searchLanguages`
+ * does (MIT).
  */
 export function searchLanguages(query: string, codes: string[], uiLanguage: string): string[] {
   const q = plain(query.trim());
   if (!q) return codes;
   const found: { code: string; rank: number }[] = [];
   for (const code of codes) {
-    const names = [languageName(code), languageNameIn(code, uiLanguage), languageNameIn(code, "en"), code].map(plain);
+    const names = [
+      languageName(code),
+      languageNameIn(code, uiLanguage),
+      languageNameIn(code, "en"),
+      code,
+      ...(ALIASES[code] ?? []),
+    ].map(plain);
     const rank = names.includes(q) ? 0 : names.some((n) => n.startsWith(q)) ? 1 : names.some((n) => n.includes(q)) ? 2 : -1;
     if (rank >= 0) found.push({ code, rank });
   }
@@ -44,6 +77,7 @@ type Props = {
  * that opens the list of the others and filters it as you type. The arrow keys move through
  * the list (opening it, and wrapping around), Enter or a click adds, Escape closes it and a
  * second Escape clears the text, and Backspace in the empty field removes the last language.
+ * After a chip's ×, the focus goes to the field.
  * The ARIA combobox pattern, with a listbox.
  */
 export function LanguagePicker({ id, label, value, onChange, options, keepOne = false, help }: Props) {
@@ -57,6 +91,7 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
   const expanded = open && matches.length > 0;
   const highlighted = expanded && active !== null && matches.includes(active) ? active : null;
   const removable = !keepOne || value.length > 1;
+  const input = useRef<HTMLInputElement>(null);
   const listId = `${id}-options`;
   const optionId = (code: string) => `${id}-option-${code}`;
 
@@ -64,6 +99,24 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
     // jsdom has no scrollIntoView.
     if (highlighted) document.getElementById(optionId(highlighted))?.scrollIntoView?.({ block: "nearest" });
   }, [highlighted]);
+
+  // Where the mouse last was in the window, for the options' `onMouseMove`.
+  const mouse = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const track = (e: MouseEvent) => {
+      mouse.current = { x: e.clientX, y: e.clientY };
+    };
+    document.addEventListener("mousemove", track);
+    return () => document.removeEventListener("mousemove", track);
+  }, []);
+
+  /** The highlight follows the mouse only when it moves: with the mouse at rest, the browser
+   * also sends its events when the list opens or scrolls under it, and the option there would
+   * take the highlight from the keyboard. */
+  function point(e: { clientX: number; clientY: number }, code: string) {
+    const last = mouse.current;
+    if (last && (last.x !== e.clientX || last.y !== e.clientY)) setActive(code);
+  }
 
   function close() {
     setOpen(false);
@@ -74,6 +127,14 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
     onChange([...value, code]);
     setQuery("");
     close();
+  }
+
+  /** The × goes away with its language, and a focus on it would be lost: the field takes it,
+   * without opening the list. With the mouse too, since browsers differ in whether a clicked
+   * button has the focus. */
+  function remove(code: string) {
+    onChange(value.filter((c) => c !== code));
+    input.current?.focus();
   }
 
   function move(step: 1 | -1) {
@@ -115,7 +176,7 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
                 <button
                   type="button"
                   aria-label={t("common.removeItem", { item: languageName(code) })}
-                  onClick={() => onChange(value.filter((c) => c !== code))}
+                  onClick={() => remove(code)}
                 >
                   ×
                 </button>
@@ -123,6 +184,7 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
             </span>
           ))}
           <input
+            ref={input}
             id={id}
             role="combobox"
             aria-autocomplete="list"
@@ -168,22 +230,47 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
                   role="option"
                   aria-selected={code === highlighted}
                   className={code === highlighted ? "active" : undefined}
-                  onMouseEnter={() => setActive(code)}
+                  onMouseMove={(e) => point(e, code)}
                   onClick={() => add(code)}
                 >
-                  <span lang={code}>{own}</span>
+                  {/* Without a name of its own, it shows the one in the app language, as the page. */}
+                  <span lang={own === inApp ? undefined : code}>{own}</span>
                   {plain(inApp) !== plain(own) && <small>{inApp}</small>}
                 </li>
               );
             })}
         </ul>
-        {open && query.trim() !== "" && matches.length === 0 && (
-          <p className="language-options empty" role="status">
-            {t("languagePicker.noMatch")}
-          </p>
-        )}
+        {/* Always there: a screen reader announces the text put into a live region, and may
+            miss a region that appears with its text. */}
+        <div role="status">
+          {open && query.trim() !== "" && matches.length === 0 && (
+            <p className="language-options empty">{t("languagePicker.noMatch")}</p>
+          )}
+        </div>
       </div>
       {help && <span className="help">{help}</span>}
     </div>
+  );
+}
+
+/**
+ * The `<option>`s of a transcription-language list (D91): the user's languages first, in
+ * their order, then the others in alphabetical order, each group under its title.
+ */
+export function LanguageSelectOptions({ codes, mine }: { codes: string[]; mine: string[] }) {
+  const { t } = useTranslation();
+  const yours = mine.filter((code) => codes.includes(code));
+  const others = sortLanguages(codes.filter((code) => !yours.includes(code)));
+  const option = (code: string) => (
+    <option key={code} value={code}>
+      {languageLabel(code)}
+    </option>
+  );
+  if (!yours.length) return <>{others.map(option)}</>;
+  return (
+    <>
+      <optgroup label={t("languagePicker.yours")}>{yours.map(option)}</optgroup>
+      {others.length > 0 && <optgroup label={t("languagePicker.others")}>{others.map(option)}</optgroup>}
+    </>
   );
 }

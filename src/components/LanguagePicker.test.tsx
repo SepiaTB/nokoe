@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import i18n from "../i18n";
-import { LanguagePicker } from "./LanguagePicker";
+import { LanguagePicker, searchLanguages } from "./LanguagePicker";
 
 const NINE = ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"];
 
@@ -66,6 +66,14 @@ describe("LanguagePicker", () => {
     expect(onChange).toHaveBeenLastCalledWith(["de"]);
   });
 
+  it("knows the names whisper.cpp uses where the system's differ, and two common ones", () => {
+    expect(searchLanguages("bengali", ["en", "bn"], "en")).toEqual(["bn"]);
+    expect(searchLanguages("tagalog", ["en", "tl"], "en")).toEqual(["tl"]);
+    expect(searchLanguages("myanmar", ["en", "my"], "en")).toEqual(["my"]);
+    expect(searchLanguages("farsi", ["en", "fa"], "en")).toEqual(["fa"]);
+    expect(searchLanguages("mandarin", ["en", "zh"], "en")).toEqual(["zh"]);
+  });
+
   it("puts an exact match before a name that only starts with the text", async () => {
     // "Norwegian" is the English name of "no" and the start of "Norwegian Nynorsk" ("nn").
     const { user, input, onChange } = setup({ options: ["nn", "no"] });
@@ -120,6 +128,44 @@ describe("LanguagePicker", () => {
     const first = screen.getByRole("option", { selected: true });
     expect(first).toHaveTextContent(/^Català/);
     expect(input).toHaveAttribute("aria-activedescendant", first.id);
+  });
+
+  it("a mouse at rest does not take the highlight when the list opens or scrolls under it; a move does", async () => {
+    const { user, input } = setup();
+    const rest = { clientX: 40, clientY: 90 };
+    // What the browser sends the option that ends up under the mouse, though nobody moved it.
+    const slideUnder = (name: RegExp) => {
+      const option = screen.getByRole("option", { name });
+      fireEvent.mouseOver(option, rest);
+      fireEvent.mouseMove(option, rest);
+    };
+    const highlighted = () => screen.getByRole("option", { selected: true });
+
+    // The mouse has not been in the window yet, so where it rests is not known.
+    input.focus();
+    await user.keyboard("{ArrowDown}");
+    slideUnder(/^Galego/);
+    expect(highlighted()).toHaveTextContent(/^Español/);
+
+    // The arrow keys scroll the list.
+    await user.keyboard("{ArrowDown}");
+    slideUnder(/^Italiano/);
+    expect(highlighted()).toHaveTextContent(/^English/);
+
+    // The list opens again under it, with the first match highlighted.
+    await user.keyboard("{Escape}p");
+    slideUnder(/^Español/);
+    expect(highlighted()).toHaveTextContent(/^Português/);
+
+    // A real move, within the same option.
+    await user.pointer({ target: screen.getByRole("option", { name: /^Español/ }), coords: { clientX: 40, clientY: 91 } });
+    expect(highlighted()).toHaveTextContent(/^Español/);
+
+    // And one straight sideways.
+    await user.keyboard("{ArrowDown}");
+    expect(highlighted()).toHaveTextContent(/^Português/);
+    await user.pointer({ target: screen.getByRole("option", { name: /^Español/ }), coords: { clientX: 41, clientY: 91 } });
+    expect(highlighted()).toHaveTextContent(/^Español/);
   });
 
   it("Escape closes the list and a second Escape clears the text; leaving the field does both", async () => {
@@ -180,6 +226,40 @@ describe("LanguagePicker", () => {
     expect(onChange).toHaveBeenLastCalledWith(["es"]);
   });
 
+  it.each([
+    ["Enter", "{Enter}"],
+    ["Space", " "],
+  ])("removing a language with %s on its × leaves the focus in the field, with the list closed", async (_, key) => {
+    const { user, input, onChange } = setup({ value: ["es", "ca", "de"] });
+
+    screen.getByRole("button", { name: /Català/ }).focus();
+    await user.keyboard(key);
+
+    expect(onChange).toHaveBeenLastCalledWith(["es", "de"]);
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("removing a language with the mouse leaves the focus in the field too, with the list closed", async () => {
+    const { user, input, onChange } = setup({ value: ["es", "ca", "de"] });
+
+    // The click gives the focus to the ×, as in Chromium, and the list was open.
+    await user.click(input);
+    expect(input).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("button", { name: /Català/ }));
+    expect(onChange).toHaveBeenLastCalledWith(["es", "de"]);
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-expanded", "false");
+
+    // The click gives the focus to nothing, as in WebKit.
+    input.blur();
+    fireEvent.click(screen.getByRole("button", { name: /Deutsch/ }));
+    expect(onChange).toHaveBeenLastCalledWith(["es"]);
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("says when nothing matches, and Enter adds nothing", async () => {
     const { user, input, onChange } = setup();
 
@@ -189,6 +269,61 @@ describe("LanguagePicker", () => {
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(input).toHaveAttribute("aria-expanded", "false");
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("announces that nothing matches in a live region that was already there", async () => {
+    const { user, input } = setup();
+    const region = screen.getByRole("status");
+    expect(region).toBeEmptyDOMElement();
+
+    await user.type(input, "xyz");
+    expect(region).toHaveTextContent("No language found");
+    expect(screen.getByRole("status")).toBe(region);
+
+    await user.keyboard("{Escape}");
+    expect(region).toBeEmptyDOMElement();
+  });
+
+  it("says nothing when the list is empty because every language is chosen", async () => {
+    const { user, input } = setup({ value: ["es", "en"], options: ["es", "en"] });
+
+    await user.click(input);
+
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  });
+
+  it("marks a language's own name with its language, but not a name in the app language", async () => {
+    const { user, input } = setup({ options: ["de", "sv"] });
+    // No data in Swedish: its name is the English one. A code no other test here asks for,
+    // since the names are remembered.
+    const supported = vi
+      .spyOn(Intl.DisplayNames, "supportedLocalesOf")
+      .mockImplementation((codes) => [codes].flat().map(String).filter((code) => code !== "sv"));
+
+    await user.click(input);
+    supported.mockRestore();
+
+    expect(screen.getByText("Deutsch")).toHaveAttribute("lang", "de");
+    expect(screen.getByText("Swedish")).not.toHaveAttribute("lang");
+  });
+
+  it("a chip without × has the same space on both sides", async () => {
+    // Vitest leaves imported stylesheets empty, `?raw` ones too, so the file is read from disk.
+    const { readFileSync } = await vi.importActual<{ readFileSync(path: string, encoding: "utf8"): string }>("node:fs");
+    const style = document.createElement("style");
+    style.textContent = readFileSync("src/App.css", "utf8");
+    document.head.append(style);
+    try {
+      setup({ value: ["es"], keepOne: true });
+      const alone = getComputedStyle(screen.getByText("Español"));
+      expect(alone.paddingLeft).toBe("10px");
+      expect(alone.paddingRight).toBe("10px");
+      cleanup();
+      setup({ value: ["es", "ca"], keepOne: true });
+      expect(getComputedStyle(screen.getByText("Español")).paddingRight).toBe("4px");
+    } finally {
+      style.remove();
+    }
   });
 
   it("adds an option on a click and keeps the focus in the field", async () => {

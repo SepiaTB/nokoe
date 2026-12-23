@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
 import { core } from "../test/core";
 import { settings as defaults } from "../test/fixtures";
@@ -125,12 +125,83 @@ describe("Models", () => {
     await waitFor(() => expect(saved().languages).toEqual(["es", "en", "ca"]));
   });
 
+  it("offers every language the models know", async () => {
+    const { user, saved } = setup({}, [PARAKEET, { ...TURBO, languages: ["es", "en", "ca", "haw"] }]);
+
+    await user.type(await screen.findByRole("combobox", { name: "Languages you use" }), "hawai{Enter}");
+
+    await waitFor(() => expect(saved().languages).toEqual(["es", "en", "haw"]));
+  });
+
+  it("lists your languages first in Transcription language, then the others the model knows", async () => {
+    setup({ speechModel: "whisper-large-v3-turbo", languages: ["ca", "es"] }, [
+      PARAKEET,
+      { ...TURBO, languages: ["es", "en", "ca", "de"], downloaded: true },
+    ]);
+
+    const select = await screen.findByRole("combobox", { name: "Transcription language" });
+
+    expect(within(select).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "ca", "es", "de", "en"]);
+    expect(within(select).getByRole("option", { name: "Deutsch (German)" })).toBeInTheDocument();
+  });
+
+  it("with no languages saved, counts Español as yours in Transcription language", async () => {
+    setup({ speechModel: "whisper-large-v3-turbo", languages: [] }, [
+      PARAKEET,
+      { ...TURBO, languages: ["es", "en", "ca", "de"], downloaded: true },
+    ]);
+
+    const select = await screen.findByRole("combobox", { name: "Transcription language" });
+
+    expect(within(select).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "es", "ca", "de", "en"]);
+  });
+
+  it("shows Automatic for a saved language the model in use does not know", async () => {
+    setup({ speechModel: "whisper-small", transcriptionLanguage: "yue" }, [
+      PARAKEET,
+      model({ id: "whisper-small", name: "Whisper Small", languages: ["es", "en", "ca"], downloaded: true }),
+    ]);
+
+    expect(await screen.findByRole("combobox", { name: "Transcription language" })).toHaveValue("");
+  });
+
   it("removing a language saves the others", async () => {
     const { user, saved } = setup();
 
     await user.click(await screen.findByRole("button", { name: /English/ }));
 
     await waitFor(() => expect(saved().languages).toEqual(["es"]));
+  });
+
+  it("the grades and the texts wrap, and leave the model's name its room however many languages you use", async () => {
+    // jsdom has no layout: this holds the rules that give it, which were measured in Chrome.
+    // Vitest leaves imported stylesheets empty, `?raw` ones too, so the file is read from disk.
+    const { readFileSync } = await vi.importActual<{ readFileSync(path: string, encoding: "utf8"): string }>("node:fs");
+    const sheet = document.createElement("style");
+    sheet.textContent = readFileSync("src/App.css", "utf8");
+    document.head.append(sheet);
+    try {
+      const languages = ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"];
+      setup({ languages }, [PARAKEET, TURBO, model({ id: "whisper-small", name: "Whisper Small", available: false })]);
+      const style = (name: string, part: string) =>
+        getComputedStyle(screen.getByText(name).closest(".model-row")!.querySelector(part)!);
+      await screen.findByText("Whisper Large v3 Turbo");
+      expect(style("Whisper Large v3 Turbo", ".model-info").minWidth).toBe("min-content");
+      expect(style("Whisper Large v3 Turbo", ".model-name").minWidth).toBe("165px");
+      expect(style("Whisper Large v3 Turbo", ".model-grades").flexWrap).toBe("wrap");
+      expect(style("Whisper Large v3 Turbo", ".model-size").flexShrink).toBe("0");
+      // The button keeps its width; "Not available on this system yet" does not.
+      expect(style("Whisper Large v3 Turbo", ".model-action").flexShrink).toBe("0");
+      expect(style("Whisper Small", ".model-action").flexShrink).toBe("1");
+      // One line needs the width the window opens with; narrower, the row goes on several.
+      const { width } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8")).app.windows[0];
+      const narrow = [...sheet.sheet!.cssRules].filter(
+        (r): r is CSSMediaRule => "media" in r && [...(r as CSSMediaRule).cssRules].some((i) => i.cssText.startsWith(".model-row")),
+      );
+      expect(narrow.map((r) => r.media.mediaText)).toEqual([`(max-width: ${width - 1}px)`]);
+    } finally {
+      sheet.remove();
+    }
   });
 
   it("keeps both languages added before the first save comes back", async () => {

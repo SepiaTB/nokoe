@@ -415,18 +415,20 @@ pub enum EngineKind {
     Whisper,
 }
 
-/// Languages offered as preferred languages, with their names.
-pub const LANGUAGES: &[(&str, &str)] = &[
-    ("es", "Español"),
-    ("en", "English"),
-    ("ca", "Català"),
-    ("eu", "Euskara"),
-    ("gl", "Galego"),
-    ("fr", "Français"),
-    ("de", "Deutsch"),
-    ("it", "Italiano"),
-    ("pt", "Português"),
+/// Every language whisper.cpp knows, by the code it takes, in its order (`g_lang` in
+/// whisper.cpp, as vendored by whisper-rs-sys 0.15). The last one, Cantonese ("yue"), came
+/// with Large v3: the models before it know the other 99 (D91). The window takes the names
+/// from the system (`Intl.DisplayNames`), so the core keeps only the codes.
+pub const WHISPER_LANGUAGES: &[&str] = &[
+    "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it", "id", "hi", "fi", "vi",
+    "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur", "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk",
+    "te", "fa", "lv", "bn", "sr", "az", "sl", "kn", "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw",
+    "gl", "mr", "pa", "si", "km", "sn", "yo", "so", "af", "oc", "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo",
+    "ht", "ps", "tk", "nn", "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha", "ba", "jw", "su", "yue",
 ];
+
+/// The languages of the Whisper models before Large v3 (Small): all but Cantonese (D91).
+const WHISPER_LANGUAGES_BEFORE_V3: &[&str] = WHISPER_LANGUAGES.split_at(WHISPER_LANGUAGES.len() - 1).0;
 
 /// A transcription language as the window sends it: empty (detect it) or a code of two
 /// or three lowercase letters. Whisper turns it into a C string and aborts on a
@@ -435,14 +437,28 @@ pub fn is_language_code(code: &str) -> bool {
     code.is_empty() || ((2..=3).contains(&code.len()) && code.bytes().all(|b| b.is_ascii_lowercase()))
 }
 
-/// Parakeet v3 languages (25 European ones) among those offered.
-const PARAKEET_LANGUAGES: &[&str] = &["es", "en", "fr", "de", "it", "pt"];
+/// Parakeet v3's 25 European languages, as its model card lists them (D91).
+const PARAKEET_LANGUAGES: &[&str] = &[
+    "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk",
+    "sl", "es", "sv", "ru", "uk",
+];
+
+/// The language to give Whisper with `model`: `None` (it detects it) when the setting is
+/// empty or the model does not know that language, such as Cantonese with Small, where
+/// whisper.cpp would take another token for the language (D91).
+pub fn whisper_language(model: &str, language: &str) -> Option<String> {
+    let language = language.trim();
+    (!language.is_empty() && speech_model(model).is_some_and(|spec| spec.languages.contains(&language)))
+        .then(|| language.to_string())
+}
 
 struct SpeechModelSpec {
     id: &'static str,
     name: &'static str,
     description: &'static str,
     engine: EngineKind,
+    /// Every language it knows (D91).
+    languages: &'static [&'static str],
     /// Rough grade for Spanish, English and Catalan, like Handy's.
     grades: &'static [(&'static str, &'static str)],
     /// From 1 (slow) to 4 (very fast) on an Apple Silicon Mac.
@@ -458,6 +474,7 @@ const SPEECH_MODELS: &[SpeechModelSpec] = &[
         name: "Parakeet v3",
         description: "El más rápido y preciso en 25 idiomas europeos. No sabe catalán",
         engine: EngineKind::Parakeet,
+        languages: PARAKEET_LANGUAGES,
         grades: &[("es", "A+"), ("en", "A-"), ("ca", "—")],
         speed: 4,
         whisper_file: None,
@@ -468,6 +485,7 @@ const SPEECH_MODELS: &[SpeechModelSpec] = &[
         name: "Whisper Large v3 Turbo",
         description: "Casi 100 idiomas, también catalán, euskera y gallego, con buena precisión",
         engine: EngineKind::Whisper,
+        languages: WHISPER_LANGUAGES,
         grades: &[("es", "A+"), ("en", "A-"), ("ca", "B+")],
         speed: 3,
         whisper_file: Some(("ggml-large-v3-turbo-q5_0.bin", 574_041_195, "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2")),
@@ -478,6 +496,7 @@ const SPEECH_MODELS: &[SpeechModelSpec] = &[
         name: "Whisper Small",
         description: "Ligero y con muchos idiomas, pero menos preciso",
         engine: EngineKind::Whisper,
+        languages: WHISPER_LANGUAGES_BEFORE_V3,
         grades: &[("es", "B+"), ("en", "B"), ("ca", "C")],
         speed: 3,
         whisper_file: Some(("ggml-small-q8_0.bin", 264_464_607, "49c8fb02b65e6049d5fa6c04f81f53b867b5ec9540406812c643f177317f779f")),
@@ -488,6 +507,7 @@ const SPEECH_MODELS: &[SpeechModelSpec] = &[
         name: "Whisper Large v3",
         description: "El más preciso en catalán y otros idiomas, pero más lento",
         engine: EngineKind::Whisper,
+        languages: WHISPER_LANGUAGES,
         grades: &[("es", "A+"), ("en", "A-"), ("ca", "A-")],
         speed: 1,
         whisper_file: Some(("ggml-large-v3-q5_0.bin", 1_081_140_203, "d75795ecff3f83b5faa89d1900604ad8c780abd5739fae406de19f23ecd98ad1")),
@@ -504,7 +524,7 @@ pub struct SpeechModelInfo {
     pub description: &'static str,
     pub engine: EngineKind,
     pub grades: Vec<LanguageGrade>,
-    /// Languages it supports among those offered as preferred.
+    /// Every language it knows: the window offers all of them (D91).
     pub languages: Vec<&'static str>,
     pub speed: u8,
     pub size_bytes: u64,
@@ -566,10 +586,7 @@ pub fn speech_models(models_dir: &Path) -> Vec<SpeechModelInfo> {
             description: spec.description,
             engine: spec.engine,
             grades: spec.grades.iter().map(|&(language, grade)| LanguageGrade { language, grade }).collect(),
-            languages: match spec.engine {
-                EngineKind::Parakeet => PARAKEET_LANGUAGES.to_vec(),
-                EngineKind::Whisper => LANGUAGES.iter().map(|(code, _)| *code).collect(),
-            },
+            languages: spec.languages.to_vec(),
             speed: spec.speed,
             size_bytes: spec_files(spec).iter().map(|f| f.size).sum(),
             downloaded: speech_model_downloaded(models_dir, spec.id),
@@ -640,6 +657,74 @@ mod catalog_tests {
         assert_eq!(whisper_model_path(dir, DEFAULT_SPEECH_MODEL), None);
         assert!(delete_speech_model(dir, DEFAULT_SPEECH_MODEL).is_err());
         assert_eq!(speech_model_engine("whisper-large-v3"), Some(EngineKind::Whisper));
+    }
+
+    /// The list is whisper.cpp's own, read from the library the app is built with (D91).
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn whisper_languages_are_whisper_cpp_s_own() {
+        unsafe extern "C" {
+            fn whisper_lang_max_id() -> std::ffi::c_int;
+            fn whisper_lang_str(id: std::ffi::c_int) -> *const std::ffi::c_char;
+        }
+        fn code(id: std::ffi::c_int) -> Option<&'static str> {
+            // SAFETY: it takes any id, and gives null for one that is not in the table.
+            let code = unsafe { whisper_lang_str(id) };
+            if code.is_null() {
+                return None;
+            }
+            // SAFETY: not null, so it is a key of whisper.cpp's constant table (`g_lang`): a
+            // NUL-terminated string that nothing changes or frees while the program runs.
+            Some(unsafe { std::ffi::CStr::from_ptr(code) }.to_str().unwrap())
+        }
+        // SAFETY: it takes nothing and only reads that constant table.
+        let max = unsafe { whisper_lang_max_id() };
+        let codes: Vec<&str> = (0..=max)
+            .map(|id| code(id).unwrap_or_else(|| panic!("whisper.cpp has no language with id {id}")))
+            .collect();
+        assert_eq!(codes, WHISPER_LANGUAGES);
+        // An id without a language is a clear failure above, not a crash.
+        assert_eq!(code(max + 1), None);
+    }
+
+    #[test]
+    fn each_model_lists_the_languages_it_knows() {
+        let models = speech_models(Path::new("/models"));
+        let languages = |id: &str| models.iter().find(|m| m.id == id).unwrap().languages.clone();
+        let parakeet = languages(DEFAULT_SPEECH_MODEL);
+        let mut unique = parakeet.clone();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), 25);
+        for code in ["nl", "pl", "sv", "uk", "es", "en"] {
+            assert!(parakeet.contains(&code), "{code}");
+        }
+        for code in ["ca", "eu", "gl"] {
+            assert!(!parakeet.contains(&code), "{code}");
+        }
+        assert!(parakeet.iter().all(|code| WHISPER_LANGUAGES.contains(code)));
+        for id in ["whisper-large-v3-turbo", "whisper-large-v3"] {
+            assert_eq!(languages(id), WHISPER_LANGUAGES, "{id}");
+        }
+        let small = languages("whisper-small");
+        assert_eq!(small.len(), 99);
+        assert!(small.contains(&"haw") && !small.contains(&"yue"));
+        // Every code is one the settings accept, and none is listed twice.
+        assert!(WHISPER_LANGUAGES.iter().all(|code| !code.is_empty() && is_language_code(code)));
+        let mut unique = WHISPER_LANGUAGES.to_vec();
+        unique.sort();
+        unique.dedup();
+        assert_eq!(unique.len(), 100);
+    }
+
+    #[test]
+    fn whisper_gets_only_a_language_its_model_knows() {
+        assert_eq!(whisper_language("whisper-large-v3-turbo", "yue"), Some("yue".to_string()));
+        assert_eq!(whisper_language("whisper-small", "yue"), None);
+        assert_eq!(whisper_language("whisper-small", " haw "), Some("haw".to_string()));
+        assert_eq!(whisper_language("whisper-large-v3", ""), None);
+        assert_eq!(whisper_language("whisper-large-v3", "xx"), None);
+        assert_eq!(whisper_language("unknown-model", "ca"), None);
     }
 
     #[test]

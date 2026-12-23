@@ -5,6 +5,8 @@
   "languagePicker": {
     "placeholder": "Cerca un idioma…",
     "noMatch": "No s'ha trobat cap idioma",
+    "yours": "Els teus idiomes",
+    "others": "Altres idiomes",
     "list": "Idiomes per afegir"
   },
   "common": {

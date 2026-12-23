@@ -339,8 +339,12 @@ pub fn load_speech_engine(
             {
                 let path = models::whisper_model_path(models_dir, model)
                     .ok_or_else(|| anyhow!(tr!("errors.unknownModel", model = model)))?;
-                let language = (!language.trim().is_empty()).then(|| language.trim().to_string());
-                Ok(Box::new(crate::transcription::WhisperSpeechEngine::load(&path, language)?))
+                // A language the model does not know is not passed on: Whisper detects it (D91).
+                let known = models::whisper_language(model, language);
+                if known.is_none() && !language.trim().is_empty() {
+                    log::warn!("{model} does not know the language {:?}: it will detect it", language.trim());
+                }
+                Ok(Box::new(crate::transcription::WhisperSpeechEngine::load(&path, known)?))
             }
             #[cfg(not(any(target_os = "macos", target_os = "windows")))]
             {
@@ -1230,6 +1234,27 @@ pub async fn generate_notes(app: &AppHandle, meeting_id: &str) -> Result<String>
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every Whisper engine is loaded through `load_speech_engine`, and the language it gets
+    /// must go through `models::whisper_language` (D91). Loading one needs a model file, so
+    /// this reads the function's source.
+    #[test]
+    fn whisper_gets_its_language_through_whisper_language() {
+        /// The function's code in `source`, whichever line endings git gave the file.
+        fn load_speech_engine_body(source: &str) -> String {
+            let source = source.replace("\r\n", "\n");
+            let (_, rest) = source.split_once("pub fn load_speech_engine(").unwrap();
+            let (body, _) = rest.split_once("\n}\n").unwrap();
+            body.to_string()
+        }
+        let source = include_str!("state.rs");
+        let body = load_speech_engine_body(source);
+        assert!(body.contains("let known = models::whisper_language(model, language);"));
+        assert!(body.contains("WhisperSpeechEngine::load(&path, known)"));
+        // The same function, and no more, in a checkout with CRLF line endings.
+        let crlf = source.replace("\r\n", "\n").replace('\n', "\r\n");
+        assert_eq!(load_speech_engine_body(&crlf), body);
+    }
 
     #[test]
     fn a_transcript_says_which_step_it_is_in() {
