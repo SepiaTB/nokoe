@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -553,7 +553,7 @@ test("draft-plan.yml: Claude's job only reads; only the job without Claude write
 
 test("draft-plan.yml: the steps before Claude, and Claude only after the check", () => {
   const all = steps(draftJob);
-  assert.equal(all.length, 5);
+  assert.equal(all.length, 4);
   assert.deepEqual(mapping(all[0], "with"), { "persist-credentials": "false" });
   assert.deepEqual(mapping(all[1], "with"), { "node-version": "22" });
   const check = step(draftJob, "Check and prepare the issue");
@@ -564,8 +564,18 @@ test("draft-plan.yml: the steps before Claude, and Claude only after the check",
     ISSUE: "${{ github.event.issue.number }}",
     SENDER: "${{ github.event.sender.login }}",
   });
-  assert.equal(text(step(draftJob, "Isolate the commands Claude runs"), "if"), "steps.prepare.outputs.go == 'true'");
   assert.equal(text(step(draftJob, "Claude runs the plan-task skill"), "if"), "steps.prepare.outputs.go == 'true'");
+});
+
+// Nothing isolates a program Claude Code starts, so there is none: no shell (the next
+// test) and nothing in the checkout that starts one by itself. And no step is root.
+test("draft-plan.yml: nothing for Claude Code to run, and the runner's protections stay as they are", () => {
+  const root = new URL("../../", import.meta.url);
+  assert.equal(existsSync(new URL(".mcp.json", root)), false, "an MCP server");
+  for (const path of [".claude/settings.json", ".claude/skills/plan-task/SKILL.md"]) {
+    if (existsSync(new URL(path, root))) assert.doesNotMatch(readFileSync(new URL(path, root), "utf8"), /^\s*"?(?:hooks|statusLine|apiKeyHelper)"?\s*:/m, path);
+  }
+  assert.doesNotMatch(workflow.replace(/^\s*#.*$/gm, ""), /\bsudo\b|apt-get|sysctl/);
 });
 
 test("draft-plan.yml: Claude's tools are a strict list, its files stay in the checkout, and the prompt carries no text", () => {
