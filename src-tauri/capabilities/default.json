@@ -33,6 +33,8 @@
     "allow-set-speaker-name",
     "allow-accept-speaker-suggestions",
     "allow-dismiss-speaker-suggestion",
+    "allow-apply-correction-suggestion",
+    "allow-dismiss-correction-suggestion",
     "allow-list-templates",
     "allow-get-storage",
     "allow-export-meeting",

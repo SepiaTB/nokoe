@@ -428,6 +428,115 @@ describe("Meeting detail", () => {
     expect(await screen.findByText(/file:\/\/\/etc\/passwd/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /file:/ })).not.toBeInTheDocument();
   });
+
+  it("offers the AI's corrections in the Transcript tab, one at a time, and shows the fixed transcript", async () => {
+    const detail = meeting();
+    const said = (id: string, text: string) => ({ ...detail.segments[0], id, text });
+    detail.segments = [said("system-0", "Le paso la palabra a Ikker."), said("system-1", "Probamos parakit.")];
+    detail.meta.correctionSuggestions = [
+      { wrong: "Ikker", right: "Iker" },
+      { wrong: "parakit", right: "Parakeet" },
+    ];
+    const { user } = setup({ detail });
+    let finish: (value: unknown) => void = () => undefined;
+    core.on("apply_correction_suggestion", () => new Promise((resolve) => (finish = resolve)));
+
+    // In the tab of what they change, with a count on it, not next to the notes.
+    const tab = await screen.findByRole("button", { name: "Transcript, 2 suggested corrections" });
+    expect(tab).toHaveTextContent(/^Transcript2$/);
+    expect(screen.queryByText("Suggested corrections")).not.toBeInTheDocument();
+    await user.click(tab);
+    expect(screen.getByText("Suggested corrections")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Apply \"Ikker\" → \"Iker\"" }));
+    expect(core.callsTo("apply_correction_suggestion")).toEqual([{ id: "2026-12-03_100000", wrong: "Ikker" }]);
+    // One at a time.
+    expect(screen.getByRole("button", { name: "Apply \"parakit\" → \"Parakeet\"" })).toBeDisabled();
+
+    const fixed = {
+      ...detail,
+      meta: { ...detail.meta, correctionSuggestions: [{ wrong: "parakit", right: "Parakeet" }] },
+      segments: [said("system-0", "Le paso la palabra a Iker."), detail.segments[1]],
+    };
+    let reload: (value: unknown) => void = () => undefined;
+    core.on("get_meeting", () => new Promise((resolve) => (reload = resolve)));
+    finish(fixed.meta);
+    // It goes right away, so it cannot be applied again while the transcript is reloaded.
+    await waitFor(() => expect(screen.queryByRole("button", { name: /"Ikker"/ })).not.toBeInTheDocument());
+    expect(screen.getByText("Le paso la palabra a Ikker.")).toBeInTheDocument();
+    reload(fixed);
+
+    expect(await screen.findByText("Le paso la palabra a Iker.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Transcript, 1 suggested correction" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /"Ikker"/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apply \"parakit\" → \"Parakeet\"" })).toBeEnabled();
+  });
+
+  it("dismisses a suggested correction, and applies none while the notes are being generated", async () => {
+    const detail = meeting({ processing: "notes" });
+    detail.meta.correctionSuggestions = [{ wrong: "Ikker", right: "Iker" }];
+    const { user } = setup({ detail });
+    core.on("dismiss_correction_suggestion", () => ({ ...detail.meta, correctionSuggestions: [] }));
+    const apply = "Apply \"Ikker\" → \"Iker\"";
+    const dismiss = "Dismiss \"Ikker\" → \"Iker\"";
+
+    await user.click(await screen.findByRole("button", { name: "Transcript, 1 suggested correction" }));
+    expect(screen.getByRole("button", { name: apply })).toBeDisabled();
+    expect(screen.getByRole("button", { name: dismiss })).toBeDisabled();
+
+    // The notes are ready.
+    core.on("get_meeting", { ...detail, processing: null });
+    core.emit(EVENTS.notesStatus, { meetingId: detail.meta.id, status: "ready", error: null });
+    await waitFor(() => expect(screen.getByRole("button", { name: dismiss })).toBeEnabled());
+    await user.click(screen.getByRole("button", { name: dismiss }));
+
+    expect(core.callsTo("dismiss_correction_suggestion")).toEqual([{ id: "2026-12-03_100000", wrong: "Ikker" }]);
+    await waitFor(() => expect(screen.queryByText("Suggested corrections")).not.toBeInTheDocument());
+    // No count left on the tab.
+    expect(screen.getByRole("button", { name: "Transcript" })).toHaveTextContent(/^Transcript$/);
+    expect(core.callsTo("apply_correction_suggestion")).toEqual([]);
+  });
+
+  it("says why a suggested correction could not be applied", async () => {
+    const detail = meeting();
+    detail.meta.correctionSuggestions = [{ wrong: "Ikker", right: "Iker" }];
+    const { user } = setup({ detail });
+    core.on("apply_correction_suggestion", () => Promise.reject("That correction is no longer suggested"));
+
+    await user.click(await screen.findByRole("button", { name: "Transcript, 1 suggested correction" }));
+    await user.click(screen.getByRole("button", { name: "Apply \"Ikker\" → \"Iker\"" }));
+
+    expect(await screen.findByText("That correction is no longer suggested")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Apply \"Ikker\" → \"Iker\"" })).toBeEnabled();
+
+    // The core dropped it (it could not be a rule): it goes from the window too, and why stays.
+    core.on("get_meeting", { ...detail, meta: { ...detail.meta, correctionSuggestions: [] } });
+    await user.click(screen.getByRole("button", { name: "Apply \"Ikker\" → \"Iker\"" }));
+    await waitFor(() => expect(screen.queryByText("Suggested corrections")).not.toBeInTheDocument());
+    expect(screen.getByText("That correction is no longer suggested")).toBeInTheDocument();
+  });
+
+  it("applies no correction while the voices are separated or the transcript is re-transcribed", async () => {
+    const detail = meeting({ processing: "voices" });
+    detail.meta.correctionSuggestions = [{ wrong: "Ikker", right: "Iker" }];
+    const { user } = setup({ detail });
+    const apply = "Apply \"Ikker\" → \"Iker\"";
+
+    await user.click(await screen.findByRole("button", { name: "Transcript, 1 suggested correction" }));
+    expect(screen.getByRole("button", { name: apply })).toBeDisabled();
+
+    // The voices are separated.
+    core.on("get_meeting", { ...detail, processing: null });
+    core.emit(EVENTS.meetingsChanged, null);
+    await waitFor(() => expect(screen.getByRole("button", { name: apply })).toBeEnabled());
+
+    // A re-transcription of this transcript is under way, and then done.
+    const progress = { file: "Whisper Large v3 Turbo", meetingId: detail.meta.id, error: null };
+    core.emit(EVENTS.retranscribeProgress, { ...progress, stage: "transcribing", progress: 0.3 });
+    expect(screen.getByRole("button", { name: apply })).toBeDisabled();
+    core.emit(EVENTS.retranscribeProgress, { ...progress, stage: "done", progress: 1 });
+    expect(screen.getByRole("button", { name: apply })).toBeEnabled();
+    expect(core.callsTo("apply_correction_suggestion")).toEqual([]);
+  });
 });
 
 describe("Quick note detail (D59)", () => {

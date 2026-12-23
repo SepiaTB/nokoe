@@ -158,6 +158,8 @@ pub fn run() {
             commands::set_speaker_name,
             commands::accept_speaker_suggestions,
             commands::dismiss_speaker_suggestion,
+            commands::apply_correction_suggestion,
+            commands::dismiss_correction_suggestion,
             commands::list_templates,
             commands::get_storage,
             commands::export_meeting,

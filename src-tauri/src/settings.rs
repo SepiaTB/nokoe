@@ -132,12 +132,13 @@ impl Settings {
             })
     }
 
+    /// Saves them whole or not at all (`write_atomic`): a save that fails halfway (a full
+    /// disk) must not leave a file that reads as the defaults the next time.
     pub fn save(&self, path: &Path) -> Result<()> {
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        std::fs::write(path, serde_json::to_string_pretty(self)?)?;
-        Ok(())
+        crate::meetings::write_atomic(path, serde_json::to_string_pretty(self)?.as_bytes())
     }
 
     pub fn validate(&self) -> Result<()> {
@@ -474,6 +475,20 @@ mod tests {
         s.save(&path).unwrap();
         assert_eq!(Settings::load(&path), s);
         std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn a_save_that_fails_keeps_the_settings_file() {
+        let dir = std::env::temp_dir().join(format!("nokoe-settings-kept-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let path = settings_path(&dir);
+        let saved = Settings { corrections: "Ikker = Iker".into(), ..Default::default() };
+        saved.save(&path).unwrap();
+        // A folder where the temporary file goes: the new settings cannot be written.
+        std::fs::create_dir(path.with_extension("tmp")).unwrap();
+        assert!(Settings::default().save(&path).is_err());
+        assert_eq!(Settings::load(&path), saved);
+        std::fs::remove_dir_all(dir).ok();
     }
 
     #[test]
