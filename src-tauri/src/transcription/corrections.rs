@@ -120,17 +120,33 @@ const MAX_CHECKED: usize = 30;
 /// the AI suggests (D35).
 const MAX_SUGGESTION_CHARS: usize = 60;
 
+/// Whether `c` draws nothing or changes how the text around it is drawn: Unicode's
+/// `Default_Ignorable_Code_Point` characters (joiners, direction marks, blank Hangul
+/// letters, variation selectors, tags) and the interlinear annotation marks.
+fn is_invisible(c: char) -> bool {
+    matches!(
+        c,
+        '\u{ad}' | '\u{34f}' | '\u{61c}' | '\u{115f}'..='\u{1160}' | '\u{17b4}'..='\u{17b5}' | '\u{180b}'..='\u{180f}'
+            | '\u{200b}'..='\u{200f}' | '\u{202a}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{3164}'
+            | '\u{fe00}'..='\u{fe0f}' | '\u{feff}' | '\u{ffa0}' | '\u{fff0}'..='\u{fffb}'
+            | '\u{1bca0}'..='\u{1bca3}' | '\u{1d173}'..='\u{1d17a}' | '\u{e0000}'..='\u{e0fff}'
+    )
+}
+
 /// A correction the AI suggests (#4), cleaned up as a rule the user can apply: both
 /// sides on one line (`one_line`, S32) and at most 60 characters, the wrong side with
 /// at least one word, no `=`, `→` or `->` on either side (they would split the rule's
-/// line in Settings into another rule), and the two sides different once on one line.
-/// `None` if it cannot be a rule.
+/// line in Settings into another rule), no invisible character (the user approves what
+/// they see, and hidden text would go into every transcript and to the AI), and the two
+/// sides different once on one line. `None` if it cannot be a rule. A word that needs a
+/// joiner (in Persian, for example) is refused too: it can be written in Settings.
 pub fn clean_suggestion(wrong: &str, right: &str) -> Option<(String, String)> {
     let (wrong, right) = (one_line(wrong), one_line(right));
     let usable = |side: &str| {
         !side.is_empty()
             && side.chars().count() <= MAX_SUGGESTION_CHARS
             && !["=", "→", "->"].iter().any(|separator| side.contains(separator))
+            && !side.chars().any(is_invisible)
     };
     (usable(&wrong) && usable(&right) && !words(&wrong).is_empty() && wrong != right).then_some((wrong, right))
 }
@@ -231,6 +247,18 @@ mod tests {
             ("Ikker", long.as_str()),
         ] {
             assert_eq!(clean_suggestion(wrong, right), None, "{wrong:?} = {right:?}");
+        }
+        // What the user approves is what they see: no character that is not drawn, or that
+        // changes the order the others are drawn in.
+        for hidden in [
+            '\u{ad}', '\u{200b}', '\u{200d}', '\u{202e}', '\u{2066}', '\u{3164}', '\u{fe0f}', '\u{feff}', '\u{e0041}', '\u{e01ef}',
+        ] {
+            assert_eq!(clean_suggestion("Ikker", &format!("Iker{hidden}")), None, "{hidden:?}");
+            assert_eq!(clean_suggestion(&format!("Ik{hidden}ker"), "Iker"), None, "{hidden:?}");
+        }
+        // Accents (also as a mark of their own), other alphabets and symbols are drawn.
+        for right in ["Zoë", "Zoe\u{308}", "Gal·la", "Łukasz", "Иван", "דנה", "C++", "naïve 2.0"] {
+            assert_eq!(clean_suggestion("Ikker", right), pair("Ikker", right));
         }
         // A rule needs a word to match and something to write.
         assert!(Corrections::rule("¿?", "Iker").is_none());

@@ -236,13 +236,17 @@ pub fn split_voice_names(markdown: &str) -> (String, std::collections::BTreeMap<
 }
 
 /// Splits off from the notes the line with the transcript corrections the AI suggests
-/// (#4). Returns the notes without that line and the corrections that can be rules
-/// (`corrections::clean_suggestion`), wrong side first, sorted by it (`serde_json`
-/// sorts an object's keys).
+/// (#4), or the lines, if it wrote one per correction. Returns the notes without them
+/// and the corrections that can be rules (`corrections::clean_suggestion`), wrong side
+/// first, sorted by it within a line (`serde_json` sorts an object's keys).
 pub fn split_corrections(markdown: &str) -> (String, Vec<(String, String)>) {
-    let (notes, json) = take_comment(markdown, CORRECTIONS_MARK);
+    let mut notes = markdown.to_string();
     let mut found = Vec::new();
-    if let Some(Ok(serde_json::Value::Object(map))) = json.map(|j| serde_json::from_str::<serde_json::Value>(&j)) {
+    while let (rest, Some(json)) = take_comment(&notes, CORRECTIONS_MARK) {
+        notes = rest;
+        let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(&json) else {
+            continue;
+        };
         for (wrong, right) in map {
             let clean = right
                 .as_str()
@@ -853,6 +857,12 @@ mod tests {
         assert_eq!(notes, "# Daily");
         assert_eq!(names, [(0, "Laura".to_string())].into());
         assert_eq!(found, vec![pair("Ikker", "Iker")]);
+
+        // One line per correction, with a broken one between them: none is left in the notes.
+        let several = "# Daily\n<!-- corrections: {\"Ikker\": \"Iker\"} -->\n<!-- corrections: {roto -->\n<!-- corrections: {\"ana lopes\": \"Ana López\"} -->";
+        let (notes, found) = split_corrections(several);
+        assert_eq!(notes, "# Daily");
+        assert_eq!(found, vec![pair("Ikker", "Iker"), pair("ana lopes", "Ana López")]);
 
         // No line, or a broken one: nothing suggested, and the broken line is still removed.
         assert_eq!(split_corrections("# Notas"), ("# Notas".to_string(), Vec::new()));
