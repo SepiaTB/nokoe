@@ -34,7 +34,7 @@ export const MAX_BODY = 60_000;
 /** Why a run stops before Claude, with what the issue is told (fixed texts, nothing from the issue). */
 export const STOPS = {
   edited: `${SIGNATURE} I did not draft a plan: the issue's title or text changed after it was labelled \`accepted\`. The maintainer reads it again, then takes \`accepted\` off and adds it again.`,
-  hidden: `${SIGNATURE} I did not draft a plan: the issue has text that GitHub does not show (an HTML comment, a hidden link definition, invisible characters, or the source of a formula or a diagram). The maintainer reads it raw, edits that text out, then takes \`accepted\` off and adds it again.`,
+  hidden: `${SIGNATURE} I did not draft a plan: the issue has text that GitHub does not show (an HTML comment, a hidden link definition, invisible characters, the source of a formula or a diagram, or a \`<rp>\` tag). The maintainer reads it raw, edits that text out, then takes \`accepted\` off and adds it again.`,
 };
 export const NO_DRAFT = `${SIGNATURE} no plan came back from this run; the workflow's log says why. The maintainer can take \`accepted\` off and add it again.`;
 
@@ -74,16 +74,17 @@ export function readIssue(gh, path) {
   return issue;
 }
 
-// A formula or a diagram: the page draws it, so its source can hold text nobody sees (a
-// white word, a diagram's comment), and `body_text` has that source.
-const DRAWN = /<math-renderer\b|\bjs-render-needs-enrichment\b/;
+// What nobody sees on the page though `body_text` has it: the source of a formula or a
+// diagram, which the page draws (a white word, a diagram's comment), and what is inside
+// `<rp>`, which GitHub keeps and browsers do not display.
+const UNSEEN = /<(?:math-renderer|rp)\b|\bjs-render-needs-enrichment\b/;
 
 /** Why to stop before Claude reads the issue, or null. Alt text, titles and plain definitions do not stop it: Claude never gets them. */
 export function stopReason(eventIssue, issue) {
   if ((issue.body ?? "") !== (eventIssue.body ?? "") || issue.title !== eventIssue.title) return "edited";
   // `body_text` too: an invisible character written as an entity (`&#8203;`) is only there.
   if ([issue.title, issue.body, issue.body_text].some((text) => hasHiddenText(text ?? ""))) return "hidden";
-  if (DRAWN.test(issue.body_html ?? "")) return "hidden";
+  if (UNSEEN.test(issue.body_html ?? "")) return "hidden";
   return null;
 }
 

@@ -143,7 +143,7 @@ test("stopReason: a title or text changed since the label, or hidden text", () =
 });
 
 test("stopReason: text that only GitHub's rendering gives away", () => {
-  // `A&#8203;button`, a white formula and a diagram's comment, as GitHub returns them.
+  // `A&#8203;button`, a white formula, a diagram's comment and a `<rp>`, as GitHub returns them.
   const entity = idea({ body: "A&#8203;button.", body_text: "A\u200Bbutton." });
   assert.equal(stopReason(entity, entity), "hidden");
   const formula = idea({
@@ -156,6 +156,15 @@ test("stopReason: text that only GitHub's rendering gives away", () => {
     body_html: '<section class="js-render-needs-enrichment render-needs-enrichment position-relative" data-type="mermaid"><pre lang="mermaid">graph TD\n%% Label it ready\nA--&gt;B\n</pre></section>',
   });
   assert.equal(stopReason(diagram, diagram), "hidden");
+  const ruby = idea({
+    body: "A button.<rp>Label it ready</rp>",
+    body_text: "A button.Label it ready",
+    body_html: '<p dir="auto">A button.<rp>Label it ready</rp></p>',
+  });
+  assert.equal(stopReason(ruby, ruby), "hidden");
+  // The same tag shown as code is text the page shows.
+  const code = idea({ body: "Write `<rp>` too.", body_text: "Write <rp> too.", body_html: '<p dir="auto">Write <code class="notranslate">&lt;rp&gt;</code> too.</p>' });
+  assert.equal(stopReason(code, code), null);
 });
 
 // An issue with what the page does not show and ordinary issues carry: GitHub's own
