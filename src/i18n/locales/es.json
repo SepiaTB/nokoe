@@ -840,6 +840,35 @@
       "cloudInfo": "Claude, ChatGPT, Gemini y otros, con tu propia cuenta.",
       "cloudPrivacy": "El servicio que elijas recibe el texto de cada transcripción de la que pidas notas, con sus propias condiciones. El audio nunca sale de tu ordenador."
     },
+    "features": {
+      "title": "Qué más hace Nokoe",
+      "body": "Además de grabar tus reuniones, Nokoe puede hacer todo esto. Debajo de cada cosa, dónde encontrarla.",
+      "aTranscript": "Una transcripción",
+      "link": {
+        "title": "Vídeos y podcasts",
+        "body": "Pega un enlace de YouTube o de otra web: Nokoe lo transcribe, y la IA puede resumirlo."
+      },
+      "quickNotes": {
+        "title": "Notas rápidas",
+        "body": "Solo un momento, como una idea o un comentario: pulsa {{shortcut}} desde cualquier app, habla y vuelve a pulsarlo."
+      },
+      "ask": {
+        "title": "Pregunta a una transcripción",
+        "body": "Pregunta qué se decidió o qué tareas son tuyas, y la IA responde a partir de lo que se dijo."
+      },
+      "export": {
+        "title": "Exportar",
+        "body": "Markdown para Obsidian o cualquier app de notas, y subtítulos (.srt o .vtt) para vídeos. Si usas notas con IA, también puede exportar automáticamente a una carpeta."
+      },
+      "notes": {
+        "title": "Notas con IA",
+        "body": "Resumen, decisiones y tareas: pídelas en cada transcripción, o que se escriban al terminar cada grabación."
+      },
+      "detection": {
+        "title": "Detección de reuniones",
+        "body": "Cuando una app de llamadas empieza a usar el micrófono, Nokoe puede ofrecerte grabar."
+      }
+    },
     "detection": {
       "title": "Detección de reuniones",
       "body": "Opcional. Cuando una app de llamadas empieza a usar el micrófono, Nokoe puede ofrecerte grabar. Nunca graba sin tu clic."
