@@ -8,7 +8,7 @@ import { SettingRow, SettingsSection } from "./SettingRow";
 
 /**
  * Meeting detection (D64): offer to record when a ticked app opens the microphone,
- * and stop when the call ends. Hidden where the core lists no apps (outside macOS).
+ * and stop when the call ends. Hidden where the core lists no apps (Linux).
  */
 export function DetectionSettings({
   settings,

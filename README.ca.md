@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="Transcripció en local" src="https://img.shields.io/badge/transcripci%C3%B3-en%20local-2e8540">
   <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Última versió publicada" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=versi%C3%B3%20publicada&color=c8432b"></a>
-  <img alt="Versió 0.26.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.26.0%20(main)-8a4fd8">
+  <img alt="Versió 0.27.0, a main" src="https://img.shields.io/badge/versi%C3%B3-0.27.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -74,7 +74,7 @@ Enganxa un enllaç de YouTube, de Vimeo, d'un podcast o de centenars de llocs m�
 
 - 🔒 **L'àudio no surt del teu Mac.** Parakeet v3 el transcriu en local, en 25 idiomes europeus; per al català i molts més, baixa un model Whisper a l'app.
 - 🔁 **Sense auriculars.** Cancel·la l'eco dels altaveus, com Teams o Meet.
-- 🔔 **S'adona de les teves reunions.** Quan Teams, Zoom, FaceTime o una altra app que marquis comença a fer servir el micròfon, ofereix gravar, i s'atura sola quan acaba la trucada. Mai sense el teu clic. En Mac.
+- 🔔 **S'adona de les teves reunions.** Quan Teams, Zoom, FaceTime o una altra app que marquis comença a fer servir el micròfon, ofereix gravar, i s'atura sola quan acaba la trucada. Mai sense el teu clic. En Mac i Windows (FaceTime només en Mac).
 - 🗒️ **Notes ràpides.** Ctrl+⌥+K converteix un moment, també enmig d'una reunió, en una nota amb títol i unes vinyetes.
 - 📱 **També en persona.** Grava amb el mòbil i importa l'àudio.
 - 🗂️ **Tot a mà.** Historial amb cerca, exportació a Markdown (també automàtica a la teva carpeta d'Obsidian) i una carpeta per transcripció amb el seu àudio.
@@ -166,11 +166,11 @@ L'app fa servir l'idioma del sistema (català, castellà o anglès; si és un al
 - [x] Triar el model de transcripció, amb Whisper per al català (en Mac i Windows)
 - [x] Interfície en català, castellà i anglès
 - [x] Notes ràpides, amb la seva pròpia llista
-- [x] Detecció de reunions: ofereix gravar quan Teams obre el micròfon (en Mac)
+- [x] Detecció de reunions: ofereix gravar quan Teams obre el micròfon (en Mac i Windows)
 - [x] Repositori públic, la primera versió per a Mac, Windows i Linux, i la pàgina [nokoe.app](https://nokoe.app)
 - [ ] Actualitzacions des de l'app
 - [ ] Notes amb IA a demanda, un assistent per a la primera vegada i informar d'un problema des de l'app
-- [ ] Connectar la teva pròpia IA (Claude, Codex, Gemini…) a les teves reunions, amb MCP
+- [x] Connectar la teva pròpia IA (Claude, Codex, Gemini…) a les teves reunions, amb MCP
 - [ ] Windows provat a fons, amb detecció de reunions
 
 L'estat complet és al [full de ruta](docs/roadmap.md), les tasques amb el seu pla al [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) i el que ha canviat, al [CHANGELOG](CHANGELOG.md) (en anglès).

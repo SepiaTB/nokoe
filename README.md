@@ -14,7 +14,7 @@
   <img alt="Apple Silicon" src="https://img.shields.io/badge/Apple%20Silicon-arm64-555">
   <img alt="On-device transcription" src="https://img.shields.io/badge/transcription-on%20device-2e8540">
   <a href="https://github.com/SepiaTB/nokoe/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/SepiaTB/nokoe?label=release&color=c8432b"></a>
-  <img alt="Version 0.26.0, on main" src="https://img.shields.io/badge/version-0.26.0%20(main)-8a4fd8">
+  <img alt="Version 0.27.0, on main" src="https://img.shields.io/badge/version-0.27.0%20(main)-8a4fd8">
 </p>
 
 <p align="center">
@@ -74,7 +74,7 @@ Paste a link from YouTube, Vimeo, a podcast or hundreds of other sites: the app 
 
 - 🔒 **Audio never leaves your Mac.** Parakeet v3 transcribes it locally, in 25 European languages; for Catalan and many more, download a Whisper model in the app.
 - 🔁 **No headphones needed.** It cancels speaker echo, like Teams or Meet do.
-- 🔔 **Notices your meetings.** When Teams, Zoom, FaceTime or another app you tick starts using the microphone, it offers to record, and it stops when the call ends. Never without your click. On Mac.
+- 🔔 **Notices your meetings.** When Teams, Zoom, FaceTime or another app you tick starts using the microphone, it offers to record, and it stops when the call ends. Never without your click. On Mac and Windows (FaceTime only on Mac).
 - 🗒️ **Quick notes.** Ctrl+⌥+K turns one moment, even in the middle of a meeting, into a note with a title and a few bullet points.
 - 📱 **In person too.** Record on your phone and import the audio.
 - 🗂️ **Everything at hand.** Searchable history, Markdown export (also automatic to your Obsidian folder) and one folder per transcript with its audio.
@@ -168,11 +168,11 @@ The app speaks your system's language (English, Spanish or Catalan, otherwise En
 - [x] Choose the transcription model, with Whisper for Catalan (on Mac and Windows)
 - [x] Interface in English, Spanish and Catalan
 - [x] Quick notes, with their own list
-- [x] Meeting detection: offers to record when Teams opens the microphone (on Mac)
+- [x] Meeting detection: offers to record when Teams opens the microphone (on Mac and Windows)
 - [x] Public repository, the first release for Mac, Windows and Linux, and the page [nokoe.app](https://nokoe.app)
 - [ ] In-app updates
 - [ ] AI notes on demand, a first-run setup, and reporting a problem from the app
-- [ ] Connect your own AI (Claude, Codex, Gemini…) to your meetings, through MCP
+- [x] Connect your own AI (Claude, Codex, Gemini…) to your meetings, through MCP
 - [ ] Windows tried in depth, with meeting detection
 
 See the [roadmap](docs/roadmap.md) for the full status, the [backlog](https://github.com/SepiaTB/nokoe/issues?q=is%3Aissue+is%3Aopen+label%3Aready) for the tasks with a plan, and the [CHANGELOG](CHANGELOG.md) for what changed in each version.
