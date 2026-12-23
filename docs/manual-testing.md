@@ -82,6 +82,7 @@ With no transcripts or notes: a fresh install, or `npm run dev` with `http://loc
 - [ ] A Teams, Meet or Slack call with **headphones**: Me and Others are separated correctly.
 - [ ] While Nokoe is recording, **Teams can still hear you** (the mic is shared, not locked).
 - [ ] The same call **without headphones**: the other people's lines shouldn't come out as "Me" (echo cancellation). The Me meter should barely move when only the others are speaking.
+- [ ] **Without headphones, start recording before anything plays:** wait 10 seconds in silence, then play a podcast through the speakers without talking. No line comes out as "Me" and the Me meter barely moves, as when the podcast was already playing.
 - [ ] **Without headphones, talking over** someone or over a video: your line comes out as "Me" and is transcribed correctly. Write down the cases where it fails.
 - [ ] Ctrl+⌥+R starts and stops recording; "● REC" appears in the menu bar.
 - [ ] **The menu during a recording:** while recording, press Quick note and then Cancel note in the window thirty times in a row, and rename an older transcript three times. The window and the menu bar menu keep responding, the recording time in the menu keeps counting, and Recent transcripts shows the new title a moment later.
