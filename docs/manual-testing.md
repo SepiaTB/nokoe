@@ -43,14 +43,28 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 
 - [ ] The setup shows instead of the app, "Step 1 of 5"; choosing a language switches the window and the menu bar menu.
 - [ ] Español + English → Parakeet; adding Català → Whisper Large v3 Turbo; the download shows progress, "Next" works during it, and the progress line shows on later steps.
+- [ ] In the languages step, type "neder" and press Enter: Nederlands is added and the model stays Parakeet v3. Pick Català with a click: the model becomes Whisper Large v3 Turbo.
 - [ ] "Test the sound": macOS asks for the microphone and for system audio; with a video playing both meters move and both lines say it works. Deny system audio once (or reset): the silent line and its button open the Screen & System Audio Recording pane; the microphone button opens the Microphone pane.
 - [ ] AI notes: each choice; with a service, the privacy sentence shows and the connector check runs.
 - [ ] Meeting detection: the switch and the apps, as in Settings.
+- [ ] "Next" on the last step shows "What else Nokoe does", without "Step N of M": videos and podcasts, quick notes with Ctrl+⌥+K, asking a transcript, export, AI notes, and meeting detection only when the setup had its Meeting detection step (on Linux, no videos and podcasts either); each says where to find it, in the app language. "Skip setup" is not on this page, and "Back" returns to the last step. In a window too low for a step, scroll down to "Next" or "Back": the step it opens shows from its top.
 - [ ] "Start using Nokoe" opens the Recording view with "Start recording" (no download card), also with only the Whisper model downloaded; a recording transcribes.
 - [ ] Quitting in the middle and opening again shows the setup again, with the model already downloaded.
+- [ ] **Leaving the setup during a download:** tick Català, click Download and then "Skip setup" while it downloads: the Recording view names Whisper Large v3 Turbo with the download's progress, never Parakeet, and shows "Start recording" once it ends. Again, but quit Nokoe before the download ends and open it again: the card offers Whisper Large v3 Turbo, not Parakeet.
 - [ ] **Existing users:** over an install of 0.24.0 with a `settings.json`, and over one with a downloaded model but no `settings.json`: the setup never shows.
-- [ ] **Windows:** 3 steps (no permissions, no detection); the download and AI notes work.
+- [ ] **Windows:** 4 steps (no permissions); the download, AI notes and meeting detection work.
 - [ ] `npm run dev`, `http://localhost:1420/?setup`: the setup with the simulated core; `http://localhost:1420/`: the app as before.
+
+## 2b. Start cards
+
+With no transcripts or notes: a fresh install, or `npm run dev` with `http://localhost:1420/?empty`. In the built app, quit Nokoe and move `~/Library/Application Support/app.nokoe/meetings` aside first, and back afterwards.
+
+- [ ] Transcripts says "No transcripts yet. Start with one of these:" and shows four cards, with no search box: Record a meeting, Import an audio file, Transcribe a video or podcast, and Take a quick note with "From any app: Ctrl+⌥+K". On Linux there are three, without Transcribe a video or podcast.
+- [ ] Go to Recording opens the Recording view. Choose a file opens the file dialog, as Import audio does, and the chosen file is imported and opened. Paste a link opens the address field with the cursor in it; with the field already open, it stays open and the cursor goes back to it.
+- [ ] Quick note on the Transcripts card starts a quick note and shows the Notes list. In the built app the note is listed there in progress and the toolbar shows Finish note; with `npm run dev` the mock core lists it only once it is saved, so the Notes card stays, its button reading Finish note. Finish it: the note is in Notes, and Transcripts still shows the cards. Go back to Transcripts while a note is being recorded: the card's button reads Finish note, and pressing it saves the note and shows the Notes list.
+- [ ] Notes with no notes says "No notes yet." and shows only the quick note card; its Quick note button is the only one on the screen.
+- [ ] Once there is a transcript, Transcripts shows the list and the search box, without cards; a search with no match says "No transcript matches the search.". Clear that search and keep typing: the search box keeps the cursor and every letter, and the cards do not appear for a moment.
+- [ ] At the default window size the cards are two columns; at the smallest (480×520), one column that scrolls. Light and dark, and in Spanish and Catalan (Settings → App language).
 
 ## 3. Permissions and capture
 
@@ -70,6 +84,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] The same call **without headphones**: the other people's lines shouldn't come out as "Me" (echo cancellation). The Me meter should barely move when only the others are speaking.
 - [ ] **Without headphones, talking over** someone or over a video: your line comes out as "Me" and is transcribed correctly. Write down the cases where it fails.
 - [ ] Ctrl+⌥+R starts and stops recording; "● REC" appears in the menu bar.
+- [ ] **The menu during a recording:** while recording, press Quick note and then Cancel note in the window thirty times in a row, and rename an older transcript three times. The window and the menu bar menu keep responding, the recording time in the menu keeps counting, and Recent transcripts shows the new title a moment later.
 - [ ] When you stop, the recording appears in the Transcripts tab with its transcript and a "Recording <date>" title, and its folder contains `mic.wav`, `system.wav`, `transcript.jsonl` and `meeting.json`.
 - [ ] Quitting with Quit or Cmd+Q during a recording saves it correctly.
 - [ ] **A long recording with the window closed:** start recording from the menu bar menu (or Record on the detection panel), close the window and play 25 minutes of speech through the speakers. Stop from the menu bar menu and open the window: it responds at once, and the Recording view has the whole transcript. The log (`~/Library/Logs/app.nokoe/`) has four `Stopping <id>: … after N ms` lines before `Recording <id> saved`.
@@ -88,16 +103,17 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] **Live notes:** turn them on with a 1-minute interval and check that they appear during the recording.
 - [ ] **Vocabulary:** add names that get transcribed wrong and regenerate the notes.
 - [ ] **Corrections:** in Settings → Transcription → Corrections, add `Ikker = Iker` (or a name your meetings get wrong). In a new recording, the transcript, the export and Ask use the right spelling; re-transcribing an old meeting applies them too.
-- [ ] **Automatic template:** with it as the default, the notes of a daily come out with the daily structure and the transcript's selector says Automatic (Daily or check-in). The notes don't show the `<!-- plantilla: … -->` line.
+- [ ] **Automatic template:** with it as the default, the notes of a daily come out with the daily structure and the transcript's selector says Automatic (Daily or check-in). The notes don't show the `<!-- template: … -->` line.
 - [ ] **Custom templates:** in Settings, New from Daily → change the name and one section → Save template. It appears in a transcript's selector; when you regenerate with it, the notes follow your structure.
 - [ ] **Export to a folder:** choose a folder in Settings. When the notes are generated, "YYYY-MM-DD Title.md" appears; when you change the title, the file is renamed (the old one doesn't stay behind).
+- [ ] **Export format:** the exported file's front matter has `title`, `date`, `duration` and, if set, `participants`; the transcript is under `## Transcript` with "Me", "Others" and "Person N". Obsidian shows them as properties. A file exported before this version keeps its Spanish names until that transcript is exported again.
 
 ## 6. Voice separation
 
 - [ ] In Settings → Transcription, Separate the voices in "Others" is on and, if needed, downloads the voice models (35 MB).
 - [ ] In a call with two or more people, when you stop, the transcript shows Person 1, Person 2… instead of "Others", and it matches who spoke.
 - [ ] In the transcript's detail, Voices lets you name each person; the transcript uses the name right away, and the notes do once they are regenerated.
-- [ ] When you generate the notes of a recording with unnamed voices, some of them show a Name? ✓ suggestion, with the name the AI infers in place of Name. Accepting it, dismissing it and Accept the N suggested names work, and the notes don't show the `<!-- voces: … -->` line.
+- [ ] When you generate the notes of a recording with unnamed voices, some of them show a Name? ✓ suggestion, with the name the AI infers in place of Name. Accepting it, dismissing it and Accept the N suggested names work, and the notes don't show the `<!-- voices: … -->` line.
 
 ## 7. Import audio
 
@@ -121,7 +137,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 
 - [ ] In Transcripts, Import from URL: the field says that yt-dlp is downloaded the first time and that downloading content is your responsibility.
 - [ ] Paste a short video with a free license, for example `https://www.youtube.com/watch?v=aqz-KE-bpKQ` (Big Buck Bunny, CC BY). The first time you see downloading yt-dlp N%, then downloading the audio N%, reading the audio and transcribing N%.
-- [ ] The transcript opens titled with the video's title, dated with the time of the import, with the address as a link under the date (it opens in the browser). Export it: the front matter has `fuente`.
+- [ ] The transcript opens titled with the video's title, dated with the time of the import, with the address as a link under the date (it opens in the browser). Export it: the front matter has `source`.
 - [ ] `models/yt-dlp/` has the executable and `checked`; the temporary `nokoe-url-*` folder is gone.
 - [ ] A site with no audio-only stream the app can read, such as TED (`https://www.ted.com/talks/matt_cutts_try_something_new_for_30_days`), imports through its small video file (0.15.1).
 - [ ] A direct link to an audio file, such as a LibriVox chapter on archive.org, imports too, and its title is the one in the notes, not the file name (0.16.0).
@@ -129,7 +145,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Offline: with yt-dlp installed, the import still starts; without it, you get a clear error.
 - [ ] `ftp://…`, `file:///…` or plain text give a clear error and download nothing. A private or removed video gives yt-dlp's reason (for example "Video unavailable").
 - [ ] Windows: the same with `yt-dlp.exe`.
-- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks.
+- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks, in the app language ("Yo:" in Spanish, "Me:" in English). With two or more voices, name one `R&D <team>` and export the `.vtt` again: a player that loads external subtitles (VLC, for example) shows the name as typed.
 - [ ] **Never an older yt-dlp (S25).** This simulates an installed copy that is "newer" than the latest release:
   1. Quit Nokoe. Note the folder `~/Library/Application Support/app.nokoe/models/yt-dlp/` (on Windows, the app data folder in About's logs path; macOS is enough).
   2. Move the real `yt-dlp_macos` aside. Put in its place a script that prints a future version, and make the weekly check due:
@@ -147,8 +163,14 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 
 ## 8. Models and Catalan
 
-- [ ] In Models, add Catalan ("Català") to your languages: its column appears, with "—" for Parakeet.
+- [ ] In Models, type "catala" in Languages you use and press Enter: Català is added, and its column appears, with "—" for Parakeet.
+- [ ] In Languages you use, a click opens the list of languages; the arrow keys move through it, Escape closes it (a second Escape clears the text), and a click on a language adds it. Typing "català" with its accent (a dead key, then the letter) and pressing Enter adds Català. Adding two languages quickly keeps both, and the last language left has no ×. Removing one with its ×, by keyboard or with a click, leaves the cursor in the field with the list closed.
+- [ ] Languages you use offers about 100 languages, each by its own name with its name in the app language beside it (change App language in Settings and look again). Add Nederlands: Parakeet v3 is still a model for your languages. Add Hawaiian (type "haw"): its column appears, and only the Whisper models know it. With a Whisper model in use, Transcription language lists your languages first, then the others.
+- [ ] With nine languages or more in Languages you use, the names of the models are whole, the grades that do not fit go on more lines and the view does not scroll sideways, in the default window and in the narrowest one.
+- [ ] Windows: the same languages are offered; one whose own name the system does not have shows its name in the app language, except Euskara and Galego. "castellano", "holandés", "vasco" and "valencià" find Español, Nederlands, Euskara and Català. With nine languages, the names of the models do not touch their grades (the font is not the Mac's; the same on Linux).
 - [ ] Download Whisper Large v3 Turbo (574 MB) and press Use. The bottom bar changes to "Whisper Large v3 Turbo" once it has finished loading.
+- [ ] Add Euskara to your languages too. Point at a grade in a model row: a tooltip shows at once with the language, the grade and what it means. Whisper Large v3 Turbo's Català B+ says "Some mistakes: expect to fix a word here and there.", Parakeet's "—" says it doesn't know the language, and Turbo's "✓" for Euskara says it knows it but is not graded in it. The speed bars say how soon the text appears live and how long an import takes, on a Mac with Apple Silicon. Press Tab until a grade has the focus: the same tooltip shows, and Escape hides it. Near the window's edges it stays inside the window. On Windows, the speed of a Whisper model adds that it uses the CPU here, so it is much slower. With VoiceOver on (Cmd+F5), a grade is read with its language, its grade and its meaning.
+- [ ] The "?" next to the Models title opens "How models are graded", with every letter and every speed level; Escape (the focus goes back to the "?") or a click outside closes it. Look at it in light and dark mode, and with the window at its smallest.
 - [ ] With Transcription language set to "Català", record a video in Catalan: it is transcribed in Catalan, live, and no made-up lines appear during silences.
 - [ ] In a recording that is already saved, Transcript tab → Re-transcribe with Whisper and "Català": the transcript changes, the voices are separated again and `transcript.anterior.jsonl` is left in the folder.
 - [ ] Switch back to Parakeet. Deleting Whisper asks for confirmation, and the model in use can't be deleted.
@@ -185,6 +207,24 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Start a recording by hand during a call: it also stops on its own when the call ends. A recording with no call (in person) never stops on its own.
 - [ ] Share your screen in Teams while the panel is up: the others don't see it.
 - [ ] Untick Teams, or turn the switch off: no panel in the next call.
+
+## 11a. Meeting detection (Windows)
+
+A build from `node scripts/build-windows.mjs --with-tests`, which also runs the core tests on Windows. The log is in `%LOCALAPPDATA%\app.nokoe\logs`.
+
+- [ ] In Settings, Meeting detection → Offer to record meetings is off by default. Turn it on: Microsoft Teams, Zoom, Slack, Webex and Browsers appear (no FaceTime), with only Microsoft Teams ticked.
+- [ ] Open Nokoe first, then join a Teams call (new Teams). A few seconds after Teams opens the microphone, a panel over the tray icon, inside the screen, says "Looks like you're in a Teams meeting". Windows' microphone indicator in the taskbar shows Teams too (hover it, or Settings → Privacy & security → Microphone → Recent activity). Write down whether the panel already appears on the pre-join screen.
+- [ ] While the panel shows, keep typing in Teams' chat: the focus stays in Teams. If the panel takes it, write it down in the pull request.
+- [ ] With Nokoe's icon hidden among the hidden icons (the ^ arrow, where Windows 11 puts a new app's icon), and again with the display at 150 % scale: the panel appears inside the screen, near the bottom right. If it shows anywhere else, write down where.
+- [ ] With the call on, run `cd src-tauri && cargo test --lib detection::wasapi -- --ignored --nocapture` and write down which process holds the microphone (`ms-teams.exe`, or `msedgewebview2.exe` counted as `ms-teams.exe`). The log has `Watched apps on the microphone: ["ms-teams.exe"]`. If the test lists the call's process but the log never does, write it down: the app does not see sessions that start after it.
+- [ ] Not now hides it, and it doesn't come back during that call. Leave it alone instead: it hides on its own after a minute.
+- [ ] Record starts the recording with one click. Mute yourself in Teams for a while: the recording goes on.
+- [ ] Hang up: the panel says "The Teams call has ended" and counts down from about 20 seconds; at 0 the recording stops and is saved. In another call, Keep recording cancels the stop.
+- [ ] Share your screen in Teams while the panel is up: the others don't see it.
+- [ ] With Browsers ticked, a call in a browser tab (Teams or Meet on the web, in Edge or Chrome) also offers to record. Windows' own apps that use WebView2 (Widgets, new Outlook) don't count as Edge.
+- [ ] With a headset that is not the default microphone, chosen in Teams' settings: the call is still detected.
+- [ ] Untick Teams, or turn the switch off: no panel in the next call.
+- [ ] A recording started by hand in Nokoe with no call: no panel (Nokoe's own microphone never counts).
 
 ## 11b. From the command line (Shortcuts, Raycast)
 

@@ -51,12 +51,19 @@ export type ModelStatus = {
   totalBytes: number;
   missingBytes: number;
   dir: string;
+  /** A model download is running: the setup's, one from Models or the download card's. */
+  downloading: boolean;
 };
 
 export type DownloadProgress = {
   file: string;
   downloadedBytes: number;
   totalBytes: number;
+};
+
+/** `model-download-ended`: a model download finished (`error` is `null`) or failed. */
+export type ModelDownloadEndedEvent = {
+  error: string | null;
 };
 
 export type EngineStatus = {

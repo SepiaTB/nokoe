@@ -54,6 +54,7 @@ cd src-tauri && cargo test --test voice_separation -- --ignored
 
 - `landing/`: `npm run landing:build`.
 - A script in `scripts/`: run it (most have a dry or read-only mode, such as `npm run release -- X.Y.Z --dry-run` or `node scripts/version.mjs`).
+- `.github/` (workflows, their scripts): `node --test ".github/scripts/*.test.mjs"`. It runs Node's own test runner over the issue workflows' scripts and checks every workflow's rules (plain YAML that the checks can read, triggers, actions pinned by commit, permissions, checkouts, no untrusted values in `run:`, D89).
 
 ## 5. Report
 

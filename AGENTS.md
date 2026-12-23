@@ -4,7 +4,7 @@ These are the rules for any agent working on this repository: Claude Code (throu
 
 - **What it is:** a Tauri v2 menu-bar app that transcribes the microphone and the system audio locally and writes notes with AI. See `README.md`; every document is listed in `docs/README.md`; the code in `docs/architecture.md`; commands, structure and conventions in `docs/development.md`; building in `docs/building.md` (one guide per OS) and releasing in `docs/releasing.md`.
 - **Language** (D47, D48): everything that lives in the repository is in English, with straight quotes and apostrophes (`'`, `"`), never typographic ones: code, comments, logs, docs, commit messages, CHANGELOG and release notes. `README.md` is English, with `README.es.md` in Spanish and `README.ca.md` in Catalan (D68); the landing page too (`landing/`, `landing/es/`, `landing/ca/`). Talk to the person you work with in their language.
-  - The strings the user sees live in `src/i18n/locales/<lang>.json` (English, Spanish and Catalan, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. A name from the system's own interface (Command Prompt, System Settings) is the one that system shows in that language, not a translation of another language's. The AI prompts are in English (D62); the export format and the transcript labels sent to the AI (`titulo`, "Yo", "Otros", "Persona N") are still Spanish, a follow-up in the roadmap. The macOS permission prompts are in `src-tauri/Info.plist` (English) and `src-tauri/locales/macos/<lang>.lproj/InfoPlist.strings`.
+  - The strings the user sees live in `src/i18n/locales/<lang>.json` (English, Spanish and Catalan, D57): `t("key")` in the window, `tr!("key")` in the core. Every new string goes into every file. A name from the system's own interface (Command Prompt, System Settings) is the one that system shows in that language, not a translation of another language's. The AI prompts are in English (D62); the export format and the transcript labels sent to the AI (`title`, "Me", "Others", "Person N") are English too (D78). The macOS permission prompts are in `src-tauri/Info.plist` (English) and `src-tauri/locales/macos/<lang>.lproj/InfoPlist.strings`.
 - **Before proposing architecture changes**, read `docs/decisions.md`. When a decision changes, mark it as replaced and add the new one; never delete it.
 - **Workflows** (D53) are written as Claude Code skills in `.claude/skills/<name>/SKILL.md`. Any agent can follow them as plain instructions: `checks`, `docs-update`, `feature-branch`, `version-batch`, `release`, `plan-task` and `implement-task`.
 
@@ -14,6 +14,7 @@ The work to do is in GitHub issues labelled `task`. Their labels say where each 
 
 - **Sign what you write on GitHub** ("Codex (gpt-5.5): taking this."): agents often use the maintainer's account, so an unsigned comment reads as the maintainer's.
 - **Handing out several tasks at once** (to agents working in parallel): tasks that both raise the settings version, change the same shared type (`Settings`, `AppInfo`, `MeetingDetail`) or change the same function go to one agent, in order, each building on the previous one's branch. Tasks that only add to the same files (a command at the end of `commands.rs`, locale keys, a row in a table) can go to different agents: those conflicts are solved when merging, by keeping both sides. `pr-check --issue` shows both kinds.
+- **Drafts from accepted issues** (D89, D90): issues from other people get `triage` until the maintainer decides. When the maintainer labels one `accepted`, a workflow has Claude draft its plan with `plan-task` (its "Automated run" section), as a new task labelled `needs decision` or `needs plan`. Treat it like any other plan that is not `ready`: it still needs the maintainer and a review.
 
 ## Settled decisions
 
@@ -40,6 +41,7 @@ The work to do is in GitHub issues labelled `task`. Their labels say where each 
 
 - `cd src-tauri && cargo test`: must pass with no warnings.
 - `npm test` (component tests with Vitest), `npx tsc --noEmit` and `npm run build`.
+- If `.github/` changes: `node --test ".github/scripts/*.test.mjs"` (the issue workflows' scripts and the rules every workflow follows, D89).
 - If the audio pipeline or an engine changes: `cd src-tauri && cargo test --test real_model -- --ignored` (needs the models downloaded). Run it in debug, not `--release`: the release profile uses `panic = "abort"`.
 - Test strategy: D22. Component tests use the fake core in `src/test/core.ts`, not `mockCore.ts`, and take values of shared types (`Settings`, `AppInfo`, `MeetingDetail`) from `src/test/fixtures.ts` (add the value there if it is missing).
 - UI: `npm run dev` opens the app with the simulated core (`src/dev/mockCore.ts`). When you add a command or an event, add it there too.

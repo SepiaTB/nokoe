@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
 import { core } from "../test/core";
 import { settings as defaults } from "../test/fixtures";
@@ -117,11 +117,171 @@ describe("Models", () => {
     expect(screen.queryByRole("button", { name: "Download Whisper Large v3 Turbo" })).not.toBeInTheDocument();
   });
 
-  it("adding a language saves it to the settings", async () => {
+  it("adding a language found by a search without accents saves it to the settings", async () => {
     const { user, saved } = setup();
 
-    await user.type(await screen.findByLabelText("Languages you use"), "Català{Enter}");
+    await user.type(await screen.findByRole("combobox", { name: "Languages you use" }), "catala{Enter}");
 
     await waitFor(() => expect(saved().languages).toEqual(["es", "en", "ca"]));
+  });
+
+  it("offers every language the models know", async () => {
+    const { user, saved } = setup({}, [PARAKEET, { ...TURBO, languages: ["es", "en", "ca", "haw"] }]);
+
+    await user.type(await screen.findByRole("combobox", { name: "Languages you use" }), "hawai{Enter}");
+
+    await waitFor(() => expect(saved().languages).toEqual(["es", "en", "haw"]));
+  });
+
+  it("lists your languages first in Transcription language, then the others the model knows", async () => {
+    setup({ speechModel: "whisper-large-v3-turbo", languages: ["ca", "es"] }, [
+      PARAKEET,
+      { ...TURBO, languages: ["es", "en", "ca", "de"], downloaded: true },
+    ]);
+
+    const select = await screen.findByRole("combobox", { name: "Transcription language" });
+
+    expect(within(select).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "ca", "es", "de", "en"]);
+    expect(within(select).getByRole("option", { name: "Deutsch (German)" })).toBeInTheDocument();
+  });
+
+  it("with no languages saved, counts Español as yours in Transcription language", async () => {
+    setup({ speechModel: "whisper-large-v3-turbo", languages: [] }, [
+      PARAKEET,
+      { ...TURBO, languages: ["es", "en", "ca", "de"], downloaded: true },
+    ]);
+
+    const select = await screen.findByRole("combobox", { name: "Transcription language" });
+
+    expect(within(select).getAllByRole("option").map((o) => o.getAttribute("value"))).toEqual(["", "es", "ca", "de", "en"]);
+  });
+
+  it("shows Automatic for a saved language the model in use does not know", async () => {
+    setup({ speechModel: "whisper-small", transcriptionLanguage: "yue" }, [
+      PARAKEET,
+      model({ id: "whisper-small", name: "Whisper Small", languages: ["es", "en", "ca"], downloaded: true }),
+    ]);
+
+    expect(await screen.findByRole("combobox", { name: "Transcription language" })).toHaveValue("");
+  });
+
+  it("removing a language saves the others", async () => {
+    const { user, saved } = setup();
+
+    await user.click(await screen.findByRole("button", { name: /English/ }));
+
+    await waitFor(() => expect(saved().languages).toEqual(["es"]));
+  });
+
+  it("the grades and the texts wrap, and leave the model's name its room however many languages you use", async () => {
+    // jsdom has no layout: this holds the rules that give it, which were measured in Chrome.
+    // Vitest leaves imported stylesheets empty, `?raw` ones too, so the file is read from disk.
+    const { readFileSync } = await vi.importActual<{ readFileSync(path: string, encoding: "utf8"): string }>("node:fs");
+    const sheet = document.createElement("style");
+    sheet.textContent = readFileSync("src/App.css", "utf8");
+    document.head.append(sheet);
+    try {
+      const languages = ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"];
+      setup({ languages }, [PARAKEET, TURBO, model({ id: "whisper-small", name: "Whisper Small", available: false })]);
+      const style = (name: string, part: string) =>
+        getComputedStyle(screen.getByText(name).closest(".model-row")!.querySelector(part)!);
+      await screen.findByText("Whisper Large v3 Turbo");
+      expect(style("Whisper Large v3 Turbo", ".model-info").minWidth).toBe("min-content");
+      expect(style("Whisper Large v3 Turbo", ".model-name").minWidth).toBe("165px");
+      expect(style("Whisper Large v3 Turbo", ".model-grades").flexWrap).toBe("wrap");
+      expect(style("Whisper Large v3 Turbo", ".model-size").flexShrink).toBe("0");
+      // The button keeps its width; "Not available on this system yet" does not.
+      expect(style("Whisper Large v3 Turbo", ".model-action").flexShrink).toBe("0");
+      expect(style("Whisper Small", ".model-action").flexShrink).toBe("1");
+      // One line needs the width the window opens with; narrower, the row goes on several.
+      const { width } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8")).app.windows[0];
+      const narrow = [...sheet.sheet!.cssRules].filter(
+        (r): r is CSSMediaRule => "media" in r && [...(r as CSSMediaRule).cssRules].some((i) => i.cssText.startsWith(".model-row")),
+      );
+      expect(narrow.map((r) => r.media.mediaText)).toEqual([`(max-width: ${width - 1}px)`]);
+    } finally {
+      sheet.remove();
+    }
+  });
+
+  it("keeps both languages added before the first save comes back", async () => {
+    const { user } = setup({}, [PARAKEET, { ...TURBO, languages: ["es", "en", "ca", "gl"] }]);
+    const answers: (() => void)[] = [];
+    core.on("save_settings", ({ settings }) => new Promise((resolve) => answers.push(() => resolve(settings))));
+    const input = await screen.findByRole("combobox", { name: "Languages you use" });
+
+    await user.type(input, "catala{Enter}");
+    await user.type(input, "galego{Enter}");
+    expect(screen.getByRole("button", { name: /Català/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Galego/ })).toBeInTheDocument();
+    expect(core.callsTo("save_settings")[1]).toMatchObject({ settings: { languages: ["es", "en", "ca", "gl"] } });
+
+    // The first answer comes back last: it must not take Galego away.
+    await act(async () => {
+      answers[1]();
+      answers[0]();
+    });
+    expect(screen.getByRole("button", { name: /Galego/ })).toBeInTheDocument();
+  });
+
+  it("keeps at least one language: with none saved, Español shows without ×", async () => {
+    setup({ languages: [] });
+
+    expect(await screen.findByText("Español")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Español/ })).not.toBeInTheDocument();
+  });
+
+  it("a failed save puts the languages back and shows the error", async () => {
+    const { user } = setup();
+    core.on("save_settings", () => Promise.reject("The disk is full"));
+
+    await user.type(await screen.findByRole("combobox", { name: "Languages you use" }), "catala{Enter}");
+
+    expect(await screen.findByText("The disk is full")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Català/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /English/ })).toBeInTheDocument();
+  });
+
+  it("when two quick saves both fail, it shows what was last saved", async () => {
+    const { user } = setup({}, [PARAKEET, { ...TURBO, languages: ["es", "en", "ca", "gl"] }]);
+    const answers: ((error: string) => void)[] = [];
+    core.on("save_settings", () => new Promise((_, reject) => answers.push(reject)));
+    const input = await screen.findByRole("combobox", { name: "Languages you use" });
+
+    await user.type(input, "catala{Enter}");
+    await user.type(input, "galego{Enter}");
+    await act(async () => {
+      answers[0]("The disk is full");
+      answers[1]("The disk is full");
+    });
+
+    // Neither was saved, so Català goes too: the second save built on it.
+    expect(screen.getByText("The disk is full")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Català/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Galego/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /English/ })).toBeInTheDocument();
+  });
+
+  it("after a failed save, it shows the latest save that worked, whatever order the answers came in", async () => {
+    const { user } = setup({}, [PARAKEET, { ...TURBO, languages: ["es", "en", "ca", "gl"] }]);
+    const answers: { resolve: () => void; reject: (error: string) => void }[] = [];
+    core.on(
+      "save_settings",
+      ({ settings }) => new Promise((resolve, reject) => answers.push({ resolve: () => resolve(settings), reject })),
+    );
+    const input = await screen.findByRole("combobox", { name: "Languages you use" });
+
+    await user.type(input, "catala{Enter}");
+    await user.type(input, "galego{Enter}");
+    await user.click(screen.getByRole("button", { name: /English/ }));
+    // The second save's answer comes first and the first one's late; the third save fails.
+    await act(async () => {
+      answers[1].resolve();
+      answers[0].resolve();
+      answers[2].reject("The disk is full");
+    });
+
+    expect(screen.getByRole("button", { name: /English/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Galego/ })).toBeInTheDocument();
   });
 });

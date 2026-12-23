@@ -8,6 +8,7 @@ body:
       value: |
         Thanks for taking the time. Please search the existing issues first.
         **Never attach recordings, transcripts or notes of real meetings**: other people's voices and words are in them. For a security problem, use the Security tab instead (see SECURITY.md).
+        If the maintainer accepts it, Claude (Anthropic's AI) reads it to draft a plan for the fix (D90).
   - type: input
     id: version
     attributes:

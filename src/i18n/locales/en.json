@@ -2,6 +2,13 @@
   "language": {
     "name": "English"
   },
+  "languagePicker": {
+    "placeholder": "Search for a language…",
+    "noMatch": "No language found",
+    "yours": "Your languages",
+    "others": "Other languages",
+    "list": "Languages to add"
+  },
   "common": {
     "loading": "Loading…",
     "cancel": "Cancel",
@@ -68,6 +75,7 @@
   "modelSetup": {
     "title": "Transcription model",
     "body": "Transcription runs on your Mac with <strong>Parakeet v3</strong> (25 European languages, including Spanish). It has to be downloaded once: about {{size}}.",
+    "bodyChosen": "Transcription runs on this computer with <strong>{{name}}</strong>, the model chosen for your languages. It has to be downloaded once: about {{size}}.",
     "progress": "Download progress",
     "progressText": "{{done}} of {{total}} ({{percent}})",
     "starting": "Starting…",
@@ -90,8 +98,30 @@
     "decoding": "reading the audio",
     "transcribing": "transcribing {{percent}}",
     "noMatch": "No transcript matches the search.",
-    "empty": "No transcripts yet. Record the first one from Recording or import an audio file.",
+    "empty": "No transcripts yet. Start with one of these:",
     "notesBadge": "Notes"
+  },
+  "start": {
+    "record": {
+      "title": "Record a meeting",
+      "body": "Teams, Meet, Zoom or any other call: Nokoe records your microphone and what your computer plays, and transcribes as you talk.",
+      "action": "Go to Recording"
+    },
+    "importFile": {
+      "title": "Import an audio file",
+      "body": "A voice memo from your phone or a recording from another app (m4a, mp3, wav…) becomes a transcript.",
+      "action": "Choose a file"
+    },
+    "importUrl": {
+      "title": "Transcribe a video or podcast",
+      "body": "Paste a link from YouTube, Vimeo or a podcast site: Nokoe downloads the audio and transcribes it.",
+      "action": "Paste a link"
+    },
+    "quickNote": {
+      "title": "Take a quick note",
+      "body": "Keep just one moment (an idea, some feedback, an explanation) instead of a whole meeting, as a note of its own.",
+      "shortcut": "From any app: {{shortcut}}"
+    }
   },
   "detail": {
     "back": "← Transcripts",
@@ -196,7 +226,7 @@
     "intro": "They transcribe on your Mac, without sending the audio anywhere. Parakeet is the fastest; Whisper knows Catalan and other languages.",
     "yourLanguages": "Your languages",
     "languages": "Languages you use",
-    "languagesHelp": "To recommend models. Available: {{list}}.",
+    "languagesHelp": "To recommend models that know them.",
     "transcriptionLanguage": "Transcription language",
     "transcriptionLanguageInfo": "Whisper detects the language on its own, but in short sentences it can mix up Catalan and Spanish. If the audio is in one language, choose it.",
     "automatic": "Automatic",
@@ -205,7 +235,6 @@
     "missingLanguages": "Missing some language",
     "grade": "{{language}}: {{grade}}",
     "unknownLanguage": "doesn't know it",
-    "speed": "Speed: {{speed}} of 4",
     "unavailable": "Not available on this system yet",
     "cpuOnly": "Runs on the CPU here: slow, especially for live recording",
     "inUse": "In use",
@@ -231,6 +260,44 @@
     "whisper-large-v3": {
       "description": "The most accurate in Catalan and other languages, but slower",
       "tag": "Most accurate"
+    }
+  },
+  "modelScale": {
+    "open": "How models are graded",
+    "gradesTitle": "Grades",
+    "gradesAbout": "For Spanish, English and Catalan: rough estimates from the results published for each model, not measured by Nokoe. A plus or minus sign puts a grade at the top or bottom of its letter.",
+    "estimate": "A rough estimate from published results.",
+    "known": "knows it, not graded",
+    "grades": {
+      "A": "Very few mistakes: your words usually come out as they were said.",
+      "B": "Some mistakes: expect to fix a word here and there.",
+      "C": "Frequent mistakes: some details may get lost.",
+      "D": "Many mistakes: check the transcript and correct it.",
+      "known": "This model knows this language, but it is not graded in it.",
+      "none": "This model doesn't know this language: what is said in it comes out wrong."
+    },
+    "speedTitle": "Speed",
+    "speedAbout": "On a Mac with Apple Silicon: how soon the text appears live, and how long an import takes. Other computers may be slower; if a model uses the CPU here, its row says so.",
+    "speedLabel": "Speed: {{name}}",
+    "speedMac": "Speed on a Mac with Apple Silicon. Other computers may be slower.",
+    "speedCpu": "Speed on a Mac with Apple Silicon. Here it uses the CPU, so it is much slower, especially live.",
+    "speeds": {
+      "veryFast": {
+        "name": "Very fast",
+        "meaning": "Live, each sentence appears almost as soon as it is said. Imports take a small fraction of the audio's length."
+      },
+      "fast": {
+        "name": "Fast",
+        "meaning": "Live, each sentence appears a moment after it is said. Imports take much less time than the audio lasts."
+      },
+      "moderate": {
+        "name": "Moderate",
+        "meaning": "Live, sentences appear after a short wait, without falling behind. Imports take a while."
+      },
+      "slow": {
+        "name": "Slow",
+        "meaning": "Live, sentences appear after a wait, and the transcript can fall behind when people talk without pauses; nothing is lost, it catches up later. Imports take a long time."
+      }
     }
   },
   "templates": {
@@ -469,7 +536,7 @@
     "detection": {
       "title": "Meeting detection",
       "enabled": "Offer to record meetings",
-      "enabledInfo": "When one of these apps starts using the microphone, a small panel under the menu bar icon offers to record. When the call ends, the recording stops on its own about 20 seconds later. It never records without your click.",
+      "enabledInfo": "When one of these apps starts using the microphone, a small panel next to the app's icon (in the menu bar, or in the taskbar on Windows) offers to record. When the call ends, the recording stops on its own about 20 seconds later. It never records without your click.",
       "apps": "Apps that count as a meeting",
       "appsInfo": "The app only sees which app uses the microphone, not what it hears. In a browser it can't tell the tab, so any website that uses the microphone counts.",
       "noApps": "Tick at least one app.",
@@ -721,7 +788,7 @@
     "new": "Quick note",
     "newTitle": "Record the microphone and the system audio and turn it into a note ({{shortcut}})",
     "noMatch": "No note matches the search.",
-    "empty": "No notes yet. Use “Quick note” to capture a specific moment: a brainstorm, some feedback, an explanation.",
+    "empty": "No notes yet.",
     "recording": "Recording a quick note · {{elapsed}}",
     "finish": "Finish note"
   },
@@ -772,6 +839,35 @@
       "cloud": "An AI service",
       "cloudInfo": "Claude, ChatGPT, Gemini and others, with your own account.",
       "cloudPrivacy": "The service you choose receives the text of each transcript you get notes for, under its own terms. The audio never leaves your computer."
+    },
+    "features": {
+      "title": "What else Nokoe does",
+      "body": "Besides recording your meetings, Nokoe can do all this. Under each one, where to find it.",
+      "aTranscript": "A transcript",
+      "link": {
+        "title": "Videos and podcasts",
+        "body": "Paste a link from YouTube or another site: Nokoe transcribes it, and the AI can sum it up."
+      },
+      "quickNotes": {
+        "title": "Quick notes",
+        "body": "Just one moment, such as an idea or some feedback: press {{shortcut}} from any app, speak, and press it again."
+      },
+      "ask": {
+        "title": "Ask a transcript",
+        "body": "Ask what was decided or which tasks are yours, and the AI answers from what was said."
+      },
+      "export": {
+        "title": "Export",
+        "body": "Markdown for Obsidian or any notes app, and subtitles (.srt or .vtt) for videos. With AI notes on, it can also export automatically to a folder."
+      },
+      "notes": {
+        "title": "AI notes",
+        "body": "Summary, decisions and tasks: ask for them in each transcript, or have them written when each recording ends."
+      },
+      "detection": {
+        "title": "Meeting detection",
+        "body": "When a call app starts using the microphone, Nokoe can offer to record."
+      }
     },
     "detection": {
       "title": "Meeting detection",
