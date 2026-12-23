@@ -467,6 +467,26 @@ describe("Start cards (D92)", () => {
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
   });
 
+  it("an empty answer that arrives after typing on is dropped: no cards, and the search field stays", async () => {
+    const { user, hold, answer, searches } = searchable();
+    const field = await screen.findByRole("searchbox");
+    await user.type(field, "zzz");
+    await screen.findByText("No transcript matches the search.");
+    hold();
+    await user.clear(field);
+    await waitFor(() => expect(searches(null)).toBe(2));
+
+    // It answers the cleared search, but "d" is already typed: showing it would take the field away.
+    await user.keyboard("d");
+    await answer([]);
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toBe(field);
+    expect(field).toHaveFocus();
+    await user.keyboard("aily");
+    expect(field).toHaveValue("daily");
+    await waitFor(() => expect(searches("daily")).toBe(1));
+  });
+
   it("when the list cannot be loaded after a cleared search, the error shows, not the cards", async () => {
     const { user, hold, fail, searches } = searchable();
     const field = await screen.findByRole("searchbox");
