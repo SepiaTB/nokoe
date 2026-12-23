@@ -642,15 +642,23 @@ impl MeetingStore {
     }
 
     /// Applies a suggested correction (#4) to the saved transcript, as the corrections
-    /// in Settings are applied to a new one (whole words, ignoring case), and drops it
-    /// from the suggestions. The first time a suggested correction changes the
-    /// transcript, the transcript as it was is kept in
-    /// `transcript.before-corrections.jsonl`. Returns the meeting and the correction as
-    /// applied, cleaned again (`clean_suggestion`), to add it to the settings. A
-    /// suggestion that is no longer there is refused; one that cannot be a rule (a
-    /// `meeting.json` edited by hand) is refused and dropped.
-    pub fn apply_correction_suggestion(&self, id: &str, wrong: &str) -> Result<(MeetingMeta, SuggestedCorrection)> {
-        let mut meta = self.load_meta(id)?;
+    /// in Settings are applied to a new one (whole words, ignoring case), drops it from
+    /// the suggestions and gives it to `save_rule`, which adds it to the settings:
+    /// cleaned again (`clean_suggestion`), as applied. The first time a suggested
+    /// correction changes the transcript, the transcript as it was is kept in
+    /// `transcript.before-corrections.jsonl`. If a save fails, `save_rule` included, what
+    /// was already saved is put back, so the transcript is never fixed without its rule
+    /// and the suggestion can be applied again. A suggestion that is no longer there is
+    /// refused; one that cannot be a rule (a `meeting.json` edited by hand) is refused
+    /// and dropped.
+    pub fn apply_correction_suggestion(
+        &self,
+        id: &str,
+        wrong: &str,
+        save_rule: impl FnOnce(&SuggestedCorrection) -> Result<()>,
+    ) -> Result<MeetingMeta> {
+        let meta_before = self.load_meta(id)?;
+        let mut meta = meta_before.clone();
         let Some(at) = meta.correction_suggestions.iter().position(|c| c.wrong == wrong) else {
             return Err(anyhow!(tr!("errors.correctionGone")));
         };
@@ -665,18 +673,32 @@ impl MeetingStore {
             return Err(anyhow!(tr!("errors.correctionGone")));
         };
         let mut segments = self.load_transcript(id)?;
-        let before = segments.clone();
+        let segments_before = segments.clone();
         rule.apply_all(&mut segments);
-        if segments != before {
-            let dir = self.dir(id)?;
+        let dir = self.dir(id)?;
+        let transcript = dir.join("transcript.jsonl");
+        // The file as it was, if the correction changes it.
+        let mut file_before = None;
+        if segments != segments_before {
+            let raw = fs::read(&transcript)?;
             let kept = dir.join(TRANSCRIPT_BEFORE_CORRECTIONS);
             if !kept.exists() {
-                fs::copy(dir.join("transcript.jsonl"), &kept)?;
+                write_atomic(&kept, &raw)?;
             }
             self.save_transcript(id, &segments)?;
+            file_before = Some(raw);
         }
-        self.save_meta(&meta)?;
-        Ok((meta, SuggestedCorrection { wrong, right }))
+        let saved = self.save_meta(&meta).and_then(|()| save_rule(&SuggestedCorrection { wrong, right }));
+        if let Err(e) = saved {
+            let transcript_back = file_before.map_or(Ok(()), |raw| write_atomic(&transcript, &raw));
+            for undone in [transcript_back, self.save_meta(&meta_before)] {
+                if let Err(e) = undone {
+                    log::error!("Could not put back meeting {id} after a correction that was not saved: {e:#}");
+                }
+            }
+            return Err(e);
+        }
+        Ok(meta)
     }
 }
 
@@ -1078,7 +1100,7 @@ fn read_optional(path: &Path) -> Result<Option<String>> {
 }
 
 /// Writes to a temporary file and renames it, so no half-written files are left.
-fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
+pub(crate) fn write_atomic(path: &Path, data: &[u8]) -> Result<()> {
     let tmp = path.with_extension("tmp");
     {
         let mut f = fs::File::create(&tmp)?;
@@ -1836,38 +1858,90 @@ mod tests {
             store.set_correction_suggestions(&meta.id, list).unwrap();
         };
         let kept = dir.join("transcript.before-corrections.jsonl");
+        // The meeting and the rule given for the settings.
+        let apply = |wrong: &str| {
+            let mut rule = None;
+            let meta = store.apply_correction_suggestion(&meta.id, wrong, |applied| {
+                rule = Some(applied.clone());
+                Ok(())
+            })?;
+            Ok::<_, anyhow::Error>((meta, rule.expect("given for the settings")))
+        };
 
         // One that changes nothing: no copy.
         suggest(&[("Lopes", "López"), ("Ikker", "Iker")]);
-        let (after, applied) = store.apply_correction_suggestion(&meta.id, "Lopes").unwrap();
+        let (after, applied) = apply("Lopes").unwrap();
         assert_eq!(applied, SuggestedCorrection { wrong: "Lopes".into(), right: "López".into() });
         assert_eq!(after.correction_suggestions, vec![SuggestedCorrection { wrong: "Ikker".into(), right: "Iker".into() }]);
         assert!(!kept.exists());
 
         // Whole words, ignoring case, as the rules in Settings; the transcript as it was is kept.
-        let (after, _) = store.apply_correction_suggestion(&meta.id, "Ikker").unwrap();
+        let (after, _) = apply("Ikker").unwrap();
         assert!(after.correction_suggestions.is_empty());
         assert!(store.load_meta(&meta.id).unwrap().correction_suggestions.is_empty());
         assert_eq!(texts(), ["Le paso la palabra a Iker.", "Gracias, Iker, y a Bea."]);
         assert!(fs::read_to_string(&kept).unwrap().contains("a Ikker."));
 
         // A later one does not write over that copy. This one was written into meeting.json
-        // by hand, with line breaks: it is applied, and returned for the settings, as the
+        // by hand, with line breaks: it is applied, and given for the settings, as the
         // rule it is once on one line.
         suggest(&[("Bea\n", "Beatriz\u{2028}")]);
-        let (_, applied) = store.apply_correction_suggestion(&meta.id, "Bea\n").unwrap();
+        let (_, applied) = apply("Bea\n").unwrap();
         assert_eq!(applied, SuggestedCorrection { wrong: "Bea".into(), right: "Beatriz".into() });
         assert_eq!(texts(), ["Le paso la palabra a Iker.", "Gracias, Iker, y a Beatriz."]);
         assert!(fs::read_to_string(&kept).unwrap().contains("a Ikker."));
 
         // One that is no longer there, and one that cannot be a rule (a meeting.json edited
         // by hand): refused, the latter dropped, and the transcript as it was.
-        let gone = store.apply_correction_suggestion(&meta.id, "Ikker").unwrap_err();
+        let gone = apply("Ikker").unwrap_err();
         assert_eq!(gone.to_string(), "That correction is no longer suggested");
         suggest(&[("Iker = Ana", "Bea")]);
-        assert!(store.apply_correction_suggestion(&meta.id, "Iker = Ana").is_err());
+        assert!(apply("Iker = Ana").is_err());
         assert!(store.load_meta(&meta.id).unwrap().correction_suggestions.is_empty());
         assert_eq!(texts(), ["Le paso la palabra a Iker.", "Gracias, Iker, y a Beatriz."]);
+        fs::remove_dir_all(root).ok();
+    }
+    #[test]
+    fn a_correction_that_cannot_be_saved_leaves_everything_as_it_was() {
+        let (store, root) = temp_store();
+        let (meta, dir) = store.create(Local::now()).unwrap();
+        store.save_transcript(&meta.id, &[seg(Channel::System, 0, "Le paso la palabra a Ikker.", false)]).unwrap();
+        // A line this version cannot read: putting the transcript back does not lose it.
+        let transcript = dir.join("transcript.jsonl");
+        let raw = fs::read_to_string(&transcript).unwrap() + "{\"id\":\"from another version\"}\n";
+        fs::write(&transcript, &raw).unwrap();
+        let ikker = SuggestedCorrection { wrong: "Ikker".into(), right: "Iker".into() };
+        store.set_correction_suggestions(&meta.id, vec![ikker.clone()]).unwrap();
+        let as_it_was = |step: &str| {
+            assert_eq!(fs::read_to_string(&transcript).unwrap(), raw, "{step}");
+            assert_eq!(store.load_meta(&meta.id).unwrap().correction_suggestions, vec![ikker.clone()], "{step}");
+        };
+
+        // The settings, the last to be saved, cannot be: the transcript and the suggestion
+        // go back.
+        let failed = store.apply_correction_suggestion(&meta.id, "Ikker", |_| Err(anyhow!("disk full"))).unwrap_err();
+        assert_eq!(failed.to_string(), "disk full");
+        as_it_was("the settings");
+
+        // Nor the meeting or the transcript, whose temporary files (`write_atomic`) cannot be
+        // written with a folder in their place: the settings are not touched.
+        for blocked in ["meeting.tmp", "transcript.tmp", "transcript.before-corrections.tmp"] {
+            fs::remove_file(dir.join("transcript.before-corrections.jsonl")).ok();
+            fs::create_dir(dir.join(blocked)).unwrap();
+            let mut asked = false;
+            let result = store.apply_correction_suggestion(&meta.id, "Ikker", |_| {
+                asked = true;
+                Ok(())
+            });
+            assert!(result.is_err() && !asked, "{blocked}");
+            as_it_was(blocked);
+            fs::remove_dir(dir.join(blocked)).unwrap();
+        }
+
+        // And it can be applied once they can.
+        let applied = store.apply_correction_suggestion(&meta.id, "Ikker", |_| Ok(())).unwrap();
+        assert!(applied.correction_suggestions.is_empty());
+        assert_eq!(store.load_transcript(&meta.id).unwrap()[0].text, "Le paso la palabra a Iker.");
         fs::remove_dir_all(root).ok();
     }
 }

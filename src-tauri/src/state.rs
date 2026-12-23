@@ -1231,17 +1231,20 @@ fn save_correction_suggestions(
 /// transcript and adds the rule to the corrections in Settings, so the next transcripts
 /// come out right. Not while the meeting's voices or notes are being made: the notes
 /// would replace the suggestions with ones made from the transcript before the
-/// correction. The settings stay locked throughout, so two corrections applied at once
-/// lose neither a sentence nor a rule.
+/// correction. If the settings cannot be saved, neither is the correction (see
+/// `MeetingStore::apply_correction_suggestion`). The settings stay locked throughout, so
+/// two corrections applied at once lose neither a sentence nor a rule.
 pub fn apply_correction_suggestion(state: &AppState, id: &str, wrong: &str) -> Result<MeetingMeta> {
     if state.processing(id).is_some() {
         return Err(anyhow!(tr!("errors.transcriptBusy")));
     }
     let mut settings = state.settings.lock().unwrap();
-    let (meta, applied) = state.store.apply_correction_suggestion(id, wrong)?;
-    let corrections = crate::transcription::corrections::with_rule(&settings.corrections, &applied.wrong, &applied.right);
-    let updated = Settings { corrections, ..settings.clone() };
-    updated.save(&state.settings_path)?;
+    let mut updated = settings.clone();
+    let meta = state.store.apply_correction_suggestion(id, wrong, |applied| {
+        updated.corrections =
+            crate::transcription::corrections::with_rule(&settings.corrections, &applied.wrong, &applied.right);
+        updated.save(&state.settings_path)
+    })?;
     *settings = updated;
     drop(settings);
     auto_export(state, id);
@@ -1460,7 +1463,7 @@ mod tests {
             ..Settings::default()
         };
         english.save(&settings_path).unwrap();
-        let state = AppState::new(root.join("data"), config_dir);
+        let state = AppState::new(root.join("data"), config_dir.clone());
         let (meta, _) = state.store.create(Local::now()).unwrap();
         let said = crate::meetings::Segment {
             id: "system-0".into(),
@@ -1493,9 +1496,22 @@ mod tests {
         state.notes_jobs.lock().unwrap().insert(meta.id.clone());
         assert!(apply_correction_suggestion(&state, &meta.id, "parakit").is_err());
         state.notes_jobs.lock().unwrap().clear();
-        assert_eq!(state.store.load_meta(&meta.id).unwrap().correction_suggestions, vec![parakit]);
-        assert_eq!(state.store.load_transcript(&meta.id).unwrap()[0].text, "Probamos parakit con Ikker.");
-        assert_eq!(state.settings.lock().unwrap().corrections, "Ikker = Iker");
+        let nothing_changed = || {
+            assert_eq!(state.store.load_meta(&meta.id).unwrap().correction_suggestions, vec![parakit.clone()]);
+            assert_eq!(state.store.load_transcript(&meta.id).unwrap()[0].text, "Probamos parakit con Ikker.");
+            assert_eq!(state.settings.lock().unwrap().corrections, "Ikker = Iker");
+        };
+        nothing_changed();
+
+        // Nor when the settings cannot be saved (a file where their folder goes): the
+        // transcript is not fixed without its rule, and the suggestion can be applied later.
+        let aside = root.join("config-aside");
+        std::fs::rename(&config_dir, &aside).unwrap();
+        std::fs::write(&config_dir, "").unwrap();
+        assert!(apply_correction_suggestion(&state, &meta.id, "parakit").is_err());
+        nothing_changed();
+        std::fs::remove_file(&config_dir).unwrap();
+        std::fs::rename(&aside, &config_dir).unwrap();
 
         let applied = apply_correction_suggestion(&state, &meta.id, "parakit").unwrap();
         assert!(applied.correction_suggestions.is_empty());
