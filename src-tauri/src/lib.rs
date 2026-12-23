@@ -262,9 +262,9 @@ mod tests {
         assert_eq!(granted(include_str!("../capabilities/default.json")), main);
     }
 
-    /// The main window is never suspended while hidden (macOS 14 or later): with
-    /// WebKit's default, a page hidden for a few minutes stops, and the events sent to
-    /// it during a recording wait until it is shown again.
+    /// The main window asks WebKit not to throttle or suspend its page while hidden
+    /// (macOS 14 or later), so the live transcript keeps up during a recording nobody is
+    /// watching. A precaution, not the fix of a measured problem.
     #[test]
     fn the_main_window_keeps_running_while_hidden() {
         let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
