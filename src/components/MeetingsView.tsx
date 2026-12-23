@@ -27,7 +27,8 @@ type Props = {
  */
 export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcut, onRecord, onShowNotes }: Props) {
   const { t } = useTranslation();
-  const [meetings, setMeetings] = useState<MeetingSummary[] | null>(null);
+  /** The list on screen, with the search it answers: `query` is already the next one while that list loads. */
+  const [loaded, setLoaded] = useState<{ query: string; meetings: MeetingSummary[] } | null>(null);
   const [query, setQuery] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +92,7 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
     const id = window.setTimeout(() => {
       api
         .listMeetings(query)
-        .then((list) => !cancelled && setMeetings(list))
+        .then((meetings) => !cancelled && setLoaded({ query, meetings }))
         .catch((e) => !cancelled && setError(String(e)));
     }, query ? 250 : 0);
     return () => {
@@ -103,12 +104,13 @@ export function MeetingsView({ onOpen, section = "transcripts", quickNoteShortcu
   useTauriEvent(EVENTS.meetingsChanged, () => setReloadKey((k) => k + 1));
 
   if (error) return <p className="error">{error}</p>;
-  if (!meetings) return <p className="placeholder">{t("common.loading")}</p>;
+  if (!loaded) return <p className="placeholder">{t("common.loading")}</p>;
 
-  const shown = meetings.filter((m) => (m.kind === "note") === notes);
+  const shown = loaded.meetings.filter((m) => (m.kind === "note") === notes);
   const empty = shown.length === 0;
-  // Nothing saved yet and no search typed: start cards instead of a one-line message (D92).
-  const starting = empty && !query;
+  // Nothing saved yet: start cards instead of a one-line message (D92). Only when the list on screen answers an
+  // empty search: a search just cleared still shows its own result, and the search field has to stay.
+  const starting = empty && !loaded.query;
 
   return (
     <section className="panel">

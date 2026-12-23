@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
@@ -382,6 +382,108 @@ describe("Start cards (D92)", () => {
     await user.type(await screen.findByRole("searchbox"), "zzz");
     expect(await screen.findByText("No transcript matches the search.")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+  });
+
+  /**
+   * A list with one transcript, where "zzz" finds nothing. After `hold()`, the answer to an
+   * empty search (`query: null` for the core) waits until the test calls `answer` or `fail`.
+   */
+  function searchable(section: "transcripts" | "notes" = "transcripts") {
+    const kind = section === "notes" ? "note" : "meeting";
+    let held = false;
+    let answer: (list: MeetingSummary[]) => void = () => undefined;
+    let fail: (error: string) => void = () => undefined;
+    const list = ({ query }: Record<string, unknown>) => {
+      if (query) return [];
+      if (!held) return [summary("a", "Team daily", { kind })];
+      return new Promise<MeetingSummary[]>((resolve, reject) => {
+        answer = resolve;
+        fail = reject;
+      });
+    };
+    const searches = (query: string | null) => core.callsTo("list_meetings").filter((c) => c.query === query).length;
+    return {
+      ...renderList({ section, list }),
+      hold: () => (held = true),
+      answer: (meetings: MeetingSummary[]) => act(async () => answer(meetings)),
+      fail: (error: string) => act(async () => fail(error)),
+      searches,
+    };
+  }
+
+  for (const [section, noMatch] of [
+    ["transcripts", "No transcript matches the search."],
+    ["notes", "No note matches the search."],
+  ] as const) {
+    it(`clearing a search with no match keeps the search field while the list loads (${section})`, async () => {
+      const { user, hold, searches } = searchable(section);
+      const field = await screen.findByRole("searchbox");
+      await user.type(field, "zzz");
+      expect(await screen.findByText(noMatch)).toBeInTheDocument();
+
+      hold();
+      await user.clear(field);
+      await waitFor(() => expect(searches(null)).toBe(2));
+      // The empty search has no answer yet: the screen still shows the last one, not the start cards.
+      expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+      expect(screen.getByText(noMatch)).toBeInTheDocument();
+      // The same field, with the cursor in it: what is typed next is kept.
+      expect(screen.getByRole("searchbox")).toBe(field);
+      expect(field).toHaveFocus();
+      await user.keyboard("daily");
+      expect(field).toHaveValue("daily");
+      await waitFor(() => expect(searches("daily")).toBe(1));
+    });
+  }
+
+  it("after a cleared search, the cards show once the empty answer arrives", async () => {
+    const { user, hold, answer, searches } = searchable();
+    const field = await screen.findByRole("searchbox");
+    await user.type(field, "zzz");
+    await screen.findByText("No transcript matches the search.");
+    hold();
+    await user.clear(field);
+    await waitFor(() => expect(searches(null)).toBe(2));
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+
+    // The last transcript was deleted meanwhile.
+    await answer([]);
+    expect(cardTitles()).toHaveLength(4);
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
+  it("when the list cannot be loaded after a cleared search, the error shows, not the cards", async () => {
+    const { user, hold, fail, searches } = searchable();
+    const field = await screen.findByRole("searchbox");
+    await user.type(field, "zzz");
+    await screen.findByText("No transcript matches the search.");
+    hold();
+    await user.clear(field);
+    await waitFor(() => expect(searches(null)).toBe(2));
+    await fail("The transcripts folder cannot be read");
+    expect(screen.getByText("The transcripts folder cannot be read")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+  });
+
+  it("deleting the last transcript shows the cards, but not during a search", async () => {
+    let saved = [summary("a", "Team daily", { kind: "meeting" })];
+    const { user } = renderList({ list: () => saved });
+    const field = await screen.findByRole("searchbox");
+    await user.type(field, "daily");
+    await waitFor(() => expect(core.callsTo("list_meetings").some((c) => c.query === "daily")).toBe(true));
+
+    saved = [];
+    core.emit(EVENTS.meetingsChanged, null);
+    expect(await screen.findByText("No transcript matches the search.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    expect(field).toHaveFocus();
+
+    saved = [summary("b", "Weekly review", { kind: "meeting" })];
+    await user.clear(field);
+    expect(await screen.findByText("Weekly review")).toBeInTheDocument();
+    saved = [];
+    core.emit(EVENTS.meetingsChanged, null);
+    await waitFor(() => expect(cardTitles()).toHaveLength(4));
   });
 
   it("an empty Notes list shows only the quick note card, with the only Quick note button", async () => {
