@@ -227,7 +227,11 @@ for (const added of decisions.filter((l) => /^## D\d+/.test(l))) {
 
 // The description (only for a pull request).
 if (pr) {
-  const { body, title } = JSON.parse(run("gh", ["pr", "view", pr, "--json", "body,title"]));
+  const { body, title, mergeable } = JSON.parse(run("gh", ["pr", "view", pr, "--json", "body,title,mergeable"]));
+  // Something merged after it opened: the review has to read the code that will merge.
+  if (mergeable === "CONFLICTING") warnings.push("it conflicts with its base branch: merge that branch into it before the review and the merge");
+  // GitHub works it out in the background after each push.
+  if (mergeable === "UNKNOWN") notes.push("GitHub does not know yet whether it conflicts with its base branch: run this again in a minute");
   // A backlog task needs "Closes #N" and the deviations; a small fix without an
   // issue (CONTRIBUTING.md) needs neither.
   const closes = [...body.matchAll(/\b(?:Closes|Fixes|Resolves) #(\d+)/gi)].map((m) => m[1]);

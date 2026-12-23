@@ -35,7 +35,7 @@ The work to do is in GitHub issues labelled `task`. Their labels say where each 
 - The transcription engine sits behind the `SpeechEngine` trait.
 - Microphone and system audio are processed as separate channels and two WAV files are always saved to disk.
 - Session events go through the `EventSink` trait, so the session can be tested without Tauri.
-- A `// SAFETY:` comment names only the API's preconditions and why they hold, never call-site habits the code does not enforce ("called once, on the detection thread").
+- Every `unsafe` block has a `// SAFETY:` comment, in tests too. It names only the API's preconditions and why they hold, never call-site habits the code does not enforce ("called once, on the detection thread").
 
 ## How to check changes
 

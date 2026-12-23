@@ -30,7 +30,7 @@ Everything you need to work on the code. To build the app, see [building.md](bui
 | `node scripts/screenshots.mjs [--lang en\|es\|ca]` | Regenerates the screenshots of the READMEs and the landing page in English (`docs/images/`), Spanish (`docs/images/es/`) and Catalan (`docs/images/ca/`), with `npm run dev` running and Chrome installed |
 | `node scripts/logo/render.mjs`, then `npx tauri icon src-tauri/icons/app-icon.png` (and delete the `android/` and `ios/` folders it creates) | Redraws the logo (D73) from `scripts/logo/logo.html` with headless Chrome: the app icon, the menu bar icon, the window's and the READMEs' icon, and the social preview; then every app icon size |
 | `node scripts/version.mjs` | The app version in each file |
-| `npm run pr-check` (or `-- --pr <n>`, `-- --issue <n> <n>…`) | The mechanical checks of a branch or a pull request: typographic quotes, the version, the CHANGELOG, roadmap edits, decision numbers and the description's sections (D81); the PR check workflow runs it on every pull request. For backlog plans, also the files changed on `main` since "Planned against", and the other ready tasks that name the same files, the settings version or the same shared type (D88) |
+| `npm run pr-check` (or `-- --pr <n>`, `-- --issue <n> <n>…`) | The mechanical checks of a branch or a pull request: typographic quotes, the version, the CHANGELOG, roadmap edits, decision numbers, the description's sections and a conflict with `main` (D81); the PR check workflow runs it on every pull request. For backlog plans, also the files changed on `main` since "Planned against", and the other ready tasks that name the same files, the settings version or the same shared type (D88) |
 | `git tag vX.Y.Z && git push origin vX.Y.Z` | Release: GitHub Actions builds every system and creates a draft (D75, see [releasing.md](releasing.md#publishing-a-release)) |
 | `npm run release -- X.Y.Z [--dry-run]` | Fallback release from your Mac, if GitHub has no macOS runner (see [releasing.md](releasing.md#fallback-release-from-your-mac)) |
 | `npm run landing` and open http://localhost:4321 | The download page (`landing/`), with the README screenshots: English in `index.html`, Spanish and Catalan in `es/` and `ca/` (keep the three in step). `npm run landing:build` writes it to `landing/dist` for GitHub Pages, once the repository is public (D45) |
@@ -41,6 +41,12 @@ To generate Spanish test audio:
 ```bash
 say -v "Eddy (Español (España))" -o test.aiff "Mañana revisamos el presupuesto."
 afconvert -f WAVE -d LEI16@16000 -c 1 test.aiff test.wav
+```
+
+To take screenshots with another dev server, or in two runs at once, set the app's address and Chrome's port (9333 by default; with the same one, a run takes its pictures in the other's Chrome):
+
+```bash
+APP_URL=http://localhost:5320 DEVTOOLS_PORT=9444 node scripts/screenshots.mjs --lang en
 ```
 
 ## Structure

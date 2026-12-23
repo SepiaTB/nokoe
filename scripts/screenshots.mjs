@@ -13,6 +13,8 @@
 // the system's) and the mock core's sample data come out in it.
 //
 // Another Chrome path: CHROME=/path/to/binary node scripts/screenshots.mjs
+// Two runs at once: give one another port, DEVTOOLS_PORT=9444 node scripts/screenshots.mjs,
+// or it takes its pictures in the other one's Chrome. APP_URL is the app's address.
 
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -22,7 +24,7 @@ import { fileURLToPath } from "node:url";
 
 const CHROME = process.env.CHROME ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const APP_URL = process.env.APP_URL ?? "http://localhost:1420";
-const PORT = 9333;
+const PORT = Number(process.env.DEVTOOLS_PORT ?? 9333);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 /** Each README's language: its browser locale and where its screenshots go. */
 const LANGUAGES = {
@@ -132,6 +134,8 @@ async function capture(lang) {
   const { locale, out } = LANGUAGES[lang];
   mkdirSync(out, { recursive: true });
   const profile = mkdtempSync(join(tmpdir(), "screenshots-"));
+  // No pipes: Chrome's updater can inherit them and outlive it, and this script would then
+  // never exit.
   const chrome = spawn(CHROME, [
     "--headless=new",
     `--remote-debugging-port=${PORT}`,
@@ -141,7 +145,7 @@ async function capture(lang) {
     `--lang=${locale}`,
     `--accept-lang=${locale}`,
     "about:blank",
-  ]);
+  ], { stdio: "ignore" });
   try {
     const ws = await connect();
     let nextId = 0;
