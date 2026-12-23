@@ -1221,14 +1221,20 @@ mod tests {
     /// this reads the function's source.
     #[test]
     fn whisper_gets_its_language_through_whisper_language() {
+        /// The function's code in `source`, whichever line endings git gave the file.
+        fn load_speech_engine_body(source: &str) -> String {
+            let source = source.replace("\r\n", "\n");
+            let (_, rest) = source.split_once("pub fn load_speech_engine(").unwrap();
+            let (body, _) = rest.split_once("\n}\n").unwrap();
+            body.to_string()
+        }
         let source = include_str!("state.rs");
-        let body = source
-            .split("pub fn load_speech_engine(")
-            .nth(1)
-            .and_then(|rest| rest.split("\n}\n").next())
-            .unwrap();
+        let body = load_speech_engine_body(source);
         assert!(body.contains("let known = models::whisper_language(model, language);"));
         assert!(body.contains("WhisperSpeechEngine::load(&path, known)"));
+        // The same function, and no more, in a checkout with CRLF line endings.
+        let crlf = source.replace("\r\n", "\n").replace('\n', "\r\n");
+        assert_eq!(load_speech_engine_body(&crlf), body);
     }
 
     #[test]

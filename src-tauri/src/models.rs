@@ -663,11 +663,24 @@ mod catalog_tests {
             fn whisper_lang_max_id() -> std::ffi::c_int;
             fn whisper_lang_str(id: std::ffi::c_int) -> *const std::ffi::c_char;
         }
+        fn code(id: std::ffi::c_int) -> Option<&'static str> {
+            // SAFETY: it takes any id, and gives null for one that is not in the table.
+            let code = unsafe { whisper_lang_str(id) };
+            if code.is_null() {
+                return None;
+            }
+            // SAFETY: not null, so it is a key of whisper.cpp's constant table (`g_lang`): a
+            // NUL-terminated string that nothing changes or frees while the program runs.
+            Some(unsafe { std::ffi::CStr::from_ptr(code) }.to_str().unwrap())
+        }
+        // SAFETY: it takes nothing and only reads that constant table.
         let max = unsafe { whisper_lang_max_id() };
         let codes: Vec<&str> = (0..=max)
-            .map(|id| unsafe { std::ffi::CStr::from_ptr(whisper_lang_str(id)) }.to_str().unwrap())
+            .map(|id| code(id).unwrap_or_else(|| panic!("whisper.cpp has no language with id {id}")))
             .collect();
         assert_eq!(codes, WHISPER_LANGUAGES);
+        // An id without a language is a clear failure above, not a crash.
+        assert_eq!(code(max + 1), None);
     }
 
     #[test]
