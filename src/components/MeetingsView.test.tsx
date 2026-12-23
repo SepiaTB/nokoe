@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "../api";
@@ -230,5 +230,310 @@ describe("Imports over 6 hours (D78)", () => {
     expect(screen.getByRole("button", { name: /Import from URL/ })).toBeEnabled();
 
     expect(onOpen).not.toHaveBeenCalled();
+  });
+});
+
+describe("Start cards (D92)", () => {
+  const idle = { state: "idle", session: null };
+
+  function renderList({
+    section = "transcripts" as "transcripts" | "notes",
+    list = [] as unknown,
+    shortcut = "Ctrl+⌥+J" as string | null,
+    status = idle as unknown,
+    platform = "macos",
+  } = {}) {
+    core
+      .on("list_meetings", list)
+      .on("import_extensions", ["m4a", "mp3", "wav"])
+      .on("get_recording_status", status);
+    const onOpen = vi.fn();
+    const onRecord = vi.fn();
+    const onShowNotes = vi.fn();
+    render(
+      <MeetingsView
+        section={section}
+        quickNoteShortcut={shortcut ?? undefined}
+        onOpen={onOpen}
+        onRecord={onRecord}
+        onShowNotes={onShowNotes}
+        platform={platform}
+      />,
+    );
+    return { onOpen, onRecord, onShowNotes, user: userEvent.setup() };
+  }
+
+  const cardTitles = () => screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
+
+  it("an empty Transcripts list shows four cards instead of the one-line message", async () => {
+    renderList();
+    expect(await screen.findByText("No transcripts yet. Start with one of these:")).toBeInTheDocument();
+    expect(cardTitles()).toEqual([
+      "Record a meeting",
+      "Import an audio file",
+      "Transcribe a video or podcast",
+      "Take a quick note",
+    ]);
+    // Not the app's default shortcut, so a hard-coded one fails.
+    expect(screen.getByText("From any app: Ctrl+⌥+J")).toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
+  it("on Linux, where the core cannot import from a URL, there is no card for it", async () => {
+    renderList({ platform: "linux" });
+    await screen.findByText("No transcripts yet. Start with one of these:");
+    expect(cardTitles()).toEqual(["Record a meeting", "Import an audio file", "Take a quick note"]);
+  });
+
+  it("on Windows, the four cards show", async () => {
+    renderList({ platform: "windows" });
+    await screen.findByText("No transcripts yet. Start with one of these:");
+    expect(cardTitles()).toHaveLength(4);
+    expect(cardTitles()).toContain("Transcribe a video or podcast");
+  });
+
+  it("without a shortcut, the quick note card has no shortcut line", async () => {
+    renderList({ shortcut: null });
+    await screen.findByText("No transcripts yet. Start with one of these:");
+    expect(screen.queryByText(/From any app/)).not.toBeInTheDocument();
+  });
+
+  it("Go to Recording calls onRecord, and nothing else", async () => {
+    const { user, onRecord, onShowNotes } = renderList();
+    await user.click(await screen.findByRole("button", { name: "Go to Recording" }));
+    expect(onRecord).toHaveBeenCalledTimes(1);
+    expect(onShowNotes).not.toHaveBeenCalled();
+    expect(core.callsTo("toggle_quick_note")).toEqual([]);
+  });
+
+  it("Choose a file imports the chosen file and opens it, as Import audio does", async () => {
+    const { user, onOpen } = renderList();
+    core.on("plugin:dialog|open", "/Users/demo/Voice memo.m4a").on("import_audio", "2026-12-10_120000");
+    await user.click(await screen.findByRole("button", { name: "Choose a file" }));
+    await waitFor(() => expect(onOpen).toHaveBeenCalledWith("2026-12-10_120000"));
+    expect(core.callsTo("plugin:dialog|open")[0]).toMatchObject({
+      options: { multiple: false, filters: [{ name: "Audio", extensions: ["m4a", "mp3", "wav"] }] },
+    });
+    expect(core.callsTo("import_audio")).toEqual([{ path: "/Users/demo/Voice memo.m4a" }]);
+  });
+
+  it("while an import runs, the cards cannot start another one", async () => {
+    const { user, onOpen } = renderList();
+    let finish: (id: string) => void = () => undefined;
+    core
+      .on("plugin:dialog|open", "/Users/demo/Voice memo.m4a")
+      .on("import_audio", () => new Promise<string>((resolve) => (finish = resolve)));
+    await user.click(await screen.findByRole("button", { name: "Choose a file" }));
+    // The list is still empty, so the cards stay, next to the import's progress.
+    expect(await screen.findByRole("status")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Choose a file" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Paste a link" })).toBeDisabled();
+    finish("2026-12-10_120000");
+    await waitFor(() => expect(onOpen).toHaveBeenCalledWith("2026-12-10_120000"));
+    expect(core.callsTo("import_audio")).toHaveLength(1);
+  });
+
+  it("Paste a link opens the address field with the cursor in it, and keeps it open", async () => {
+    const { user } = renderList();
+    await user.click(await screen.findByRole("button", { name: "Paste a link" }));
+    expect(screen.getByLabelText("Video or podcast address")).toHaveFocus();
+    // Again, with the field open: it stays open (a toggle would close it) and gets the cursor back.
+    await user.click(screen.getByRole("button", { name: "Paste a link" }));
+    expect(screen.getByLabelText("Video or podcast address")).toHaveFocus();
+  });
+
+  it("the quick note card starts a note, then shows the Notes list", async () => {
+    const { user, onShowNotes } = renderList();
+    core.on("toggle_quick_note", { action: "started", meetingId: "2026-12-10_120000" });
+    await user.click(await screen.findByRole("button", { name: "Quick note" }));
+    await waitFor(() => expect(onShowNotes).toHaveBeenCalledTimes(1));
+    expect(core.callsTo("toggle_quick_note")).toHaveLength(1);
+  });
+
+  it("with a quick note being recorded, the card finishes it and shows the Notes list", async () => {
+    const recordingNote = {
+      state: "recording",
+      session: {
+        meetingId: "2026-12-10_120000",
+        kind: "note",
+        title: "Quick note 2026-12-10 12:00",
+        startedAt: "2026-12-10T12:00:00+01:00",
+        sources: [],
+        warnings: [],
+      },
+      quickNote: null,
+    };
+    const { user, onShowNotes } = renderList({ status: recordingNote });
+    core.on("toggle_quick_note", { action: "saved", meetingId: "2026-12-10_120000" });
+    await user.click(await screen.findByRole("button", { name: "Finish note" }));
+    await waitFor(() => expect(onShowNotes).toHaveBeenCalledTimes(1));
+    expect(core.callsTo("toggle_quick_note")).toHaveLength(1);
+  });
+
+  it("when the quick note cannot start, the error shows and the list stays", async () => {
+    const { user, onShowNotes } = renderList();
+    core.on("toggle_quick_note", () => Promise.reject("The transcription model is still loading"));
+    await user.click(await screen.findByRole("button", { name: "Quick note" }));
+    expect(await screen.findByText("The transcription model is still loading")).toBeInTheDocument();
+    expect(onShowNotes).not.toHaveBeenCalled();
+  });
+
+  it("with only notes saved, the Transcripts list still shows the cards", async () => {
+    renderList({ list: [summary("c", "Writing a good prompt", { kind: "note" })] });
+    expect(await screen.findByRole("heading", { level: 3, name: "Record a meeting" })).toBeInTheDocument();
+  });
+
+  it("a transcript replaces the cards", async () => {
+    renderList({ list: [summary("a", "Team daily", { kind: "meeting" })] });
+    expect(await screen.findByText("Team daily")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toBeInTheDocument();
+  });
+
+  it("a search with no match keeps the one-line message, without cards", async () => {
+    const { user } = renderList({
+      list: ({ query }: Record<string, unknown>) => (query ? [] : [summary("a", "Team daily", { kind: "meeting" })]),
+    });
+    await user.type(await screen.findByRole("searchbox"), "zzz");
+    expect(await screen.findByText("No transcript matches the search.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+  });
+
+  /**
+   * A list with one transcript, where "zzz" finds nothing. After `hold()`, the answer to an
+   * empty search (`query: null` for the core) waits until the test calls `answer` or `fail`.
+   */
+  function searchable(section: "transcripts" | "notes" = "transcripts") {
+    const kind = section === "notes" ? "note" : "meeting";
+    let held = false;
+    let answer: (list: MeetingSummary[]) => void = () => undefined;
+    let fail: (error: string) => void = () => undefined;
+    const list = ({ query }: Record<string, unknown>) => {
+      if (query) return [];
+      if (!held) return [summary("a", "Team daily", { kind })];
+      return new Promise<MeetingSummary[]>((resolve, reject) => {
+        answer = resolve;
+        fail = reject;
+      });
+    };
+    const searches = (query: string | null) => core.callsTo("list_meetings").filter((c) => c.query === query).length;
+    return {
+      ...renderList({ section, list }),
+      hold: () => (held = true),
+      answer: (meetings: MeetingSummary[]) => act(async () => answer(meetings)),
+      fail: (error: string) => act(async () => fail(error)),
+      searches,
+    };
+  }
+
+  for (const [section, noMatch] of [
+    ["transcripts", "No transcript matches the search."],
+    ["notes", "No note matches the search."],
+  ] as const) {
+    it(`clearing a search with no match keeps the search field while the list loads (${section})`, async () => {
+      const { user, hold, searches } = searchable(section);
+      const field = await screen.findByRole("searchbox");
+      await user.type(field, "zzz");
+      expect(await screen.findByText(noMatch)).toBeInTheDocument();
+
+      hold();
+      await user.clear(field);
+      await waitFor(() => expect(searches(null)).toBe(2));
+      // The empty search has no answer yet: the screen still shows the last one, not the start cards.
+      expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+      expect(screen.getByText(noMatch)).toBeInTheDocument();
+      // The same field, with the cursor in it: what is typed next is kept.
+      expect(screen.getByRole("searchbox")).toBe(field);
+      expect(field).toHaveFocus();
+      await user.keyboard("daily");
+      expect(field).toHaveValue("daily");
+      await waitFor(() => expect(searches("daily")).toBe(1));
+    });
+  }
+
+  it("after a cleared search, the cards show once the empty answer arrives", async () => {
+    const { user, hold, answer, searches } = searchable();
+    const field = await screen.findByRole("searchbox");
+    await user.type(field, "zzz");
+    await screen.findByText("No transcript matches the search.");
+    hold();
+    await user.clear(field);
+    await waitFor(() => expect(searches(null)).toBe(2));
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+
+    // The last transcript was deleted meanwhile.
+    await answer([]);
+    expect(cardTitles()).toHaveLength(4);
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
+  it("an empty answer that arrives after typing on is dropped: no cards, and the search field stays", async () => {
+    const { user, hold, answer, searches } = searchable();
+    const field = await screen.findByRole("searchbox");
+    await user.type(field, "zzz");
+    await screen.findByText("No transcript matches the search.");
+    hold();
+    await user.clear(field);
+    await waitFor(() => expect(searches(null)).toBe(2));
+
+    // It answers the cleared search, but "d" is already typed: showing it would take the field away.
+    await user.keyboard("d");
+    await answer([]);
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    expect(screen.getByRole("searchbox")).toBe(field);
+    expect(field).toHaveFocus();
+    await user.keyboard("aily");
+    expect(field).toHaveValue("daily");
+    await waitFor(() => expect(searches("daily")).toBe(1));
+  });
+
+  it("when the list cannot be loaded after a cleared search, the error shows, not the cards", async () => {
+    const { user, hold, fail, searches } = searchable();
+    const field = await screen.findByRole("searchbox");
+    await user.type(field, "zzz");
+    await screen.findByText("No transcript matches the search.");
+    hold();
+    await user.clear(field);
+    await waitFor(() => expect(searches(null)).toBe(2));
+    await fail("The transcripts folder cannot be read");
+    expect(screen.getByText("The transcripts folder cannot be read")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+  });
+
+  it("deleting the last transcript shows the cards, but not during a search", async () => {
+    let saved = [summary("a", "Team daily", { kind: "meeting" })];
+    const { user } = renderList({ list: () => saved });
+    const field = await screen.findByRole("searchbox");
+    await user.type(field, "daily");
+    await waitFor(() => expect(core.callsTo("list_meetings").some((c) => c.query === "daily")).toBe(true));
+
+    saved = [];
+    core.emit(EVENTS.meetingsChanged, null);
+    expect(await screen.findByText("No transcript matches the search.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 3 })).not.toBeInTheDocument();
+    expect(field).toHaveFocus();
+
+    saved = [summary("b", "Weekly review", { kind: "meeting" })];
+    await user.clear(field);
+    expect(await screen.findByText("Weekly review")).toBeInTheDocument();
+    saved = [];
+    core.emit(EVENTS.meetingsChanged, null);
+    await waitFor(() => expect(cardTitles()).toHaveLength(4));
+  });
+
+  it("an empty Notes list shows only the quick note card, with the only Quick note button", async () => {
+    const { user, onShowNotes } = renderList({
+      section: "notes",
+      list: [summary("a", "Team daily", { kind: "meeting" })],
+    });
+    expect(await screen.findByText("No notes yet.")).toBeInTheDocument();
+    expect(cardTitles()).toEqual(["Take a quick note"]);
+    expect(screen.getAllByRole("button", { name: "Quick note" })).toHaveLength(1);
+    core.on("toggle_quick_note", { action: "started", meetingId: "2026-12-10_120000" });
+    await user.click(screen.getByRole("button", { name: "Quick note" }));
+    // Enabled again once the toggle has finished, `onToggled` included.
+    await waitFor(() => expect(screen.getByRole("button", { name: "Quick note" })).toBeEnabled());
+    expect(core.callsTo("toggle_quick_note")).toHaveLength(1);
+    expect(onShowNotes).not.toHaveBeenCalled();
   });
 });

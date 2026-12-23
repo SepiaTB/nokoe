@@ -302,6 +302,8 @@ const NOTES = SAMPLE.notes;
 
 /** Show the first-run setup when `?setup` is in the URL (D84). */
 const SETUP = new URLSearchParams(window.location.search).has("setup");
+/** Start with no transcripts or notes, to see the start cards (D92), when `?empty` is in the URL. */
+const EMPTY = new URLSearchParams(window.location.search).has("empty");
 
 let settings: Settings = {
   notesEnabled: true,
@@ -536,6 +538,11 @@ SAMPLE.quickNotes.forEach((n, i) => {
     "note",
   );
 });
+
+/** The sample transcript, copied for each import, also when the lists start empty. */
+const IMPORT_TEMPLATE = structuredClone(meetings.get("2026-12-02_101500")!);
+// A first run (`?setup`) or `?empty` has no transcripts or notes: the lists show their start cards (D92).
+if (SETUP || EMPTY) meetings.clear();
 
 /** Quick note (D59): a recording of its own, or a fragment of the one in progress. */
 function saveQuickNote(startedAt: string, durationMs: number, sourceMeetingId: string | null) {
@@ -882,7 +889,7 @@ const handlers: Record<string, Handler> = {
       emit("import-progress", { file, stage: "transcribing", progress, meetingId: id, error: null });
       await new Promise((r) => setTimeout(r, 400));
     }
-    meetings.set(id, structuredClone(meetings.values().next().value!));
+    meetings.set(id, structuredClone(IMPORT_TEMPLATE));
     const m = meetings.get(id)!;
     m.meta = { ...m.meta, id, title: messages().importedTitle(file), speakerNames: {}, speakerSuggestions: {} };
     emit("import-progress", { file, stage: "done", progress: 1, meetingId: id, error: null });
@@ -908,7 +915,7 @@ const handlers: Record<string, Handler> = {
       emit("import-progress", { file: messages().urlTitle, stage: "transcribing", progress, meetingId: id, error: null });
       await new Promise((r) => setTimeout(r, 400));
     }
-    meetings.set(id, structuredClone(meetings.values().next().value!));
+    meetings.set(id, structuredClone(IMPORT_TEMPLATE));
     const m = meetings.get(id)!;
     m.meta = { ...m.meta, id, title: messages().urlTitle, sourceUrl: address, speakerNames: {}, speakerSuggestions: {} };
     emit("import-progress", { file: messages().urlTitle, stage: "done", progress: 1, meetingId: id, error: null });

@@ -1659,6 +1659,38 @@ button.with-icon {
   accent-color: var(--accent);
 }
 
+/* Start cards in an empty list (D92): what Nokoe can do, each with its button. */
+.start-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  align-content: start;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.start-card .start-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.start-card-action {
+  margin-top: auto;
+}
+
+/* The Notes list's toolbar is empty while its start card holds the Quick note button. */
+.meetings-toolbar:empty {
+  display: none;
+}
+
 /* ── Models (D40) ────────────────────────────────────────────────────────── */
 
 .models-header {
