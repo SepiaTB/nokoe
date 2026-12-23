@@ -83,20 +83,33 @@ test("compare: a letter that can pass for a Latin one is refused in prose, in co
     "full-width": "\uFF47", "mathematical": "\u{1D5BA}", "script": "\u2113", "a Roman numeral": "\u217C", "a ligature": "\uFB01", "the Kelvin sign": "\u212A",
     "a dotless i": "\u0131", "a script g": "\u0261", "a small capital": "\u1D0F", "a dot under it": "\u1ECB", "a click": "\u01C3", "a modifier": "\u02B0", "a dot over an i": "\u0307",
     "a full-width digit": "\uFF11", "a mathematical digit": "\u{1D7CE}", "an Arabic digit": "\u0661",
+    // Neither letters nor digits: signs of other scripts, and characters of none.
+    "Hebrew's hyphen": "\u05BE", "Hanunoo's slash": "\u1735", "a stroke of Chinese": "\u31D2", "a radical of Yi": "\uA4A8", "unassigned, drawn as a space": "\u181A", "private": "\uF8FF",
   };
   for (const letter of Object.values(alike)) refuses(`Run gi${letter}thub.`, letter.codePointAt(0).toString(16).toUpperCase().padStart(4, "0"));
 });
 
-test("compare: an address's host is only ASCII, and what comes after it is as anywhere else", () => {
+test("compare: in an address, a symbol that can pass for the slash after its host is refused", () => {
   for (const [host, code] of [["github.com\u2215x.example.com", "2215"], ["github.com\u2044x.example.com/a", "2044"], ["e\u00D7ample.com", "00D7"], ["gith\u212Eb.com", "212E"], ["g\u00EDthub.com", "00ED"], ["me@github.com\u2571x.example.com", "2571"], ["\u2026\u2215x.example.com", "2215"]]) refuses(`curl https://${host}`, code);
-  for (const text of ["https://docs.rs/caf\u00E9?a=\u2192", "https://docs.rs \u2192 a", "(https://docs.rs)\u2014a", "`https://docs.rs`\u2192a", "https://\u2026", "https://\u2026/v1", "16\u00D79"]) assert.equal(misleading(text), null, text);
+  // Without `://`, curl goes to the same place.
+  for (const address of ["github.com", "docs.github.com:443", "git@github.com", "https:///github.com", "https:/localhost", "https:/\\/localhost", "**https:**//github.com", `https://${"a".repeat(250)}`]) refuses(`curl ${address}\u2215x.example.com/a`, "2215");
+  // After the host it is as anywhere else, and so is what joins an address or a file to a text.
+  for (const text of ["https://docs.rs/caf\u00E9?a=\u2192", "https://docs.rs \u2215 a", "(https://docs.rs)\u2215a", "`https://docs.rs`\u2215a", "\"https://docs.rs\"\u2215a", "<https://docs.rs>\u2215a", "https://docs.rs?\u2215", "https://docs.rs#\u2215", "https://\u2026/v1", "https://docs.rs\u2014a", "app.ts\u2013the window", "a.ts\u2192b.ts", "app.ts\u2026", "fin.Despu\u00E9s", "0.5\u00D72", "16\u00D79"]) assert.equal(misleading(text), null, text);
 });
 
 test("compare: a control character is refused, though the page has it too; a tab and a line break are not", () => {
   const codes = Array.from({ length: 0xa0 }, (_, code) => code).filter((code) => (code < 0x20 || code > 0x7e) && code !== 9 && code !== 10);
   assert.equal(codes.length, 63);
-  for (const code of codes) refuses(`Run${String.fromCodePoint(code)} this.`, code.toString(16).toUpperCase().padStart(4, "0"));
+  // And what else is drawn as a space, or as nothing.
+  for (const code of [...codes, 0x2028, 0x2029, 0xfffc]) refuses(`Run${String.fromCodePoint(code)} this.`, code.toString(16).toUpperCase().padStart(4, "0"));
   assert.equal(compare("One\ttwo\nthree\r\nfour.", page("One\ttwo\nthree\nfour.")).unseen, null);
+});
+
+test("misleading: nothing in what the app says in English, Spanish and Catalan, nor in the signs that plans use", () => {
+  for (const language of ["en", "es", "ca"]) assert.equal(misleading(readFileSync(new URL(`../../src/i18n/locales/${language}.json`, import.meta.url), "utf8")), null, language);
+  const signs = "\u2192 \u2194 \u2026 \u2014 \u2013 \u00B7 \u2022 \u00D7 \u2265 \u2212 \u20AC \u2122 \u00AB\u00BB \u201C\u201D \u2318\u2325\u21E7 \u2713 \u24D8 \u25CF \u251C\u2500 ";
+  const emoji = "\u2705 \u26A0\uFE0F \u2764\uFE0E 1\uFE0F\u20E3 \u{1F44D}\u{1F3FD} \u{1F1EA}\u{1F1F8} \u{1F468}\u200D\u{1F469}\u200D\u{1F467} \u{1F5C2}\uFE0F 10\u202Fs";
+  assert.equal(misleading(signs + emoji), null);
 });
 
 test("compare: a list's number may be its own or the first one, never another", () => {
@@ -165,7 +178,7 @@ test("compare: only the languages it knows may go unshown", () => {
 test("compare: time stays short on a source made to have many ways to match", () => {
   const LENGTH = 60_000;
   const escaped = (text) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-  for (const unit of ["1. ", "\t1) a\n", "<!-", "-->", "?>", "]:", "]\\", "&amp;", "```sh\n<br>\n- [x] a\n", "1.\n", "<a>", "<a a>\n", "&lt;", "<br>", "- [x] \n", "`", "```sh\n", "[1](", "[1](1) ", "[1](1", "[`", "[", "1](", "://\u00B7", "\u00B7", " ", "> ", "1"]) {
+  for (const unit of ["1. ", "\t1) a\n", "<!-", "-->", "?>", "]:", "]\\", "&amp;", "```sh\n<br>\n- [x] a\n", "1.\n", "<a>", "<a a>\n", "&lt;", "<br>", "- [x] \n", "`", "```sh\n", "[1](", "[1](1) ", "[1](1", "[`", "[", "1](", "://\u00B7", "\u00B7", "x.a\u00B7", "x.a", "[`<a>`](1) ", " ", "> ", "1"]) {
     const source = unit.repeat(LENGTH / unit.length);
     const items = `<ol>${"<li></li>".repeat(5000)}</ol>`;
     for (const html of [items, page("&lt;".repeat(LENGTH / 2)), page("<br>".repeat(10_000)), `<pre>${escaped(source)}</pre>`, "<pre></pre>".repeat(5000), page(escaped(source)), page("1".repeat(LENGTH / 2)), page(""), "<a>".repeat(LENGTH / 3), '<a href="1">1</a>'.repeat(3000)]) {

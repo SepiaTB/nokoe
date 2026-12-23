@@ -21,12 +21,21 @@ const DISPLAYED = new Set(
   "a blockquote br code del div em g-emoji h1 h2 h3 h4 h5 h6 hr input li markdown-accessiblity-table ol p path pre span strong svg table tbody td th thead tr tt ul".split(" "),
 );
 
-// What the page has too but nobody sees there as it is: a control character, but the tab and
-// the line break; a letter, a digit or a mark out of Latin-1, since it can pass for a Latin
-// one (Cyrillic, full-width, a dotless i...; emoji need three of the marks); and anything but
-// ASCII in an address's host (up to 253 characters), where a symbol can pass for a slash. A
-// host cannot have an ellipsis, so one there only stands for what is left out.
-const MISLEADING = /(?!\r\n)[^\P{Cc}\t\n]|(?=[\p{L}\p{M}\p{N}])[^\0-\xFF\uFE0E\uFE0F\u20E3]|[^\p{ASCII}\s\u2026](?<=:\/\/[^\s/?#"`<>)]{0,300})/u;
+// What the page has too but nobody sees there as it is.
+const HOST = "[^\\s/?#\"`>)]{0,300}";
+const MISLEADING = new RegExp([
+  // Drawn as a space or as nothing: a control character (but the tab and the line break), a
+  // separator of lines, U+FFFC.
+  "(?![\\t\\n]|\\r\\n)[\\p{Cc}\\p{Zl}\\p{Zp}\\uFFFC]",
+  // Can pass for a Latin letter or for punctuation: a letter or a digit out of Latin-1
+  // (Cyrillic, full-width, a dotless i...), and any sign that is not common to every script
+  // (a Hebrew hyphen, a dot over an i, an unassigned character). Emoji need four of them.
+  "(?=[\\p{L}\\p{N}]|\\P{Script_Extensions=Common})[^\\0-\\xFF\\s\\u200D\\uFE0E\\uFE0F\\u20E3]",
+  // Can pass for the slash that ends an address's host: any symbol there but a dash, an
+  // ellipsis or an arrow, which join it to a text. A host is what follows `://` (curl also
+  // takes one slash, or three), where an accent is refused too, or a name with a dot.
+  `[^\\p{ASCII}\\s\\u2013\\u2014\\u2026\\u2190-\\u21FF](?<=:[\\\\/]+${HOST}|\\w\\.[A-Za-z]${HOST}\\P{L})`,
+].join("|"), "u");
 
 /** Why a text would not be read on the page as it is, as a line for the log, or null. */
 export function misleading(text) {
@@ -71,19 +80,21 @@ function numbers(source) {
   return [...lines].flatMap(({ 0: start, index }) => [...start.matchAll(/\d+/g)].map(({ 0: text, index: at }) => ({ text, start: index + at, end: index + at + text.length })));
 }
 
-// What honest plans have and the page leaves out, though it can be written so that it shows.
-// A placeholder or a type as text, like `<this issue>` or `Option<String>`, which GitHub
-// takes for a tag it does not know: with a backslash. Without quotes or `=`, so never a tag
-// with attributes. And a link's address, if its text is another: in code, after the text.
-// Only of a plain link: no bracket inside, and no escape or odd parenthesis in its address.
-const PLACEHOLDER = /<(?!br[ \t]*>)[A-Za-z][\p{L}\p{N} _.,'#\u2026-]*>/giu;
-const LINK = /\[(?!([^[\]]*)\]\(\1\))((?:[^[\]<`]|`[^`]+`)+)\]\(((?:[^[\]()<>`\\]|\([^[\]()<>`\\]*\))+)\)/g;
+// What honest plans have and the page leaves out, though it can be written so that it shows:
+// a link's address, in code after its text (only of a plain link: no bracket inside, and no
+// escape or odd parenthesis in its address); and a placeholder or a type as text, like
+// `<this issue>` or `Option<String>`, which GitHub takes for a tag it does not know, with a
+// backslash (without quotes or `=`, so never a tag with attributes). One expression for
+// both, so that no change is inside another.
+const LEFT_OUT = /\[((?:[^[\]`]|`[^`]+`)+)\]\(((?:[^[\]()<>`\\]|\([^[\]()<>`\\]*\))+)\)|<(?![Bb][Rr] *>)[A-Za-z][\w .-]*>/g;
 
 /** Each of them: what the page leaves out, from `start` to `end`, and what to write (`now`) instead of the whole (`was`, at `place`). */
-const leftOut = (source) => [
-  ...[...source.matchAll(LINK)].map(({ 0: was, 2: text, 3: address, index: place }) => ({ place, was, now: `${text} (\`${address}\`)`, start: place + was.length - address.length - 1, end: place + was.length })),
-  ...[...source.matchAll(PLACEHOLDER)].map(({ 0: was, index: place }) => ({ place, was, now: `\\${was}`, start: place, end: place + was.length })),
-];
+function leftOut(source) {
+  return [...source.matchAll(LEFT_OUT)].map(({ 0: was, 1: text, 2: address, index: place }) => {
+    const end = place + was.length;
+    return address ? { place, was, now: `${text} (\`${address}\`)`, start: end - address.length - 1, end } : { place, was, now: `\\${was}`, start: place, end };
+  });
+}
 
 // What opens or closes something that the page does not show: a comment, an instruction
 // or a declaration, and a link's definition. Each is compared like a letter, so one in the
@@ -296,8 +307,7 @@ export function compare(source, html) {
     if (must) ways = take(new Map(), ways, must, be);
     else if (may) ways = take(new Map(ways), ways, may);
     else if (address === undefined) ways = follow(ways, text);
-    // The first source, a link's text alone, wins where two lead to the same place.
-    else ways = new Map(linkSources({ text, address }).flatMap((form) => [...follow(ways, form)]).reverse());
+    else ways = new Map(linkSources({ text, address }).flatMap((form) => [...follow(ways, form)]));
     if (ways.size > MAX_WAYS) ways = new Map();
     if (!ways.size) break;
   }
