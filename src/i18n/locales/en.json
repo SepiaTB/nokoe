@@ -68,6 +68,7 @@
   "modelSetup": {
     "title": "Transcription model",
     "body": "Transcription runs on your Mac with <strong>Parakeet v3</strong> (25 European languages, including Spanish). It has to be downloaded once: about {{size}}.",
+    "bodyChosen": "Transcription runs on this computer with <strong>{{name}}</strong>, the model chosen for your languages. It has to be downloaded once: about {{size}}.",
     "progress": "Download progress",
     "progressText": "{{done}} of {{total}} ({{percent}})",
     "starting": "Starting…",

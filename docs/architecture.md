@@ -92,7 +92,7 @@ The quoted names are the thread names set in the code.
 | Command | Returns |
 |---|---|
 | `get_app_info` | Name, version, shortcuts (window, recording, quick note), meetings folder, logs folder, the app language that matches the system (`systemLanguage`) and `platform` (`macos`, `windows`, `linux`) |
-| `get_model_status` / `download_models` | Model status (`ready`: Silero and the chosen model, or Parakeet, are on disk) / downloads whatever is missing |
+| `get_model_status` / `download_models` | Model status (`ready`: Silero and the chosen model, or Parakeet, are on disk; `downloading`: a model download is running) / downloads whatever is missing |
 | `get_engine_status` | `not-loaded`, `loading`, `ready` or `error` |
 | `get_recording_status` | `idle`, `recording` or `stopping` + session data |
 | `start_recording` / `stop_recording` | `SessionInfo` / `MeetingMeta` |
@@ -114,7 +114,7 @@ The quoted names are the thread names set in the code.
 | `open_meeting_folder(id)` / `open_meetings_folder` | Opens a meeting's folder / the folder with all of them in Finder |
 | `import_audio(path)` / `import_extensions` | Imports an audio file as a new meeting and returns its id: it is saved as `system.wav`, transcribed, and then goes on as when a recording stops (voices, and notes if automatic notes are on) / extensions for the file dialog (D39) |
 | `import_url(url)` | Imports the audio of a URL (YouTube, Vimeo, podcasts…): fetches or updates yt-dlp, downloads the audio into a temporary folder and goes on as `import_audio`, with the video's title and date and the URL in `meeting.json` (`sourceUrl`). Returns the meeting id (D52, D58) |
-| `list_speech_models` / `download_speech_model(id)` / `delete_speech_model(id)` | Catalog of transcription models with what is downloaded / downloads one (progress in `model-download`) / deletes a Whisper model that is not in use (D40). Changing `speechModel` or `transcriptionLanguage` in `save_settings` reloads the engine |
+| `list_speech_models` / `download_speech_model(id)` / `delete_speech_model(id)` | Catalog of transcription models with what is downloaded / downloads one (progress in `model-download`, the end in `model-download-ended`) / deletes a Whisper model that is not in use (D40). Changing `speechModel` or `transcriptionLanguage` in `save_settings` reloads the engine |
 | `retranscribe_meeting(id, model, language)` | Transcribes a meeting again from its WAVs with another model or language; saves `transcript.anterior.jsonl` and goes on with voices and notes (D40) |
 | `open_logs_folder` | Opens the logs folder (About). The path comes in `get_app_info` (`logsDir`) |
 | `get_feedback_info` | `FeedbackInfo` (system, non-personal setup summary and redacted log tail) for "Report a problem" in About (D83); main window only |
@@ -141,6 +141,7 @@ The quoted names are the thread names set in the code.
 | `live-notes` | `{ meetingId, markdown }` |
 | `notes-status` | `{ meetingId, status: generating/ready/error, error }` |
 | `model-download` | `{ file, downloadedBytes, totalBytes }` |
+| `model-download-ended` | `{ error }`: a model download finished (`error` is `null`) or failed, with the text its command returns. The Recording view's download card (`ModelSetup`), which offers the model chosen in Settings, follows a download it did not start this way, such as the setup's when the setup ends first (D84) |
 | `engine-status` | `EngineStatus` |
 | `app-warning` | Text to show as a warning |
 | `detection-panel` | `DetectionPanel`: `{ kind: "hidden" }`, `{ kind: "offer", app }` or `{ kind: "ending", app, stopAt }` (milliseconds since the epoch), D64 |

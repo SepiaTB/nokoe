@@ -68,6 +68,7 @@
   "modelSetup": {
     "title": "Model de transcripció",
     "body": "La transcripció es fa al teu Mac amb <strong>Parakeet v3</strong> (25 idiomes europeus, inclòs el castellà; per al català, Whisper). Cal baixar-lo una vegada: uns {{size}}.",
+    "bodyChosen": "La transcripció es fa en aquest ordinador amb <strong>{{name}}</strong>, el model triat per als teus idiomes. Cal baixar-lo una vegada: uns {{size}}.",
     "progress": "Progrés de la baixada",
     "progressText": "{{done}} de {{total}} ({{percent}})",
     "starting": "Començant…",

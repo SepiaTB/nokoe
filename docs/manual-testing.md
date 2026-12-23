@@ -48,6 +48,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Meeting detection: the switch and the apps, as in Settings.
 - [ ] "Start using Nokoe" opens the Recording view with "Start recording" (no download card), also with only the Whisper model downloaded; a recording transcribes.
 - [ ] Quitting in the middle and opening again shows the setup again, with the model already downloaded.
+- [ ] **Leaving the setup during a download:** tick Català, click Download and then "Skip setup" while it downloads: the Recording view names Whisper Large v3 Turbo with the download's progress, never Parakeet, and shows "Start recording" once it ends. Again, but quit Nokoe before the download ends and open it again: the card offers Whisper Large v3 Turbo, not Parakeet.
 - [ ] **Existing users:** over an install of 0.24.0 with a `settings.json`, and over one with a downloaded model but no `settings.json`: the setup never shows.
 - [ ] **Windows:** 4 steps (no permissions); the download, AI notes and meeting detection work.
 - [ ] `npm run dev`, `http://localhost:1420/?setup`: the setup with the simulated core; `http://localhost:1420/`: the app as before.
