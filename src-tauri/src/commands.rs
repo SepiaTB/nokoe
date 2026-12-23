@@ -612,3 +612,37 @@ pub async fn get_mcp_setup() -> CmdResult<crate::mcp::setup::McpSetup> {
         .map_err(err)?;
     Ok(crate::mcp::setup::McpSetup::for_command(&command, cfg!(windows)))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::audio::Channel;
+    use crate::meetings::Segment;
+
+    #[test]
+    fn the_live_transcript_has_the_names_the_window_reads() {
+        // `LiveTranscript` in `src/types.ts`.
+        let live = LiveTranscript {
+            meeting_id: "2026-12-03_100000".into(),
+            segments: vec![Segment {
+                id: "mic-0".into(),
+                channel: Channel::Mic,
+                start_ms: 0,
+                end_ms: 2_500,
+                text: "Buenos días a todos.".into(),
+                echo: false,
+                speaker: None,
+            }],
+        };
+        assert_eq!(
+            serde_json::to_value(&live).unwrap(),
+            serde_json::json!({
+                "meetingId": "2026-12-03_100000",
+                "segments": [{
+                    "id": "mic-0", "channel": "mic", "startMs": 0, "endMs": 2_500,
+                    "text": "Buenos días a todos.", "echo": false
+                }]
+            })
+        );
+    }
+}

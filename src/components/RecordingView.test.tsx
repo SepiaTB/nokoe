@@ -266,6 +266,32 @@ describe("Recording", () => {
     expect(meters()[1].style.transform).toBe("scaleX(0.5)");
   });
 
+  it("each meter is live only while its own source is being recorded", async () => {
+    core.on("get_live_transcript", null);
+    setup({ recording: { state: "recording", session: { ...session, sources: [session.sources[1]] } } });
+    await screen.findByRole("button", { name: "Stop" });
+    await waitFor(() => expect(core.listenerCount(EVENTS.audioLevel)).toBe(1));
+    const [mic, system] = [...meters()].map((fill) => fill.closest<HTMLElement>(".meter")!);
+
+    core.emit(EVENTS.audioLevel, { mic: 0.25, system: 0.75 });
+    expect(mic).toHaveTextContent("Me");
+    expect(mic).toHaveClass("inactive");
+    expect(mic).not.toHaveAttribute("title");
+    expect(meters()[0].style.transform).toBe("scaleX(0)");
+    expect(system).toHaveTextContent("Others");
+    expect(system).not.toHaveClass("inactive");
+    expect(system).toHaveAttribute("title", "Altavoces del MacBook");
+    expect(meters()[1].style.transform).toBe("scaleX(0.75)");
+
+    // The recording ends: a level that was on its way moves nothing.
+    core.emit(EVENTS.recordingState, { state: "idle", session: null });
+    core.emit(EVENTS.audioLevel, { mic: 0.25, system: 0.75 });
+    expect(mic).toHaveClass("inactive");
+    expect(system).toHaveClass("inactive");
+    expect(meters()[0].style.transform).toBe("scaleX(0)");
+    expect(meters()[1].style.transform).toBe("scaleX(0)");
+  });
+
   it("a window opened with nothing recording does not ask for the live transcript", async () => {
     setup();
     await screen.findByRole("button", { name: "Start recording" });
@@ -386,6 +412,27 @@ describe("Recording", () => {
 
       expect(lines()).toHaveLength(1);
       expect(lines()[0]).toHaveTextContent("Buenos días a todos.");
+    });
+
+    it("a sentence marked as echo after the core's copy was taken stays hidden", async () => {
+      const { user } = setup();
+      await startRecording(user);
+      sendSegment(segment("mic-0", "Buenos días a todos."), true);
+      sendSegment(segment("system-1", "Buenos días a todos."), true);
+
+      setPageVisibility("hidden");
+      // The core's copy has the mic sentence as it was before the mark.
+      sendSegment(segment("mic-0", "Buenos días a todos.", { echo: true }), true);
+      core.on("get_live_transcript", {
+        meetingId: session.meetingId,
+        segments: [segment("mic-0", "Buenos días a todos."), segment("system-1", "Buenos días a todos."), segment("mic-2", "Empezamos.")],
+      });
+      setPageVisibility("visible");
+
+      // "Empezamos." only comes in the copy, so the view has caught up.
+      expect(await screen.findByText("Empezamos.")).toBeInTheDocument();
+      expect(lines()).toHaveLength(2);
+      expect(lines()[0]).toHaveTextContent("Others");
     });
 
     it("a sentence that came after the core's copy stays, in its place, whatever the other channel has", async () => {

@@ -38,17 +38,20 @@ function upsert(list: ViewSegment[], segment: ViewSegment): ViewSegment[] {
 
 /**
  * The view's transcript after catching up with the core's copy (`get_live_transcript`).
- * The copy is right for every sentence it has. From the view, only what is newer than
- * the copy's latest sentence on the same channel is kept: drafts, and sentences that
- * arrived after the copy was taken. An older draft the copy lacks was removed by the
- * core (its sentence came out empty or was discarded), so it goes.
+ * The copy is right for every sentence it has, except for an echo marked after it was
+ * taken: the core never takes that mark back, so the view's stays. From the view, only
+ * what is newer than the copy's latest sentence on the same channel is kept: drafts, and
+ * sentences that arrived after the copy was taken. An older draft the copy lacks was
+ * removed by the core (its sentence came out empty or was discarded), so it goes.
  */
 function withLive(live: Segment[], view: ViewSegment[]): ViewSegment[] {
   const latest = { mic: -1, system: -1 };
   for (const s of live) latest[s.channel] = Math.max(latest[s.channel], s.startMs);
   const ids = new Set(live.map((s) => s.id));
   const newer = view.filter((s) => !ids.has(s.id) && s.startMs > latest[s.channel]);
-  return [...live, ...newer].sort((a, b) => a.startMs - b.startMs);
+  const echoes = new Set(view.filter((s) => s.echo).map((s) => s.id));
+  const copy = live.map((s) => (echoes.has(s.id) ? { ...s, echo: true } : s));
+  return [...copy, ...newer].sort((a, b) => a.startMs - b.startMs);
 }
 
 export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
@@ -105,7 +108,7 @@ export function RecordingView({ info, onOpenMeeting, onOpenNote }: Props) {
     setParticipants([]);
   }
 
-  /** Takes the sentences the core has for the recording shown, keeping the drafts. */
+  /** Takes the sentences the core has for the recording shown, keeping what is newer in the view. */
   async function catchUp() {
     const live = await api.getLiveTranscript();
     if (!live || live.meetingId !== shownMeeting.current) return;
