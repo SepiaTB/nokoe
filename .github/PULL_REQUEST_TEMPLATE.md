@@ -34,6 +34,7 @@ Suggested bump: minor (new or changed behaviour) / patch (fixes only)
 
 - [ ] `npx tsc --noEmit`, `npm test` and `npm run build` pass
 - [ ] `cd src-tauri && cargo test` passes with no warnings
+- [ ] If `.github/` changed: `node --test ".github/scripts/*.test.mjs"` passes
 - [ ] If the audio pipeline or an engine changed: `cargo test --test real_model -- --ignored`
 - [ ] If `landing/` changed: `npm run landing:build`
 - [ ] New texts are in every file in `src/i18n/locales/`

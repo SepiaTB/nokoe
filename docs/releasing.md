@@ -1,6 +1,6 @@
 # Releasing
 
-How versions work during development, what the GitHub workflows do, and how a release is published: from a version tag, built on GitHub Actions (D75), with a fallback from your Mac. The decisions behind this are D23, D27, D75 and D79 in [decisions.md](decisions.md). To build the app, see [building.md](building.md).
+How versions work during development, what the GitHub workflows do, including the triage of new issues, and how a release is published: from a version tag, built on GitHub Actions (D75), with a fallback from your Mac. The decisions behind this are D23, D27, D75, D79 and D89 in [decisions.md](decisions.md). To build the app, see [building.md](building.md).
 
 ## Versions during development
 
@@ -32,22 +32,23 @@ node scripts/version.mjs check 0.2.0
 
 ## GitHub workflows
 
-They live in `.github/workflows/`. When each one runs is D75; in a public repository the minutes are free. Building publishes nothing; the release workflow builds and creates a draft. Build and Release cover macOS, Windows and Linux (D65).
+They live in `.github/workflows/`. When each one runs is D75, and D89 for Triage; in a public repository the minutes are free. Building publishes nothing; the release workflow builds and creates a draft. Build and Release cover macOS, Windows and Linux (D65).
 
 | Workflow | When it runs | What it does | Runner |
 |---|---|---|---|
-| **Tests** (`tests.yml`) | On every push to `main` and every pull request, by hand, and from the other two | UI: `tsc`, `npm test` and `npm run build`. Core: `cargo test` with warnings as errors | Linux (UI) and macOS (core) |
+| **Tests** (`tests.yml`) | On every push to `main` and every pull request, by hand, and from the other two | UI: `tsc`, `npm test`, `npm run build`, and the tests of the issue workflows' scripts and of the rules every workflow follows (`node --test`). Core: `cargo test` with warnings as errors | Linux (UI) and macOS (core) |
 | **Build** (`build.yml`) | On every pull request and every push to `main` that touches more than the docs or the landing page, and by hand. Not required to merge | Tests, then, one job per system: the `.dmg` and a zipped `.app` (macOS, Apple Silicon), the `-setup.exe` installer (Windows x64), and the `.deb` and the AppImage (Linux x64, built on Ubuntu 24.04). Artifacts `Nokoe-macos`, `-windows` and `-linux`, kept 14 days. One system failing does not stop the others | macOS, Windows and Linux |
 | **Release** (`release.yml`) | When a tag `vX.Y.Z` is pushed | Checks that the tag is on `main` and matches the version and the CHANGELOG, builds with the previous workflow **without the Rust cache** (no stale library in a published file) and creates a **draft release** for the tag with every system's files and the version's CHANGELOG section | Linux, macOS and Windows |
 | **PR check** (`pr-check.yml`) | On every pull request, and when its description is edited. Not required to merge | Runs `scripts/pr-check.mjs --pr` from the pull request's base (D88): typographic quotes, version, CHANGELOG or roadmap edits, decision numbers, core texts missing from `en.json` and the description's sections. It never runs the pull request's code | Linux |
 | **Pages** (`pages.yml`) | When the landing page or its screenshots change on `main`, and by hand | Builds `landing/` and publishes it on GitHub Pages (D45) | Linux |
+| **Triage** (`triage.yml`) | When an issue is opened, when an issue is labelled `accepted` or `wontfix`, and by hand for one issue | Labels `triage` each issue opened by someone who is not the repository's owner, a member or a collaborator (not a bot), and POSTs a JSON notice to the address in the `TRIAGE_WEBHOOK_URL` secret; on `accepted` or `wontfix` takes `triage` off, and on `wontfix` thanks the author and closes the issue as not planned (D89). No AI | Linux |
 
 > [!NOTE]
 > GitHub's macOS arm64 runners were not available on the private repository's first try (December 4, 2026: the job waited 15 minutes twice and was cancelled). If that happens to a release, there is a fallback from the Mac (below).
 
 ### The tests on every push
 
-They run on every push to `main` and on every pull request, including the ones from forks (D23, D74). On a first-time contributor's pull request they wait until a maintainer approves the run (Actions → the run → Approve and run). Branch protection requires both jobs, "UI (types, Vitest and build)" and "Core (cargo test)", to pass before merging.
+They run on every push to `main` and on every pull request, including the ones from forks (D23, D74). On a first-time contributor's pull request they wait until a maintainer approves the run (Actions → the run → Approve and run). Branch protection requires both jobs, "UI (types, Vitest and build)" and "Core (cargo test)", to pass before merging. The UI job also runs `node --test ".github/scripts/*.test.mjs"`: the issue workflows' scripts and the rules every workflow follows (D89).
 
 ### Building on GitHub
 
@@ -71,6 +72,51 @@ The first run of Build in the public repository (December 6, 2026) took about 10
 Still to do with the files: install each one on its system and go through [manual-testing.md](manual-testing.md). On Linux, check first that system audio is captured at all (D55).
 
 There is no paid signing (D76): macOS is signed ad hoc and Windows is unsigned. If that ever changes, `build.yml` says which secrets each system would need.
+
+### Triage of new issues (D89)
+
+The Triage workflow labels `triage` each issue opened by someone who is not the repository's owner, a member or a collaborator, and not a bot, whatever its labels, and sends the maintainer a notice. Then the maintainer decides on each issue labelled `triage`:
+
+- **Accept it:** label it `accepted`. `triage` comes off, and the issue goes on to be planned as a backlog task (the `plan-task` skill).
+- **Turn it down:** label it `wontfix`. `triage` comes off, and the workflow thanks the author in a comment marked as an automated message and closes the issue as not planned. If GitHub refuses one of the two, the run fails and the issue keeps `triage`: take `wontfix` off and add it again.
+- **Adapt it:** answer in a comment. The issue keeps `triage` until one of the two labels.
+
+`accepted` or `wontfix` on an issue without `triage` (a backlog task, or an issue opened before the workflow) does nothing more than the label. The issues still to decide: `gh issue list --label triage`.
+
+**The notice** is a `POST` of this JSON to the address in the repository secret `TRIAGE_WEBHOOK_URL`:
+
+```json
+{
+  "event": "issue_opened",
+  "repository": "SepiaTB/nokoe",
+  "number": 42,
+  "title": "Copy the whole transcript",
+  "kind": "idea",
+  "author": "someone",
+  "url": "https://github.com/SepiaTB/nokoe/issues/42",
+  "excerpt": "A button that copies the whole transcript.",
+  "hidden": false
+}
+```
+
+- `kind` is `bug` (the bug form), `idea` (the idea form) or `other`.
+- `excerpt` is plain text of at most 300 characters: "What happened" for a bug, "What you would like" for an idea ("The problem" if that is empty), otherwise the start of the body. Code blocks (the logs), HTML comments, link definitions, images and HTML tags are left out.
+- `hidden` is `true` when the issue has text that GitHub does not show and an ordinary issue does not have: an HTML comment, a link definition with a title (`[//]: # (text)`) or invisible characters. Read it raw (`gh issue view <n>`) before deciding on it. It stays `false` for what ordinary issues carry too: an image's alt text (GitHub writes one for every pasted screenshot), a title shown on hover, an HTML attribute or a plain link definition.
+- The title and the excerpt are written by whoever opened the issue: show them as text, never as HTML.
+- Any `2xx` answer counts as delivered. The request gives up after 10 seconds, follows no redirect and is not sent again; a failure is a warning in the run, and the issue keeps its `triage` label. If the label cannot be added, the run fails.
+
+**Setting it up** (the maintainer, once):
+
+1. Create the two labels, before the workflow is on `main`:
+
+   ```bash
+   gh label create triage --color FBCA04 --description "From someone else: the maintainer decides (D89)"
+   gh label create accepted --color 0E8A16 --description "Accepted by the maintainer: it goes on to be planned (D89)"
+   ```
+
+2. Build the endpoint: anything that takes a JSON `POST` over `https`, for example a Home Assistant automation with a webhook trigger or a page of your own. Whoever has the address can send fake notices, so put an unguessable part in it (a long random path or token).
+3. Save it as a repository secret: `gh secret set TRIAGE_WEBHOOK_URL` (it asks for the value). Without it, the workflow only labels. Like every repository secret, anyone with write access can read it through a workflow of their own on a branch; today that is only the maintainer (D74).
+4. Try it: Actions → Triage → Run workflow, with the number of an open issue (one of your own works too). It labels the issue `triage` and sends its notice. Then label it `wontfix`: the comment and the closing follow; reopen it and take the labels off. For the whole path, open an issue from a second GitHub account.
 
 ## Publishing a release
 
