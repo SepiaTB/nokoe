@@ -18,6 +18,14 @@ function appNames(language) {
   const texts = JSON.parse(readFileSync(`src/i18n/locales/${language}.json`, "utf8"));
   return { settings: texts.nav.settings, detection: texts.settings.detection.title };
 }
+/** The item of "And also" about meeting detection, and the name Settings has in the page's language. */
+function detectionItem(file) {
+  const page = parse(file);
+  const { settings, detection } = appNames(page.documentElement.lang);
+  const item = [...page.querySelectorAll("#features .more li")].find((li) => li.textContent.includes(detection));
+  expect(item, `an item that names "${detection}" in ${file}`).toBeDefined();
+  return { text: item.textContent, settings };
+}
 const images = (page) =>
   [...page.querySelectorAll("img[src], source[srcset]")].map((el) => el.getAttribute("src") ?? el.getAttribute("srcset"));
 
@@ -58,11 +66,20 @@ describe("the landing pages", () => {
 
   // Meeting detection is off until the person turns it on, so the page says where.
   it.each(Object.keys(PAGES))("%s says meeting detection is turned on in Settings, with the app's names", (file) => {
-    const page = parse(file);
-    const { settings, detection } = appNames(page.documentElement.lang);
-    const item = [...page.querySelectorAll("#features .more li")].find((li) => li.textContent.includes(detection));
-    expect(item, `an item that names "${detection}" in ${file}`).toBeDefined();
-    expect(item.textContent).toContain(settings);
+    const { text, settings } = detectionItem(file);
+    expect(text).toContain(settings);
+  });
+
+  // The page offers the Linux download too, and on Linux Settings has no meeting detection.
+  // What stops is the recording: "Teams starts using the microphone, and stops" says otherwise.
+  it.each([
+    ["landing/index.html", "On Mac and Windows.", "the recording stops on its own"],
+    ["landing/es/index.html", "En Mac y Windows.", "la grabación se para sola"],
+    ["landing/ca/index.html", "En Mac i Windows.", "la gravació s'atura sola"],
+  ])("%s says which systems have meeting detection, and that the recording stops on its own", (file, systems, stops) => {
+    const { text } = detectionItem(file);
+    expect(text).toContain(systems);
+    expect(text).toContain(stops);
   });
 
   it("the three pages show the same images in the same order, with texts in their language", () => {
