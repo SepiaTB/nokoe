@@ -226,6 +226,40 @@ describe("LanguagePicker", () => {
     expect(onChange).toHaveBeenLastCalledWith(["es"]);
   });
 
+  it.each([
+    ["Enter", "{Enter}"],
+    ["Space", " "],
+  ])("removing a language with %s on its × leaves the focus in the field, with the list closed", async (_, key) => {
+    const { user, input, onChange } = setup({ value: ["es", "ca", "de"] });
+
+    screen.getByRole("button", { name: /Català/ }).focus();
+    await user.keyboard(key);
+
+    expect(onChange).toHaveBeenLastCalledWith(["es", "de"]);
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("removing a language with the mouse leaves the focus in the field too, with the list closed", async () => {
+    const { user, input, onChange } = setup({ value: ["es", "ca", "de"] });
+
+    // The click gives the focus to the ×, as in Chromium, and the list was open.
+    await user.click(input);
+    expect(input).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("button", { name: /Català/ }));
+    expect(onChange).toHaveBeenLastCalledWith(["es", "de"]);
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-expanded", "false");
+
+    // The click gives the focus to nothing, as in WebKit.
+    input.blur();
+    fireEvent.click(screen.getByRole("button", { name: /Deutsch/ }));
+    expect(onChange).toHaveBeenLastCalledWith(["es"]);
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("says when nothing matches, and Enter adds nothing", async () => {
     const { user, input, onChange } = setup();
 

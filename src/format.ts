@@ -55,9 +55,17 @@ export function speakerLabel(channel: "mic" | "system"): string {
 
 const ownNames = new Map<string, string | null>();
 
+/** Own names for when the system has none: Chromium (WebView2, on Windows) has no data in
+ * Basque or Galician. Only these two, which the app already showed by their own names before
+ * it took them from the system (D91). */
+const OWN_NAMES = new Map([
+  ["eu", "Euskara"],
+  ["gl", "Galego"],
+]);
+
 /** A language's own name ("Català", "Deutsch", "中文") from the system's language data
- * (`Intl.DisplayNames`, D91); its name in the app language when the system has no data in
- * that language ("Latin"); or the code. */
+ * (`Intl.DisplayNames`, D91), or from `OWN_NAMES`; its name in the app language when neither
+ * has one ("Latin"); or the code. */
 export function languageName(code: string): string {
   let own = ownNames.get(code);
   if (own === undefined) {
@@ -69,6 +77,7 @@ export function languageName(code: string): string {
       // No `Intl.DisplayNames` here, or not a language code.
       own = null;
     }
+    own ??= OWN_NAMES.get(code) ?? null;
     ownNames.set(code, own);
   }
   return own ? capitalized(own) : languageNameIn(code, i18n.language);

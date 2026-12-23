@@ -7,12 +7,27 @@ function plain(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 }
 
-/** What people type that the system's names miss: whisper.cpp's English names where they
- * differ ("Bengali" for "Bangla") and two common ones (D91). */
+/** What people type that the system's names miss (D91): whisper.cpp's English names where they
+ * differ ("Bengali" for "Bangla") or where Chromium has none (Tibetan, Bashkir), and the usual
+ * name in Spanish, Catalan or English where the system has another ("Holandés" for
+ * "Neerlandés"). The start of a name finds it, so "Castellano" is also "castellà", and
+ * "Valenciano" is "valencià" and "Valencian". Not here, to keep it short: varieties of a
+ * language (Flemish) and other spellings of a name. */
 const ALIASES: Record<string, string[]> = {
+  az: ["Azeri"],
+  ba: ["Bashkir"],
+  be: ["Bielorús"],
   bn: ["Bengali"],
+  bo: ["Tibetano"],
+  ca: ["Valenciano"],
+  es: ["Castellano"],
+  eu: ["Euskera", "Vasco"],
   fa: ["Farsi"],
+  fi: ["Finlandés"],
+  lo: ["Laosiano"],
   my: ["Myanmar"],
+  nl: ["Holandés"],
+  th: ["Tailandés"],
   tl: ["Tagalog"],
   zh: ["Mandarin"],
 };
@@ -61,6 +76,7 @@ type Props = {
  * that opens the list of the others and filters it as you type. The arrow keys move through
  * the list (opening it, and wrapping around), Enter or a click adds, Escape closes it and a
  * second Escape clears the text, and Backspace in the empty field removes the last language.
+ * After a chip's ×, the focus goes to the field.
  * The ARIA combobox pattern, with a listbox.
  */
 export function LanguagePicker({ id, label, value, onChange, options, keepOne = false, help }: Props) {
@@ -74,6 +90,7 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
   const expanded = open && matches.length > 0;
   const highlighted = expanded && active !== null && matches.includes(active) ? active : null;
   const removable = !keepOne || value.length > 1;
+  const input = useRef<HTMLInputElement>(null);
   const listId = `${id}-options`;
   const optionId = (code: string) => `${id}-option-${code}`;
 
@@ -109,6 +126,14 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
     onChange([...value, code]);
     setQuery("");
     close();
+  }
+
+  /** The × goes away with its language, and a focus on it would be lost: the field takes it,
+   * without opening the list. With the mouse too, since browsers differ in whether a clicked
+   * button has the focus. */
+  function remove(code: string) {
+    onChange(value.filter((c) => c !== code));
+    input.current?.focus();
   }
 
   function move(step: 1 | -1) {
@@ -150,7 +175,7 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
                 <button
                   type="button"
                   aria-label={t("common.removeItem", { item: languageName(code) })}
-                  onClick={() => onChange(value.filter((c) => c !== code))}
+                  onClick={() => remove(code)}
                 >
                   ×
                 </button>
@@ -158,6 +183,7 @@ export function LanguagePicker({ id, label, value, onChange, options, keepOne = 
             </span>
           ))}
           <input
+            ref={input}
             id={id}
             role="combobox"
             aria-autocomplete="list"
