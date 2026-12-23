@@ -89,20 +89,22 @@ describe("the visitor's system", () => {
 describe("the download button", () => {
   beforeEach(() => loadPage("en"));
 
-  it("without a release the page keeps its link to the latest release's page", () => {
+  it("without a release the page names the visitor's system and keeps its link to the latest release's page", () => {
     showDownloads(document, null, "windows");
     expect($("download-main").getAttribute("href")).toBe(LATEST);
-    expect($("download-label").textContent).toBe("Download for Mac");
+    expect($("download-label").textContent).toBe("Download for Windows");
+    expect($("download-main").querySelector("svg")).toBeNull();
     expect($("download-more").hidden).toBe(true);
     expect(document.querySelector(".download").classList.contains("has-menu")).toBe(false);
-    expect($("version").textContent).toBe("Free and open source (MIT) · Mac with Apple Silicon and macOS 14.6 or later");
+    expect($("version").textContent).toBe("Free and open source (MIT) · Windows 10 or 11, 64-bit");
   });
 
-  it("a release with none of the four files only adds the version", () => {
+  it("a release with none of the four files only adds the version to that", () => {
     showDownloads(document, release(["Nokoe_0.26.0_aarch64.app.zip", "latest.json"]), "windows");
     expect($("download-main").getAttribute("href")).toBe(LATEST);
+    expect($("download-label").textContent).toBe("Download for Windows");
     expect($("download-more").hidden).toBe(true);
-    expect($("version").textContent).toBe("Version 0.26.0 · Free and open source (MIT) · Mac with Apple Silicon and macOS 14.6 or later");
+    expect($("version").textContent).toBe("Version 0.26.0 · Free and open source (MIT) · Windows 10 or 11, 64-bit");
   });
 
   it("a Windows visitor gets the installer, and the menu has every file", () => {
@@ -146,7 +148,16 @@ describe("the download button", () => {
     showDownloads(document, release(["Nokoe_0.26.0_aarch64.dmg"]), "linux");
     expect($("download-main").getAttribute("href")).toBe(url("Nokoe_0.26.0_aarch64.dmg"));
     expect($("download-label").textContent).toBe("Download for Mac");
+    expect($("download-main").querySelector("svg")).not.toBeNull();
+    expect($("requirements").textContent).toBe("Mac with Apple Silicon and macOS 14.6 or later");
     expect(menuLinks().map((a) => a.textContent)).toEqual(["Mac · Apple Silicon (.dmg)", "All downloads on GitHub"]);
+  });
+
+  it("a release with files for neither the visitor's system nor the Mac leaves the button as it is", () => {
+    const before = $("download-main").outerHTML;
+    showDownloads(document, release(["Nokoe_0.26.0_amd64.deb"]), "windows");
+    expect($("download-main").outerHTML).toBe(before);
+    expect(menuLinks().map((a) => a.textContent)).toEqual(["Linux · Debian, Ubuntu (.deb)", "All downloads on GitHub"]);
   });
 
   it("only addresses on GitHub go into the page's links", () => {
@@ -177,6 +188,28 @@ describe("the three pages", () => {
     showDownloads(document, FULL, os);
     expect($("download-label").textContent).toBe(label);
     expect($("version").textContent).toBe(version);
+  });
+
+  it.each([
+    ["en", "windows", "Download for Windows", "Free and open source (MIT) · Windows 10 or 11, 64-bit"],
+    ["en", "linux", "Download for Linux", "Free and open source (MIT) · Linux, 64-bit, experimental"],
+    ["es", "windows", "Descargar para Windows", "Gratis y de código abierto (MIT) · Windows 10 u 11, de 64 bits"],
+    ["es", "linux", "Descargar para Linux", "Gratis y de código abierto (MIT) · Linux de 64 bits, experimental"],
+    ["ca", "windows", "Baixa per a Windows", "Gratuïta i de codi obert (MIT) · Windows 10 o 11, de 64 bits"],
+    ["ca", "linux", "Baixa per a Linux", "Gratuïta i de codi obert (MIT) · Linux de 64 bits, experimental"],
+  ])("the %s page for %s, without a release, says %s", (lang, os, label, version) => {
+    loadPage(lang);
+    showDownloads(document, null, os);
+    expect($("download-label").textContent).toBe(label);
+    expect($("version").textContent).toBe(version);
+    expect($("download-main").getAttribute("href")).toBe(LATEST);
+  });
+
+  it.each(["en", "es", "ca"])("the %s page for a Mac, without a release, stays as it is", (lang) => {
+    loadPage(lang);
+    const before = document.body.innerHTML;
+    showDownloads(document, null, "mac");
+    expect(document.body.innerHTML).toBe(before);
   });
 
   it.each([
@@ -323,11 +356,46 @@ describe("what the pages run", () => {
     expect($("download-menu").hidden).toBe(false);
   });
 
-  it("start leaves the page as it is when GitHub fails", async () => {
+  it.each([
+    ["there is no network", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch")))],
+    ["the API's rate limit is reached", answer({ message: "API rate limit exceeded" }, false)],
+    ["the answer is not a list", answer({ message: "Moved Permanently" })],
+    ["there are no releases", answer([])],
+  ])("start names the visitor's system when %s", async (_, fetchRelease) => {
     loadPage("en");
-    await start(document, { platform: "Win32" }, vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
+    await start(document, { platform: "Win32" }, fetchRelease);
+    expect($("download-label").textContent).toBe("Download for Windows");
+    expect($("requirements").textContent).toBe("Windows 10 or 11, 64-bit");
     expect($("download-main").getAttribute("href")).toBe(LATEST);
     expect($("download-more").hidden).toBe(true);
+  });
+
+  it.each([
+    ["a phone", { platform: "iPhone", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)" }],
+    ["an unknown system", {}],
+  ])("start leaves the page on the Mac for %s when GitHub fails", async (_, nav) => {
+    loadPage("en");
+    const before = document.body.innerHTML;
+    await start(document, nav, answer(null, false));
+    expect(document.body.innerHTML).toBe(before);
+  });
+
+  it("start does not name a system before it knows the release has a file for it", async () => {
+    loadPage("en");
+    const labels = [];
+    const observer = new MutationObserver(() => labels.push($("download-label").textContent));
+    observer.observe($("download-label"), { childList: true });
+    let respond;
+    const fetchRelease = () => new Promise((resolve) => (respond = resolve));
+    const started = start(document, { platform: "Win32" }, fetchRelease);
+    // A turn of the event loop, so a label set before the answer is seen.
+    await new Promise((resolve) => setTimeout(resolve));
+    respond({ ok: true, json: async () => [release(["Nokoe_0.26.0_aarch64.dmg"])] });
+    await started;
+    observer.disconnect();
+    expect(labels).not.toContain("Download for Windows");
+    expect($("download-label").textContent).toBe("Download for Mac");
+    expect($("download-main").getAttribute("href")).toBe(url("Nokoe_0.26.0_aarch64.dmg"));
   });
 
   it("download.js runs start with the page's document, navigator and fetch", async () => {

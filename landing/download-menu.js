@@ -1,9 +1,11 @@
 // The download button (D45, D65): one main button for the visitor's system, and an
 // arrow that opens a menu with every file of the latest published release. The page
-// links the main button to the latest release's page, which is what stays without
-// JavaScript or when GitHub does not answer (no network, or its API rate limit): the
-// arrow only shows once the release's files are known. download.js calls `start`; this
-// module only exports, so landing/download-menu.test.js can run it with Vitest.
+// links the main button to the latest release's page, which has every file: that link
+// stays without JavaScript or when GitHub does not answer (no network, or its API rate
+// limit). Without JavaScript the button says Mac; without an answer it still names the
+// visitor's system. The arrow only shows once the release's files are known. download.js
+// calls `start`; this module only exports, so landing/download-menu.test.js can run it
+// with Vitest.
 
 export const REPO = "SepiaTB/nokoe";
 
@@ -98,26 +100,33 @@ export function mainFile(files, os) {
   return ids.find((id) => files[id]) ?? null;
 }
 
-/** Points the main button at the visitor's file, fills the menu and shows the arrow.
- * Without a release, or without a file in it, the page stays as it is. */
+/** Names `os` on the page: the main button's label and icon (only the Mac has one, the
+ * page's own) and the requirements under it. */
+function nameSystem(doc, texts, os) {
+  doc.getElementById("download-label").textContent = texts[os];
+  if (os !== "mac") doc.querySelector("#download-main svg")?.remove();
+  doc.getElementById("requirements").textContent = texts.requirements[os];
+}
+
+/** Names the visitor's system, points the main button at its file, fills the menu and
+ * shows the arrow. Without a release, or without a file in it, the button keeps the page's
+ * link to the latest release's page, where every file is, and the arrow stays hidden. */
 export function showDownloads(doc, release, os) {
   const texts = TEXTS[doc.documentElement.lang] ?? TEXTS.en;
   if (release?.tag_name) {
     doc.getElementById("version").prepend(`${texts.version} ${release.tag_name.replace(/^v/, "")} · `);
   }
   const files = releaseFiles(release);
-  if (!Object.keys(files).length) return;
+  const hasFiles = Object.keys(files).length > 0;
 
-  // The visitor's system, or the Mac if the release has nothing for it.
-  const shown = mainFile(files, os) ? os : "mac";
+  // The visitor's system, or the Mac if the release has files but none for it: the label
+  // always matches the file the button downloads.
+  const shown = !hasFiles || mainFile(files, os) ? os : "mac";
+  nameSystem(doc, texts, shown);
+  if (!hasFiles) return;
+
   const id = mainFile(files, shown);
-  if (id) {
-    const main = doc.getElementById("download-main");
-    main.href = files[id];
-    doc.getElementById("download-label").textContent = texts[shown];
-    if (shown !== "mac") main.querySelector("svg")?.remove();
-    doc.getElementById("requirements").textContent = texts.requirements[shown];
-  }
+  if (id) doc.getElementById("download-main").href = files[id];
 
   for (const item of doc.querySelectorAll("#download-menu [data-file]")) {
     const file = item.dataset.file;
@@ -205,10 +214,14 @@ export function wireMenu(doc) {
   });
 }
 
-/** What download.js runs on each page: the menu's keys, then the latest release's files. */
+/** What download.js runs on each page: the menu's keys, then the latest release's files. If
+ * GitHub fails, the page still names the visitor's system. It waits for the answer to do so:
+ * only then is it known whether the release has a file for that system, so the label changes
+ * once at most. */
 export function start(doc, nav, fetchRelease) {
   wireMenu(doc);
   return latestRelease(fetchRelease)
+    .catch(() => null)
     .then((release) => showDownloads(doc, release, visitorOs(nav)))
     .catch(() => undefined);
 }
