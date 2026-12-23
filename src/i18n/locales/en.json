@@ -359,6 +359,24 @@
       "unavailable": "{{model}} (not available)",
       "modelName": "Model name"
     },
+    "mcp": {
+      "title": "Connect your AI",
+      "intro": "Let your own AI app (Claude Desktop, Claude Code, Codex, Gemini CLI…) read your transcripts and notes, so you can ask it about your meetings. It can only read: it cannot change or delete anything. Nokoe does not need to be open.",
+      "privacy": "What your AI reads (titles, notes and transcripts) goes to its provider, with your account and under its terms. What people said in a meeting reaches your AI as plain text: an AI that can also use other tools could be misled by it.",
+      "temporary": "Nokoe is running from a temporary place, so this path will stop working. Move Nokoe to Applications, open it from there and come back here.",
+      "claudeDesktop": "Claude Desktop",
+      "claudeDesktopInfo": "In Claude Desktop, open the developer settings (Settings → Developer → Edit Config), paste this into claude_desktop_config.json and restart Claude. If the file already has \"mcpServers\", add only the \"nokoe\" entry.",
+      "claudeCode": "Claude Code",
+      "codex": "Codex",
+      "gemini": "Gemini CLI",
+      "terminalInfo": "Run this in a terminal.",
+      "terminalInfoWindows": "Run this in Command Prompt (cmd).",
+      "other": "Other apps",
+      "otherInfo": "Any app that can start an MCP server over stdio: give it this program, with the argument --mcp.",
+      "copy": "Copy",
+      "copyLabel": "Copy for {{name}}",
+      "copied": "Copied"
+    },
     "secret": {
       "saved": "Saved in the Keychain",
       "paste": "Paste the key here",
@@ -451,7 +469,7 @@
     "detection": {
       "title": "Meeting detection",
       "enabled": "Offer to record meetings",
-      "enabledInfo": "When one of these apps starts using the microphone, a small panel under the menu bar icon offers to record. When the call ends, the recording stops on its own about 20 seconds later. It never records without your click.",
+      "enabledInfo": "When one of these apps starts using the microphone, a small panel next to the app's icon (in the menu bar, or in the taskbar on Windows) offers to record. When the call ends, the recording stops on its own about 20 seconds later. It never records without your click.",
       "apps": "Apps that count as a meeting",
       "appsInfo": "The app only sees which app uses the microphone, not what it hears. In a browser it can't tell the tab, so any website that uses the microphone counts.",
       "noApps": "Tick at least one app.",
