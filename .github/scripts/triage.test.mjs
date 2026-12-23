@@ -132,7 +132,7 @@ test("formSections: a heading ends where its line does, and one without text is 
   assert.deepEqual([...formSections("intro\n###  The problem \t\nA\n\n### \n#### B\n###C\n### Next")], [["The problem", "A\n\n### \n#### B\n###C"], ["Next", ""]]);
 });
 
-// An issue's body has at most 65,536 characters; twice that, and a second for each,
+// The backlog has an issue of over 80,000 characters; more than that, and a second for each,
 // tells a pattern whose time grows with the square of the length from a slow machine.
 test("excerpt and formSections: linear time on text made to be slow", () => {
   const LENGTH = 2 * 65_536;
