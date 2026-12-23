@@ -43,12 +43,14 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 
 - [ ] The setup shows instead of the app, "Step 1 of 5"; choosing a language switches the window and the menu bar menu.
 - [ ] Español + English → Parakeet; adding Català → Whisper Large v3 Turbo; the download shows progress, "Next" works during it, and the progress line shows on later steps.
+- [ ] In the languages step, type "neder" and press Enter: Nederlands is added and the model stays Parakeet v3. Pick Català with a click: the model becomes Whisper Large v3 Turbo.
 - [ ] "Test the sound": macOS asks for the microphone and for system audio; with a video playing both meters move and both lines say it works. Deny system audio once (or reset): the silent line and its button open the Screen & System Audio Recording pane; the microphone button opens the Microphone pane.
 - [ ] AI notes: each choice; with a service, the privacy sentence shows and the connector check runs.
 - [ ] Meeting detection: the switch and the apps, as in Settings.
 - [ ] "Next" on the last step shows "What else Nokoe does", without "Step N of M": videos and podcasts, quick notes with Ctrl+⌥+K, asking a transcript, export, AI notes, and meeting detection only when the setup had its Meeting detection step (on Linux, no videos and podcasts either); each says where to find it, in the app language. "Skip setup" is not on this page, and "Back" returns to the last step. In a window too low for a step, scroll down to "Next" or "Back": the step it opens shows from its top.
 - [ ] "Start using Nokoe" opens the Recording view with "Start recording" (no download card), also with only the Whisper model downloaded; a recording transcribes.
 - [ ] Quitting in the middle and opening again shows the setup again, with the model already downloaded.
+- [ ] **Leaving the setup during a download:** tick Català, click Download and then "Skip setup" while it downloads: the Recording view names Whisper Large v3 Turbo with the download's progress, never Parakeet, and shows "Start recording" once it ends. Again, but quit Nokoe before the download ends and open it again: the card offers Whisper Large v3 Turbo, not Parakeet.
 - [ ] **Existing users:** over an install of 0.24.0 with a `settings.json`, and over one with a downloaded model but no `settings.json`: the setup never shows.
 - [ ] **Windows:** 4 steps (no permissions); the download, AI notes and meeting detection work.
 - [ ] `npm run dev`, `http://localhost:1420/?setup`: the setup with the simulated core; `http://localhost:1420/`: the app as before.
@@ -71,6 +73,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] The same call **without headphones**: the other people's lines shouldn't come out as "Me" (echo cancellation). The Me meter should barely move when only the others are speaking.
 - [ ] **Without headphones, talking over** someone or over a video: your line comes out as "Me" and is transcribed correctly. Write down the cases where it fails.
 - [ ] Ctrl+⌥+R starts and stops recording; "● REC" appears in the menu bar.
+- [ ] **The menu during a recording:** while recording, press Quick note and then Cancel note in the window thirty times in a row, and rename an older transcript three times. The window and the menu bar menu keep responding, the recording time in the menu keeps counting, and Recent transcripts shows the new title a moment later.
 - [ ] When you stop, the recording appears in the Transcripts tab with its transcript and a "Recording <date>" title, and its folder contains `mic.wav`, `system.wav`, `transcript.jsonl` and `meeting.json`.
 - [ ] Quitting with Quit or Cmd+Q during a recording saves it correctly.
 - [ ] In Transcripts, the search box finds the recording by a word from the transcript, with or without accents.
@@ -130,7 +133,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] Offline: with yt-dlp installed, the import still starts; without it, you get a clear error.
 - [ ] `ftp://…`, `file:///…` or plain text give a clear error and download nothing. A private or removed video gives yt-dlp's reason (for example "Video unavailable").
 - [ ] Windows: the same with `yt-dlp.exe`.
-- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks, in the app language ("Yo:" in Spanish, "Me:" in English).
+- [ ] Export subtitles (the captions icon next to Export) on the imported video: save it as `.srt`, then again as `.vtt`. Each opens in a video player or a text editor with short cues in order; with two or more voices, each cue starts with who speaks, in the app language ("Yo:" in Spanish, "Me:" in English). With two or more voices, name one `R&D <team>` and export the `.vtt` again: a player that loads external subtitles (VLC, for example) shows the name as typed.
 - [ ] **Never an older yt-dlp (S25).** This simulates an installed copy that is "newer" than the latest release:
   1. Quit Nokoe. Note the folder `~/Library/Application Support/app.nokoe/models/yt-dlp/` (on Windows, the app data folder in About's logs path; macOS is enough).
   2. Move the real `yt-dlp_macos` aside. Put in its place a script that prints a future version, and make the weekly check due:
@@ -148,8 +151,14 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 
 ## 8. Models and Catalan
 
-- [ ] In Models, add Catalan ("Català") to your languages: its column appears, with "—" for Parakeet.
+- [ ] In Models, type "catala" in Languages you use and press Enter: Català is added, and its column appears, with "—" for Parakeet.
+- [ ] In Languages you use, a click opens the list of languages; the arrow keys move through it, Escape closes it (a second Escape clears the text), and a click on a language adds it. Typing "català" with its accent (a dead key, then the letter) and pressing Enter adds Català. Adding two languages quickly keeps both, and the last language left has no ×. Removing one with its ×, by keyboard or with a click, leaves the cursor in the field with the list closed.
+- [ ] Languages you use offers about 100 languages, each by its own name with its name in the app language beside it (change App language in Settings and look again). Add Nederlands: Parakeet v3 is still a model for your languages. Add Hawaiian (type "haw"): its column appears, and only the Whisper models know it. With a Whisper model in use, Transcription language lists your languages first, then the others.
+- [ ] With nine languages or more in Languages you use, the names of the models are whole, the grades that do not fit go on more lines and the view does not scroll sideways, in the default window and in the narrowest one.
+- [ ] Windows: the same languages are offered; one whose own name the system does not have shows its name in the app language, except Euskara and Galego. "castellano", "holandés", "vasco" and "valencià" find Español, Nederlands, Euskara and Català. With nine languages, the names of the models do not touch their grades (the font is not the Mac's; the same on Linux).
 - [ ] Download Whisper Large v3 Turbo (574 MB) and press Use. The bottom bar changes to "Whisper Large v3 Turbo" once it has finished loading.
+- [ ] Add Euskara to your languages too. Point at a grade in a model row: a tooltip shows at once with the language, the grade and what it means. Whisper Large v3 Turbo's Català B+ says "Some mistakes: expect to fix a word here and there.", Parakeet's "—" says it doesn't know the language, and Turbo's "✓" for Euskara says it knows it but is not graded in it. The speed bars say how soon the text appears live and how long an import takes, on a Mac with Apple Silicon. Press Tab until a grade has the focus: the same tooltip shows, and Escape hides it. Near the window's edges it stays inside the window. On Windows, the speed of a Whisper model adds that it uses the CPU here, so it is much slower. With VoiceOver on (Cmd+F5), a grade is read with its language, its grade and its meaning.
+- [ ] The "?" next to the Models title opens "How models are graded", with every letter and every speed level; Escape (the focus goes back to the "?") or a click outside closes it. Look at it in light and dark mode, and with the window at its smallest.
 - [ ] With Transcription language set to "Català", record a video in Catalan: it is transcribed in Catalan, live, and no made-up lines appear during silences.
 - [ ] In a recording that is already saved, Transcript tab → Re-transcribe with Whisper and "Català": the transcript changes, the voices are separated again and `transcript.anterior.jsonl` is left in the folder.
 - [ ] Switch back to Parakeet. Deleting Whisper asks for confirmation, and the model in use can't be deleted.

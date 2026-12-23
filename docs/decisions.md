@@ -929,9 +929,16 @@ Decisions D12–D18 were made during the autonomous development session on the a
 
 - Planned in [#39](https://github.com/SepiaTB/nokoe/issues/39); the pull request that implements it writes this entry.
 
-## D91 · Every language Whisper knows (reserved for #41)
+## D91 · Every language Whisper knows (extends D40 and D84; decided with the user)
 
-- Planned in [#41](https://github.com/SepiaTB/nokoe/issues/41); the pull request that implements it writes this entry.
+- **Date:** December 10, 2026.
+- **Decision:**
+  - **The languages offered are every one the transcription models know:** whisper.cpp's 100 (Cantonese only in Large v3 and Large v3 Turbo, so Whisper Small has 99) and Parakeet v3's 25 European ones, instead of nine chosen by hand. The core keeps only the codes, per model (`models.rs`), and sends them with the catalog (`list_speech_models`); the window offers all of them. The settings keep the same codes, so no settings file changes.
+  - **The names come from the system's language data** (`Intl.DisplayNames` in the window), not from a list written by hand: each language by its own name ("Deutsch"), with its name in the app language beside it, or only the latter when the system has no own name for it. Two own names are written by hand for a system without them, Chromium's on Windows: "Euskara" and "Galego", which the app already showed. The search also knows whisper.cpp's English names where the system's differ ("Bengali", "Tagalog", "Myanmar") or Chromium has none ("Bashkir", and "Tibetano", whose start is the English name), and the usual name where the system has another: "Farsi", "Mandarin", "Azeri", "Bielorús", "Castellano", "Euskera", "Finlandés", "Holandés", "Laosiano", "Slovene", "Tailandés", "Valenciano" and "Vasco".
+  - **"Languages you use" and the setup's languages step share one searchable list**, and the transcription-language lists (Models and Re-transcribe) show the user's languages first, then the others in alphabetical order, only those the chosen model knows.
+  - **A language the model does not know is never passed to it:** Whisper detects the language instead (Cantonese with Small, a code edited by hand). whisper.cpp would otherwise take another token for the language.
+- **Why:** Whisper knew 100 languages and Parakeet 25, but the app let people choose nine and counted six for Parakeet, so someone who speaks Dutch could not say so and would have been sent to Whisper. The system's names are already translated into every app language, and a list of 100 needs a search.
+- **Rejected:** writing the names by hand in each app language (three lists of 100 to keep up to date); only the 99 languages every Whisper model knows (Cantonese is one of the languages Large v3 added); a list of codes in the window as well as in the core (two lists that can drift apart: the window takes them from the catalog).
 
 ## D92 · How Nokoe shows what it can do (reserved for #32)
 

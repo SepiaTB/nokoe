@@ -359,6 +359,19 @@ const TEMPLATES = [
   { id: "preguntas", name: "Preguntas frecuentes", description: "Las preguntas que surgieron, con su respuesta" , structure: `# <Title>\n\n## Summary\nThe essentials.\n\n## Tasks\nTable Task | Owner | Date.`, custom: false },
 ];
 
+// The core's lists (`WHISPER_LANGUAGES` and `PARAKEET_LANGUAGES` in models.rs, D91).
+const WHISPER_LANGUAGES = [
+  "en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it", "id", "hi", "fi", "vi",
+  "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur", "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk",
+  "te", "fa", "lv", "bn", "sr", "az", "sl", "kn", "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw",
+  "gl", "mr", "pa", "si", "km", "sn", "yo", "so", "af", "oc", "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo",
+  "ht", "ps", "tk", "nn", "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha", "ba", "jw", "su", "yue",
+];
+const PARAKEET_LANGUAGES = [
+  "bg", "hr", "cs", "da", "nl", "en", "et", "fi", "fr", "de", "el", "hu", "it", "lv", "lt", "mt", "pl", "pt", "ro", "sk",
+  "sl", "es", "sv", "ru", "uk",
+];
+
 const SPEECH_MODELS = [
   {
     id: "parakeet-v3",
@@ -366,7 +379,7 @@ const SPEECH_MODELS = [
     description: "El más rápido y preciso en 25 idiomas europeos. No sabe catalán",
     engine: "parakeet" as const,
     grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "—" }],
-    languages: ["es", "en", "fr", "de", "it", "pt"],
+    languages: PARAKEET_LANGUAGES,
     speed: 4,
     sizeBytes: 670_384_103,
     downloaded: true,
@@ -380,7 +393,7 @@ const SPEECH_MODELS = [
     description: "Casi 100 idiomas, también catalán, euskera y gallego, con buena precisión",
     engine: "whisper" as const,
     grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "B+" }],
-    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    languages: WHISPER_LANGUAGES,
     speed: 3,
     sizeBytes: 574_041_195,
     downloaded: false,
@@ -394,7 +407,7 @@ const SPEECH_MODELS = [
     description: "Ligero y con muchos idiomas, pero menos preciso",
     engine: "whisper" as const,
     grades: [{ language: "es", grade: "B+" }, { language: "en", grade: "B" }, { language: "ca", grade: "C" }],
-    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    languages: WHISPER_LANGUAGES.filter((code) => code !== "yue"),
     speed: 3,
     sizeBytes: 264_464_607,
     downloaded: false,
@@ -408,7 +421,7 @@ const SPEECH_MODELS = [
     description: "El más preciso en catalán y otros idiomas, pero más lento",
     engine: "whisper" as const,
     grades: [{ language: "es", grade: "A+" }, { language: "en", grade: "A-" }, { language: "ca", grade: "A-" }],
-    languages: ["es", "en", "ca", "eu", "gl", "fr", "de", "it", "pt"],
+    languages: WHISPER_LANGUAGES,
     speed: 1,
     sizeBytes: 1_081_140_203,
     downloaded: false,
@@ -422,6 +435,9 @@ let modelReady = !SETUP;
 if (SETUP) {
   for (const m of SPEECH_MODELS) m.downloaded = false;
 }
+
+/** A model download is running, for `get_model_status` (the download card follows it). */
+let modelDownloading = false;
 
 const secrets: Record<string, boolean> = { "anthropic-api-key": false, "openai-api-key": false };
 let autostart = false;
@@ -638,14 +654,18 @@ const handlers: Record<string, Handler> = {
     totalBytes: 672_427_325,
     missingBytes: modelReady ? 0 : 672_427_325,
     dir: "/models",
+    downloading: modelDownloading,
   }),
   download_models: async () => {
+    modelDownloading = true;
     for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {
       emit("model-download", { file: "parakeet", downloadedBytes: p * 672_427_325, totalBytes: 672_427_325 });
       await new Promise((r) => setTimeout(r, 350));
     }
     SPEECH_MODELS.find((m) => m.id === "parakeet-v3")!.downloaded = true;
     modelReady = true;
+    modelDownloading = false;
+    emit("model-download-ended", { error: null });
     emit("engine-status", { state: "ready", engineName: "Parakeet TDT v3", error: null });
   },
   get_engine_status: () => ({ state: "ready", engineName: "Parakeet TDT v3", error: null }),
@@ -841,12 +861,16 @@ const handlers: Record<string, Handler> = {
   }),
   list_speech_models: () => SPEECH_MODELS,
   download_speech_model: async ({ id }) => {
+    modelDownloading = true;
+    // About 5 s: time to leave the setup ("Skip setup") while it runs.
     for (const p of [0.1, 0.35, 0.6, 0.85, 1]) {
       emit("model-download", { file: "whisper", downloadedBytes: p * 574_041_195, totalBytes: 574_041_195 });
-      await new Promise((r) => setTimeout(r, 350));
+      await new Promise((r) => setTimeout(r, 1000));
     }
     SPEECH_MODELS.find((m) => m.id === id)!.downloaded = true;
     modelReady = true;
+    modelDownloading = false;
+    emit("model-download-ended", { error: null });
     emit("engine-status", { state: "ready", engineName: "Parakeet TDT v3", error: null });
   },
   delete_speech_model: ({ id }) => {

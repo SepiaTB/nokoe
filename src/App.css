@@ -985,6 +985,11 @@ ul.help {
   font-size: 13px;
 }
 
+/* The last language with `keepOne` has no ×, which the padding above makes room for. */
+.chip:not(:has(button)) {
+  padding-right: 10px;
+}
+
 .chip button {
   padding: 0 6px;
   border: none;
@@ -992,6 +997,52 @@ ul.help {
   color: var(--muted);
   font-size: 15px;
   line-height: 1;
+}
+
+/* The language picker (LanguagePicker.tsx): the chips and the search, with the list below. */
+.language-picker {
+  position: relative;
+}
+
+.language-options {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  max-height: 240px;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  list-style: none;
+}
+
+.language-options li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: default;
+}
+
+.language-options li.active {
+  background: var(--accent-soft);
+}
+
+.language-options small {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.language-options.empty {
+  padding: 8px 12px;
+  color: var(--muted);
+  font-size: 12px;
 }
 
 .suggestions {
@@ -1314,6 +1365,135 @@ textarea.mono {
   box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
 }
 
+/* ── Tooltips and the models' scale (D40) ────────────────────────────────── */
+
+.tooltip-anchor {
+  display: inline-flex;
+}
+
+.tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  width: max-content;
+  max-width: 280px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.18);
+  pointer-events: none;
+}
+
+.tooltip strong,
+.tooltip span {
+  display: block;
+}
+
+.tooltip strong {
+  font-weight: 600;
+}
+
+.tooltip-note {
+  margin-top: 4px;
+  opacity: 0.75;
+}
+
+.grade[tabindex],
+.speed[tabindex] {
+  cursor: help;
+}
+
+.grade:focus-visible,
+.speed:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.models-title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-button {
+  min-width: 26px;
+  height: 26px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 999px;
+  background: none;
+}
+
+.legend-button[aria-expanded="true"] {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.scale-legend-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(100vh - 140px);
+  overflow-y: auto;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.35);
+}
+
+.scale-legend-panel:focus {
+  outline: none;
+}
+
+.scale-legend-panel h3 {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.scale-legend-panel h3:first-child {
+  margin-top: 0;
+}
+
+.scale-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scale-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+}
+
+.scale-list li > :first-child {
+  flex: none;
+  justify-content: center;
+  width: 34px;
+}
+
+.scale-list strong {
+  display: block;
+}
+
 /* ── Meeting detail: actions as icons ────────────────────────────────────── */
 
 .detail-top {
@@ -1515,7 +1695,9 @@ button.with-icon {
   flex: 1;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
+  /* Never narrower than the model's name (it does not wrap), in any font and however many
+     languages are graded. */
+  min-width: min-content;
 }
 
 .model-name {
@@ -1523,6 +1705,8 @@ button.with-icon {
   flex-wrap: wrap;
   align-items: center;
   gap: 2px 8px;
+  /* The longest name with the Mac's font, so the grades of every model start at the same place. */
+  min-width: 165px;
 }
 
 .model-name strong {
@@ -1539,6 +1723,7 @@ button.with-icon {
 
 .model-grades {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
@@ -1590,6 +1775,7 @@ button.with-icon {
 }
 
 .model-size {
+  flex: none;
   width: 54px;
   color: var(--muted);
   font-size: 12px;
@@ -1605,7 +1791,14 @@ button.with-icon {
   min-width: 96px;
 }
 
-@media (max-width: 760px) {
+/* A text there ("Not available on this system yet") wraps when the row is short of room. */
+.model-action:has(> .help) {
+  flex-shrink: 1;
+  text-align: right;
+}
+
+/* Narrower than the window opens (820px), a row in one line has no room for its buttons. */
+@media (max-width: 819px) {
   .model-row {
     flex-wrap: wrap;
   }
@@ -1866,20 +2059,6 @@ button.with-icon.active {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.setup-fieldset {
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin: 0;
-  background: var(--surface);
-}
-
-.setup-fieldset legend {
-  font-size: 13px;
-  font-weight: 600;
-  padding: 0 4px;
 }
 
 .setup-model {

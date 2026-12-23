@@ -15,7 +15,7 @@ const MODELS: SpeechModelInfo[] = [
     description: "Fastest in 25 European languages",
     engine: "parakeet",
     grades: [],
-    languages: ["es", "en", "fr", "de", "it", "pt"],
+    languages: ["es", "en", "fr", "de", "it", "pt", "nl"],
     speed: 4,
     sizeBytes: 670_384_103,
     downloaded: false,
@@ -188,7 +188,7 @@ describe("SetupWizard", () => {
 
     // A change within a step does not move the page.
     page.scrollTop = 300;
-    await user.click(screen.getByRole("checkbox", { name: "Català" }));
+    await user.type(screen.getByRole("combobox", { name: "Languages spoken in your meetings" }), "catal{Enter}");
     expect(screen.getByText("Model: Whisper Large v3 Turbo")).toBeInTheDocument();
     expect(page.scrollTop).toBe(300);
 
@@ -264,7 +264,7 @@ describe("SetupWizard", () => {
     await waitFor(() => expect(saved().appLanguage).toBe("es"));
   });
 
-  it("ticking Català recommends Whisper Large v3 Turbo, saves before downloading, and shows progress", async () => {
+  it("adding Català recommends Whisper Large v3 Turbo, saves before downloading, and shows progress", async () => {
     const { user, saved, models } = setup();
     let resolveDownload!: () => void;
     let savedBeforeDownload: Settings | null = null;
@@ -280,7 +280,7 @@ describe("SetupWizard", () => {
 
     await screen.findByText("Step 1 of 5");
     await user.click(screen.getByRole("button", { name: "Next" }));
-    await user.click(screen.getByRole("checkbox", { name: "Català" }));
+    await user.type(screen.getByRole("combobox", { name: "Languages spoken in your meetings" }), "catal{Enter}");
 
     expect(screen.getByText("Model: Whisper Large v3 Turbo")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Download (about 574 MB)" }));
@@ -289,7 +289,7 @@ describe("SetupWizard", () => {
       expect(core.callsTo("download_speech_model")).toEqual([{ id: "whisper-large-v3-turbo" }]),
     );
     expect(savedBeforeDownload!.speechModel).toBe("whisper-large-v3-turbo");
-    expect(savedBeforeDownload!.languages).toContain("ca");
+    expect(savedBeforeDownload!.languages).toEqual(["es", "en", "ca"]);
 
     core.emit(EVENTS.modelDownload, {
       file: "whisper",
@@ -300,6 +300,17 @@ describe("SetupWizard", () => {
 
     resolveDownload();
     expect(await screen.findByText("Downloaded and ready.")).toBeInTheDocument();
+  });
+
+  it("adding Nederlands keeps Parakeet v3, which knows it", async () => {
+    const { user } = setup();
+
+    await screen.findByText("Step 1 of 5");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.type(screen.getByRole("combobox", { name: "Languages spoken in your meetings" }), "neder{Enter}");
+
+    expect(screen.getByRole("button", { name: /Nederlands/ })).toBeInTheDocument();
+    expect(screen.getByText("Model: Parakeet v3")).toBeInTheDocument();
   });
 
   it("with Español and English, the download calls download_models, not download_speech_model", async () => {
