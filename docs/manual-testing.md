@@ -152,6 +152,7 @@ Packaged app (`CI=true npm run tauri build -- --bundles app`; permissions belong
 - [ ] With Transcription language set to "Català", record a video in Catalan: it is transcribed in Catalan, live, and no made-up lines appear during silences.
 - [ ] In a recording that is already saved, Transcript tab → Re-transcribe with Whisper and "Català": the transcript changes, the voices are separated again and `transcript.anterior.jsonl` is left in the folder.
 - [ ] Switch back to Parakeet. Deleting Whisper asks for confirmation, and the model in use can't be deleted.
+- [ ] **A download that stalls:** start downloading a model and turn the Wi-Fi off. Within about a minute the download ends with an error saying that it was cut off or that the file could not be downloaded, and no `.part` file is left in the `models` folder. Turn the Wi-Fi on and download it again, without quitting Nokoe: it works.
 - [ ] Windows: Whisper rows in Models, and the "Re-transcribe" panel when a Whisper model is chosen, say it runs on the CPU. On a Mac that note does not appear. Expect it to be slow: about 30 seconds per sentence with Large v3 Turbo, so try a short video (a minute or two) or the Small model.
 
 ## 9. Language
