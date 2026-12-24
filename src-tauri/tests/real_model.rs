@@ -137,27 +137,42 @@ fn imported_m4a_voice_note_is_transcribed() {
     std::fs::remove_dir_all(dir).ok();
 }
 
+/// The Whisper Large v3 Turbo model, or `None` if it is not downloaded (Models section).
+#[cfg(target_os = "macos")]
+fn whisper_turbo() -> Option<std::path::PathBuf> {
+    let model = models::whisper_model_path(&models_dir(), "whisper-large-v3-turbo").unwrap();
+    if !model.exists() {
+        eprintln!("{} is missing: skipping", model.display());
+        return None;
+    }
+    Some(model)
+}
+
+/// `text` said by a macOS voice, or `None` if the voice is not installed.
+#[cfg(target_os = "macos")]
+fn said(voice: &str, text: &str) -> Option<Vec<f32>> {
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let aiff = std::env::temp_dir().join(format!("mn-said-{}-{n}.aiff", std::process::id()));
+    let said = Command::new("say").args(["-v", voice, "-o"]).arg(&aiff).arg(text).status();
+    if !said.map(|s| s.success()).unwrap_or(false) {
+        eprintln!("Voice {voice} not available: skipping");
+        return None;
+    }
+    let samples = nokoe_lib::audio::import::decode_16k(&aiff).unwrap();
+    std::fs::remove_file(aiff).ok();
+    Some(samples)
+}
+
 /// Whisper (D40) in Catalan with the macOS Catalan voice, which Parakeet does not understand.
 /// Also needs the Whisper Large v3 Turbo model downloaded (Models section).
 #[cfg(target_os = "macos")]
 #[test]
 #[ignore = "needs the downloaded models, Whisper Turbo included, and macOS"]
 fn whisper_transcribes_catalan() {
-    let model = models::whisper_model_path(&models_dir(), "whisper-large-v3-turbo").unwrap();
-    if !model.exists() {
-        eprintln!("{} is missing: skipping", model.display());
-        return;
-    }
-    let dir = std::env::temp_dir().join(format!("mn-catalan-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
-    let aiff = dir.join("catalan.aiff");
+    let Some(model) = whisper_turbo() else { return };
     let text = "Bon dia a tothom. Avui revisarem el pressupost del segon trimestre.";
-    let said = Command::new("say").args(["-v", "Montse", "-o"]).arg(&aiff).arg(text).status();
-    if !said.map(|s| s.success()).unwrap_or(false) {
-        eprintln!("Voice Montse not available: skipping");
-        return;
-    }
-    let audio = nokoe_lib::audio::import::decode_16k(&aiff).unwrap();
+    let Some(audio) = said("Montse", text) else { return };
     let engine = nokoe_lib::transcription::WhisperSpeechEngine::load(&model, Some("ca".into())).unwrap();
     let (handle, thread) = nokoe_lib::transcription::worker::spawn(Box::new(engine));
     let vad = nokoe_lib::transcription::offline::silero_vad(&models_dir()).unwrap();
@@ -178,5 +193,45 @@ fn whisper_transcribes_catalan() {
     for w in ["bon", "dia", "pressupost", "trimestre"] {
         assert!(all.iter().any(|x| x == w), "missing \"{w}\" in {segments:?}");
     }
-    std::fs::remove_dir_all(dir).ok();
+}
+
+/// Whisper on automatic writes, letter by letter, what whisper.cpp writes when it detects the
+/// language itself, and takes much less for a sentence in the language of the one before:
+/// whisper.cpp encodes it twice. It runs whisper.cpp through `transcribe-rs`, so it also shows
+/// if the settings copied from there have changed.
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "needs the downloaded models, Whisper Turbo included, and macOS"]
+fn whisper_on_automatic_writes_what_whisper_cpp_does_in_less_time() {
+    use nokoe_lib::transcription::clean_whisper_text;
+    use transcribe_rs::whisper_cpp::{WhisperEngine, WhisperInferenceParams};
+
+    let Some(model) = whisper_turbo() else { return };
+    let catalan = ["Avui revisarem el pressupost del segon trimestre.", "Les obres del magatzem encara no han començat."]
+        .map(|text| said("Montse", text));
+    let spanish = "Hoy vamos a revisar el presupuesto del segundo trimestre y las obras del almacén.";
+    let Some(spanish) = said("Mónica", spanish) else { return };
+    let [Some(first), Some(second)] = catalan else { return };
+    // More than 30 seconds, which whisper.cpp encodes in two parts. It detects one language,
+    // in the first 30 seconds, which are mostly in Catalan. The sentence before is in Spanish,
+    // and long enough to decide the language this one starts in, so it has to start again.
+    let mut long = first.repeat(1 + 24 * 16_000 / first.len());
+    long.extend(spanish.repeat(1 + 15 * 16_000 / spanish.len()));
+
+    let mut detecting = WhisperEngine::load(&model).unwrap();
+    let mut automatic = nokoe_lib::transcription::WhisperSpeechEngine::load(&model, None).unwrap();
+    let sentences =
+        [(&first, false), (&second, true), (&spanish, false), (&long, false), (&first, true), (&second, true)];
+    for (samples, language_of_the_last) in sentences {
+        let started = std::time::Instant::now();
+        let expected = detecting.transcribe_with(samples, &WhisperInferenceParams::default()).unwrap();
+        let detecting_ms = started.elapsed().as_millis();
+        let started = std::time::Instant::now();
+        let text = automatic.transcribe(samples).unwrap();
+        let automatic_ms = started.elapsed().as_millis();
+        eprintln!("{text:?} in {automatic_ms} ms, and {detecting_ms} ms detecting first");
+        assert_eq!(text, clean_whisper_text(&expected.text));
+        let encoded_once = automatic_ms * 4 < detecting_ms * 3;
+        assert_eq!(encoded_once, language_of_the_last, "{automatic_ms} ms, and {detecting_ms} ms detecting first");
+    }
 }

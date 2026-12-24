@@ -5,6 +5,8 @@ pub mod corrections;
 pub mod offline;
 pub mod phantom;
 pub mod segmenter;
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+mod whisper;
 pub mod worker;
 
 use std::path::Path;
@@ -13,6 +15,9 @@ use anyhow::{anyhow, Result};
 use transcribe_rs::onnx::parakeet::ParakeetModel;
 use transcribe_rs::onnx::Quantization;
 use transcribe_rs::{SpeechModel, TranscribeOptions};
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+pub use whisper::WhisperSpeechEngine;
 
 /// Swappable transcription engine (decision D8).
 ///
@@ -50,56 +55,6 @@ impl SpeechEngine for ParakeetEngine {
         Ok(result.text.trim().to_string())
     }
 }
-
-/// Whisper with whisper.cpp (D40), for Catalan and other languages Parakeet doesn't
-/// know. It uses the GPU (Metal) on macOS and the CPU on Windows.
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-pub struct WhisperSpeechEngine {
-    engine: transcribe_rs::whisper_cpp::WhisperEngine,
-    /// Language code ("ca", "es"...) or `None` to auto-detect it.
-    language: Option<String>,
-}
-
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-impl WhisperSpeechEngine {
-    pub fn load(model_file: &Path, language: Option<String>) -> Result<Self> {
-        let engine = transcribe_rs::whisper_cpp::WhisperEngine::load(model_file)
-            .map_err(|e| anyhow!(tr!("errors.whisperLoad", error = e)))?;
-        Ok(Self { engine, language })
-    }
-}
-
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-impl SpeechEngine for WhisperSpeechEngine {
-    fn name(&self) -> &'static str {
-        "Whisper"
-    }
-
-    fn transcribe(&mut self, samples: &[f32]) -> Result<String> {
-        // Whisper needs at least one second of audio: shorter phrases are padded
-        // with silence.
-        let padded;
-        let input = if samples.len() < MIN_WHISPER_SAMPLES {
-            padded = [samples, &vec![0.0; MIN_WHISPER_SAMPLES - samples.len()]].concat();
-            &padded[..]
-        } else {
-            samples
-        };
-        let params = transcribe_rs::whisper_cpp::WhisperInferenceParams {
-            language: self.language.clone(),
-            ..Default::default()
-        };
-        let result = self
-            .engine
-            .transcribe_with(input, &params)
-            .map_err(|e| anyhow!(tr!("errors.transcriptionError", error = e)))?;
-        Ok(clean_whisper_text(&result.text))
-    }
-}
-
-/// 1.1 seconds at 16 kHz.
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-const MIN_WHISPER_SAMPLES: usize = 17_600;
 
 /// Phrases Whisper makes up on silence or noise: subtitle credits from its training
 /// data. They are compared in lowercase and without trailing punctuation.
