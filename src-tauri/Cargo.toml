@@ -79,6 +79,13 @@ opt-level = 3
 panic = "abort"
 strip = true
 
+# whisper.cpp called directly, to detect the language without encoding a sentence twice,
+# which transcribe-rs does not offer. The same version and feature transcribe-rs uses. If
+# Cargo.lock moves to another whisper-rs or whisper-rs-sys (which brings whisper.cpp), run
+# the real-model tests: no other test runs whisper.cpp.
+[target.'cfg(any(target_os = "macos", target_os = "windows"))'.dependencies]
+whisper-rs = { version = "0.16", features = ["raw-api"] }
+
 # Whisper (Catalan and other languages, D40) with whisper.cpp. On macOS it uses the Mac
 # GPU; on Windows it runs on the CPU. Building it needs cmake, and on Windows LLVM as well.
 [target.'cfg(target_os = "macos")'.dependencies]
